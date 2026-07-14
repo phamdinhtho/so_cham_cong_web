@@ -44,6 +44,11 @@
 
 *{box-sizing:border-box;}
 html{scroll-behavior:smooth;}
+.icon{
+  width:1em; height:1em; display:inline-block; vertical-align:-0.15em; flex:none;
+  fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+}
+.icon.filled{fill:currentColor; stroke:none;}
 body{
   margin:0;
   background:var(--bg);
@@ -205,6 +210,28 @@ table.data tr:last-child td{border-bottom:none;}
 }
 .steps li b{display:block; margin-bottom:2px;}
 .steps li span.muted{color:var(--text-muted); font-size:13.5px;}
+
+.linkgrid{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;
+  max-width:var(--maxw); margin:0 auto; padding:0 20px 60px;
+}
+.linkcard{
+  display:flex; flex-direction:column; gap:10px; text-decoration:none; color:var(--text);
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:24px; transition:transform .15s ease, border-color .15s ease;
+}
+.linkcard:hover{border-color:var(--brand); transform:translateY(-2px);}
+.linkcard .linkcard-icon{
+  width:44px; height:44px; border-radius:12px; background:var(--brand-tint); color:var(--brand-dark);
+  display:flex; align-items:center; justify-content:center; font-size:22px;
+}
+.linkcard h3{margin:0; font-size:16px; font-weight:800;}
+.linkcard p{margin:0; color:var(--text-muted); font-size:13.5px; line-height:1.5;}
+.linkcard .linkcard-arrow{margin-top:auto; display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:var(--brand-dark);}
+
+@media (max-width: 780px){
+  .linkgrid{grid-template-columns:1fr;}
+}
 
 .contact-card{
   background:linear-gradient(135deg, var(--brand-dark), var(--brand));
