@@ -10,247 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --brand:#17A566;
-    --brand-dark:#0B5637;
-    --brand-tint:#D3F3E1;
-    --bg:#F7FAF8;
-    --surface:#FFFFFF;
-    --surface-2:#F0F5F2;
-    --text:#152018;
-    --text-muted:#4B5A52;
-    --border:#E3ECE6;
-    --shadow: 0 1px 2px rgba(11,86,55,.06), 0 6px 24px rgba(11,86,55,.06);
-    --radius: 16px;
-    --maxw: 1180px;
-    color-scheme: light;
-  }
-  :root[data-theme="dark"]{
-    --bg:#0E1512;
-    --surface:#141D19;
-    --surface-2:#0F1815;
-    --text:#EAF3EE;
-    --text-muted:#9FB3A9;
-    --border:#213229;
-    --brand:#2ED18B;
-    --brand-dark:#8CF0C4;
-    --brand-tint:#123526;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 30px rgba(0,0,0,.35);
-    color-scheme: dark;
-  }
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
-      --bg:#0E1512;
-      --surface:#141D19;
-      --surface-2:#0F1815;
-      --text:#EAF3EE;
-      --text-muted:#9FB3A9;
-      --border:#213229;
-      --brand:#2ED18B;
-      --brand-dark:#8CF0C4;
-      --brand-tint:#123526;
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 30px rgba(0,0,0,.35);
-      color-scheme: dark;
-    }
-  }
-
-  *{box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--text);
-    font-family:'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;
-    line-height:1.65;
-    -webkit-font-smoothing:antialiased;
-    transition:background .2s ease, color .2s ease;
-  }
-  a{color:var(--brand-dark);}
-  ::selection{background:var(--brand-tint); color:var(--brand-dark);}
-
-  /* ---- Top bar ---- */
-  .topbar{
-    position:sticky; top:0; z-index:50;
-    background:color-mix(in srgb, var(--surface) 88%, transparent);
-    backdrop-filter:saturate(180%) blur(10px);
-    border-bottom:1px solid var(--border);
-  }
-  .topbar-inner{
-    max-width:var(--maxw); margin:0 auto; padding:12px 20px;
-    display:flex; align-items:center; gap:12px;
-  }
-  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; text-decoration:none; color:var(--text);}
-  .brand svg{width:30px; height:30px; border-radius:8px; flex:none;}
-  .brand small{display:block; font-weight:500; font-size:12px; color:var(--text-muted);}
-  .topbar-actions{margin-left:auto; display:flex; align-items:center; gap:8px;}
-
-  .pillbtn{
-    display:inline-flex; align-items:center; gap:6px;
-    border:1px solid var(--border); background:var(--surface);
-    color:var(--text); border-radius:999px; padding:7px 12px;
-    font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;
-    transition:border-color .15s ease, background .15s ease, transform .1s ease;
-  }
-  .pillbtn:hover{border-color:var(--brand); background:var(--surface-2);}
-  .pillbtn:active{transform:scale(.96);}
-  .pillbtn.menu-toggle{display:none;}
-
-  /* ---- Hero ---- */
-  .hero{
-    max-width:var(--maxw); margin:0 auto; padding:56px 20px 32px;
-  }
-  .hero-badge{
-    display:inline-flex; align-items:center; gap:8px;
-    background:var(--brand-tint); color:var(--brand-dark);
-    border-radius:999px; padding:6px 14px; font-size:12.5px; font-weight:700;
-    letter-spacing:.02em;
-  }
-  .hero h1{
-    font-size:clamp(28px, 4vw, 42px); line-height:1.15; margin:18px 0 10px;
-    font-weight:800; letter-spacing:-.01em;
-  }
-  .hero p.lead{color:var(--text-muted); font-size:16px; max-width:640px; margin:0 0 4px;}
-  .hero .meta{
-    display:flex; flex-wrap:wrap; gap:10px 24px; margin-top:22px;
-    font-size:13.5px; color:var(--text-muted);
-  }
-  .hero .meta b{color:var(--text); font-weight:700;}
-
-  /* ---- Layout ---- */
-  .layout{
-    max-width:var(--maxw); margin:0 auto; padding:0 20px 80px;
-    display:grid; grid-template-columns:260px minmax(0,1fr); gap:40px;
-    align-items:start;
-  }
-  nav.toc{
-    position:sticky; top:76px;
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:var(--radius); padding:18px 16px; box-shadow:var(--shadow);
-    max-height:calc(100vh - 100px); overflow:auto;
-  }
-  nav.toc h4{margin:2px 6px 10px; font-size:11.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); font-weight:700;}
-  nav.toc ol{list-style:none; margin:0; padding:0; counter-reset:toc;}
-  nav.toc li{counter-increment:toc;}
-  nav.toc a{
-    display:flex; gap:10px; align-items:flex-start;
-    padding:7px 8px; border-radius:9px; font-size:13.5px; font-weight:600;
-    color:var(--text-muted); text-decoration:none; line-height:1.35;
-  }
-  nav.toc a::before{
-    content:counter(toc); flex:none; width:20px; height:20px; border-radius:6px;
-    background:var(--surface-2); color:var(--text-muted); font-size:11px; font-weight:700;
-    display:inline-flex; align-items:center; justify-content:center; margin-top:1px;
-  }
-  nav.toc a:hover{background:var(--surface-2); color:var(--text);}
-  nav.toc a.active{color:var(--brand-dark); background:var(--brand-tint);}
-  nav.toc a.active::before{background:var(--brand); color:#fff;}
-
-  main.doc{min-width:0;}
-  .card{
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:var(--radius); box-shadow:var(--shadow);
-    padding:8px 28px; margin-bottom:24px;
-  }
-  section.sec{
-    padding:28px 0; border-bottom:1px solid var(--border); scroll-margin-top:88px;
-  }
-  section.sec:last-child{border-bottom:none;}
-  section.sec h2{
-    display:flex; align-items:center; gap:12px;
-    font-size:21px; font-weight:800; margin:0 0 14px; letter-spacing:-.01em;
-  }
-  section.sec h2 .num{
-    flex:none; width:32px; height:32px; border-radius:9px;
-    background:var(--brand-tint); color:var(--brand-dark);
-    display:inline-flex; align-items:center; justify-content:center;
-    font-size:14px; font-weight:800;
-  }
-  section.sec h3{font-size:15.5px; font-weight:700; margin:20px 0 8px;}
-  section.sec p{margin:0 0 12px; color:var(--text);}
-  section.sec p.muted{color:var(--text-muted); font-size:14px;}
-  section.sec ul{margin:0 0 14px; padding-left:0; list-style:none;}
-  section.sec ul li{
-    position:relative; padding:5px 0 5px 26px; font-size:14.5px; color:var(--text);
-  }
-  section.sec ul li::before{
-    content:""; position:absolute; left:2px; top:14px; width:7px; height:7px;
-    border-radius:50%; background:var(--brand);
-  }
-  section.sec ul li b{font-weight:700;}
-  .callout{
-    display:flex; gap:12px; background:var(--surface-2); border:1px solid var(--border);
-    border-left:4px solid var(--brand); border-radius:12px; padding:14px 16px; margin:14px 0;
-    font-size:14px; color:var(--text-muted);
-  }
-  .callout b{color:var(--text);}
-  .callout.no{border-left-color:#E0555A;}
-  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0;}
-  .minicard{
-    border:1px solid var(--border); border-radius:12px; padding:16px 18px; background:var(--surface-2);
-  }
-  .minicard h4{margin:0 0 8px; font-size:14px; font-weight:800; display:flex; align-items:center; gap:8px;}
-  .minicard.ok h4{color:var(--brand-dark);}
-  .minicard.no h4{color:#C33; }
-  table.data{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:13.5px;}
-  table.data th, table.data td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--border);}
-  table.data th{color:var(--text-muted); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.04em;}
-  table.data tr:last-child td{border-bottom:none;}
-
-  .contact-card{
-    background:linear-gradient(135deg, var(--brand-dark), var(--brand));
-    color:#fff; border-radius:var(--radius); padding:32px; margin-bottom:24px;
-    display:flex; flex-wrap:wrap; gap:24px; align-items:center; justify-content:space-between;
-  }
-  .contact-card h3{margin:0 0 6px; font-size:19px; font-weight:800;}
-  .contact-card p{margin:0; opacity:.92; font-size:14px; max-width:420px;}
-  .contact-card a.btn{
-    background:#fff; color:var(--brand-dark); text-decoration:none; font-weight:700;
-    padding:11px 20px; border-radius:999px; font-size:14px; white-space:nowrap;
-  }
-
-  footer{
-    max-width:var(--maxw); margin:0 auto; padding:24px 20px 50px;
-    color:var(--text-muted); font-size:12.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
-  }
-
-  .backtotop{
-    position:fixed; right:22px; bottom:22px; z-index:60;
-    width:44px; height:44px; border-radius:50%; border:1px solid var(--border);
-    background:var(--surface); color:var(--text); box-shadow:var(--shadow);
-    display:flex; align-items:center; justify-content:center; cursor:pointer;
-    opacity:0; pointer-events:none; transform:translateY(8px);
-    transition:opacity .2s ease, transform .2s ease;
-  }
-  .backtotop.show{opacity:1; pointer-events:auto; transform:translateY(0);}
-
-  [data-lang="en"]{display:none;}
-  html.lang-en [data-lang="en"]{display:initial;}
-  html.lang-en [data-lang="vi"]{display:none;}
-  html.lang-en section.sec, html.lang-en .card{}
-
-  @media (max-width: 920px){
-    .layout{grid-template-columns:1fr;}
-    nav.toc{
-      position:fixed; inset:0 auto 0 0; left:0; top:0; height:100dvh; width:min(82vw,320px);
-      border-radius:0; z-index:70; transform:translateX(-105%); transition:transform .25s ease;
-      max-height:none;
-    }
-    nav.toc.open{transform:translateX(0);}
-    .pillbtn.menu-toggle{display:inline-flex;}
-    .toc-scrim{
-      position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:65; opacity:0; pointer-events:none; transition:opacity .2s ease;
-    }
-    .toc-scrim.show{opacity:1; pointer-events:auto;}
-    .card{padding:6px 18px;}
-  }
-  @media print{
-    .topbar, nav.toc, .backtotop, .contact-card a.btn{display:none !important;}
-    body{background:#fff;}
-    .card{box-shadow:none; border:none;}
-    section.sec{break-inside:avoid;}
-  }
-</style>
+<link rel="stylesheet" href="/assets/css/legal.css">
 </head>
 <body>
 
@@ -261,6 +21,11 @@
       <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" rx="116" fill="#17A566"/><rect x="168" y="96" width="26" height="70" rx="13" fill="#0B5637"/><rect x="318" y="96" width="26" height="70" rx="13" fill="#0B5637"/><rect x="118" y="140" width="276" height="266" rx="46" fill="#ffffff"/><rect x="118" y="200" width="276" height="6" fill="#D3F3E1"/><path d="M186 300 L238 352 L342 236" stroke="#17A566" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
       <span>Sổ Chấm Công<small><span data-lang="vi">Chính sách quyền riêng tư</span><span data-lang="en">Privacy Policy</span></small></span>
     </a>
+    <div class="doclinks">
+      <a class="current" href="/privacy"><span data-lang="vi">Quyền riêng tư</span><span data-lang="en">Privacy</span></a>
+      <a href="/terms"><span data-lang="vi">Điều khoản</span><span data-lang="en">Terms</span></a>
+      <a href="/delete-account"><span data-lang="vi">Xoá tài khoản</span><span data-lang="en">Delete account</span></a>
+    </div>
     <div class="topbar-actions">
       <button class="pillbtn" id="langToggle">EN</button>
       <button class="pillbtn" id="themeToggle" aria-label="Đổi giao diện sáng/tối">🌙</button>
@@ -332,9 +97,9 @@
             <p class="muted" data-lang="en" style="margin:0;">Fully offline. All data stays in a local SQLite database on your device and is <b>never</b> transmitted anywhere unless you actively sign in to enable sync.</p>
           </div>
           <div class="minicard">
-            <h4>☁️ <span data-lang="vi">Tổ chức</span><span data-lang="en">Organization</span></h4>
-            <p class="muted" data-lang="vi" style="margin:0;">Yêu cầu đăng nhập/đăng ký tài khoản. Dữ liệu chấm công của bạn được đồng bộ với máy chủ để có thể truy cập từ nhiều thiết bị.</p>
-            <p class="muted" data-lang="en" style="margin:0;">Requires signing in / registering an account. Your work-log data is synced with our server so it can be accessed across devices.</p>
+            <h4>☁️ <span data-lang="vi">Doanh nghiệp</span><span data-lang="en">Organization</span></h4>
+            <p class="muted" data-lang="vi" style="margin:0;">Yêu cầu đăng nhập/đăng ký tài khoản. Dữ liệu chấm công của bạn được đồng bộ với máy chủ để có thể truy cập từ nhiều thiết bị. <b>Đang phát triển</b> — chưa mở cho người dùng chọn ở phiên bản 1.0.0, dự kiến ra mắt ở bản 2.0.</p>
+            <p class="muted" data-lang="en" style="margin:0;">Requires signing in / registering an account. Your work-log data is synced with our server so it can be accessed across devices. <b>Under development</b> — not yet selectable by users in v1.0.0, planned for v2.0.</p>
           </div>
         </div>
         <p class="muted" data-lang="vi">Người dùng Cá nhân luôn có thể bật đăng nhập sau này từ mục Cài đặt để chuyển sang đồng bộ trực tuyến, và có thể quay lại chế độ ngoại tuyến bất kỳ lúc nào.</p>
@@ -455,8 +220,8 @@
           <li data-lang="en"><b>Access &amp; export:</b> export a CSV report or a full JSON backup at any time from Settings.</li>
           <li data-lang="vi"><b>Xoá dữ liệu cục bộ:</b> gỡ ứng dụng hoặc xoá dữ liệu ứng dụng trong cài đặt hệ điều hành sẽ xoá toàn bộ dữ liệu trên thiết bị.</li>
           <li data-lang="en"><b>Delete local data:</b> uninstalling the app or clearing app data in OS settings removes everything stored on your device.</li>
-          <li data-lang="vi"><b>Xoá tài khoản &amp; dữ liệu trên máy chủ:</b> gửi yêu cầu tới email liên hệ bên dưới, chúng tôi sẽ xử lý trong thời gian hợp lý.</li>
-          <li data-lang="en"><b>Delete account &amp; server data:</b> email the contact address below and we'll process the request within a reasonable time.</li>
+          <li data-lang="vi"><b>Xoá tài khoản &amp; dữ liệu trên máy chủ:</b> có thể yêu cầu ngay trong ứng dụng (Cài đặt → Xoá tài khoản) hoặc qua trang <a href="/delete-account">Yêu cầu xoá tài khoản</a> mà không cần cài đặt app.</li>
+          <li data-lang="en"><b>Delete account &amp; server data:</b> request in-app (Settings → Delete account) or via our <a href="/delete-account">Request Account Deletion</a> page — no app install required.</li>
           <li data-lang="vi"><b>Rút khỏi đồng bộ:</b> chuyển về chế độ Cá nhân/ngoại tuyến bất kỳ lúc nào trong Cài đặt để ngừng gửi dữ liệu lên máy chủ.</li>
           <li data-lang="en"><b>Opt out of sync:</b> switch back to offline/Personal mode at any time in Settings to stop sending data to our server.</li>
         </ul>
@@ -502,79 +267,15 @@
 <footer>
   <span data-lang="vi">© 2026 Sổ Chấm Công. Đã đăng ký bản quyền.</span>
   <span data-lang="en">© 2026 Sổ Chấm Công. All rights reserved.</span>
-  <span data-lang="vi">Tài liệu này cũng có sẵn để in tại trang này.</span>
-  <span data-lang="en">This document is also printable directly from this page.</span>
+  <span class="footlinks">
+    <a href="/privacy"><span data-lang="vi">Quyền riêng tư</span><span data-lang="en">Privacy</span></a>
+    <a href="/terms"><span data-lang="vi">Điều khoản</span><span data-lang="en">Terms</span></a>
+    <a href="/delete-account"><span data-lang="vi">Xoá tài khoản</span><span data-lang="en">Delete account</span></a>
+  </span>
 </footer>
 
 <button class="backtotop" id="backToTop" aria-label="Lên đầu trang">↑</button>
 
-<script>
-(function(){
-  var html = document.documentElement;
-
-  // Theme toggle
-  var themeBtn = document.getElementById('themeToggle');
-  function applyTheme(t){
-    if(t){ html.setAttribute('data-theme', t); } else { html.removeAttribute('data-theme'); }
-    themeBtn.textContent = (t === 'dark') ? '☀️' : '🌙';
-  }
-  var savedTheme = localStorage.getItem('scc-theme');
-  if(savedTheme){ applyTheme(savedTheme); } else {
-    themeBtn.textContent = window.matchMedia('(prefers-color-scheme: dark)').matches ? '☀️' : '🌙';
-  }
-  themeBtn.addEventListener('click', function(){
-    var current = html.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    var next = current === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('scc-theme', next);
-    applyTheme(next);
-  });
-
-  // Language toggle
-  var langBtn = document.getElementById('langToggle');
-  function applyLang(lang){
-    html.classList.remove('lang-vi','lang-en');
-    html.classList.add('lang-' + lang);
-    html.setAttribute('lang', lang);
-    langBtn.textContent = lang === 'vi' ? 'EN' : 'VI';
-  }
-  var savedLang = localStorage.getItem('scc-lang') || 'vi';
-  applyLang(savedLang);
-  langBtn.addEventListener('click', function(){
-    var next = html.classList.contains('lang-vi') ? 'en' : 'vi';
-    localStorage.setItem('scc-lang', next);
-    applyLang(next);
-  });
-
-  // Mobile TOC
-  var menuToggle = document.getElementById('menuToggle');
-  var tocNav = document.getElementById('tocNav');
-  var scrim = document.getElementById('tocScrim');
-  function closeToc(){ tocNav.classList.remove('open'); scrim.classList.remove('show'); }
-  menuToggle.addEventListener('click', function(){ tocNav.classList.add('open'); scrim.classList.add('show'); });
-  scrim.addEventListener('click', closeToc);
-  tocNav.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', closeToc); });
-
-  // Active TOC highlighting
-  var sections = document.querySelectorAll('section.sec');
-  var links = document.querySelectorAll('nav.toc a');
-  var observer = new IntersectionObserver(function(entries){
-    entries.forEach(function(entry){
-      if(entry.isIntersecting){
-        links.forEach(function(l){ l.classList.remove('active'); });
-        var link = document.querySelector('nav.toc a[href="#' + entry.target.id + '"]');
-        if(link){ link.classList.add('active'); }
-      }
-    });
-  }, { rootMargin: '-20% 0px -70% 0px' });
-  sections.forEach(function(s){ observer.observe(s); });
-
-  // Back to top
-  var backBtn = document.getElementById('backToTop');
-  window.addEventListener('scroll', function(){
-    backBtn.classList.toggle('show', window.scrollY > 500);
-  });
-  backBtn.addEventListener('click', function(){ window.scrollTo({top:0, behavior:'smooth'}); });
-})();
-</script>
+<script src="/assets/js/legal.js"></script>
 </body>
 </html>

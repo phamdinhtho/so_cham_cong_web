@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi" class="lang-vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yêu cầu xoá tài khoản — Sổ Chấm Công</title>
+<meta name="description" content="Cách yêu cầu xoá tài khoản và dữ liệu trên máy chủ của ứng dụng Sổ Chấm Công, có hoặc không cần cài đặt ứng dụng.">
+<meta name="robots" content="index,follow">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iMCAwIDUxMiA1MTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9IiMxN0E1NjYiLz48cmVjdCB4PSIxNjgiIHk9Ijk2IiB3aWR0aD0iMjYiIGhlaWdodD0iNzAiIHJ4PSIxMyIgZmlsbD0iIzBCNTYzNyIvPjxyZWN0IHg9IjMxOCIgeT0iOTYiIHdpZHRoPSIyNiIgaGVpZ2h0PSI3MCIgcng9IjEzIiBmaWxsPSIjMEI1NjM3Ii8+PHJlY3QgeD0iMTE4IiB5PSIxNDAiIHdpZHRoPSIyNzYiIGhlaWdodD0iMjY2IiByeD0iNDYiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMTgiIHk9IjIwMCIgd2lkdGg9IjI3NiIgaGVpZ2h0PSI2IiBmaWxsPSIjRDNGM0UxIi8+PHBhdGggZD0iTTE4NiAzMDAgTDIzOCAzNTIgTDM0MiAyMzYiIHN0cm9rZT0iIzE3QTU2NiIgc3Ryb2tlLXdpZHRoPSI0MCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIi8+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/legal.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <button class="pillbtn menu-toggle" id="menuToggle" aria-label="Mở mục lục">☰</button>
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" rx="116" fill="#17A566"/><rect x="168" y="96" width="26" height="70" rx="13" fill="#0B5637"/><rect x="318" y="96" width="26" height="70" rx="13" fill="#0B5637"/><rect x="118" y="140" width="276" height="266" rx="46" fill="#ffffff"/><rect x="118" y="200" width="276" height="6" fill="#D3F3E1"/><path d="M186 300 L238 352 L342 236" stroke="#17A566" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      <span>Sổ Chấm Công<small><span data-lang="vi">Yêu cầu xoá tài khoản</span><span data-lang="en">Request Account Deletion</span></small></span>
+    </a>
+    <div class="doclinks">
+      <a href="/privacy"><span data-lang="vi">Quyền riêng tư</span><span data-lang="en">Privacy</span></a>
+      <a href="/terms"><span data-lang="vi">Điều khoản</span><span data-lang="en">Terms</span></a>
+      <a class="current" href="/delete-account"><span data-lang="vi">Xoá tài khoản</span><span data-lang="en">Delete account</span></a>
+    </div>
+    <div class="topbar-actions">
+      <button class="pillbtn" id="langToggle">EN</button>
+      <button class="pillbtn" id="themeToggle" aria-label="Đổi giao diện sáng/tối">🌙</button>
+    </div>
+  </div>
+</div>
+
+<div class="toc-scrim" id="tocScrim"></div>
+
+<div id="top"></div>
+<div class="hero">
+  <span class="hero-badge">🗑️ <span data-lang="vi">Xoá tài khoản &amp; dữ liệu</span><span data-lang="en">Account &amp; data deletion</span></span>
+  <h1>
+    <span data-lang="vi">Yêu cầu xoá tài khoản</span>
+    <span data-lang="en">Request Account Deletion</span>
+  </h1>
+  <p class="lead" data-lang="vi">Trang này hướng dẫn cách xoá tài khoản Sổ Chấm Công và dữ liệu liên quan trên máy chủ — kể cả khi bạn không còn cài ứng dụng.</p>
+  <p class="lead" data-lang="en">This page explains how to delete your Sổ Chấm Công account and related server-side data — even if you no longer have the app installed.</p>
+</div>
+
+<div class="layout">
+  <nav class="toc" id="tocNav">
+    <h4 data-lang="vi">Mục lục</h4>
+    <h4 data-lang="en">Contents</h4>
+    <ol>
+      <li><a href="#ap-dung-cho-ai"><span data-lang="vi">Áp dụng cho ai</span><span data-lang="en">Who this applies to</span></a></li>
+      <li><a href="#trong-ung-dung"><span data-lang="vi">Cách 1 — Ngay trong ứng dụng</span><span data-lang="en">Option 1 — In the app</span></a></li>
+      <li><a href="#khong-can-app"><span data-lang="vi">Cách 2 — Không cần cài app</span><span data-lang="en">Option 2 — Without the app</span></a></li>
+      <li><a href="#du-lieu-xoa"><span data-lang="vi">Dữ liệu nào bị xoá</span><span data-lang="en">What gets deleted</span></a></li>
+      <li><a href="#thoi-gian"><span data-lang="vi">Thời gian xử lý</span><span data-lang="en">Processing time</span></a></li>
+    </ol>
+  </nav>
+
+  <main class="doc">
+    <div class="card">
+
+      <section class="sec" id="ap-dung-cho-ai">
+        <h2><span class="num">1</span><span data-lang="vi">Áp dụng cho ai</span><span data-lang="en">Who this applies to</span></h2>
+        <p data-lang="vi">Mục này chỉ áp dụng nếu bạn đã <b>đăng nhập/đăng ký tài khoản</b> (đồng bộ trực tuyến) trong Sổ Chấm Công. Nếu bạn chỉ dùng chế độ Cá nhân ngoại tuyến và chưa từng đăng nhập, không có tài khoản nào tồn tại trên máy chủ — toàn bộ dữ liệu chỉ nằm trên thiết bị của bạn, và gỡ ứng dụng (hoặc xoá dữ liệu ứng dụng trong Cài đặt hệ điều hành) sẽ xoá hết.</p>
+        <p data-lang="en">This section only applies if you have <b>signed in / registered an account</b> (online sync) in Sổ Chấm Công. If you only use offline Personal mode and have never signed in, no server-side account exists — all your data lives solely on your device, and uninstalling the app (or clearing app data in OS settings) removes everything.</p>
+      </section>
+
+      <section class="sec" id="trong-ung-dung">
+        <h2><span class="num">2</span><span data-lang="vi">Cách 1 — Ngay trong ứng dụng</span><span data-lang="en">Option 1 — In the app</span></h2>
+        <ol class="steps">
+          <li><b data-lang="vi">Mở Cài đặt</b><b data-lang="en">Open Settings</b><br><span class="muted" data-lang="vi">Cuộn xuống cuối màn hình Cài đặt, dưới mục Dữ liệu.</span><span class="muted" data-lang="en">Scroll to the bottom of the Settings screen, below the Data section.</span></li>
+          <li><b data-lang="vi">Chọn "Xoá tài khoản"</b><b data-lang="en">Tap "Delete account"</b><br><span class="muted" data-lang="vi">Nhập lại mật khẩu để xác nhận danh tính.</span><span class="muted" data-lang="en">Re-enter your password to confirm your identity.</span></li>
+          <li><b data-lang="vi">Yêu cầu được ghi nhận với 30 ngày ân hạn</b><b data-lang="en">Your request is recorded with a 30-day grace period</b><br><span class="muted" data-lang="vi">Trong 30 ngày này bạn có thể huỷ yêu cầu bất kỳ lúc nào bằng nút "Huỷ yêu cầu xoá" ngay tại vị trí đó, hoặc bằng đường link huỷ trong email xác nhận.</span><span class="muted" data-lang="en">During these 30 days you can cancel anytime with the "Cancel deletion request" button in the same spot, or via the cancel link in the confirmation email.</span></li>
+        </ol>
+      </section>
+
+      <section class="sec" id="khong-can-app">
+        <h2><span class="num">3</span><span data-lang="vi">Cách 2 — Không cần cài đặt ứng dụng</span><span data-lang="en">Option 2 — Without the app installed</span></h2>
+        <p data-lang="vi">Nếu bạn đã gỡ ứng dụng, không thể đăng nhập, hoặc muốn yêu cầu thay mặt người khác (ví dụ tài khoản của người thân), hãy gửi email theo mẫu dưới đây. Chúng tôi sẽ xác minh và xử lý thủ công.</p>
+        <p data-lang="en">If you've uninstalled the app, can't sign in, or need to request deletion on someone else's behalf (e.g. a family member's account), email us using the template below. We'll verify and process the request manually.</p>
+        <div class="contact-card">
+          <div>
+            <h3 data-lang="vi">Gửi email yêu cầu xoá tài khoản</h3>
+            <h3 data-lang="en">Email an account-deletion request</h3>
+            <p data-lang="vi">Tiêu đề: "Yêu cầu xoá tài khoản Sổ Chấm Công". Nội dung: tên đăng nhập hoặc email/số điện thoại đã đăng ký, để chúng tôi xác minh và xử lý.</p>
+            <p data-lang="en">Subject: "Sổ Chấm Công account deletion request". Body: your username or the email/phone number your account was registered with, so we can verify and process it.</p>
+          </div>
+          <a class="btn" href="mailto:phamdinhtho.0105@gmail.com?subject=Y%C3%AAu%20c%E1%BA%A7u%20xo%C3%A1%20t%C3%A0i%20kho%E1%BA%A3n%20S%E1%BB%95%20Ch%E1%BA%A5m%20C%C3%B4ng">phamdinhtho.0105@gmail.com</a>
+        </div>
+      </section>
+
+      <section class="sec" id="du-lieu-xoa">
+        <h2><span class="num">4</span><span data-lang="vi">Dữ liệu nào bị xoá</span><span data-lang="en">What gets deleted</span></h2>
+        <ul>
+          <li data-lang="vi"><b>Trên máy chủ:</b> thông tin tài khoản (email, tên đăng nhập, số điện thoại) được ẩn danh hoá, hồ sơ được xoá; dữ liệu chấm công/loại công/phụ cấp đã đồng bộ bị xoá vĩnh viễn sau khi yêu cầu được xác nhận.</li>
+          <li data-lang="en"><b>On the server:</b> account info (email, username, phone) is anonymized and the profile cleared; synced work-log/work-type/allowance data is permanently deleted once the request is confirmed.</li>
+          <li data-lang="vi"><b>Trên thiết bị:</b> việc xoá tài khoản trên máy chủ <b>không</b> tự động xoá dữ liệu cục bộ trên điện thoại của bạn — hãy gỡ ứng dụng hoặc xoá dữ liệu ứng dụng trong Cài đặt hệ điều hành nếu muốn xoá luôn phần này.</li>
+          <li data-lang="en"><b>On your device:</b> deleting your server account does <b>not</b> automatically erase local data on your phone — uninstall the app or clear its app data in OS settings if you also want that removed.</li>
+          <li data-lang="vi"><b>Tổ chức bạn sở hữu:</b> nếu tài khoản đang là chủ sở hữu (Owner) của một tổ chức, yêu cầu xoá sẽ bị từ chối cho tới khi tổ chức được chuyển quyền sở hữu hoặc giải thể.</li>
+          <li data-lang="en"><b>Organizations you own:</b> if the account currently owns an organization, the deletion request is blocked until ownership is transferred or the organization is dissolved.</li>
+        </ul>
+      </section>
+
+      <section class="sec" id="thoi-gian">
+        <h2><span class="num">5</span><span data-lang="vi">Thời gian xử lý</span><span data-lang="en">Processing time</span></h2>
+        <p data-lang="vi">Yêu cầu trong ứng dụng có 30 ngày ân hạn trước khi xoá vĩnh viễn, để bạn kịp huỷ nếu đổi ý. Yêu cầu qua email được xử lý thủ công trong thời gian hợp lý, thường trong vài ngày làm việc kể từ khi xác minh xong danh tính.</p>
+        <p data-lang="en">In-app requests have a 30-day grace period before permanent deletion, so you have time to cancel if you change your mind. Email requests are processed manually within a reasonable time, typically a few business days once your identity is verified.</p>
+        <p class="muted" data-lang="vi">Xem thêm chi tiết về thời gian lưu giữ dữ liệu tại <a href="/privacy#luu-giu">Chính sách quyền riêng tư</a>.</p>
+        <p class="muted" data-lang="en">See more on data retention in our <a href="/privacy#luu-giu">Privacy Policy</a>.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span data-lang="vi">© 2026 Sổ Chấm Công. Đã đăng ký bản quyền.</span>
+  <span data-lang="en">© 2026 Sổ Chấm Công. All rights reserved.</span>
+  <span class="footlinks">
+    <a href="/privacy"><span data-lang="vi">Quyền riêng tư</span><span data-lang="en">Privacy</span></a>
+    <a href="/terms"><span data-lang="vi">Điều khoản</span><span data-lang="en">Terms</span></a>
+    <a href="/delete-account"><span data-lang="vi">Xoá tài khoản</span><span data-lang="en">Delete account</span></a>
+  </span>
+</footer>
+
+<button class="backtotop" id="backToTop" aria-label="Lên đầu trang">↑</button>
+
+<script src="/assets/js/legal.js"></script>
+</body>
+</html>
