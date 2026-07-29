@@ -93,3 +93,13 @@
   height: 1px;
   background: var(--border);
 }
+
+/* Cảnh báo "Zalo tạo tài khoản riêng" (social_login REQ-11).
+   Chỉ hiện khi nút Zalo thực sự hoạt động — hiện lúc nút còn "sắp ra mắt" là
+   giải thích một hệ quả chưa xảy ra được. */
+.hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}

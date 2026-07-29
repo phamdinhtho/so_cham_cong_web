@@ -1,7 +1,17 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from '@/i18n/navigation'
+import { apiErrorCode } from '@/lib/api-errors'
+import { http } from '@/lib/http'
+import {
+  buildZaloAuthUrl,
+  getGoogleIdToken,
+  GOOGLE_CLIENT_ID,
+  SocialNotConfiguredError,
+  ZALO_APP_ID,
+} from '@/lib/social-login'
 import { FacebookMark, GoogleMark, ZaloMark } from './BrandMarks'
 import { IconClock } from './icons'
 import s from './QuickLogin.module.css'
@@ -9,68 +19,244 @@ import s from './QuickLogin.module.css'
 /**
  * Hàng đăng nhập nhanh Google / Zalo / Facebook ở trang đăng nhập.
  *
- * `'use client'` vì cần `useState` + `onClick`: cả 3 nút hiện đều ở trạng thái
- * "sắp ra mắt" và bấm vào phải hiện ra dòng giải thích.
+ * Contract: `specs/social_login/design.web.md` (REQ-10 → REQ-12.1).
+ * Quyết định nạp Google Identity Services: `docs/adr/004-google-identity-services.md`.
  *
- * ⚠️ **Cả 3 CHƯA được nối vào backend, và đó là lựa chọn có chủ đích** — xem
- * `specs/social_login/requirements.md`:
+ * ## Trạng thái từng nút
  *
- * - **Facebook**: REQ-9 — chưa có `POST /auth/facebook` trong backend (grep cả
- *   repo: 0 kết quả). Spec chốt hiện nút nhưng ở trạng thái "sắp ra mắt", và
- *   *"bấm vào SHALL nói rõ là chưa có, không phải im lặng"*.
- * - **Google/Zalo**: backend đã SẴN SÀNG (REQ-1 → REQ-3 làm xong 2026-07-28:
- *   `SocialIdentityVerifier` xác minh `id_token` Google phía server — chữ ký,
- *   `iss`, `exp`, `aud` — và gọi API Zalo để xác minh `access_token`). Nhưng
- *   web vẫn còn thiếu 2 thứ trước khi nối được:
- *   1. **Luồng lấy token phía client** (Google Identity Services / SDK Zalo) +
- *      route BFF tương ứng ở `src/app/bff/auth/` — chưa có cái nào.
- *   2. **Credential**: `GOOGLE_OAUTH_CLIENT_IDS`/`ZALO_APP_ID`/
- *      `ZALO_APP_SECRET` mặc định rỗng trong `validateEnv.ts`, nên endpoint
- *      trả 503 "not configured" cho tới khi chủ dự án cấp (Open Question #1–#3
- *      của spec, vẫn đang treo).
- *
- * Ngoài ra `specs/social_login/` mới chỉ phủ `backend` + `app`, **chưa phủ
- * web** → cần `/spec-design social_login web` ở root trước khi viết wiring.
- * Vì vậy chỗ này cố ý chỉ dựng giao diện, không gọi API.
+ * - **Google/Zalo**: gọi API thật khi đã cấu hình. Chưa cấu hình (thiếu `NEXT_PUBLIC_*` ở
+ *   web, hoặc backend trả `SOCIAL_001`/`SOCIAL_002`) → tự về trạng thái "sắp ra mắt"
+ *   (REQ-12.1), **không** báo lỗi kỹ thuật.
+ * - **Facebook**: luôn "sắp ra mắt" — backend chưa có `/auth/facebook` (REQ-9).
  */
+
+type Provider = 'google' | 'zalo' | 'facebook'
+
+/** Tham số `state` của luồng OAuth Zalo — chống CSRF, đối chiếu khi quay lại. */
+const ZALO_STATE_KEY = 'socc.zalo.oauth.state'
+
 export function QuickLogin() {
   const t = useTranslations('auth.quickLogin')
+  const tErrors = useTranslations('errors')
+  const router = useRouter()
+
   const [notice, setNotice] = useState<string | null>(null)
+  /** Nhà cung cấp đang xử lý. Chỉ khoá ĐÚNG nút đó, không khoá cả 3 (REQ § UI States). */
+  const [pending, setPending] = useState<Provider | null>(null)
+  /**
+   * Nhà cung cấp bị phát hiện chưa cấu hình **lúc chạy** (backend trả `SOCIAL_00x`).
+   * Gộp với việc thiếu `NEXT_PUBLIC_*` để ra `isComingSoon` bên dưới.
+   */
+  const [notConfigured, setNotConfigured] = useState<Provider[]>([])
 
   const providers = [
-    { key: 'google', label: t('google'), Mark: GoogleMark },
-    { key: 'zalo', label: t('zalo'), Mark: ZaloMark },
-    { key: 'facebook', label: t('facebook'), Mark: FacebookMark },
-  ] as const
+    { key: 'google' as const, label: t('google'), Mark: GoogleMark },
+    { key: 'zalo' as const, label: t('zalo'), Mark: ZaloMark },
+    { key: 'facebook' as const, label: t('facebook'), Mark: FacebookMark },
+  ]
+
+  /**
+   * Facebook luôn "sắp ra mắt" (REQ-9). Google/Zalo "sắp ra mắt" khi thiếu biến env phía
+   * web, hoặc khi backend đã trả mã "chưa cấu hình".
+   *
+   * ⚠️ Với người dùng, "chưa bật ở web" và "chưa bật ở backend" là **một** — nên gộp lại,
+   * không phân biệt trong UI.
+   */
+  const isComingSoon = useCallback(
+    (p: Provider) => {
+      if (p === 'facebook') return true
+      if (notConfigured.includes(p)) return true
+      if (p === 'google') return !GOOGLE_CLIENT_ID
+      return !ZALO_APP_ID
+    },
+    [notConfigured],
+  )
+
+  const comingSoon = useCallback(
+    (label: string) => setNotice(t('comingSoon', { provider: label })),
+    [t],
+  )
+
+  /**
+   * Xử lý lỗi chung cho cả 2 nhà cung cấp.
+   *
+   * ⚠️ `SOCIAL_001`/`SOCIAL_002` **không** phải lỗi để báo — chúng nghĩa là "chưa bật", nên
+   * chuyển nút về trạng thái "sắp ra mắt" (REQ-12.1). Đây là lý do 2 mã đó tồn tại riêng
+   * thay vì dùng chung `COMMON_003`: dựa vào HTTP 503 thì không phân biệt được với
+   * "backend đang sập", và đoán sai sẽ **che mất sự cố**.
+   */
+  const handleError = useCallback(
+    (provider: Provider, label: string, error: unknown) => {
+      if (error instanceof SocialNotConfiguredError) {
+        setNotConfigured((prev) => (prev.includes(provider) ? prev : [...prev, provider]))
+        comingSoon(label)
+        return
+      }
+      const code = apiErrorCode(error)
+      if (code === 'SOCIAL_001' || code === 'SOCIAL_002') {
+        setNotConfigured((prev) => (prev.includes(provider) ? prev : [...prev, provider]))
+        comingSoon(label)
+        return
+      }
+      // Tài khoản bị khoá — dùng copy đã có trong namespace `errors`.
+      if (code === 'AUTH_004' || code === 'USER_005') {
+        setNotice(tErrors(code))
+        return
+      }
+      setNotice(t('failed', { provider: label }))
+    },
+    [comingSoon, t, tErrors],
+  )
+
+  /**
+   * Vào `(app)` sau khi đăng nhập xong (REQ-12).
+   *
+   * 🔴 `router.refresh()` là BẮT BUỘC, không phải cho chắc: cookie session vừa được set,
+   * nhưng Server Component của `(app)` sẽ đọc payload RSC đã cache và thấy "chưa đăng nhập"
+   * → đẩy ngược về `/login` dù vừa đăng nhập thành công. Lỗi này đã gặp, xem `LoginForm`.
+   */
+  const goToApp = useCallback(() => {
+    router.push('/entries')
+    router.refresh()
+  }, [router])
+
+  async function signInWithGoogle(label: string) {
+    setNotice(null)
+    setPending('google')
+    try {
+      const idToken = await getGoogleIdToken()
+      // `null` = người dùng huỷ hộp thoại. Huỷ KHÔNG phải lỗi (REQ-5) — im lặng về Idle.
+      if (!idToken) return
+      await http.post('/auth/google', { id_token: idToken })
+      goToApp()
+    } catch (error) {
+      handleError('google', label, error)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  function signInWithZalo(label: string) {
+    setNotice(null)
+    try {
+      // `state` chống CSRF: đối chiếu khi Zalo redirect quay lại. `sessionStorage` chứ
+      // không cookie — nó chỉ cần sống trong đúng tab đang đăng nhập.
+      const state = crypto.randomUUID()
+      sessionStorage.setItem(ZALO_STATE_KEY, state)
+      const redirectUri = `${window.location.origin}${window.location.pathname}`
+      // Rời trang — không cần `setPending`, trang sẽ unmount.
+      // `assign()` chứ không `location.href = ...`: gán vào `location.href` bị
+      // `react-hooks/immutability` bắt (nó coi đó là ghi vào một value), và `assign` nói
+      // rõ ý định "điều hướng" hơn.
+      window.location.assign(buildZaloAuthUrl(redirectUri, state))
+    } catch (error) {
+      handleError('zalo', label, error)
+    }
+  }
+
+  /**
+   * Zalo quay lại `/login?code=...&state=...` → đổi lấy session.
+   *
+   * ⚠️ Quay lại **không** có `code` (hoặc có `?error=access_denied`) = người dùng huỷ →
+   * im lặng, không thông báo gì (REQ-5).
+   */
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('code')
+    const state = params.get('state')
+    if (!code) {
+      // Dọn `state` khi quay lại mà không có code (huỷ), để lần sau không so giá trị cũ.
+      if (params.has('error')) sessionStorage.removeItem(ZALO_STATE_KEY)
+      return
+    }
+
+    const expected = sessionStorage.getItem(ZALO_STATE_KEY)
+    sessionStorage.removeItem(ZALO_STATE_KEY)
+    const redirectUri = `${window.location.origin}${window.location.pathname}`
+    // Xoá query khỏi URL NGAY: `code` dùng một lần, để lại trong URL là nó vào history và
+    // referrer.
+    window.history.replaceState(null, '', window.location.pathname)
+
+    // `state` lệch → không phải luồng ta khởi tạo. Im lặng bỏ qua, không đổi token.
+    if (!expected || expected !== state) return
+
+    let cancelled = false
+    void (async () => {
+      // `setPending` nằm TRONG hàm async, không ở thân effect: gọi `setState` đồng bộ ngay
+      // trong thân effect bị `react-hooks/set-state-in-effect` bắt (nó gây cascading
+      // render). Ở đây nó thuộc vòng đời của request, nên đặt cạnh request là đúng chỗ.
+      setPending('zalo')
+      try {
+        await http.post('/auth/zalo', { code, redirect_uri: redirectUri })
+        if (!cancelled) goToApp()
+      } catch (error) {
+        if (!cancelled) handleError('zalo', 'Zalo', error)
+      } finally {
+        if (!cancelled) setPending(null)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [goToApp, handleError])
 
   return (
     <div className={s.wrap}>
       <div className={s.row}>
-        {providers.map(({ key, label, Mark }) => (
-          <button
-            key={key}
-            className={s.btn}
-            type="button"
-            // Cố ý `aria-disabled` chứ không `disabled`: nút `disabled` không
-            // nhận click nên không thể "nói rõ là chưa có" như REQ-9 yêu cầu.
-            aria-disabled="true"
-            aria-label={label}
-            title={label}
-            onClick={() => setNotice(t('comingSoon', { provider: label }))}
-          >
-            <span className={s.chip}>
-              <Mark className={s.mark} />
-            </span>
-          </button>
-        ))}
+        {providers.map(({ key, label, Mark }) => {
+          const soon = isComingSoon(key)
+          const busy = pending === key
+          return (
+            <button
+              key={key}
+              className={s.btn}
+              type="button"
+              // Cố ý `aria-disabled` chứ không `disabled` khi "sắp ra mắt": nút `disabled`
+              // không nhận click nên không thể "nói rõ là chưa có" như REQ-9 yêu cầu.
+              // Khi ĐANG xử lý thì dùng `disabled` thật — lúc đó chặn click là đúng.
+              aria-disabled={soon ? 'true' : undefined}
+              disabled={busy}
+              aria-busy={busy ? 'true' : undefined}
+              aria-label={label}
+              title={label}
+              onClick={() => {
+                if (soon) {
+                  comingSoon(label)
+                  return
+                }
+                if (key === 'google') {
+                  void signInWithGoogle(label)
+                  return
+                }
+                if (key === 'zalo') signInWithZalo(label)
+              }}
+            >
+              <span className={s.chip}>
+                <Mark className={s.mark} />
+              </span>
+            </button>
+          )
+        })}
       </div>
 
-      {notice ? (
+      {pending ? (
+        <p className={s.notice} role="status">
+          <IconClock />
+          {t('signingIn')}
+        </p>
+      ) : notice ? (
         <p className={s.notice} role="status">
           <IconClock />
           {notice}
         </p>
       ) : null}
+
+      {/* 🔴 Cảnh báo Zalo tạo tài khoản riêng — Zalo KHÔNG trả email nên backend không thể
+          liên kết vào tài khoản mật khẩu cùng người đó. Người có cả hai sẽ thấy hai tài
+          khoản với dữ liệu chấm công khác nhau và báo là "mất dữ liệu". Phải nói TRƯỚC khi
+          họ bấm, không để họ phát hiện sau. */}
+      {!isComingSoon('zalo') ? <p className={s.hint}>{t('zaloSeparateAccount')}</p> : null}
 
       <div className={s.divider}>{t('divider')}</div>
     </div>
