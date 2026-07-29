@@ -5,6 +5,13 @@
   --brand: #17a566;
   --brand-dark: #0b5637;
   --brand-tint: #d3f3e1;
+  /* Viền cho khối nền `--brand-tint`. KHÔNG phải token mới tự nghĩ ra: đây là
+     bản đối ứng của `--accent-border` (`--green-200`) đã có sẵn trong
+     `so_cham_cong_design_system` mà web chưa copy sang. Cần riêng vì `--border`
+     (#e3ece6) đặt cạnh `--brand-tint` (#d3f3e1) gần như trùng màu — khối viền
+     bằng `--border` trông như không có viền, đúng lỗi "nhạt nhoà" của khối chủ
+     doanh nghiệp. */
+  --brand-border: #a5e6c5;
   --bg: #f7faf8;
   --surface: #ffffff;
   --surface-2: #f0f5f2;
@@ -12,14 +19,55 @@
   --text-muted: #4b5a52;
   --border: #e3ece6;
   --shadow: 0 1px 2px rgba(11, 86, 55, 0.06), 0 6px 24px rgba(11, 86, 55, 0.06);
+  /* Bậc bóng thứ hai, cho vật đang được nhấc lên (card khi rê chuột). Bản đối
+     ứng của `--shadow-raised` trong `so_cham_cong_design_system` mà web chưa
+     copy sang. */
+  --shadow-raised: 0 2px 6px rgba(11, 86, 55, 0.08), 0 14px 34px rgba(11, 86, 55, 0.12);
   --radius: 16px;
   --maxw: 1180px;
+
+  /* ── Motion ───────────────────────────────────────────────────────────────
+     Chép từ `so_cham_cong_design_system/tokens/elevation.css`. Xem mục
+     "Animation" trong readme của design system để biết cái nào được dùng ở
+     đâu — tóm tắt: `--dur-fast/base/slow` dùng được ở mọi nơi kể cả trang đã
+     đăng nhập; `--dur-reveal` + `--stagger-step` CHỈ dành cho entrance của
+     trang giới thiệu (`/`, các trang pháp lý). Trong `(app)` thì không có
+     entrance nào cả — người đang chấm công là người đang nhắm vào một nút, nút
+     còn đang bay là nút bấm trượt. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-reveal: 560ms;
+  --stagger-step: 70ms;
   /* Nền + chữ của nút chính. Tách khỏi `--brand` vì `--brand` là màu NHẤN
      (viền, icon, chữ nhỏ trên nền trung tính) — không đủ tối để đặt chữ trắng
      lên: đo thật, #ffffff trên #17a566 chỉ đạt 3,2:1, dưới ngưỡng AA 4,5:1
      cho chữ 15px in đậm. #ffffff trên #0b5637 đạt 8,7:1. */
   --brand-solid: var(--brand-dark);
   --text-on-brand: #ffffff;
+
+  /* ── Banner trang chủ (nền đậm) ──────────────────────────────────────────
+     4 token này CỐ Ý chỉ khai ở `:root` và **không** có bản đảo trong
+     `[data-theme='dark']` / `prefers-color-scheme: dark`. Banner vốn đã là nền
+     tối ở cả hai theme, nên đảo màu theo theme chỉ tạo ra cặp giá trị thứ hai
+     phải đo contrast lại mà không ai được lợi.
+
+     ⚠️ Đừng thay `--banner-text-soft` bằng `var(--brand-tint)` dù light mode
+     hai giá trị TRÙNG NHAU (#d3f3e1): `--brand-tint` đảo thành `#123526` ở dark
+     theme → chữ xanh đậm trên nền xanh đậm, mất hẳn. Cùng lý do, không dùng
+     `--brand-dark` cho `--banner-ink` (đảo thành `#8cf0c4`).
+
+     Contrast đã ĐO (WCAG 2.1), không chọn theo mắt:
+     - #ffffff trên `--banner-ink` = 8,06:1 · trên `--banner-ink-deep` = 11,52:1
+     - `--banner-text-soft` trên `--banner-ink` = 6,78:1
+     - tại tâm vệt sáng (điểm sáng nhất): #ffffff 5,85:1 · soft 4,93:1
+     → mọi chữ trong banner ≥ 4,5:1 ở MỌI vị trí. */
+  --banner-ink: #0b5c3a;
+  --banner-ink-deep: #08422a;
+  --banner-text-soft: #d3f3e1;
+  --banner-hairline: rgba(255, 255, 255, 0.16);
   color-scheme: light;
 }
 
@@ -33,7 +81,9 @@
   --brand: #2ed18b;
   --brand-dark: #8cf0c4;
   --brand-tint: #123526;
+  --brand-border: rgba(56, 189, 128, 0.32);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 30px rgba(0, 0, 0, 0.35);
+  --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.45), 0 18px 44px rgba(0, 0, 0, 0.5);
   /* Theme tối đảo ngược: `--brand-dark` ở đây là màu bạc hà rất sáng
      (#8cf0c4) nên không dùng làm nền được, và chữ trắng trên `--brand`
      (#2ed18b) chỉ đạt 1,98:1 — gần như không đọc được. Chữ tối trên
@@ -55,7 +105,9 @@
     --brand: #2ed18b;
     --brand-dark: #8cf0c4;
     --brand-tint: #123526;
+    --brand-border: rgba(56, 189, 128, 0.32);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 30px rgba(0, 0, 0, 0.35);
+    --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.45), 0 18px 44px rgba(0, 0, 0, 0.5);
     --brand-solid: var(--brand);
     --text-on-brand: #0e1512;
     color-scheme: dark;
@@ -146,8 +198,90 @@ a {
   transform: scale(0.96);
 }
 
+/* ══ Entrance khi cuộn tới ═══════════════════════════════════════════════════
+   Bản port của "LỚP CHUYỂN ĐỘNG" trong
+   `so_cham_cong_design_system/ui_kits/web/landing.html` — đọc phần comment ở đó
+   trước khi sửa, nó ghi lý do của từng con số.
+
+   Vì sao ở đây (global) chứ không phải `home.module.css`: cơ chế này lái bằng
+   ATTRIBUTE (`data-reveal`) chứ không bằng class, để dùng lại được ở trang khác
+   mà không phải chép CSS. Mà rule chỉ có attribute, không có class cục bộ nào,
+   thì `*.module.css` từ chối biên dịch ("selector is not pure") — nên nó phải
+   nằm ở stylesheet global. Phần lái bằng class (nhấc card, trôi nền banner)
+   vẫn ở `home.module.css`.
+
+   Dùng attribute chứ không selector kiểu `.cards > .card` cũng vì CSS Module
+   băm tên class: `.card` trong CSS không còn là `.card` trong DOM.
+
+   `html.motion-ready`: class do PREFS_SCRIPT gắn trong <head>, TRƯỚC paint đầu
+   tiên (xem src/lib/prefs.ts). Không JS, hoặc người dùng bật "giảm chuyển
+   động" → không có class → không rule nào ẩn gì cả, trang đọc bình thường.
+   Nội dung bán hàng không được phụ thuộc JS mới đọc được, và đây là chỗ bảo
+   đảm điều đó.
+
+   ⚠️ `data-reveal` / `data-reveal-group` CHỈ được đặt trong
+   `src/app/[locale]/page.tsx`, là trang duy nhất mount `HomeMotion`. Đặt vào
+   một component dùng chung (Footer, TopBar, DocShell) thì ở trang không có
+   `HomeMotion`, khối đó ẩn VĨNH VIỄN: `motion-ready` được gắn ở mọi trang, còn
+   thứ gỡ ẩn (`data-revealed`) thì chỉ `HomeMotion` gắn. Muốn dùng entrance ở
+   trang khác thì mount `HomeMotion` ở trang đó trước. */
+html.motion-ready [data-reveal],
+html.motion-ready [data-reveal-group] > * {
+  opacity: 0;
+}
+
+/* Nhóm lồng trong nhóm (thang quyền nằm trong khối doanh nghiệp): cái vỏ hiện
+   luôn, chỉ ruột chạy — cả vỏ lẫn ruột cùng trôi lên là hai chuyển động chồng
+   nhau trên một khối, nhìn ra thành rung. `HomeMotion.tsx` bỏ qua đúng những
+   phần tử này; hai chỗ phải khớp nhau. */
+html.motion-ready [data-reveal-group] > [data-reveal-group]:not([data-reveal]) {
+  opacity: 1;
+}
+
+html.motion-ready [data-revealed] {
+  animation: revealIn var(--dur-reveal) var(--ease-out)
+    calc(var(--reveal-i, 0) * var(--stagger-step)) both;
+}
+
+@keyframes revealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Chip tính năng nảy nhẹ thay vì trôi lên: 8 viên nhỏ xếp thành hàng, cùng một
+   kiểu vào với card to thì nhìn như hàng gạch rơi. */
+html.motion-ready [data-reveal-group='chips'] > [data-revealed] {
+  animation-name: chipIn;
+  animation-timing-function: var(--ease-spring);
+}
+
+@keyframes chipIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media print {
   body {
     background: #fff;
+  }
+
+  /* In ra giấy thì không có "cuộn tới" — mọi thứ phải hiện đủ, kể cả phần
+     JS chưa kịp đánh dấu. */
+  [data-reveal],
+  [data-reveal-group] > * {
+    opacity: 1 !important;
+    animation: none !important;
   }
 }
