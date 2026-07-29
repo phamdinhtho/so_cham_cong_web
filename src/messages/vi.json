@@ -115,25 +115,56 @@
     "logout": "Đăng xuất"
   },
   "home": {
-    "metaDescription": "Trang pháp lý của ứng dụng Sổ Chấm Công — chính sách quyền riêng tư, điều khoản sử dụng và hướng dẫn yêu cầu xoá tài khoản.",
-    "subtitle": "Pháp lý & quyền riêng tư",
-    "badge": "Minh bạch dữ liệu người dùng",
-    "title": "Tài liệu pháp lý của Sổ Chấm Công",
-    "lead": "Sổ Chấm Công là ứng dụng chấm công cá nhân, ưu tiên hoạt động ngoại tuyến. Trang này tập hợp toàn bộ tài liệu pháp lý của ứng dụng — chọn một mục bên dưới.",
-    "cards": {
-      "privacy": {
-        "title": "Chính sách quyền riêng tư",
-        "desc": "Dữ liệu nào được thu thập, vì sao, và cách bạn kiểm soát dữ liệu của mình."
-      },
-      "terms": {
-        "title": "Điều khoản sử dụng",
-        "desc": "Các điều khoản ràng buộc khi bạn tạo tài khoản hoặc sử dụng ứng dụng."
-      },
-      "deleteAccount": {
-        "title": "Yêu cầu xoá tài khoản",
-        "desc": "Cách xoá tài khoản và dữ liệu trên máy chủ, kể cả khi không còn cài ứng dụng."
+    "metaDescription": "Sổ Chấm Công — tự chấm công theo loại công và hệ số của bạn, xem tổng công và thu nhập theo đúng kỳ lương. Dùng ngay trên trình duyệt, miễn phí.",
+    "subtitle": "Chấm công cá nhân",
+    "eyebrow": "Chấm công trên trình duyệt",
+    "title": "Ghi ngày công, biết ngay tháng này mình được bao nhiêu",
+    "lead": "Tự khai loại công và hệ số của bạn, chấm từng ngày, rồi xem tổng công và thu nhập theo đúng kỳ lương mình đang tính. Không bảng tính, không công thức tự dựng.",
+    "ctaCreate": "Tạo tài khoản",
+    "ctaLogin": "Đăng nhập",
+    "ctaNote": "Miễn phí. Dữ liệu chấm công là của bạn, xoá được bất cứ lúc nào.",
+    "preview": {
+      "title": "Thống kê",
+      "period": "Tháng 6 (26/05 – 25/06)",
+      "workUnits": "Tổng công",
+      "hours": "Tổng giờ",
+      "days": "Ngày có công",
+      "income": "Thu nhập",
+      "rows": {
+        "regular": "Công thường",
+        "overtime": "Tăng ca",
+        "sunday": "Chủ nhật"
       }
-    }
+    },
+    "features": {
+      "heading": "Đủ dùng cho việc chấm công hằng ngày",
+      "lead": "Ba việc bạn làm nhiều nhất, không thêm thứ gì bạn không cần.",
+      "workTypes": {
+        "title": "Loại công theo cách bạn tính",
+        "desc": "Tự đặt tên, hệ số và đơn giá mỗi giờ cho từng loại công — công thường, tăng ca, nửa công hay bất cứ tên nào nơi bạn làm đang dùng."
+      },
+      "multiEntry": {
+        "title": "Chấm nhiều lần trong một ngày",
+        "desc": "Sáng công thường, chiều tăng ca — ghi riêng từng lần với số giờ và ghi chú, không phải gộp lại thành một dòng."
+      },
+      "payPeriod": {
+        "title": "Đúng kỳ lương của bạn",
+        "desc": "Nơi bạn làm chốt công ngày 25? Thống kê tính theo kỳ 26 tháng trước đến 25 tháng này, không phải tháng dương lịch."
+      }
+    },
+    "platforms": {
+      "heading": "Trên máy tính và trên điện thoại",
+      "lead": "Cùng một tài khoản, cùng một dữ liệu.",
+      "web": {
+        "title": "Bản web",
+        "desc": "Mở trình duyệt là dùng được, không cần cài gì. Cần đăng nhập vì dữ liệu nằm trên máy chủ để bạn xem được từ nhiều máy."
+      },
+      "mobile": {
+        "title": "Ứng dụng di động",
+        "desc": "Dùng được cả khi không có mạng — dữ liệu lưu ngay trên máy, đăng nhập sau nếu muốn đồng bộ. Bản di động đang thử nghiệm."
+      }
+    },
+    "legalLabel": "Tài liệu pháp lý"
   },
   "terms": {
     "metaTitle": "Điều khoản sử dụng",

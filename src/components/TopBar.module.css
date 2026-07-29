@@ -73,6 +73,12 @@
   background: var(--brand-tint);
 }
 
+.cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Selector có cả tên thẻ để chắc chắn thắng `.pillbtn` (global) bất kể thứ tự
    file CSS được bundle. */
 button.menuToggle {
@@ -85,6 +91,15 @@ button.menuToggle {
   }
 
   .doclinks {
+    display: none;
+  }
+}
+
+/* Xem ghi chú `cta` trong TopBar.tsx: giữ lại ở đây thì topbar rộng 336px,
+   không vừa 430px, và vì `.inner` không wrap nên nó đẩy cả trang rộng hơn
+   viewport (đo được `doc.scrollWidth` 511 > 430). */
+@media (max-width: 720px) {
+  .cta {
     display: none;
   }
 }

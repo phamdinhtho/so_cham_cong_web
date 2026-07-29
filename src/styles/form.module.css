@@ -67,8 +67,8 @@
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
-  color: #fff;
-  background: var(--brand);
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
   border: none;
   border-radius: 999px;
   padding: 12px 20px;

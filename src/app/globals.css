@@ -14,6 +14,12 @@
   --shadow: 0 1px 2px rgba(11, 86, 55, 0.06), 0 6px 24px rgba(11, 86, 55, 0.06);
   --radius: 16px;
   --maxw: 1180px;
+  /* Nền + chữ của nút chính. Tách khỏi `--brand` vì `--brand` là màu NHẤN
+     (viền, icon, chữ nhỏ trên nền trung tính) — không đủ tối để đặt chữ trắng
+     lên: đo thật, #ffffff trên #17a566 chỉ đạt 3,2:1, dưới ngưỡng AA 4,5:1
+     cho chữ 15px in đậm. #ffffff trên #0b5637 đạt 8,7:1. */
+  --brand-solid: var(--brand-dark);
+  --text-on-brand: #ffffff;
   color-scheme: light;
 }
 
@@ -28,6 +34,13 @@
   --brand-dark: #8cf0c4;
   --brand-tint: #123526;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 30px rgba(0, 0, 0, 0.35);
+  /* Theme tối đảo ngược: `--brand-dark` ở đây là màu bạc hà rất sáng
+     (#8cf0c4) nên không dùng làm nền được, và chữ trắng trên `--brand`
+     (#2ed18b) chỉ đạt 1,98:1 — gần như không đọc được. Chữ tối trên
+     `--brand` đạt 9,5:1. Đây là cách Material 3 xử lý `on-primary` ở
+     theme tối, không phải ngoại lệ tự nghĩ ra. */
+  --brand-solid: var(--brand);
+  --text-on-brand: #0e1512;
   color-scheme: dark;
 }
 
@@ -43,6 +56,8 @@
     --brand-dark: #8cf0c4;
     --brand-tint: #123526;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 30px rgba(0, 0, 0, 0.35);
+    --brand-solid: var(--brand);
+    --text-on-brand: #0e1512;
     color-scheme: dark;
   }
 }

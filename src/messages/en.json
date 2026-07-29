@@ -115,25 +115,56 @@
     "logout": "Sign out"
   },
   "home": {
-    "metaDescription": "Legal page for the Sổ Chấm Công app — privacy policy, terms of use, and account-deletion instructions.",
-    "subtitle": "Legal & privacy",
-    "badge": "User data transparency",
-    "title": "Sổ Chấm Công legal documents",
-    "lead": "Sổ Chấm Công is a personal attendance-tracking app that's offline-first by design. This page gathers all of the app's legal documents — pick one below.",
-    "cards": {
-      "privacy": {
-        "title": "Privacy Policy",
-        "desc": "What data is collected, why, and how you stay in control of it."
-      },
-      "terms": {
-        "title": "Terms of Use",
-        "desc": "The binding terms that apply when you create an account or use the app."
-      },
-      "deleteAccount": {
-        "title": "Request Account Deletion",
-        "desc": "How to delete your account and server-side data, even without the app installed."
+    "metaDescription": "Sổ Chấm Công — log your work days using your own work types and rates, then see total work units and income for your actual pay period. Runs in the browser, free.",
+    "subtitle": "Personal attendance tracking",
+    "eyebrow": "Attendance tracking in your browser",
+    "title": "Log your work days, know right away what this month adds up to",
+    "lead": "Define your own work types and rates, log each day, then see total work units and income for the pay period you actually get paid on. No spreadsheet, no formulas of your own.",
+    "ctaCreate": "Create account",
+    "ctaLogin": "Sign in",
+    "ctaNote": "Free. Your attendance data is yours — delete it whenever you want.",
+    "preview": {
+      "title": "Statistics",
+      "period": "June (26/05 – 25/06)",
+      "workUnits": "Work units",
+      "hours": "Total hours",
+      "days": "Days logged",
+      "income": "Income",
+      "rows": {
+        "regular": "Regular",
+        "overtime": "Overtime",
+        "sunday": "Sunday"
       }
-    }
+    },
+    "features": {
+      "heading": "Enough for day-to-day attendance tracking",
+      "lead": "The three things you do most, and nothing you don't need.",
+      "workTypes": {
+        "title": "Work types the way you count them",
+        "desc": "Set your own name, coefficient and hourly rate for each work type — regular, overtime, half day, or whatever your workplace calls it."
+      },
+      "multiEntry": {
+        "title": "Log a day more than once",
+        "desc": "Regular hours in the morning, overtime in the afternoon — record each one separately with its hours and a note, instead of merging them into one line."
+      },
+      "payPeriod": {
+        "title": "Your real pay period",
+        "desc": "Does your workplace close the month on the 25th? Statistics run from the 26th of last month to the 25th of this one, not the calendar month."
+      }
+    },
+    "platforms": {
+      "heading": "On your computer and on your phone",
+      "lead": "One account, one set of data.",
+      "web": {
+        "title": "Web",
+        "desc": "Open a browser and it works — nothing to install. Sign-in is required because the data lives on the server so you can reach it from any machine."
+      },
+      "mobile": {
+        "title": "Mobile app",
+        "desc": "Works with no connection — data is stored on the device, and you can sign in later to sync. The mobile version is in testing."
+      }
+    },
+    "legalLabel": "Legal documents"
   },
   "terms": {
     "metaTitle": "Terms of Use",

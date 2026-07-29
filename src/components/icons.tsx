@@ -123,6 +123,62 @@ export function IconCloud(p: IconProps) {
   )
 }
 
+/** Loại công — 4 ô, ám chỉ "nhiều hạng mục do bạn tự đặt". */
+export function IconCategory(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </Svg>
+  )
+}
+
+/** Chấm công trong ngày — lịch có dấu tích. */
+export function IconCalendarCheck(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+      <line x1="8" y1="3" x2="8" y2="6" />
+      <line x1="16" y1="3" x2="16" y2="6" />
+      <polyline points="9 15 11 17 15 13" />
+    </Svg>
+  )
+}
+
+/** Thống kê — cột biểu đồ. */
+export function IconChart(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <line x1="4" y1="20" x2="20" y2="20" />
+      <line x1="8" y1="20" x2="8" y2="13" />
+      <line x1="12" y1="20" x2="12" y2="8" />
+      <line x1="16" y1="20" x2="16" y2="11" />
+    </Svg>
+  )
+}
+
+export function IconMonitor(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="2" y="4" width="20" height="13" rx="2" />
+      <line x1="9" y1="21" x2="15" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </Svg>
+  )
+}
+
+export function IconSmartphone(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="6" y="2" width="12" height="20" rx="2.5" />
+      <line x1="10.5" y1="18.5" x2="13.5" y2="18.5" />
+    </Svg>
+  )
+}
+
 export function IconXCircle(p: IconProps) {
   return (
     <Svg {...p}>
