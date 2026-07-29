@@ -65,10 +65,12 @@ export default async function LocaleLayout({
     // paint đầu tiên (xem src/lib/prefs.ts).
     <html lang={locale} className={beVietnamPro.variable} suppressHydrationWarning>
       <head>
-        {/* next/script (không phải <script> trần) — Next.js quản lý strategy
-            "beforeInteractive" đúng cách, tránh warning "script tag while
-            rendering React component" khi layout re-render lúc chuyển locale
-            client-side (LangToggle). */}
+        {/* next/script strategy="beforeInteractive" chỉ chạy đúng 1 lần lúc
+            tải trang thật — không phải cơ chế chịu được re-render phía
+            client. LangToggle vì vậy cố tình dùng window.location.href (hard
+            navigation) khi đổi locale thay vì router.replace mềm, nếu không
+            script này không chạy lại → mất data-theme + React báo lỗi
+            "script tag while rendering" (xem comment trong LangToggle.tsx). */}
         <Script id="prefs-script" strategy="beforeInteractive">
           {PREFS_SCRIPT}
         </Script>
