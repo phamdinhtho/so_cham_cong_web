@@ -1,0 +1,106 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { useRouter } from '@/i18n/navigation'
+import { apiErrorMessageKey } from '@/lib/api-errors'
+import { http } from '@/lib/http'
+import { writeDeviceVerificationHandoff } from '@/lib/auth-session'
+import s from '@/styles/form.module.css'
+
+interface LoginValues {
+  identifier: string
+  password: string
+}
+
+/** Shape `data` của `POST /auth/login` — 1 trong 2 nhánh, xem design.api.md. */
+interface LoginData {
+  requires_device_verification?: boolean
+  temp_token?: string
+  masked_email?: string
+}
+
+export function LoginForm() {
+  const t = useTranslations('auth.login')
+  const shared = useTranslations('auth.shared')
+  const tErrors = useTranslations('errors')
+  const router = useRouter()
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({ defaultValues: { identifier: '', password: '' } })
+
+  async function onSubmit(values: LoginValues) {
+    setFormError(null)
+    try {
+      const res = await http.post('/auth/login', values)
+      const data = (res.data?.data ?? {}) as LoginData
+
+      // Thiết bị lạ: backend KHÔNG cấp cookie session, chỉ trả temp_token để
+      // đổi lấy session sau khi nhập OTP (REQ-2.1).
+      if (data.requires_device_verification && data.temp_token) {
+        writeDeviceVerificationHandoff({
+          temp_token: data.temp_token,
+          masked_email: data.masked_email ?? null,
+        })
+        router.push('/verify-device')
+        return
+      }
+
+      router.push('/entries')
+      // Cookie session vừa được set — `router.refresh()` để Server Component
+      // của `(app)` đọc lại bằng cookie mới thay vì dùng payload RSC đã cache.
+      router.refresh()
+    } catch (error) {
+      setFormError(tErrors(apiErrorMessageKey(error)))
+    }
+  }
+
+  return (
+    <form className={s.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+      {formError ? (
+        <p className={s.formError} role="alert">
+          {formError}
+        </p>
+      ) : null}
+
+      <div className={s.field}>
+        <label className={s.label} htmlFor="identifier">
+          {t('identifierLabel')}
+        </label>
+        <input
+          id="identifier"
+          className={s.input}
+          type="text"
+          autoComplete="username"
+          aria-invalid={errors.identifier ? 'true' : undefined}
+          {...register('identifier', { required: shared('required') })}
+        />
+        {errors.identifier ? <p className={s.fieldError}>{errors.identifier.message}</p> : null}
+      </div>
+
+      <div className={s.field}>
+        <label className={s.label} htmlFor="password">
+          {t('passwordLabel')}
+        </label>
+        <input
+          id="password"
+          className={s.input}
+          type="password"
+          autoComplete="current-password"
+          aria-invalid={errors.password ? 'true' : undefined}
+          {...register('password', { required: shared('required') })}
+        />
+        {errors.password ? <p className={s.fieldError}>{errors.password.message}</p> : null}
+      </div>
+
+      <button className={s.submit} type="submit" disabled={isSubmitting}>
+        {isSubmitting ? shared('submitting') : t('submit')}
+      </button>
+    </form>
+  )
+}

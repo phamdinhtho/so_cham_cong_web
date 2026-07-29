@@ -89,7 +89,7 @@ quyết trước ở đây.
 | Icon                                                           | `src/components/icons.tsx`                                  |
 | Redux store (rỗng, chưa có slice) + Provider                   | `src/lib/redux/`, `src/app/providers.tsx`                   |
 | TanStack Query client + Provider                               | `src/lib/query-client.ts`, `src/app/providers.tsx`          |
-| Axios instance (chỉ Client Component gọi `/api/auth/*`)        | `src/lib/http.ts`                                           |
+| Axios instance (chỉ Client Component gọi `/bff/auth/*`)        | `src/lib/http.ts`                                           |
 
 ## Data flow (khi giai đoạn 2 có API)
 

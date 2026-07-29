@@ -13,4 +13,23 @@ export const NAV: NavItem[] = [
   { key: 'deleteAccount', href: '/delete-account' },
 ]
 
+export type AppNavKey = 'entries' | 'workTypes' | 'stats'
+
+export interface AppNavItem {
+  /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
+  key: AppNavKey
+  href: string
+}
+
+/**
+ * Nav của người đã đăng nhập (`AppShell`) — TÁCH RIÊNG khỏi `NAV` ở trên.
+ * `NAV` là nav công khai cho 4 trang pháp lý; gộp 2 cái là hiện link pháp lý
+ * trong app và hiện link chấm công cho người chưa đăng nhập.
+ */
+export const APP_NAV: AppNavItem[] = [
+  { key: 'entries', href: '/entries' },
+  { key: 'workTypes', href: '/work-types' },
+  { key: 'stats', href: '/stats' },
+]
+
 export const CONTACT_EMAIL = 'phamdinhtho.0105@gmail.com'

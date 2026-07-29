@@ -30,7 +30,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   lưu `localStorage`, áp dụng bằng script inline trong `<head>`
   (`src/lib/prefs.ts` → `PREFS_SCRIPT`) chạy trước paint đầu tiên.
 - Redux Toolkit (`src/lib/redux/`), Axios (`src/lib/http.ts`, chỉ cho
-  Client Component gọi `/api/auth/*`), React Hook Form, TanStack Query
+  Client Component gọi `/bff/auth/*`), React Hook Form, TanStack Query
   (`src/lib/query-client.ts` + `src/app/providers.tsx`) — cài đặt chủ động
   trước khi có consumer thật, xem
   [docs/adr/002-redux-axios-rhf-query.md](docs/adr/002-redux-axios-rhf-query.md)

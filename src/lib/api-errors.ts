@@ -1,0 +1,108 @@
+import { ApiError, WEB_ERROR_CODE } from './api-types'
+
+/**
+ * Đổi lỗi từ backend thành 1 key trong namespace `errors` của
+ * `src/messages/{vi,en}.json`.
+ *
+ * Dùng được ở CẢ server và client (không import `next/headers`) vì cùng 1
+ * lỗi có thể tới từ 2 đường khác nhau:
+ * - Server Component/Action → `ApiError` do `src/lib/api.ts` ném ra.
+ * - Client Component → `AxiosError` từ `src/lib/http.ts`, body lỗi nằm ở
+ *   `error.response.data` dạng `ApiFailure`.
+ *
+ * KHÔNG hiển thị `error.message`/`display_message` của backend cho người
+ * dùng: chúng là text kỹ thuật, chỉ có 1 ngôn ngữ, và một số message tiết lộ
+ * chi tiết nội bộ. Luôn đi qua hàm này rồi `t(key)`.
+ */
+
+/**
+ * Mọi code có copy riêng trong `messages.errors`. Code không nằm ở đây →
+ * `unknown` (vẫn hiện được gì đó cho người dùng, thay vì key rỗng).
+ *
+ * Nguồn: `so_cham_cong_backend/src/shared/exceptions/error_codes.ts` (nhóm
+ * Auth/User/OTP/Validation/Generic — bỏ các nhóm ngoài phạm vi MVP:
+ * ORG_*, ACC_DEL_*, PAYMENT_*, WORKPLACE_*, AGENT_*, PRODUCT_*) + 3 code
+ * `WEB_*` do `src/lib/api.ts` tự sinh.
+ */
+const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
+  // Auth
+  'AUTH_001', // sai định danh hoặc mật khẩu (KHÔNG nói rõ cái nào — xem auth CLAUDE.md rule 4)
+  'AUTH_002', // token không hợp lệ
+  'AUTH_003', // token hết hạn
+  'AUTH_004', // tài khoản bị khoá
+  'AUTH_005', // chưa đăng nhập
+  'AUTH_006', // không đủ quyền
+  'AUTH_007', // rate limit
+  // User
+  'USER_001', // không tìm thấy tài khoản (dùng ở forgot-password)
+  'USER_002', // trùng số điện thoại
+  'USER_003', // trùng email
+  'USER_004', // trùng tên đăng nhập
+  'USER_005', // tài khoản bị khoá
+  'USER_006', // mật khẩu không khớp
+  // OTP
+  'OTP_001', // OTP sai
+  'OTP_002', // OTP hết hạn
+  // Validation
+  'VALIDATION_001',
+  'VALIDATION_002',
+  // Generic
+  'COMMON_001', // không tìm thấy
+  'COMMON_002', // trùng dữ liệu
+  'COMMON_003', // lỗi máy chủ
+  // Web-side (src/lib/api.ts)
+  WEB_ERROR_CODE.NETWORK,
+  WEB_ERROR_CODE.MALFORMED,
+  WEB_ERROR_CODE.MISCONFIGURED,
+])
+
+/** Key dùng khi code không nhận diện được — phải tồn tại trong messages. */
+export const UNKNOWN_ERROR_KEY = 'unknown'
+
+/**
+ * Trích `error.code` từ 1 lỗi bất kỳ. Trả `null` nếu không phải lỗi có shape
+ * của backend (vd. `TypeError` do bug code, không nên hiện như lỗi nghiệp vụ).
+ */
+export function apiErrorCode(error: unknown): string | null {
+  if (error instanceof ApiError) return error.code
+
+  // AxiosError: body ApiFailure nằm ở response.data. Duck-type thay vì import
+  // axios — file này cũng chạy phía server, không cần kéo axios vào đó.
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const data = (error as { response?: { data?: unknown } }).response?.data
+    if (
+      typeof data === 'object' &&
+      data !== null &&
+      'error' in data &&
+      typeof (data as { error?: unknown }).error === 'object' &&
+      (data as { error: object | null }).error !== null
+    ) {
+      const code = (data as { error: { code?: unknown } }).error.code
+      if (typeof code === 'string') return code
+    }
+  }
+
+  return null
+}
+
+/**
+ * Key i18n từ 1 code đã biết sẵn dạng string.
+ *
+ * Cần riêng hàm này vì Server Action không ném lỗi qua ranh giới server/client
+ * được (xem `(app)/work-types/actions.ts`) — nó trả về `errorCode` dạng string,
+ * không phải `ApiError`. Truyền `{ code }` vào `apiErrorMessageKey()` sẽ KHÔNG
+ * khớp (hàm đó chỉ hiểu `ApiError` và `AxiosError`) và luôn rơi vào `unknown`.
+ */
+export function errorMessageKeyForCode(code: string | null | undefined): string {
+  if (code && KNOWN_ERROR_CODES.has(code)) return code
+  return UNKNOWN_ERROR_KEY
+}
+
+/**
+ * Key i18n để hiển thị cho người dùng, từ 1 lỗi đã bắt được. Luôn trả về 1 key
+ * có thật trong `messages.errors` — nơi gọi chỉ cần
+ * `t(apiErrorMessageKey(err))`.
+ */
+export function apiErrorMessageKey(error: unknown): string {
+  return errorMessageKeyForCode(apiErrorCode(error))
+}

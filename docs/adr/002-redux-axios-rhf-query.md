@@ -32,7 +32,7 @@ Toolkit.
 - fetch thuần: không thêm dependency, đủ cho REST đơn giản.
 - Axios: interceptor tiện cho case cần chung 1 chỗ (vd. tự thêm header,
   log lỗi tập trung), API quen thuộc hơn với nhiều dev.
-- **Chọn Axios cho phía Client Component** gọi `/api/auth/*` (xem
+- **Chọn Axios cho phía Client Component** gọi `/bff/auth/*` (xem
   `src/lib/http.ts`) — **không đổi** phần Route
   Handler/Server Component/Server Action gọi `so_cham_cong_backend`, vẫn
   dùng `fetch()` gốc của Next: axios không có lợi ích gì thêm ở đó (không
@@ -70,7 +70,7 @@ Cài `@reduxjs/toolkit` + `react-redux`, `axios`, `react-hook-form`,
 - `src/lib/redux/hooks.ts` — `useAppDispatch`/`useAppSelector` đã gắn type.
 - `src/lib/query-client.ts` + `src/app/providers.tsx` — `QueryClientProvider`
   bọc quanh `ReduxProvider`, wire vào `src/app/layout.tsx`.
-- `src/lib/http.ts` — axios instance `baseURL: '/api'`, chỉ dùng phía
+- `src/lib/http.ts` — axios instance `baseURL: '/bff'`, chỉ dùng phía
   Client Component gọi Route Handler auth.
 
 ## Hệ quả

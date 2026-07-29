@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Be_Vietnam_Pro } from 'next/font/google'
 import Script from 'next/script'
@@ -60,11 +60,51 @@ export default async function LocaleLayout({
   // xem https://next-intl.dev/docs/getting-started/app-router#static-rendering.
   setRequestLocale(locale)
 
+  // Chỉ gửi sang client những namespace mà Client Component thật sự dùng.
+  //
+  // `NextIntlClientProvider` không nhận `messages` sẽ tự đẩy TOÀN BỘ file
+  // message vào payload HTML của mọi trang — đo được 31/45 KB của `/stats` là
+  // message, trong đó có cả nguyên văn chính sách quyền riêng tư. Các namespace
+  // nội dung dài (`privacy`, `terms`, `deleteAccount`, `home`) và `stats` chỉ
+  // dùng ở Server Component nên không cần gửi.
+  //
+  // ⚠️ Thêm Client Component mới dùng namespace ngoài danh sách này thì phải
+  // thêm vào đây, nếu không nó lỗi "message not found" lúc chạy.
+  const messages = await getMessages({ locale })
+  const clientMessages = {
+    common: messages.common,
+    errors: messages.errors,
+    auth: messages.auth,
+    entries: messages.entries,
+    workTypes: messages.workTypes,
+  }
+
   return (
     // suppressHydrationWarning vì PREFS_SCRIPT có thể set data-theme trước
     // paint đầu tiên (xem src/lib/prefs.ts).
     <html lang={locale} className={beVietnamPro.variable} suppressHydrationWarning>
       <head>
+        {/* Material Symbols Rounded — icon của loại công (xem
+            src/lib/work-type-icons.ts). Phải dùng <link> chứ không
+            next/font/google: icon font này KHÔNG có trong danh sách font của
+            next/font (đã kiểm `font-data.json`).
+            `display=block` cố ý: font này render icon bằng ligature từ TÊN
+            icon, nên nếu để `swap` thì trong lúc font đang tải người dùng thấy
+            chữ thô "check_circle". `block` giữ chỗ trống rồi mới hiện. */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/google-font-display, @next/next/no-page-custom-font --
+            google-font-display: rule khuyên `swap`/`optional`, đúng cho font
+            CHỮ. Đây là font ICON render bằng ligature, `swap` sẽ hiện chữ thô
+            "check_circle" trước khi font tải xong — `block` là lựa chọn đúng
+            cho icon font, đánh đổi có ý thức.
+            no-page-custom-font: rule nói font phải nằm ở `pages/_document.js`
+            — khái niệm của Pages Router. Đây LÀ root layout của App Router,
+            áp cho mọi trang; cảnh báo này là false positive. */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block"
+        />
         {/* next/script strategy="beforeInteractive" chỉ chạy đúng 1 lần lúc
             tải trang thật — không phải cơ chế chịu được re-render phía
             client. LangToggle vì vậy cố tình dùng window.location.href (hard
@@ -76,7 +116,7 @@ export default async function LocaleLayout({
         </Script>
       </head>
       <body>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={clientMessages}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
       </body>

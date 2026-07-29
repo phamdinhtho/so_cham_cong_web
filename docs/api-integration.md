@@ -35,7 +35,7 @@ giới hạn same-origin/CORS.
 Riêng nhóm **auth**, luồng vẫn là:
 
 ```
-browser → (same-origin) Next.js Route Handler /api/auth/*  → (server-to-server) so_cham_cong_backend /auth/*
+browser → (same-origin) Next.js Route Handler /bff/auth/*  → (server-to-server) so_cham_cong_backend /auth/*
         ←  Set-Cookie relay lại thành cookie của web        ←  Set-Cookie gốc
 ```
 
@@ -72,7 +72,7 @@ tại.
 sang backend kèm relay cookie 2 chiều — ví dụ `POST /auth/login`:
 
 ```ts
-// src/app/api/auth/login/route.ts (CHƯA TỒN TẠI — viết khi feature đầu
+// src/app/bff/auth/login/route.ts (CHƯA TỒN TẠI — viết khi feature đầu
 // tiên cần, theo design.api.md, không copy nguyên khối này)
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -128,7 +128,7 @@ không phải auth) mới dùng `(await cookies()).set(...)` — Server Action
 ### Refresh token cho Server Component/Action — hạn chế cần biết
 
 Access token sống 15 phút (xem mục Auth dưới). Route Handler auth
-(`/api/auth/refresh-token`) set lại cookie được vì nó là Route Handler.
+(`/bff/auth/refresh-token`) set lại cookie được vì nó là Route Handler.
 **Server Component thì không** — Next.js không cho Server Component set
 cookie, nên nếu fetch trực tiếp tới backend dính 401 vì token hết hạn giữa
 lúc render, Server Component đó không có cách nào tự refresh-rồi-set-lại
@@ -186,7 +186,7 @@ backend thêm code mới).
 - Không có access/refresh token trong JSON response — backend set trực
   tiếp 2 cookie `httpOnly`: `access_token` (15 phút), `refresh_token` (7
   ngày). Có thêm `device_id` (30 ngày, cho luồng xác minh thiết bị lạ).
-  Route Handler auth (`/api/auth/*`) relay 2 cookie này qua Next.js,
+  Route Handler auth (`/bff/auth/*`) relay 2 cookie này qua Next.js,
   chúng trở thành cookie của chính domain web — browser không biết (và
   không cần biết) chúng vốn từ backend.
 - Route chính (`@JsonController("/auth")`): `POST /auth/login`,
@@ -196,9 +196,9 @@ backend thêm code mới).
   `POST /auth/google`, `POST /auth/zalo` (2 cái cuối còn là "sắp ra mắt" ở
   mobile, kiểm tra lại trạng thái trước khi dùng), 4 route
   `POST /auth/forgot-password/*`.
-- 401 do access token hết hạn (15 phút) → gọi `POST /api/auth/refresh-token`
+- 401 do access token hết hạn (15 phút) → gọi `POST /bff/auth/refresh-token`
   (qua proxy) rồi retry, giống `AuthRefreshInterceptor` bên app Flutter
-  (`so_cham_cong_app/lib/services/api/auth_refresh_interceptor.dart`) — khi
+  (`so_cham_cong_app/lib/services/bff/auth_refresh_interceptor.dart`) — khi
   viết fetch wrapper cho web, chép lại đúng logic "401 một lần → refresh →
   retry đúng 1 lần" từ đó, không tự nghĩ lại từ đầu.
 
@@ -215,17 +215,17 @@ API_BASE_URL=<origin thật của backend production>  # prod
 
 Không dùng tiền tố `NEXT_PUBLIC_` — chỉ Route Handler/Server
 Component/Server Action (chạy server-side) cần đọc biến này. Client
-Component gọi bằng path tương đối (`/api/auth/login`, ...), không cần biết
+Component gọi bằng path tương đối (`/bff/auth/login`, ...), không cần biết
 origin backend là gì.
 
 ## Fetch wrapper dự kiến (phía Client Component, chỉ cho auth — chưa implement)
 
-Chỉ auth cần gọi từ Client Component qua `/api/auth/*` (form đăng
+Chỉ auth cần gọi từ Client Component qua `/bff/auth/*` (form đăng
 nhập/đăng ký cần phản hồi ngay trong lúc gõ, không đợi 1 lượt
 render/submit form thường). Đọc/ghi dữ liệu thường không cần wrapper này —
 đi qua Server Component/Server Action như mục trên.
 
-Dùng instance Axios đã cấu hình sẵn (`src/lib/http.ts`, `baseURL: '/api'`
+Dùng instance Axios đã cấu hình sẵn (`src/lib/http.ts`, `baseURL: '/bff'`
 — xem [adr/002-redux-axios-rhf-query.md](adr/002-redux-axios-rhf-query.md)),
 không tự gọi `fetch` trần:
 

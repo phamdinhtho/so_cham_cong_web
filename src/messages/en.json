@@ -1,18 +1,118 @@
 {
+  "errors": {
+    "unknown": "Something went wrong. Please try again.",
+    "AUTH_001": "Incorrect username or password.",
+    "AUTH_002": "Your session is invalid. Please sign in again.",
+    "AUTH_003": "Your session has expired. Please sign in again.",
+    "AUTH_004": "This account is locked. Please contact support.",
+    "AUTH_005": "You need to sign in to continue.",
+    "AUTH_006": "You don't have permission to do this.",
+    "AUTH_007": "Too many attempts. Please wait a few minutes and try again.",
+    "USER_001": "No account matches these details.",
+    "USER_002": "That phone number is already used by another account.",
+    "USER_003": "That email is already used by another account.",
+    "USER_004": "That username is already taken.",
+    "USER_005": "This account is locked. Please contact support.",
+    "USER_006": "The passwords don't match.",
+    "OTP_001": "That verification code is incorrect.",
+    "OTP_002": "That verification code has expired. Please request a new one.",
+    "VALIDATION_001": "Some details aren't valid. Please check and try again.",
+    "VALIDATION_002": "That request isn't valid. Please check and try again.",
+    "COMMON_001": "Not found.",
+    "COMMON_002": "This already exists.",
+    "COMMON_003": "The server ran into a problem. Please try again later.",
+    "WEB_NETWORK": "Couldn't reach the server. Check your connection and try again.",
+    "WEB_MALFORMED_RESPONSE": "The server returned an unreadable response. Please try again later.",
+    "WEB_MISCONFIGURED": "The app isn't configured correctly. Please contact support."
+  },
+  "auth": {
+    "shared": {
+      "submit": "Continue",
+      "submitting": "Working…",
+      "backToLogin": "Back to sign in",
+      "required": "This field is required.",
+      "emailInvalid": "That email doesn’t look valid.",
+      "passwordMin": "Password must be at least 8 characters.",
+      "passwordMismatch": "The passwords don’t match."
+    },
+    "login": {
+      "metaTitle": "Sign in",
+      "title": "Sign in",
+      "lead": "Sign in to log your work and track your income.",
+      "identifierLabel": "Username, email, or phone",
+      "passwordLabel": "Password",
+      "submit": "Sign in",
+      "forgotPassword": "Forgot your password?",
+      "noAccount": "Don’t have an account?",
+      "registerLink": "Create one"
+    },
+    "register": {
+      "metaTitle": "Create account",
+      "title": "Create account",
+      "lead": "Create an account to start logging work — no app install needed.",
+      "userNameLabel": "Username",
+      "emailLabel": "Email",
+      "phoneLabel": "Phone number (optional)",
+      "passwordLabel": "Password",
+      "confirmPasswordLabel": "Confirm password",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    },
+    "verifyDevice": {
+      "metaTitle": "Verify this device",
+      "title": "Verify this device",
+      "lead": "This is your first time signing in from this device. Enter the code we just emailed you to continue.",
+      "otpLabel": "Verification code",
+      "trustDeviceLabel": "Trust this device for 30 days",
+      "submit": "Verify",
+      "missingSession": "That verification session is no longer valid. Please sign in again."
+    },
+    "forgotPassword": {
+      "metaTitle": "Forgot password",
+      "title": "Reset your password",
+      "findAccount": {
+        "lead": "Enter the email or phone number on your account so we can find it.",
+        "identifierLabel": "Email or phone number"
+      },
+      "sendOtp": {
+        "lead": "Choose how to receive your verification code.",
+        "methodEmail": "Send by email",
+        "methodSms": "Send by SMS"
+      },
+      "verifyOtp": {
+        "lead": "Enter the verification code you received.",
+        "otpLabel": "Verification code"
+      },
+      "resetPassword": {
+        "lead": "Set a new password for your account.",
+        "newPasswordLabel": "New password",
+        "confirmPasswordLabel": "Confirm new password",
+        "submit": "Change password"
+      },
+      "done": "Your password has been changed. You can sign in with it now."
+    }
+  },
   "common": {
     "brand": "Sổ Chấm Công",
     "nav": {
       "home": "Home",
       "privacy": "Privacy",
       "terms": "Terms",
-      "deleteAccount": "Delete account"
+      "deleteAccount": "Delete account",
+      "entries": "Log work",
+      "workTypes": "Work types",
+      "stats": "Stats"
     },
-    "footer": { "copyright": "© 2026 Sổ Chấm Công. All rights reserved." },
+    "footer": {
+      "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
+    },
     "toc": "Contents",
     "menuToggleLabel": "Open menu",
     "themeToggleLabel": "Toggle light/dark theme",
     "backToTopLabel": "Back to top",
-    "readMore": "Read more"
+    "readMore": "Read more",
+    "logout": "Sign out"
   },
   "home": {
     "metaDescription": "Legal page for the Sổ Chấm Công app — privacy policy, terms of use, and account-deletion instructions.",
@@ -280,5 +380,82 @@
         "contactNote": "We respond to privacy-related requests as promptly as possible."
       }
     }
+  },
+  "workTypes": {
+    "metaTitle": "Work types",
+    "title": "Work types",
+    "lead": "Work types decide how your logged hours convert to work units and income.",
+    "empty": "No work types yet. Create your first one to start logging work.",
+    "addNew": "Add work type",
+    "form": {
+      "createTitle": "New work type",
+      "editTitle": "Edit work type",
+      "nameLabel": "Name",
+      "coefficientLabel": "Work-unit coefficient",
+      "coefficientHint": "For example: normal 1, overtime 1.5, half day 0.5.",
+      "unitRateLabel": "Rate per hour",
+      "unitRateHint": "Leave 0 if you only want to track work units, not money.",
+      "standardHoursLabel": "Standard hours per work unit",
+      "colorLabel": "Colour",
+      "iconLabel": "Icon",
+      "create": "Create work type",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "numberInvalid": "Please enter a valid number.",
+      "numberMin": "This can’t be less than 0."
+    },
+    "list": {
+      "coefficient": "Coefficient",
+      "unitRate": "Rate/hour",
+      "standardHours": "Hours per unit",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete this work type? Entries that used it are kept."
+    }
+  },
+  "entries": {
+    "metaTitle": "Log work",
+    "title": "Log work",
+    "lead": "Record each work day. A single day can have several entries with different work types.",
+    "empty": "No entries yet. Add your first one below.",
+    "noWorkTypes": "You need at least one work type before you can log work.",
+    "goToWorkTypes": "Create a work type",
+    "addNew": "Add entry",
+    "form": {
+      "createTitle": "New entry",
+      "editTitle": "Edit entry",
+      "dateLabel": "Date",
+      "workTypeLabel": "Work type",
+      "hoursLabel": "Hours",
+      "noteLabel": "Note (optional)",
+      "create": "Save",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "dateInvalid": "Please pick a date.",
+      "numberInvalid": "Please enter a valid number.",
+      "numberMin": "Hours can’t be less than 0."
+    },
+    "list": {
+      "hoursSuffix": "h",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete this entry?",
+      "deletedWorkType": "Deleted work type"
+    }
+  },
+  "stats": {
+    "metaTitle": "Stats",
+    "title": "Stats",
+    "periodDefault": "{month}/{year}",
+    "periodCustom": "{month}/{year} ({start} – {end})",
+    "prevPeriod": "Previous period",
+    "nextPeriod": "Next period",
+    "empty": "No entries in this period yet.",
+    "totalWorkUnits": "Total work units",
+    "totalHours": "Total hours",
+    "totalIncome": "Estimated income",
+    "dayCount": "Days worked",
+    "breakdownTitle": "By work type",
+    "breakdownEntries": "{count} entries"
   }
 }

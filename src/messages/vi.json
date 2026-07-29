@@ -1,18 +1,118 @@
 {
+  "errors": {
+    "unknown": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "AUTH_001": "Tên đăng nhập hoặc mật khẩu không đúng.",
+    "AUTH_002": "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+    "AUTH_003": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "AUTH_004": "Tài khoản đang bị khoá. Vui lòng liên hệ hỗ trợ.",
+    "AUTH_005": "Bạn cần đăng nhập để tiếp tục.",
+    "AUTH_006": "Bạn không có quyền thực hiện việc này.",
+    "AUTH_007": "Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
+    "USER_001": "Không tìm thấy tài khoản khớp với thông tin này.",
+    "USER_002": "Số điện thoại này đã được dùng cho tài khoản khác.",
+    "USER_003": "Email này đã được dùng cho tài khoản khác.",
+    "USER_004": "Tên đăng nhập này đã có người dùng.",
+    "USER_005": "Tài khoản đang bị khoá. Vui lòng liên hệ hỗ trợ.",
+    "USER_006": "Mật khẩu nhập lại không khớp.",
+    "OTP_001": "Mã xác minh không đúng.",
+    "OTP_002": "Mã xác minh đã hết hạn. Hãy yêu cầu mã mới.",
+    "VALIDATION_001": "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.",
+    "VALIDATION_002": "Yêu cầu không hợp lệ. Vui lòng kiểm tra lại.",
+    "COMMON_001": "Không tìm thấy dữ liệu.",
+    "COMMON_002": "Dữ liệu này đã tồn tại.",
+    "COMMON_003": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
+    "WEB_NETWORK": "Không kết nối được tới máy chủ. Kiểm tra kết nối mạng rồi thử lại.",
+    "WEB_MALFORMED_RESPONSE": "Máy chủ trả về dữ liệu không đọc được. Vui lòng thử lại sau.",
+    "WEB_MISCONFIGURED": "Ứng dụng chưa được cấu hình đúng. Vui lòng liên hệ hỗ trợ."
+  },
+  "auth": {
+    "shared": {
+      "submit": "Tiếp tục",
+      "submitting": "Đang xử lý…",
+      "backToLogin": "Về trang đăng nhập",
+      "required": "Vui lòng nhập thông tin này.",
+      "emailInvalid": "Email không đúng định dạng.",
+      "passwordMin": "Mật khẩu cần tối thiểu 8 ký tự.",
+      "passwordMismatch": "Mật khẩu nhập lại không khớp."
+    },
+    "login": {
+      "metaTitle": "Đăng nhập",
+      "title": "Đăng nhập",
+      "lead": "Đăng nhập để chấm công và xem thu nhập của bạn.",
+      "identifierLabel": "Tên đăng nhập, email hoặc số điện thoại",
+      "passwordLabel": "Mật khẩu",
+      "submit": "Đăng nhập",
+      "forgotPassword": "Quên mật khẩu?",
+      "noAccount": "Chưa có tài khoản?",
+      "registerLink": "Đăng ký"
+    },
+    "register": {
+      "metaTitle": "Đăng ký",
+      "title": "Tạo tài khoản",
+      "lead": "Tạo tài khoản để bắt đầu chấm công — không cần cài ứng dụng.",
+      "userNameLabel": "Tên đăng nhập",
+      "emailLabel": "Email",
+      "phoneLabel": "Số điện thoại (không bắt buộc)",
+      "passwordLabel": "Mật khẩu",
+      "confirmPasswordLabel": "Nhập lại mật khẩu",
+      "submit": "Tạo tài khoản",
+      "haveAccount": "Đã có tài khoản?",
+      "loginLink": "Đăng nhập"
+    },
+    "verifyDevice": {
+      "metaTitle": "Xác minh thiết bị",
+      "title": "Xác minh thiết bị",
+      "lead": "Đây là lần đầu bạn đăng nhập từ thiết bị này. Nhập mã chúng tôi vừa gửi qua email để tiếp tục.",
+      "otpLabel": "Mã xác minh",
+      "trustDeviceLabel": "Tin cậy thiết bị này trong 30 ngày",
+      "submit": "Xác minh",
+      "missingSession": "Phiên xác minh không còn hiệu lực. Vui lòng đăng nhập lại."
+    },
+    "forgotPassword": {
+      "metaTitle": "Quên mật khẩu",
+      "title": "Đặt lại mật khẩu",
+      "findAccount": {
+        "lead": "Nhập email hoặc số điện thoại đã đăng ký để chúng tôi tìm tài khoản của bạn.",
+        "identifierLabel": "Email hoặc số điện thoại"
+      },
+      "sendOtp": {
+        "lead": "Chọn cách nhận mã xác minh.",
+        "methodEmail": "Gửi qua email",
+        "methodSms": "Gửi qua SMS"
+      },
+      "verifyOtp": {
+        "lead": "Nhập mã xác minh vừa nhận.",
+        "otpLabel": "Mã xác minh"
+      },
+      "resetPassword": {
+        "lead": "Đặt mật khẩu mới cho tài khoản của bạn.",
+        "newPasswordLabel": "Mật khẩu mới",
+        "confirmPasswordLabel": "Nhập lại mật khẩu mới",
+        "submit": "Đổi mật khẩu"
+      },
+      "done": "Đã đổi mật khẩu. Bạn có thể đăng nhập bằng mật khẩu mới."
+    }
+  },
   "common": {
     "brand": "Sổ Chấm Công",
     "nav": {
       "home": "Trang chủ",
       "privacy": "Quyền riêng tư",
       "terms": "Điều khoản",
-      "deleteAccount": "Xoá tài khoản"
+      "deleteAccount": "Xoá tài khoản",
+      "entries": "Chấm công",
+      "workTypes": "Loại công",
+      "stats": "Thống kê"
     },
-    "footer": { "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền." },
+    "footer": {
+      "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
+    },
     "toc": "Mục lục",
     "menuToggleLabel": "Mở mục lục",
     "themeToggleLabel": "Đổi giao diện sáng/tối",
     "backToTopLabel": "Lên đầu trang",
-    "readMore": "Xem chi tiết"
+    "readMore": "Xem chi tiết",
+    "logout": "Đăng xuất"
   },
   "home": {
     "metaDescription": "Trang pháp lý của ứng dụng Sổ Chấm Công — chính sách quyền riêng tư, điều khoản sử dụng và hướng dẫn yêu cầu xoá tài khoản.",
@@ -280,5 +380,82 @@
         "contactNote": "Chúng tôi phản hồi các yêu cầu về quyền riêng tư trong thời gian sớm nhất có thể."
       }
     }
+  },
+  "workTypes": {
+    "metaTitle": "Loại công",
+    "title": "Loại công",
+    "lead": "Loại công quyết định cách quy đổi số công và tính thu nhập khi bạn chấm công.",
+    "empty": "Chưa có loại công nào. Tạo loại công đầu tiên để bắt đầu chấm công.",
+    "addNew": "Thêm loại công",
+    "form": {
+      "createTitle": "Loại công mới",
+      "editTitle": "Sửa loại công",
+      "nameLabel": "Tên loại công",
+      "coefficientLabel": "Hệ số công",
+      "coefficientHint": "Ví dụ: công thường 1, tăng ca 1.5, nửa công 0.5.",
+      "unitRateLabel": "Đơn giá mỗi giờ",
+      "unitRateHint": "Để 0 nếu bạn chỉ muốn theo dõi số công, không tính tiền.",
+      "standardHoursLabel": "Số giờ chuẩn của 1 công",
+      "colorLabel": "Màu",
+      "iconLabel": "Icon",
+      "create": "Tạo loại công",
+      "save": "Lưu thay đổi",
+      "cancel": "Huỷ",
+      "numberInvalid": "Vui lòng nhập một số hợp lệ.",
+      "numberMin": "Giá trị không được nhỏ hơn 0."
+    },
+    "list": {
+      "coefficient": "Hệ số",
+      "unitRate": "Đơn giá/giờ",
+      "standardHours": "Giờ/công",
+      "edit": "Sửa",
+      "delete": "Xoá",
+      "confirmDelete": "Xoá loại công này? Các lần chấm công đã dùng nó vẫn được giữ lại."
+    }
+  },
+  "entries": {
+    "metaTitle": "Chấm công",
+    "title": "Chấm công",
+    "lead": "Ghi lại từng ngày công. Một ngày có thể chấm nhiều lần với các loại công khác nhau.",
+    "empty": "Chưa có ngày công nào được ghi. Thêm lần chấm công đầu tiên bên dưới.",
+    "noWorkTypes": "Bạn cần có ít nhất một loại công trước khi chấm công.",
+    "goToWorkTypes": "Tạo loại công",
+    "addNew": "Thêm lần chấm công",
+    "form": {
+      "createTitle": "Lần chấm công mới",
+      "editTitle": "Sửa lần chấm công",
+      "dateLabel": "Ngày",
+      "workTypeLabel": "Loại công",
+      "hoursLabel": "Số giờ",
+      "noteLabel": "Ghi chú (không bắt buộc)",
+      "create": "Lưu",
+      "save": "Lưu thay đổi",
+      "cancel": "Huỷ",
+      "dateInvalid": "Vui lòng chọn ngày.",
+      "numberInvalid": "Vui lòng nhập một số hợp lệ.",
+      "numberMin": "Số giờ không được nhỏ hơn 0."
+    },
+    "list": {
+      "hoursSuffix": "giờ",
+      "edit": "Sửa",
+      "delete": "Xoá",
+      "confirmDelete": "Xoá lần chấm công này?",
+      "deletedWorkType": "Loại công đã xoá"
+    }
+  },
+  "stats": {
+    "metaTitle": "Thống kê",
+    "title": "Thống kê",
+    "periodDefault": "Tháng {month}/{year}",
+    "periodCustom": "Tháng {month}/{year} ({start} – {end})",
+    "prevPeriod": "Kỳ trước",
+    "nextPeriod": "Kỳ sau",
+    "empty": "Kỳ này chưa có ngày công nào.",
+    "totalWorkUnits": "Tổng công",
+    "totalHours": "Tổng giờ",
+    "totalIncome": "Thu nhập ước tính",
+    "dayCount": "Số ngày có công",
+    "breakdownTitle": "Bóc tách theo loại công",
+    "breakdownEntries": "{count} lần"
   }
 }

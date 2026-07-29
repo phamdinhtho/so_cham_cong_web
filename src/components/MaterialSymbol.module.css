@@ -1,0 +1,14 @@
+.symbol {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  display: inline-block;
+  flex: none;
+  user-select: none;
+  /* Tên icon là 1 ligature — không được để browser wrap/tách chuỗi, sẽ hỏng glyph. */
+  white-space: nowrap;
+  word-wrap: normal;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
