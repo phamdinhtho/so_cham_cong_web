@@ -7,6 +7,44 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Đổ bóng khi trang đã rời khỏi đỉnh — class `page-scrolled` do `HomeMotion.tsx`
+   gắn lên <html>. Gắn ở <html> chứ không ở đây vì tên class trong CSS Module bị
+   băm, JS bên ngoài không gọi tên được.
+
+   CỐ Ý không neo vào `motion-ready`: đây là chỉ báo trạng thái ("thanh này đang
+   nổi trên nội dung"), không phải trang trí — người tắt chuyển động vẫn cần nó.
+   Cũng cố ý không đổi chiều cao: thanh co lại làm cả trang nhích lên, đọc rất
+   khó chịu. */
+.topbar {
+  transition:
+    box-shadow var(--dur-base, 200ms) var(--ease-out, ease),
+    background-color var(--dur-base, 200ms) var(--ease-out, ease);
+}
+
+html:global(.page-scrolled) .topbar {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow:
+    0 1px 0 var(--border),
+    0 8px 24px rgba(11, 86, 55, 0.07);
+}
+
+html:global([data-theme='dark'].page-scrolled) .topbar {
+  box-shadow:
+    0 1px 0 var(--border),
+    0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Theme tối còn đến từ cài đặt hệ thống chứ không chỉ từ `data-theme` — xem
+   cặp rule dark trong globals.css. Thiếu nhánh này thì người để theme "theo hệ
+   thống" ở chế độ tối vẫn nhận bóng của bản sáng. */
+@media (prefers-color-scheme: dark) {
+  html:global(.page-scrolled):not([data-theme='light']) .topbar {
+    box-shadow:
+      0 1px 0 var(--border),
+      0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+
 .inner {
   max-width: var(--maxw);
   margin: 0 auto;

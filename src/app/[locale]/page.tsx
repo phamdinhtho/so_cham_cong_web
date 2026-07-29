@@ -2,6 +2,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import type { ReactNode } from 'react'
 import { AppStoreMark, GooglePlayMark } from '@/components/BrandMarks'
 import { Footer, FooterColumns } from '@/components/Footer'
+import { HomeMotion } from '@/components/HomeMotion'
 import {
   IconBadgeCheck,
   IconBell,
@@ -10,6 +11,8 @@ import {
   IconChart,
   IconCheck,
   IconChevronDown,
+  IconChevronRight,
+  IconClock,
   IconCloud,
   IconDoc,
   IconDownload,
@@ -98,6 +101,10 @@ const BIZ_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'team', icon: <IconCalendarCheck /> },
 ]
 
+/** Thang quyền, vẽ theo ĐÚNG thứ tự giảm dần quyền — đây là điểm bán chính của
+ *  chế độ tổ chức nên được vẽ thành hình, không để lẫn trong một dòng bullet. */
+const BIZ_ROLES = ['owner', 'manager', 'member'] as const
+
 const PRIVACY_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'offline', icon: <IconSmartphone /> },
   { key: 'otp', icon: <IconShield /> },
@@ -147,18 +154,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <TopBar
         cta={
           <>
-            {/* Liên hệ = mailto thật, không phải anchor xuống footer: người bấm
-                "Liên hệ" muốn gửi được thư ngay, không phải bị cuộn đi chỗ khác.
-                ⚠️ `cta` của TopBar tự ẩn ở ≤720px (bug overflow đã đo, xem
-                TopBar.tsx) — nên trên mobile nút này không có. Đường đi thay thế
-                là email trong footer, luôn hiện. */}
-            <a
-              className={`${s.btnSecondary} ${s.btnTopbar} ${s.btnContact}`}
-              href={`mailto:${CONTACT_EMAIL}`}
-            >
+            {/* Liên hệ → trang `/contact` (specs/contact REQ-12), KHÔNG còn
+                `mailto:`. Lý do đổi: `mailto:` hỏng IM LẶNG trên máy chưa đặt ứng
+                dụng thư mặc định — bấm vào không có gì xảy ra và người dùng kết
+                luận nút bị lỗi. Trang thật thì luôn mở được, và còn thu được ngữ
+                cảnh (nền tảng/ngôn ngữ/tài khoản) để hỗ trợ không phải hỏi lại.
+                ⚠️ `cta` của TopBar vẫn tự ẩn ở ≤720px (bug overflow đã đo, xem
+                TopBar.tsx) — nên nút này KHÔNG phải lối vào duy nhất. `/contact`
+                đã nằm trong `NAV` (`src/lib/nav.ts`) nên hiện cả ở chân trang,
+                luôn thấy ở mọi khổ màn hình (REQ-11.1). */}
+            <Link className={`${s.btnSecondary} ${s.btnTopbar} ${s.btnContact}`} href="/contact">
               <IconMail />
               {t('contact')}
-            </a>
+            </Link>
             <Link className={`${s.btnSecondary} ${s.btnTopbar}`} href="/login">
               {t('ctaLogin')}
             </Link>
@@ -169,84 +177,113 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         }
       />
 
-      <div className={s.wrap}>
-        <section className={s.hero}>
-          <div>
-            <span className={s.eyebrow}>
-              <IconCloud /> {t('eyebrow')}
-            </span>
-            <h1 className={s.title}>{t('title')}</h1>
-            <p className={s.lead}>{t('lead')}</p>
-            <div className={s.ctaRow}>
-              <Link className={s.btnPrimary} href="/register">
-                {t('ctaCreate')}
-              </Link>
-              <Link className={s.btnSecondary} href="/login">
-                {t('ctaLogin')}
-              </Link>
-            </div>
-            <p className={s.ctaNote}>{t('ctaNote')}</p>
-          </div>
-
-          {/* aria-hidden: minh hoạ bằng số giả, đọc lên chỉ làm người dùng
-              trình đọc màn hình tưởng đây là số liệu của họ. Nội dung thật
-              tương đương đã nằm ở tiêu đề + đoạn dẫn bên trên. */}
-          <div className={s.preview} aria-hidden>
-            <div className={s.previewHead}>
-              <strong className={s.previewTitle}>{t('preview.title')}</strong>
-              <span className={s.previewPeriod}>{t('preview.period')}</span>
+      {/* Banner full-bleed: CỐ Ý nằm NGOÀI `.wrap`. Nền banner phải tràn hết
+          chiều ngang viewport, mà `.wrap` giới hạn `--maxw` — nên `.wrap` chỉ
+          mở lại SAU khi banner đóng (ở section "Dùng thế nào"). Bề rộng nội dung
+          trong banner do `.heroBannerInner` giữ, khớp đúng `--maxw` nên chữ vẫn
+          thẳng hàng với các section bên dưới. */}
+      <div className={s.heroBanner}>
+        <div className={s.heroBannerInner}>
+          <section className={s.hero}>
+            <div data-reveal-group>
+              <span className={s.eyebrow}>
+                <IconCloud /> {t('eyebrow')}
+              </span>
+              <h1 className={s.title}>{t('title')}</h1>
+              <p className={s.lead}>{t('lead')}</p>
+              <div className={s.ctaRow}>
+                <Link className={s.btnPrimary} href="/register">
+                  {t('ctaCreate')}
+                </Link>
+                <Link className={s.btnSecondary} href="/login">
+                  {t('ctaLogin')}
+                </Link>
+              </div>
+              <p className={s.ctaNote}>{t('ctaNote')}</p>
             </div>
 
-            <div className={s.tiles}>
-              <div className={s.tile}>
-                <span className={s.tileLabel}>{t('preview.workUnits')}</span>
-                <span className={s.tileValue}>{format.number(PREVIEW.workUnits, oneDecimal)}</span>
+            {/* aria-hidden: minh hoạ bằng số giả, đọc lên chỉ làm người dùng
+                trình đọc màn hình tưởng đây là số liệu của họ. Nội dung thật
+                tương đương đã nằm ở tiêu đề + đoạn dẫn bên trên. */}
+            <div className={s.preview} data-reveal data-parallax data-count-trigger aria-hidden>
+              <div className={s.previewHead}>
+                <strong className={s.previewTitle}>{t('preview.title')}</strong>
+                <span className={s.previewPeriod}>{t('preview.period')}</span>
               </div>
-              <div className={s.tile}>
-                <span className={s.tileLabel}>{t('preview.hours')}</span>
-                <span className={s.tileValue}>{format.number(PREVIEW.hours)}</span>
-              </div>
-              <div className={s.tile}>
-                <span className={s.tileLabel}>{t('preview.days')}</span>
-                <span className={s.tileValue}>{format.number(PREVIEW.days)}</span>
-              </div>
-              <div className={s.tile}>
-                <span className={s.tileLabel}>{t('preview.income')}</span>
-                <span className={`${s.tileValue} ${s.tileValueMoney}`}>
-                  {format.number(PREVIEW.income)}
-                </span>
-              </div>
-            </div>
 
-            <div className={s.rows}>
-              {PREVIEW.rows.map((row) => (
-                <div key={row.key} className={s.row}>
-                  <WorkTypeBadge
-                    colorValue={row.color}
-                    iconCodePoint={row.icon.codePoint}
-                    size={30}
-                  />
-                  <span className={s.rowName}>{t(`preview.rows.${row.key}`)}</span>
-                  <span className={s.rowNum}>{format.number(row.value, oneDecimal)}</span>
+              <div className={s.tiles}>
+                <div className={s.tile}>
+                  <span className={s.tileLabel}>{t('preview.workUnits')}</span>
+                  <span
+                    className={s.tileValue}
+                    data-count={PREVIEW.workUnits}
+                    data-count-decimals={1}
+                  >
+                    {format.number(PREVIEW.workUnits, oneDecimal)}
+                  </span>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
+                <div className={s.tile}>
+                  <span className={s.tileLabel}>{t('preview.hours')}</span>
+                  <span className={s.tileValue} data-count={PREVIEW.hours} data-count-decimals={0}>
+                    {format.number(PREVIEW.hours)}
+                  </span>
+                </div>
+                <div className={s.tile}>
+                  <span className={s.tileLabel}>{t('preview.days')}</span>
+                  <span className={s.tileValue} data-count={PREVIEW.days} data-count-decimals={0}>
+                    {format.number(PREVIEW.days)}
+                  </span>
+                </div>
+                <div className={s.tile}>
+                  <span className={s.tileLabel}>{t('preview.income')}</span>
+                  <span
+                    className={`${s.tileValue} ${s.tileValueMoney}`}
+                    data-count={PREVIEW.income}
+                    data-count-decimals={0}
+                  >
+                    {format.number(PREVIEW.income)}
+                  </span>
+                </div>
+              </div>
 
-        <section className={s.statStrip}>
-          {STATS.map((key) => (
-            <div key={key} className={s.stat}>
-              <span className={s.statValue}>{t(`stats.${key}Value`)}</span>
-              <span className={s.statLabel}>{t(`stats.${key}Label`)}</span>
+              <div className={s.rows}>
+                {PREVIEW.rows.map((row) => (
+                  <div key={row.key} className={s.row}>
+                    <WorkTypeBadge
+                      colorValue={row.color}
+                      iconCodePoint={row.icon.codePoint}
+                      size={30}
+                    />
+                    <span className={s.rowName}>{t(`preview.rows.${row.key}`)}</span>
+                    <span className={s.rowNum} data-count={row.value} data-count-decimals={1}>
+                      {format.number(row.value, oneDecimal)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </section>
+          </section>
 
+          <section className={s.statStrip} data-reveal-group>
+            {STATS.map((key) => (
+              <div key={key} className={s.stat}>
+                <span className={s.statValue}>{t(`stats.${key}Value`)}</span>
+                <span className={s.statLabel}>{t(`stats.${key}Label`)}</span>
+              </div>
+            ))}
+          </section>
+        </div>
+      </div>
+
+      <div className={s.wrap}>
         <section className={s.block}>
-          <h2 className={s.blockHeading}>{t('steps.heading')}</h2>
-          <p className={s.blockLead}>{t('steps.lead')}</p>
-          <div className={s.steps}>
+          <h2 className={s.blockHeading} data-reveal>
+            {t('steps.heading')}
+          </h2>
+          <p className={s.blockLead} data-reveal>
+            {t('steps.lead')}
+          </p>
+          <div className={s.steps} data-reveal-group>
             {STEPS.map((key, i) => (
               <div key={key} className={s.step}>
                 <span className={s.stepNum} aria-hidden>
@@ -260,9 +297,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
 
         <section className={s.block}>
-          <h2 className={s.blockHeading}>{t('features.heading')}</h2>
-          <p className={s.blockLead}>{t('features.lead')}</p>
-          <div className={s.cards}>
+          <h2 className={s.blockHeading} data-reveal>
+            {t('features.heading')}
+          </h2>
+          <p className={s.blockLead} data-reveal>
+            {t('features.lead')}
+          </p>
+          <div className={s.cards} data-reveal-group>
             {FEATURES.map((feature) => (
               <article key={feature.key} className={s.card}>
                 <span className={s.cardIcon}>{feature.icon}</span>
@@ -275,38 +316,77 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         <section className={s.block}>
           <div className={s.bizBlock}>
-            <div>
+            <div className={s.bizIntro} data-reveal-group>
               <span className={s.eyebrow}>
                 <IconUsers /> {t('business.eyebrow')}
               </span>
-              <h2 className={s.blockHeading} style={{ marginTop: 14 }}>
-                {t('business.heading')}
-              </h2>
-              <p className={s.blockLead} style={{ marginBottom: 0 }}>
-                {t('business.lead')}
-              </p>
-            </div>
-            <div>
-              <ul className={s.bizList}>
-                {BIZ_ITEMS.map((item) => (
-                  <li key={item.key} className={s.bizItem}>
-                    {item.icon}
-                    <span>{t(`business.${item.key}`)}</span>
+              <h2 className={s.bizHeading}>{t('business.heading')}</h2>
+              <p className={s.bizLead}>{t('business.lead')}</p>
+
+              {/* `ul` + `aria-label`: thang quyền là một DANH SÁCH có thứ tự ý
+                  nghĩa, không phải trang trí — người dùng trình đọc màn hình
+                  phải nghe được 3 mức, nên không `aria-hidden` như các khối
+                  minh hoạ khác trên trang. Mũi tên thì `aria-hidden` vì "Owner
+                  ›  Manager" đọc lên không thêm nghĩa gì. */}
+              <ul className={s.roleLadder} data-reveal-group aria-label={t('business.rolesLabel')}>
+                {BIZ_ROLES.map((role, i) => (
+                  <li key={role} className={s.roleStep}>
+                    {i > 0 && <IconChevronRight />}
+                    <span className={s.roleChip}>
+                      <strong className={s.roleName}>{t(`business.roles.${role}.name`)}</strong>
+                      <span className={s.roleDesc}>{t(`business.roles.${role}.desc`)}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
+
+              {/* ⚠️ CTA chính trỏ `/register`, KHÔNG phải route tạo tổ chức:
+                  chế độ tổ chức hiện chỉ chạy trong app Flutter, web phase 3
+                  (dashboard Owner/Manager) chưa có route nào. Chủ dự án đã chốt
+                  2026-07-29 là sẽ làm chức năng doanh nghiệp trên web — khi
+                  route đó tồn tại thì đổi `href` ở đây, đừng thêm nút thứ ba. */}
+              <div className={s.ctaRow}>
+                <Link className={s.btnPrimary} href="/register">
+                  {t('business.ctaPrimary')}
+                </Link>
+                <Link className={s.btnSecondary} href="/contact">
+                  <IconMail />
+                  {t('business.ctaSecondary')}
+                </Link>
+              </div>
+            </div>
+
+            <div className={s.bizCardsCol}>
+              <div className={s.bizCards} data-reveal-group>
+                {BIZ_ITEMS.map((item) => (
+                  <div key={item.key} className={s.bizCard}>
+                    <span className={s.bizCardIcon}>{item.icon}</span>
+                    <div>
+                      <h3 className={s.bizCardTitle}>{t(`business.items.${item.key}.title`)}</h3>
+                      <p className={s.bizCardText}>{t(`business.items.${item.key}.desc`)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
               {/* Nói thẳng phần chưa có — xem BIZ_ITEMS. */}
               <p className={s.bizSoon}>
-                <strong>{t('business.soonLabel')}</strong> {t('business.soon')}
+                <IconClock />
+                <span>
+                  <strong>{t('business.soonLabel')}</strong> {t('business.soon')}
+                </span>
               </p>
             </div>
           </div>
         </section>
 
         <section className={s.block}>
-          <h2 className={s.blockHeading}>{t('privacy.heading')}</h2>
-          <p className={s.blockLead}>{t('privacy.lead')}</p>
-          <div className={s.privacyGrid}>
+          <h2 className={s.blockHeading} data-reveal>
+            {t('privacy.heading')}
+          </h2>
+          <p className={s.blockLead} data-reveal>
+            {t('privacy.lead')}
+          </p>
+          <div className={s.privacyGrid} data-reveal-group>
             {PRIVACY_ITEMS.map((item) => (
               <div key={item.key} className={s.privacyItem}>
                 <span className={s.privacyIcon}>{item.icon}</span>
@@ -320,9 +400,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
 
         <section className={s.block}>
-          <h2 className={s.blockHeading}>{t('platforms.heading')}</h2>
-          <p className={s.blockLead}>{t('platforms.lead')}</p>
-          <div className={s.split}>
+          <h2 className={s.blockHeading} data-reveal>
+            {t('platforms.heading')}
+          </h2>
+          <p className={s.blockLead} data-reveal>
+            {t('platforms.lead')}
+          </p>
+          <div className={s.split} data-reveal-group>
             {PLATFORMS.map((platform) => (
               <div key={platform.key} className={s.panel}>
                 <h3 className={s.panelTitle}>
@@ -336,9 +420,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
 
         <section className={s.block}>
-          <h2 className={s.blockHeading}>{t('faq.heading')}</h2>
-          <p className={s.blockLead}>{t('faq.lead')}</p>
-          <div className={s.faq}>
+          <h2 className={s.blockHeading} data-reveal>
+            {t('faq.heading')}
+          </h2>
+          <p className={s.blockLead} data-reveal>
+            {t('faq.lead')}
+          </p>
+          <div className={s.faq} data-reveal-group>
             {FAQ_ITEMS.map((key, i) => (
               // `<details>` thật, không JS: mở được cả khi script lỗi, và Google
               // đọc được nội dung câu trả lời. Mở sẵn câu đầu để người ta thấy
@@ -355,12 +443,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
 
         <section className={s.block}>
-          <div className={s.installBlock}>
+          <div className={s.installBlock} data-reveal-group>
             <div>
               <h2 className={s.blockHeading}>{t('install.heading')}</h2>
               <p className={s.blockLead}>{t('install.lead')}</p>
 
-              <div className={s.chipRow}>
+              <div className={s.chipRow} data-reveal-group="chips">
                 {INSTALL_CHIPS.map((chip) => (
                   <span key={chip.key} className={s.featChip}>
                     {chip.icon}
@@ -417,8 +505,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </div>
 
-      <div className={s.newsletter}>
-        <div className={s.newsletterInner}>
+      {/* `id` để 2 trang kết quả của newsletter link về đây bằng `/#newsletter`
+          (lối đăng ký lại — REQ-2.1 và ca bấm nhầm huỷ nhận). Không dựng form
+          đăng ký thứ hai trên trang kết quả: hai form gọi cùng endpoint là hai
+          chỗ phải sửa mỗi lần đổi copy. */}
+      <div className={s.newsletter} id="newsletter">
+        <div className={s.newsletterInner} data-reveal-group>
           <div>
             <h2 className={s.newsletterHeading}>{t('newsletter.heading')}</h2>
             <p className={s.newsletterLead}>{t('newsletter.lead')}</p>
@@ -426,13 +518,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {/* Chuỗi resolve sẵn ở đây rồi truyền vào: `NewsletterForm` là Client
               Component mà namespace `home` cố tình không nằm trong
               `clientMessages` của layout — xem comment trong NewsletterForm.tsx. */}
-          <NewsletterForm
-            placeholder={t('newsletter.placeholder')}
-            submitLabel={t('newsletter.submit')}
-            note={t('newsletter.note')}
-            invalidMessage={t('newsletter.invalid')}
-            openedMessage={t('newsletter.opened', { email: CONTACT_EMAIL })}
-          />
+          <div>
+            <NewsletterForm
+              locale={locale}
+              placeholder={t('newsletter.placeholder')}
+              submitLabel={t('newsletter.submit')}
+              submittingLabel={t('newsletter.submitting')}
+              note={t('newsletter.note')}
+              invalidMessage={t('newsletter.invalid')}
+              sentMessageTemplate={t('newsletter.sent', { email: '{email}' })}
+              alreadyMessage={t('newsletter.already')}
+              recentlySentMessage={t('newsletter.recentlySent', { email: CONTACT_EMAIL })}
+              rateLimitedMessage={t('newsletter.rateLimited')}
+              errorMessage={t('newsletter.error', { email: CONTACT_EMAIL })}
+            />
+            <p className={s.newsletterPrivacy}>
+              {t('newsletter.privacyNote')}{' '}
+              <Link href="/privacy">{t('newsletter.privacyLink')}</Link>
+            </p>
+          </div>
         </div>
       </div>
 
@@ -464,6 +568,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             contactHeading={t('footerCols.contactHeading')}
             contactLinks={
               <>
+                {/* Trang liên hệ đứng TRƯỚC địa chỉ email: form gửi được ngay
+                    không cần ứng dụng thư, còn email thô thì phụ thuộc máy người
+                    dùng có mail client hay không (REQ-11). */}
+                <li>
+                  <Link href="/contact">{common('nav.contact')}</Link>
+                </li>
                 <li>
                   <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
                 </li>
@@ -478,6 +588,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           />
         }
       />
+
+      {/* Phần JS của lớp chuyển động — không render gì, chỉ gắn `data-revealed`
+          / `--parallax-y` lên DOM ở trên. Đặt CUỐI cây để nó chạy sau khi mọi
+          phần tử nó cần đã có mặt.
+
+          ⚠️ Đây là Client Component DUY NHẤT chạy các rule `[data-reveal]` ở
+          globals.css. Attribute `data-reveal*` vì vậy chỉ được đặt trong file
+          này — đưa vào một component dùng chung (Footer, TopBar) là trang nào
+          không mount `HomeMotion` sẽ ẩn mất khối đó VĨNH VIỄN, vì `motion-ready`
+          do PREFS_SCRIPT gắn ở MỌI trang còn JS gỡ ẩn thì không. */}
+      <HomeMotion locale={locale} />
     </>
   )
 }

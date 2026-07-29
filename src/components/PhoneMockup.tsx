@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
-import { ENTITY_COLOR_PALETTE } from '@/lib/entity-colors'
+import { cssColor, ENTITY_COLOR_PALETTE } from '@/lib/entity-colors'
+import { MaterialSymbol } from './MaterialSymbol'
 import s from './PhoneMockup.module.css'
 
 /**
@@ -63,10 +64,14 @@ export function PhoneMockup() {
   const cells = build_grid()
   const weekdays = t('weekdays').split(',')
 
+  // `icon`: tên ligature Material Symbols, đúng bộ icon loại công của app
+  // (`src/lib/work-type-icons.ts`). Công thường dùng `check` chứ không
+  // `check_circle` như bảng chọn của app: ở đây icon đã nằm TRONG một chấm
+  // tròn, `check_circle` sẽ thành vòng tròn lồng vòng tròn.
   const rows = [
-    { key: 'regular', label: t('regular'), color: ENTITY_COLOR_PALETTE[0], value: '8,0' },
-    { key: 'overtime', label: t('overtime'), color: ENTITY_COLOR_PALETTE[1], value: '2,5' },
-    { key: 'leave', label: t('leave'), color: ENTITY_COLOR_PALETTE[3], value: '1,0' },
+    { key: 'regular', label: t('regular'), color: 0, icon: 'check', value: '8,0' },
+    { key: 'overtime', label: t('overtime'), color: 1, icon: 'bolt', value: '2,5' },
+    { key: 'leave', label: t('leave'), color: 3, icon: 'beach_access', value: '1,0' },
   ]
 
   return (
@@ -95,7 +100,9 @@ export function PhoneMockup() {
                 key={i}
                 className={`${s.day} ${logged !== undefined ? s.dayOn : ''} ${is_today ? s.dayToday : ''}`}
                 style={
-                  logged !== undefined ? { background: ENTITY_COLOR_PALETTE[logged] } : undefined
+                  logged !== undefined
+                    ? { background: cssColor(ENTITY_COLOR_PALETTE[logged]) }
+                    : undefined
                 }
               >
                 {cell.day}
@@ -118,7 +125,12 @@ export function PhoneMockup() {
         <div className={s.rows}>
           {rows.map((row) => (
             <div key={row.key} className={s.row}>
-              <span className={s.dot} style={{ background: row.color }} />
+              <span
+                className={s.dot}
+                style={{ background: cssColor(ENTITY_COLOR_PALETTE[row.color]) }}
+              >
+                <MaterialSymbol name={row.icon} size={12} fill color="#ffffff" />
+              </span>
               <span className={s.rowName}>{row.label}</span>
               <span className={s.rowNum}>{row.value}</span>
             </div>

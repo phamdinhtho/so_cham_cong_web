@@ -1,4 +1,4 @@
-export type NavKey = 'home' | 'privacy' | 'terms' | 'deleteAccount'
+export type NavKey = 'home' | 'privacy' | 'terms' | 'deleteAccount' | 'contact'
 
 export interface NavItem {
   /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
@@ -6,11 +6,22 @@ export interface NavItem {
   href: string
 }
 
+/**
+ * Nav công khai — hiện ở hàng link trên các trang tài liệu (`TopBar` khi có
+ * `current`) VÀ ở hàng link chân trang (`Footer` khi `nav` bật).
+ *
+ * ⚠️ `contact` bắt buộc phải ở đây, không chỉ ở nút header: nút `cta` của
+ * `TopBar` tự ẩn ở ≤720px (bug overflow đã đo, xem `TopBar.tsx` prop `cta`), nên
+ * nếu `/contact` chỉ có lối vào từ nút đó thì trên điện thoại **không có đường
+ * nào tới trang liên hệ**. `Footer` đọc chính mảng này → thêm vào đây là có luôn
+ * lối đi mobile (specs/contact REQ-11, REQ-11.1).
+ */
 export const NAV: NavItem[] = [
   { key: 'home', href: '/' },
   { key: 'privacy', href: '/privacy' },
   { key: 'terms', href: '/terms' },
   { key: 'deleteAccount', href: '/delete-account' },
+  { key: 'contact', href: '/contact' },
 ]
 
 export type AppNavKey = 'entries' | 'workTypes' | 'stats'

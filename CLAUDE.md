@@ -3,12 +3,21 @@
 Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-repo (xem
 `../CLAUDE.md` + `../docs/workspace.md`). Hai giai đoạn:
 
-- **Giai đoạn 1 — xong**: 4 trang pháp lý tĩnh (`/`, `/privacy`, `/terms`,
-  `/delete-account`) — hoàn toàn prerender, không gọi backend.
-- **Giai đoạn 2 — sắp tới**: web app thật, đăng nhập + tự chấm công (mirror
-  "Cá nhân" của app Flutter, gọi `so_cham_cong_backend`), sau đó (giai đoạn 3) dashboard tổ chức cho Owner/Manager. **Chưa có spec** — mọi thay đổi
-  gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root (xuyên
-  repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở dưới.
+- **Giai đoạn 1 — xong**: trang chủ (`/`) + 3 trang pháp lý (`/privacy`,
+  `/terms`, `/delete-account`) — hoàn toàn prerender (`● SSG` cả 2 locale),
+  không gọi backend.
+- **Giai đoạn 2 — code xong, chờ verify thủ công**: web app cá nhân (đăng
+  nhập + tự chấm công, mirror "Cá nhân" của app Flutter, gọi
+  `so_cham_cong_backend`). Spec: [`../specs/personal_web_app/`](../specs/personal_web_app/)
+  — **19/20 task xong**, chỉ còn `T20` = verify thủ công cần chủ dự án tự
+  chạy (rate limit theo IP, đăng ký tài khoản mới xem icon 5 loại công mặc
+  định, light + dark, vi + en). Đã có: 7 route BFF `/bff/auth/*`, 4 trang
+  auth, 3 trang `(app)` (`/entries`, `/work-types`, `/stats`).
+- **Giai đoạn 3 — chưa bắt đầu**: dashboard tổ chức cho Owner/Manager.
+
+Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
+(xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở
+dưới.
 
 ## Tech stack
 
@@ -149,8 +158,26 @@ spec.
 
 ## Sprint hiện tại
 
-Vừa xong: hạ tầng Next.js (App Router, CSS Modules, theme) + 4 trang pháp
-lý migrate 1:1 từ HTML tĩnh cũ, sau đó chuyển song ngữ từ `<T>` tự viết
-sang next-intl (route-based, `as-needed`) + cài trước Redux Toolkit/Axios/
-React Hook Form/TanStack Query/ESLint/Prettier cho giai đoạn 2. Tiếp theo:
-`/spec-new` ở root cho web app cá nhân (giai đoạn 2) — chưa bắt đầu.
+Cập nhật 2026-07-29. `typecheck` + `build` + `lint` đều sạch.
+
+**Vừa xong**: giai đoạn 2 (`personal_web_app`) — 19/20 task. Hạ tầng
+(`src/lib/api.ts`, `api-errors.ts` map 23 error code, bảng icon/màu loại
+công), 7 route BFF `/bff/auth/*`, 4 trang auth, 3 trang `(app)`, helper
+`stats.ts` (kỳ lương theo `pay_period_end_day`). Trước đó: trang chủ
+landing + migrate 4 trang pháp lý sang Next.js + next-intl.
+
+**Đang chờ chủ dự án**, không phải việc còn dở của Claude:
+
+| Việc                   | Chặn ở đâu                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `personal_web_app` T20 | Verify thủ công — cần chạy backend local + 2 máy để kiểm rate limit theo IP (`TRUST_PROXY=true` phía backend)                                                                         |
+| `newsletter` T11       | Smoke test curl — migration đã chạy vào DB UAT, chỉ còn phần gọi thư thật. 18/19 task xong                                                                                            |
+| `social_login`         | Thiếu **credential** thật: `GOOGLE_OAUTH_CLIENT_IDS`/`ZALO_APP_ID` rỗng → backend trả 503 và nút tự về trạng thái "sắp ra mắt". Code đã xong cả 2 phía, 17/18 task                    |
+| `contact` T20          | Mục dữ liệu form liên hệ trong trang Quyền riêng tư **đang đánh `[x]` nhưng chưa có trong code** — điều kiện "trước khi bật production" của `contact` REQ-13. Cần mở lại task đó       |
+
+> 📌 Cập nhật 2026-07-30: hai dòng `newsletter`/`social_login` trước đây ghi
+> "Gate 2 chưa xong, code là stub". **Không còn đúng** — cả hai đã qua Gate 2 và
+> gọi API thật ([`NewsletterForm.tsx`](src/components/NewsletterForm.tsx) bỏ
+> `mailto:`, [`QuickLogin.tsx`](src/components/QuickLogin.tsx) gọi
+> `/bff/auth/{google,zalo}`). Giữ ghi chú này vì bảng trên là thứ dễ trôi nhất
+> trong file: nó mô tả trạng thái, mà trạng thái đổi mỗi lần ship.

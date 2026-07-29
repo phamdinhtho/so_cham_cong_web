@@ -39,11 +39,13 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     { id: 'su-dung', label: toc('suDung') },
     { id: 'bao-mat', label: toc('baoMat') },
     { id: 'chia-se', label: toc('chiaSe') },
+    { id: 'dang-nhap-xa-hoi', label: toc('dangNhapXaHoi') },
     { id: 'quyen-hen', label: toc('quyenHen') },
     { id: 'quyen-cua-ban', label: toc('quyenCuaBan') },
     { id: 'luu-giu', label: toc('luuGiu') },
     { id: 'tre-em', label: toc('treEm') },
     { id: 'thay-doi', label: toc('thayDoi') },
+    { id: 'nhan-tin', label: toc('nhanTin') },
     { id: 'lien-he', label: toc('lienHe') },
   ]
 
@@ -221,9 +223,21 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
         <p className={s.muted}>{s2('chiaSe.muted')}</p>
       </section>
 
-      <section className={s.sec} id="quyen-hen">
+      {/* Đặt ngay sau "Chia sẻ dữ liệu": đăng nhập Google/Zalo CHÍNH LÀ một
+          trường hợp bên thứ ba nhận dữ liệu, nên đọc liền mạch ở đây.
+          Thêm 2026-07-29 theo specs/social_login REQ-10 + docs/adr/004. */}
+      <section className={s.sec} id="dang-nhap-xa-hoi">
         <h2>
           <span className={s.num}>8</span>
+          {s2('dangNhapXaHoi.heading')}
+        </h2>
+        <p>{s2.rich('dangNhapXaHoi.intro', { b })}</p>
+        <p className={s.muted}>{s2.rich('dangNhapXaHoi.note', { b })}</p>
+      </section>
+
+      <section className={s.sec} id="quyen-hen">
+        <h2>
+          <span className={s.num}>9</span>
           {s2('quyenHen.heading')}
         </h2>
         <table className={s.data}>
@@ -247,7 +261,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="quyen-cua-ban">
         <h2>
-          <span className={s.num}>9</span>
+          <span className={s.num}>10</span>
           {s2('quyenCuaBan.heading')}
         </h2>
         <ul>
@@ -265,7 +279,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="luu-giu">
         <h2>
-          <span className={s.num}>10</span>
+          <span className={s.num}>11</span>
           {s2('luuGiu.heading')}
         </h2>
         <p>{s2('luuGiu.body')}</p>
@@ -273,7 +287,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="tre-em">
         <h2>
-          <span className={s.num}>11</span>
+          <span className={s.num}>12</span>
           {s2('treEm.heading')}
         </h2>
         <p>{s2('treEm.body')}</p>
@@ -281,15 +295,32 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="thay-doi">
         <h2>
-          <span className={s.num}>12</span>
+          <span className={s.num}>13</span>
           {s2('thayDoi.heading')}
         </h2>
         <p>{s2('thayDoi.body')}</p>
       </section>
 
+      {/* Danh sách nhận tin (specs/newsletter REQ-6). Đặt ngay trước "Liên hệ"
+          vì mục withdraw dẫn thẳng xuống đó, và vì chèn ở đây chỉ phải đánh số
+          lại 1 mục thay vì 6.
+          ⚠️ Bảng `newsletter_subscriptions` KHÔNG có cột IP/user-agent — đừng
+          thêm câu "chúng tôi lưu IP của bạn" vào đây cho giống mục liên hệ. */}
+      <section className={s.sec} id="nhan-tin">
+        <h2>
+          <span className={s.num}>14</span>
+          {s2('nhanTin.heading')}
+        </h2>
+        <p>{s2.rich('nhanTin.intro', { b })}</p>
+        <p>{s2.rich('nhanTin.purpose', { b })}</p>
+        <p>{s2.rich('nhanTin.doubleOptIn', { b })}</p>
+        <p>{s2.rich('nhanTin.sender', { b })}</p>
+        <p>{s2.rich('nhanTin.withdraw', { b })}</p>
+      </section>
+
       <section className={s.sec} id="lien-he">
         <h2>
-          <span className={s.num}>13</span>
+          <span className={s.num}>15</span>
           {s2('lienHe.heading')}
         </h2>
         <p>{s2('lienHe.intro')}</p>

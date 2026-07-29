@@ -43,6 +43,27 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // OTP
   'OTP_001', // OTP sai
   'OTP_002', // OTP hết hạn
+  // Contact (specs/contact — form liên hệ công khai)
+  // ⚠️ `CONTACT_001` (hết hạn mức theo email) có copy riêng ở đây để dùng được
+  // từ mọi chỗ, NHƯNG `ContactForm` vẫn xử lý cả nó và `AUTH_007` TẠI CHỖ với
+  // copy của namespace `contact`: `AUTH_007` là mã rate-limit dùng chung và copy
+  // của nó trong `errors` mang nghĩa "đăng nhập sai quá nhiều lần" — hiển thị câu
+  // đó cho người vừa gửi form liên hệ là sai hoàn toàn ngữ cảnh.
+  'CONTACT_001',
+  'CONTACT_002',
+  // Newsletter (specs/newsletter — đăng ký nhận tin công khai)
+  // ⚠️ 2 trang kết quả vẫn xử lý 2 mã này TẠI CHỖ với copy của namespace
+  // `newsletter`: câu ở `errors` là câu chung ("không tìm thấy"), không nói được
+  // "link xác nhận đã dùng rồi, đăng ký lại ở đây" — mà đó mới là thứ người dùng
+  // cần. Copy ở đây là đường lùi cho chỗ nào khác gặp 2 mã này.
+  'NEWSLETTER_001',
+  'NEWSLETTER_002',
+  // Social login (specs/social_login) — nhà cung cấp chưa được cấu hình ở backend.
+  // ⚠️ `QuickLogin` xử lý 2 mã này TẠI CHỖ và **không** hiển thị copy như một lỗi: chúng
+  // nghĩa là "chưa bật", nên nút chuyển về trạng thái "sắp ra mắt" (REQ-12.1). Copy ở đây
+  // là đường lùi cho chỗ nào khác gọi 2 endpoint đó mà chưa xử lý riêng.
+  'SOCIAL_001',
+  'SOCIAL_002',
   // Validation
   'VALIDATION_001',
   'VALIDATION_002',

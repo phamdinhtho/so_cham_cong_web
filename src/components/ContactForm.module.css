@@ -1,0 +1,135 @@
+/* Chỉ những gì `src/styles/form.module.css` chưa có — không viết lại bộ style
+   form thứ hai (nó đang dùng cho cả 4 trang auth). */
+
+.select {
+  /* `appearance: none` để mũi tên mặc định của OS không phá bo góc + viền của
+     `.input`. Mũi tên tự vẽ bằng background SVG inline (không thêm file asset). */
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5a52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px 18px;
+  cursor: pointer;
+}
+
+/* Mũi tên phải sáng lên ở dark theme, nếu không nó gần như vô hình trên nền tối. */
+:global(:root[data-theme='dark']) .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fb3a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fb3a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  }
+}
+
+.textarea {
+  min-height: 150px;
+  /* Chỉ cho kéo cao, không cho kéo ngang: kéo ngang làm vỡ layout cột. */
+  resize: vertical;
+  line-height: 1.6;
+  font-family: inherit;
+}
+
+.errorTitle {
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* Honeypot — đẩy ra ngoài viewport thay vì `display: none`.
+   Lý do: một số bot bỏ qua ô `display:none`/`hidden` (chúng biết đó là bẫy)
+   nhưng vẫn điền ô chỉ bị đẩy đi bằng position. Kèm `aria-hidden` +
+   `tabIndex={-1}` ở JSX nên người dùng bàn phím/trình đọc màn hình không gặp. */
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.privacyNote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.privacyNote a {
+  color: var(--brand-dark);
+}
+
+/* ── Trạng thái thành công ─────────────────────────────────────────────────── */
+.success {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 32px 28px;
+  text-align: center;
+}
+
+.successIcon {
+  width: 44px;
+  height: 44px;
+  color: var(--brand);
+}
+
+.successTitle {
+  margin: 12px 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.successBody {
+  margin: 0 auto 22px;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.reference {
+  margin: 0 0 22px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.referenceLabel {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.referenceCode {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--brand-dark);
+  /* Mã có cả chữ và số, người dùng sẽ đọc lại qua điện thoại — chữ số đều bề
+     rộng giúp đọc từng ký tự không bị dính. */
+  font-variant-numeric: tabular-nums;
+}
+
+.successLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-dark);
+  text-decoration: none;
+}
+
+.successLink:hover {
+  text-decoration: underline;
+}

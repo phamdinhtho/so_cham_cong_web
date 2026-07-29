@@ -11,6 +11,125 @@
   padding: 0 20px;
 }
 
+/* ── Banner trang chủ (full-bleed, nền đậm) ─────────────────────────────────
+   Bản design: ../../../so_cham_cong_design_system/ui_kits/web/landing.html
+   (`.heroBanner`) — port 1:1, kể cả các con số contrast.
+
+   Tràn hết chiều ngang viewport theo đúng cách `.newsletter` ở cuối trang đã
+   tràn: wrapper full-bleed + `-inner` giữ `--maxw`.
+   **KHÔNG** dùng `width: 100vw` + margin âm — `100vw` tính CẢ chiều rộng
+   scrollbar dọc, nên trên Windows (scrollbar chiếm chỗ thật, không overlay như
+   macOS) banner rộng hơn vùng nội dung ~15px và sinh thanh cuộn ngang cho cả
+   trang.
+
+   `.statStrip` trước đây là `<section>` RIÊNG ngay dưới hero (4 card trắng);
+   giờ gộp vào chân banner để 4 mệnh đề "có nên tin không" đọc cùng lúc với
+   tiêu đề thay vì phải cuộn qua.
+
+   ⚠️ Vào banner là mọi token chữ mặc định đều SAI: `--text` và `--text-muted`
+   đều là chữ TỐI ở light theme → để nguyên là chữ tối trên nền tối. Mỗi phần tử
+   con có chữ đều phải khai lại màu ở dưới. Thêm phần tử mới vào banner thì phải
+   khai màu cho nó luôn, nếu không nó vô hình ở light theme.
+
+   ⚠️ Các rule `.heroBanner X` có specificity (0,2,0), cao hơn `.X` (0,1,0)
+   trong @media — nên ở đây CỐ Ý không khai lại `grid-template-columns` (cả
+   `.hero` lẫn `.statStrip`) và không khai lại `padding-top` của `.hero`: khai
+   vào là đè luôn bản mobile ở `@media (max-width: 900px)` / `720px` / `560px`,
+   banner sẽ dính 4 cột + padding desktop trên điện thoại. `padding-bottom` thì
+   an toàn vì các media query đó chỉ sửa `padding-top`. */
+.heroBanner {
+  background:
+    radial-gradient(900px 380px at 92% -20%, rgba(56, 189, 128, 0.24), transparent 60%),
+    linear-gradient(160deg, var(--banner-ink-deep), var(--banner-ink));
+  /* Nền tối cố định ở cả 2 theme → khai `color-scheme` cục bộ để scrollbar phụ
+     và autofill của trình duyệt trong vùng này dùng bảng tối, không loé trắng. */
+  color-scheme: dark;
+}
+
+.heroBannerInner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Chỉ `padding-bottom` — xem cảnh báo specificity ở trên. */
+.heroBanner .hero {
+  padding-bottom: 30px;
+}
+
+.heroBanner .title {
+  color: #fff;
+}
+
+.heroBanner .lead,
+.heroBanner .ctaNote {
+  color: var(--banner-text-soft);
+}
+
+/* Viên eyebrow bản sáng là nền xanh nhạt + chữ xanh đậm → trên nền đậm thì cả
+   nền lẫn chữ đều biến mất. Đổi sang kính mờ trắng. */
+.heroBanner .eyebrow {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Nút chính ĐẢO màu: nền trắng, chữ xanh đậm. Giữ nền `--brand-solid` như bản
+   sáng thì là xanh trên xanh — nút quan trọng nhất trang lại tách khỏi nền yếu
+   nhất. Chữ dùng `--banner-ink` (8,06:1 trên trắng); KHÔNG dùng `--brand` thật
+   (#17a566 trên trắng chỉ 3,2:1 — xem ghi chú `--brand-solid` ở globals.css). */
+.heroBanner .btnPrimary {
+  background: #fff;
+  color: var(--banner-ink);
+}
+
+.heroBanner .btnPrimary:hover {
+  background: #ecfaf2;
+  filter: none;
+}
+
+.heroBanner .btnSecondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.heroBanner .btnSecondary:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Ruột card minh hoạ giữ NGUYÊN token theme thường (`--surface`, `--surface-2`,
+   `--text`...): nó là ảnh thu nhỏ của UI thật, đổi màu theo banner là vẽ ra một
+   sản phẩm không tồn tại. Chỉ viền + bóng đổi để card tách khỏi nền đậm — viền
+   `--border` ở dark theme (#213229) gần như trùng nền banner. */
+.heroBanner .preview {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+
+/* Dải số liệu trong banner: bỏ card, chỉ còn 1 đường kẻ ngăn với hero. */
+.heroBanner .statStrip {
+  gap: 16px 28px;
+  padding: 26px 0 46px;
+  border-top: 1px solid var(--banner-hairline);
+}
+
+.heroBanner .stat {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.heroBanner .statValue {
+  color: #fff;
+}
+
+.heroBanner .statLabel {
+  color: var(--banner-text-soft);
+}
+
 /* ── Hero ─────────────────────────────────────────────────────────────────── */
 .hero {
   padding: 64px 0 40px;
@@ -471,53 +590,198 @@
 }
 
 /* ── Khối chủ doanh nghiệp ───────────────────────────────────────────────── */
+/* Khối này từng là block YẾU nhất trang: nền `--brand-tint` + viền `--border`
+   là hai màu pale gần trùng nhau, và nó là section duy nhất không có card nào
+   giữa một trang toàn card có shadow (features, privacy, install). Kết quả là
+   một tấm phẳng nhạt nhoà ngay giữa trang.
+
+   Cách sửa: dựng 2 MẶT PHẲNG rõ rệt — mặt nền tint (khối) và mặt card trắng
+   nổi lên trên (từng năng lực) — thay vì một mặt phẳng duy nhất. Viền dùng
+   `--brand-border` chứ không `--border`, xem lý do ở globals.css. */
 .bizBlock {
+  position: relative;
+  overflow: hidden;
   background: var(--brand-tint);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 30px;
+  border: 1px solid var(--brand-border);
+  border-radius: 24px;
+  padding: 34px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 28px;
+  gap: 32px;
   align-items: start;
+  box-shadow: var(--shadow);
 }
 
-.bizList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* Vệt sáng góc trên-phải, phá cái phẳng của mảng tint đơn sắc. Dùng
+   `var(--surface)` chứ không `rgba(255,255,255,…)`: trắng cứng ở theme tối sẽ
+   thành một mảng bạc lem trên nền xanh đen. `--surface` tự đảo theo theme nên
+   cùng một dòng CSS cho cả hai. */
+.bizBlock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(75% 65% at 100% 0%, var(--surface), transparent 70%);
+  opacity: 0.5;
+  pointer-events: none;
 }
 
-.bizItem {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 14.5px;
-  line-height: 1.5;
+/* Nội dung phải nằm TRÊN vệt sáng ở trên. */
+.bizIntro,
+.bizCardsCol {
+  position: relative;
+  z-index: 1;
+}
+
+/* Heading to hơn `.blockHeading` (26px) có chủ đích: đây là khối spotlight duy
+   nhất nhắm vào một nhóm người đọc khác (chủ doanh nghiệp, không phải người
+   chấm công), nên nó được phép nặng hơn các h2 còn lại. */
+.bizHeading {
+  margin: 14px 0 10px;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 800;
   color: var(--text);
 }
 
-.bizItem svg {
+.bizLead {
+  margin: 0 0 22px;
+  color: var(--text-muted);
+  font-size: 15.5px;
+  line-height: 1.6;
+  max-width: 46ch;
+}
+
+/* ── Thang quyền Owner › Manager › Member ─────────────────────────────────── */
+.roleLadder {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.roleStep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* `.roleStep > svg`, KHÔNG `.roleArrow`: global `.icon` đặt `width: 1em` với
+   ĐÚNG specificity của một class đơn (0,1,0), nên `.roleArrow { width: 16px }`
+   thắng hay thua chỉ tuỳ thứ tự stylesheet — mũi tên sẽ to theo font-size khi
+   thua. Selector con (0,1,1) thắng chắc chắn, đúng cách `.featChip svg` trong
+   file này vẫn làm. */
+.roleStep > svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
+  color: var(--brand);
+}
+
+.roleChip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--surface);
+  border: 1px solid var(--brand-border);
+  border-radius: 12px;
+  padding: 8px 13px;
+}
+
+.roleName {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   color: var(--brand-dark);
 }
 
-/* Nói thẳng phần CHƯA có. Trang bán hàng liệt kê tính năng chưa code là cách
-   nhanh nhất mất uy tín ở buổi demo thứ hai. */
-.bizSoon {
-  margin: 16px 0 0;
-  padding: 12px 14px;
+.roleDesc {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+/* ── Card năng lực ────────────────────────────────────────────────────────── */
+.bizCards {
+  display: grid;
+  gap: 10px;
+}
+
+.bizCard {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
   background: var(--surface);
-  border-left: 3px solid var(--brand);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+
+/* Cùng công thức tile với `.cardIcon`/`.privacyIcon` — khối này nổi lên nhờ bố
+   cục, không nhờ phát minh thêm một ngôn ngữ icon thứ hai. */
+.bizCardIcon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--brand-tint);
+  color: var(--brand-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bizCardIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bizCardTitle {
+  margin: 1px 0 3px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.bizCardText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Nói thẳng phần CHƯA có. Trang bán hàng liệt kê tính năng chưa code là cách
+   nhanh nhất mất uy tín ở buổi demo thứ hai. Cố ý KHÔNG dựng thành card như 4
+   ô trên: thứ chưa làm được không được trông ngang hàng thứ đã làm được. */
+.bizSoon {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px dashed var(--brand-border);
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.55;
   color: var(--text-muted);
+}
+
+.bizSoon svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  color: var(--brand-dark);
+}
+
+.bizSoon strong {
+  color: var(--text);
 }
 
 /* ── Quyền riêng tư ──────────────────────────────────────────────────────── */
@@ -741,6 +1005,18 @@
   color: var(--text-muted);
 }
 
+/* Dòng dẫn sang trang Quyền riêng tư dưới ô đăng ký (specs/newsletter REQ-6). */
+.newsletterPrivacy {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.newsletterPrivacy a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 @media (max-width: 900px) {
   .steps,
   .bizBlock,
@@ -765,8 +1041,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .installBlock {
+  .installBlock,
+  .bizBlock {
     padding: 26px 20px;
+  }
+
+  /* Heading spotlight 30px tràn dòng xấu ở khổ hẹp — hạ về ngang `.blockHeading`. */
+  .bizHeading {
+    font-size: 25px;
+  }
+
+  /* 3 chip + 2 mũi tên không đủ chỗ trên 1 dòng dưới 560px: xếp dọc và cho chip
+     giãn hết bề ngang, thay vì để chúng wrap thành 2 hàng lệch nhau. */
+  .roleLadder {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .roleChip {
+    flex: 1;
   }
 
   /* Nút store xuống 1 cột cho đủ chỗ chữ dài. */
@@ -777,5 +1070,193 @@
 
   .storeBtn {
     justify-content: center;
+  }
+}
+
+/* ══ Chuyển động ═════════════════════════════════════════════════════════════
+   Bản port của "LỚP CHUYỂN ĐỘNG" trong
+   `so_cham_cong_design_system/ui_kits/web/landing.html`. Ở đó có ghi lý do của
+   từng con số (nhất là phần contrast của banner) — đọc trước khi sửa.
+
+   Chia làm hai chỗ, không phải tuỳ tiện:
+   - `globals.css` giữ phần lái bằng ATTRIBUTE (entrance `[data-reveal]`), vì
+     rule không có class cục bộ nào thì `*.module.css` từ chối biên dịch.
+   - File này giữ phần lái bằng CLASS của riêng trang chủ (dưới đây).
+
+   BA THUỘC TÍNH BIẾN ĐỔI, KHÔNG GIẪM NHAU — đọc trước khi sửa:
+   - `transform` → chỉ dùng cho entrance (keyframes ở globals.css)
+   - `translate` → chỉ dùng cho parallax + nhấc card khi hover
+   - `scale`     → chỉ dùng cho press
+   `translate`/`scale` là thuộc tính CSS riêng, không phải hàm trong
+   `transform`, nên ba thứ này cộng dồn được mà không cái nào đè cái nào. Gộp
+   lại thành một `transform: translateY(...)` là hover nuốt mất entrance đang
+   chạy dở. Đừng gộp. */
+
+/* ── Vệt sáng trong banner trôi rất chậm ──────────────────────────────────────
+   ⚠️ ĐỌC GHI CHÚ CONTRAST Ở `--banner-*` TRONG globals.css TRƯỚC KHI SỬA SỐ
+   NÀY. Ở đó đã đo: alpha 0,24 của vệt radial là TRẦN.
+
+   Nên ở đây KHÔNG chồng thêm lớp radial thứ hai (hai lớp cộng alpha là vượt
+   trần ngay), mà tách đúng lớp radial cũ ra `::before` rồi dời cả lớp đi bằng
+   `transform` — alpha vẫn 0,24, chỉ là nó nằm chỗ khác.
+
+   Tâm vệt ở `-20%` chiều dọc, tức NGOÀI khung. Biên độ 3% chỉ kéo tâm tới
+   `-17%`, vẫn ngoài khung — nghĩa là điểm sáng nhất người dùng thực sự nhìn
+   thấy không bao giờ sáng hơn lúc đứng yên, và toàn bộ số đo contrast ở
+   globals.css giữ nguyên hiệu lực. Muốn tăng biên độ thì phải đo lại.
+
+   26s/chu kỳ: đủ chậm để mắt không bám theo được — đó là điểm, nó chỉ làm nền
+   "thở", không được thành thứ để nhìn. */
+html:global(.motion-ready) .heroBanner {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(160deg, var(--banner-ink-deep), var(--banner-ink));
+}
+
+html:global(.motion-ready) .heroBanner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(900px 380px at 92% -20%, rgba(56, 189, 128, 0.24), transparent 60%);
+  animation: bannerDrift 26s ease-in-out infinite;
+}
+
+@keyframes bannerDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-2.5%, 3%, 0);
+  }
+}
+
+/* ── Parallax khối minh hoạ ở hero ────────────────────────────────────────────
+   Card trôi chậm hơn trang 8%, tối đa 34px (`HomeMotion.tsx` đặt giá trị).
+   Dùng `translate` chứ KHÔNG phải `transform`: entrance của chính card này đang
+   chiếm `transform`, và animation `fill: both` ghi đè mọi `transform` khai bằng
+   CSS thường — parallax viết bằng transform sẽ chết im lặng ngay khi entrance
+   xong. Chỉ chạy ≥901px, JS canh: dưới mốc đó bố cục xếp dọc, xê dịch card chỉ
+   làm khoảng cách giữa hai khối phập phồng. */
+html:global(.motion-ready) .preview {
+  translate: 0 var(--parallax-y, 0px);
+}
+
+/* ── Vi tương tác: hover + press ──────────────────────────────────────────────
+   Khai transition cho mỗi phần tử ĐÚNG MỘT CHỖ. `transition` là shorthand,
+   không cộng dồn — khai thêm ở rule khác là đè trọn khai báo cũ và mất im lặng
+   một nửa số hiệu ứng. `.btnPrimary`/`.btnSecondary`/`.pillbtn` đã có
+   `transition` riêng ở trên (và ở globals.css), nên chúng KHÔNG có mặt trong
+   danh sách này — chỉ bổ sung `translate` cho chúng ở dưới, qua rule riêng. */
+.card,
+.step,
+.panel,
+.bizCard,
+.privacyItem,
+.roleChip,
+.featChip,
+.storeBtn {
+  transition:
+    translate var(--dur-base) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+}
+
+/* Card nội dung nhấc 3px + đổ bóng đậm hơn khi rê chuột.
+   ⚠️ Quyết định có tranh cãi, ghi lại để sau khỏi cãi lại: mấy card này KHÔNG
+   bấm được, mà vật nhấc lên theo con trỏ thì ngầm hứa là bấm được. Vẫn giữ vì
+   (a) đây là trang bán hàng, người ta rê chuột để đọc chứ không để bấm, (b) chủ
+   dự án chọn mức "nổi bật hơn" (2026-07-29). Thấy phiền thì xoá đúng rule này,
+   không ảnh hưởng gì khác. */
+.card:hover,
+.step:hover,
+.panel:hover,
+.bizCard:hover,
+.privacyItem:hover {
+  translate: 0 -3px;
+  box-shadow: var(--shadow-raised);
+  border-color: var(--brand-border);
+}
+
+.roleChip:hover {
+  border-color: var(--brand-border);
+}
+
+.featChip:hover {
+  translate: 0 -2px;
+  border-color: var(--brand);
+}
+
+/* Nút: nhấc 1px rồi lún khi nhấn. Biên độ nhỏ vì nút vốn đã đổi nền khi hover —
+   chuyển động ở đây chỉ để tay thấy nút "có phản hồi". `transform: scale` của
+   `:active` đã có sẵn ở rule gốc phía trên, không lặp lại. */
+.btnPrimary:hover,
+.btnSecondary:hover,
+.storeBtn:hover {
+  translate: 0 -1px;
+}
+
+.btnPrimary:active,
+.btnSecondary:active,
+.storeBtn:active {
+  translate: 0 0;
+}
+
+/* Nút "sắp ra mắt" của App Store không bấm được → không được phản hồi như nút
+   bấm được. Đây là lý do `aria-disabled` phải kéo theo cả CSS. */
+.storeBtnSoon:hover,
+.storeBtnSoon:active {
+  translate: 0 0;
+  filter: none;
+}
+
+/* ── FAQ mở/đóng mượt ─────────────────────────────────────────────────────────
+   `::details-content` + `interpolate-size` — cách duy nhất làm mượt `<details>`
+   mà không phải bọc thêm `<div>` và không phải viết JS quản lý chiều cao. Bọc
+   trong `@supports` vì trình duyệt cũ không hiểu: ở đó `<details>` mở tức thì,
+   đúng hành vi hôm nay, không hỏng gì. */
+@supports selector(::details-content) {
+  html:global(.motion-ready) .faqItem {
+    interpolate-size: allow-keywords;
+  }
+
+  html:global(.motion-ready) .faqItem::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dur-base) var(--ease-out),
+      content-visibility var(--dur-base) allow-discrete;
+  }
+
+  html:global(.motion-ready) .faqItem[open]::details-content {
+    block-size: auto;
+  }
+}
+
+.faqSummary:hover {
+  color: var(--brand-dark);
+}
+
+/* ── Tắt chuyển động theo yêu cầu của hệ điều hành ────────────────────────────
+   Phần lớn đã tắt ở tầng trên: không có `motion-ready` thì không entrance,
+   không parallax, không đếm số, không trôi nền. Còn lại ở đây là thứ chạy
+   KHÔNG cần class đó — nhấc khi hover. Đổi màu/đổi bóng thì GIỮ: chúng không
+   phải chuyển động, bỏ đi là mất luôn phản hồi hover. */
+@media (prefers-reduced-motion: reduce) {
+  .card:hover,
+  .step:hover,
+  .panel:hover,
+  .bizCard:hover,
+  .privacyItem:hover,
+  .featChip:hover,
+  .btnPrimary:hover,
+  .btnSecondary:hover,
+  .storeBtn:hover {
+    translate: none;
   }
 }

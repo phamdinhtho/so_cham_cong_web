@@ -96,6 +96,17 @@ export default async function LocaleLayout({
     auth: messages.auth,
     entries: messages.entries,
     workTypes: messages.workTypes,
+    // `ContactForm` là Client Component và cần `useTranslations('contact')`.
+    // ~49 key nên chi phí payload chấp nhận được — khác `home` (dài, cố ý để
+    // ngoài và truyền chuỗi qua props, xem `NewsletterForm`).
+    contact: messages.contact,
+    // `NewsletterTokenResult` là Client Component (cần `useSearchParams` + gọi
+    // BFF) và dùng `useTranslations('newsletter')`. ~16 key nên chi phí payload
+    // nhỏ hơn `contact`.
+    // 📌 Ngưỡng để đổi ý: nếu namespace này phình quá ~40 key thì chuyển sang
+    // truyền chuỗi qua props từ 2 `page.tsx`, như `NewsletterForm` đang làm —
+    // đừng để nó lớn dần rồi không ai xét lại.
+    newsletter: messages.newsletter,
   }
 
   return (

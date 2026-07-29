@@ -23,7 +23,13 @@
     "COMMON_003": "The server ran into a problem. Please try again later.",
     "WEB_NETWORK": "Couldn't reach the server. Check your connection and try again.",
     "WEB_MALFORMED_RESPONSE": "The server returned an unreadable response. Please try again later.",
-    "WEB_MISCONFIGURED": "The app isn't configured correctly. Please contact support."
+    "WEB_MISCONFIGURED": "The app isn't configured correctly. Please contact support.",
+    "CONTACT_001": "This email address has already sent several messages today. Please try again tomorrow.",
+    "CONTACT_002": "This message could not be sent. Please try again, or email us directly.",
+    "SOCIAL_001": "Google sign-in is not enabled yet. Please use your email and password.",
+    "SOCIAL_002": "Zalo sign-in is not enabled yet. Please use your email and password.",
+    "NEWSLETTER_001": "This link is not valid or has already been used.",
+    "NEWSLETTER_002": "This link has expired. Subscribe again to get a new one."
   },
   "auth": {
     "shared": {
@@ -46,7 +52,10 @@
       "google": "Google",
       "zalo": "Zalo",
       "facebook": "Facebook",
-      "comingSoon": "Signing in with {provider} is coming soon."
+      "comingSoon": "Signing in with {provider} is coming soon.",
+      "signingIn": "Signing in…",
+      "failed": "Could not sign in with {provider}. You can try again, or use your email and password.",
+      "zaloSeparateAccount": "Zalo creates a separate account. If you already have an email account, sign in with that email so your attendance data stays in one place."
     },
     "login": {
       "metaTitle": "Sign in",
@@ -117,7 +126,8 @@
       "deleteAccount": "Delete account",
       "entries": "Log work",
       "workTypes": "Work types",
-      "stats": "Stats"
+      "stats": "Stats",
+      "contact": "Contact"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
@@ -250,10 +260,41 @@
       "eyebrow": "For business owners",
       "heading": "Track the whole team, not just yourself",
       "lead": "Create an organisation, invite people in, decide who can do what. Your staff keep using the same personal app they already know.",
-      "createOrg": "Create an organisation and become its Owner right after signing in.",
-      "invite": "Invite members by code, QR or link — they do not need an account first.",
-      "roles": "Three levels: Owner / Manager / Member. Change or remove any time.",
-      "team": "See the roster and each member’s details in the Team tab.",
+      "items": {
+        "createOrg": {
+          "title": "Create an organisation",
+          "desc": "Create an organisation and become its Owner right after signing in."
+        },
+        "invite": {
+          "title": "Invite by code or QR",
+          "desc": "Invite members by code, QR or link — they do not need an account first."
+        },
+        "roles": {
+          "title": "Three permission levels",
+          "desc": "Three levels: Owner / Manager / Member. Change or remove any time."
+        },
+        "team": {
+          "title": "Team roster",
+          "desc": "See the roster and each member’s details in the Team tab."
+        }
+      },
+      "rolesLabel": "Three permission levels",
+      "roles": {
+        "owner": {
+          "name": "Owner",
+          "desc": "Full control"
+        },
+        "manager": {
+          "name": "Manager",
+          "desc": "Manages members"
+        },
+        "member": {
+          "name": "Member",
+          "desc": "Logs their own work"
+        }
+      },
+      "ctaPrimary": "Create a free account",
+      "ctaSecondary": "Talk to us",
       "soonLabel": "In development:",
       "soon": "logging work on behalf of the team, organisation-wide stats and shared work types. For now each person still logs their own."
     },
@@ -330,12 +371,19 @@
     },
     "newsletter": {
       "heading": "Subscribe to updates",
-      "lead": "New releases and subscriber-only offers.",
+      "lead": "Get notified about new features and important changes.",
       "placeholder": "Your email",
       "submit": "Subscribe",
+      "submitting": "Sending…",
       "note": "Used only to send product news. Unsubscribe any time.",
-      "opened": "Opened a draft to {email} — just hit send.",
-      "invalid": "That email doesn’t look valid."
+      "privacyNote": "See how we handle your email:",
+      "privacyLink": "Privacy Policy",
+      "invalid": "That email doesn’t look valid.",
+      "sent": "We sent a confirmation link to {email}. Open it and confirm — check your Spam folder too.",
+      "already": "This address is already subscribed — nothing else to do.",
+      "recentlySent": "A confirmation link was already sent earlier. Check your inbox and Spam folder; if it still isn’t there, try again in 24 hours or write to {email}.",
+      "rateLimited": "Too many sign-ups from your network. Please try again in an hour.",
+      "error": "Could not send right now. Try again, or write to {email}."
     },
     "footerCols": {
       "about": "A personal attendance book: define your own work types and rates, log each day, and see total work units and income for your actual pay period.",
@@ -489,7 +537,9 @@
       "luuGiu": "Data retention",
       "treEm": "Children's privacy",
       "thayDoi": "Changes to this policy",
-      "lienHe": "Contact"
+      "lienHe": "Contact",
+      "dangNhapXaHoi": "Google / Zalo sign-in",
+      "nhanTin": "Email updates"
     },
     "sections": {
       "gioiThieu": {
@@ -589,6 +639,19 @@
         "intro": "If you have questions about this policy or want to exercise your rights (export, delete data/account), please contact:",
         "contactName": "Phạm Đình Thơ — Developer",
         "contactNote": "We respond to privacy-related requests as promptly as possible."
+      },
+      "dangNhapXaHoi": {
+        "heading": "Signing in with Google / Zalo",
+        "intro": "If you choose to sign in with <b>Google</b> or <b>Zalo</b>, we receive the following from that provider and use it only to create or recognise your account: the provider’s identifier for you, your display name, your avatar, and your <b>email</b> (Google only — Zalo does not provide an email). We do <b>not</b> receive your password at that provider, and we do <b>not</b> post anything on your behalf.",
+        "note": "On the website’s Sign in page, your browser loads a script provided by Google in order to show the account chooser. Google may therefore receive a request from your device when you open the Sign in page, even if you never click the Google button. This script is loaded <b>only</b> on the Sign in page, not on any other page. You can still sign in with your email and password as usual."
+      },
+      "nhanTin": {
+        "heading": "Email updates",
+        "intro": "If you enter your email into the <b>Subscribe to updates</b> box on the homepage, we store your <b>email address</b>, the <b>language you were reading the site in</b>, and the <b>times you subscribed, confirmed, or unsubscribed</b>. We do <b>not</b> store the IP address or browser details of that sign-up, and we do <b>not</b> add your address to this list when you create an account or send a contact message.",
+        "purpose": "This list is used only to announce <b>new features and important changes</b> to the product. No advertising, no promotions, and the list is never sold or handed to anyone else.",
+        "doubleOptIn": "After you enter your email we send <b>one</b> message asking you to confirm. Until you click confirm, that address receives <b>no other email</b> from us.",
+        "sender": "Messages are written and sent by the project owner using the project’s own email infrastructure (Gmail SMTP). <b>No third-party newsletter service</b> ever receives this list.",
+        "withdraw": "Every message carries an unsubscribe link: <b>one click, no sign-in required</b>. Unsubscribing keeps the record marked <b>unsubscribed</b> so we do not email you again by mistake; if you want the address <b>removed entirely</b>, contact us using the section below and we delete the record for real."
       }
     }
   },
@@ -668,5 +731,94 @@
     "dayCount": "Days worked",
     "breakdownTitle": "By work type",
     "breakdownEntries": "{count} entries"
+  },
+  "contact": {
+    "metaTitle": "Contact & support — Attendance",
+    "metaDescription": "Send a message to the Attendance support team, or reach us by email and phone.",
+    "badge": "Contact & support",
+    "title": "Tell us what you need help with",
+    "lead": "Send a message right here — no mail app needed, and no account required.",
+    "form": {
+      "heading": "Send a message",
+      "nameLabel": "Your name (optional)",
+      "namePlaceholder": "Jane Doe",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@example.com",
+      "emailHint": "We will reply to this address.",
+      "topicLabel": "Topic",
+      "topics": {
+        "technical": "Technical problem",
+        "account": "Account question",
+        "feature": "Feature suggestion",
+        "privacy": "Privacy & data",
+        "other": "Other"
+      },
+      "messageLabel": "Message",
+      "messagePlaceholder": "The more specific, the faster we can help: what you were doing, what happened, and what you expected.",
+      "submit": "Send message",
+      "submitting": "Sending…",
+      "privacyNote": "When you send this, we store your name, email, message, IP address and browser information in order to handle your request. See the Privacy Policy for details.",
+      "privacyLink": "Privacy Policy"
+    },
+    "validation": {
+      "emailRequired": "Please enter your email.",
+      "emailInvalid": "This email address is not valid.",
+      "topicRequired": "Please choose a topic.",
+      "messageRequired": "Please enter your message.",
+      "messageTooShort": "Please write at least 20 characters so we can understand the problem.",
+      "messageTooLong": "Your message is longer than 5000 characters. Please shorten it or split it up."
+    },
+    "success": {
+      "title": "We received your message",
+      "body": "We have sent a confirmation email to your address. If you do not see it, please check your spam folder.",
+      "referenceLabel": "Reference code",
+      "backHome": "Back to home"
+    },
+    "error": {
+      "title": "Could not send your message",
+      "fallbackLead": "What you wrote is still here below. You can try again, or email us directly at:"
+    },
+    "rateLimited": {
+      "ip": "You have sent quite a few messages in a short time. Please try again in about an hour.",
+      "email": "This email address has already sent several messages today. Please try again tomorrow, or call us if it is urgent."
+    },
+    "channels": {
+      "heading": "Other ways to reach us",
+      "emailLabel": "Support email",
+      "phoneLabel": "Phone",
+      "phoneHours": "9:00–18:00, Monday to Friday",
+      "zaloNote": "This number also receives Zalo messages (personal Zalo, not a Zalo OA).",
+      "responseTimeLabel": "Response time",
+      "responseTime": "Within 2 business days"
+    },
+    "selfHelp": {
+      "heading": "The answer may already be here",
+      "lead": "These three cover most of the questions we get.",
+      "faq": "Frequently asked questions",
+      "deleteAccount": "How to delete your account",
+      "privacy": "How my data is used"
+    }
+  },
+  "newsletter": {
+    "confirm": {
+      "metaTitle": "Confirm your subscription — Attendance",
+      "pending": "Confirming your subscription…",
+      "successTitle": "Subscription confirmed",
+      "successBody": "{email} has been added to the list. We only write when there is a new feature or an important change, and every email has an unsubscribe link.",
+      "invalidTitle": "This link does not work",
+      "invalidBody": "This link is not valid or has already been used. If you confirmed earlier, there is nothing else to do.",
+      "expiredTitle": "This link has expired",
+      "expiredBody": "Confirmation links are valid for 7 days and cannot be extended. Subscribe again and we will send a new one."
+    },
+    "unsubscribe": {
+      "metaTitle": "Unsubscribe — Attendance",
+      "pending": "Unsubscribing…",
+      "successTitle": "You have been unsubscribed",
+      "successBody": "We will not send anything to this address again. Clicked by mistake? You can subscribe again below.",
+      "invalidTitle": "This link does not work",
+      "invalidBody": "This unsubscribe link is not valid. If you still receive emails, use the unsubscribe link at the bottom of the most recent one."
+    },
+    "resubscribe": "Subscribe again",
+    "missingToken": "This link is missing its token. Please open the original link from the email — some mail apps truncate the address when forwarding."
   }
 }
