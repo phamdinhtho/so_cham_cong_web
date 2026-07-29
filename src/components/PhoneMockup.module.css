@@ -159,11 +159,16 @@
   padding: 7px 9px;
 }
 
+/* 20px, không 18px: phải vừa đủ để chứa icon 12px mà vẫn còn viền màu quanh
+   nó — 18px làm icon gần như chạm rìa chấm. Khớp `.phoneDot` bản design. */
 .dot {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .rowName {
