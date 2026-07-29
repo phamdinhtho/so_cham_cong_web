@@ -1,10 +1,12 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { IconArrowUp } from './icons'
 import s from './BackToTop.module.css'
 
 export function BackToTop() {
+  const t = useTranslations('common')
   const [show, setShow] = useState(false)
 
   useEffect(() => {
@@ -18,7 +20,7 @@ export function BackToTop() {
     <button
       type="button"
       className={`${s.backtotop}${show ? ` ${s.show}` : ''}`}
-      aria-label="Lên đầu trang"
+      aria-label={t('backToTopLabel')}
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
     >
       <IconArrowUp />

@@ -120,8 +120,8 @@ không có `.toString()` ra đúng format `Cookie:` header, dễ forward sai mà
 không báo lỗi rõ ràng (im lặng gửi cookie rỗng/sai, backend trả 401 không
 rõ nguyên nhân).
 
-Server Action (mutation) tương tự khi *đọc* cookie — cũng qua
-`(await headers()).get('cookie')`. Khi *set* cookie mới (hiếm ở route
+Server Action (mutation) tương tự khi _đọc_ cookie — cũng qua
+`(await headers()).get('cookie')`. Khi _set_ cookie mới (hiếm ở route
 không phải auth) mới dùng `(await cookies()).set(...)` — Server Action
 được phép set cookie, Server Component thì không (xem hạn chế dưới).
 
@@ -165,9 +165,9 @@ interface ApiSuccessResponse<T> {
 interface ApiErrorResponse {
   success: false
   error: {
-    code: string          // vd. "AUTH_001", "USER_003", "ORG_004" — xem error_codes.ts
-    message: string       // message kỹ thuật, tiếng Anh/Việt lẫn — KHÔNG hiển thị thẳng cho người dùng
-    display_message?: string  // đôi khi có sẵn bản hiển thị được — vẫn không có bản song ngữ
+    code: string // vd. "AUTH_001", "USER_003", "ORG_004" — xem error_codes.ts
+    message: string // message kỹ thuật, tiếng Anh/Việt lẫn — KHÔNG hiển thị thẳng cho người dùng
+    display_message?: string // đôi khi có sẵn bản hiển thị được — vẫn không có bản song ngữ
     details?: unknown
   }
 }
@@ -225,18 +225,23 @@ nhập/đăng ký cần phản hồi ngay trong lúc gõ, không đợi 1 lượ
 render/submit form thường). Đọc/ghi dữ liệu thường không cần wrapper này —
 đi qua Server Component/Server Action như mục trên.
 
+Dùng instance Axios đã cấu hình sẵn (`src/lib/http.ts`, `baseURL: '/api'`
+— xem [adr/002-redux-axios-rhf-query.md](adr/002-redux-axios-rhf-query.md)),
+không tự gọi `fetch` trần:
+
 ```ts
-// src/lib/auth-client.ts (CHƯA TỒN TẠI)
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/auth${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  }) // same-origin — không cần credentials: 'include', cookie tự gửi kèm như mọi request same-origin khác
-  const body = await res.json() // ApiResponse<T>
-  if (!body.success) throw new ApiError(body.error) // map error.code -> copy song ngữ ở nơi gọi
-  return body.data
+// ví dụ form đăng nhập — minh hoạ, chưa implement
+import { http } from '@/lib/http'
+
+async function login(username: string, password: string) {
+  const res = await http.post('/auth/login', { username, password })
+  return res.data // ApiResponse<T> — body.success/body.data/body.error, xem shape ở trên
 }
 ```
+
+Form đăng nhập/đăng ký dùng React Hook Form (đã cài, chưa có form nào
+trong repo) để validate phía client trước khi gọi `login()` ở trên —
+không tự viết validate tay bằng `useState` + `onChange` rải rác.
 
 ## Loading / Error / Empty — pattern chưa có, đề xuất khi cần
 

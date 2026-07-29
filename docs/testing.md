@@ -1,16 +1,19 @@
 # Testing
 
-## Hiện trạng: không có test runner
+## Hiện trạng: không có test runner (nhưng đã có lint/typecheck)
 
 Không `vitest`/`jest`, không `playwright`/`cypress`, không Storybook trong
-`package.json`. Verify hiện tại là 2 lệnh: `npm run typecheck` (`tsc
---noEmit`) và `npm run build` (Next tự chạy typecheck + prerender toàn bộ
-route — build fail nếu 1 route lỗi runtime khi render). Không phải "chưa
-làm tới" một cách tình cờ — 2 repo khác trong workspace cũng ở mức tương tự
-lúc này: `so_cham_cong_backend`'s root CLAUDE.md ghi rõ "no test/lint script
-configured yet"; `so_cham_cong_app` có test nhưng chỉ từ khi cần (widget
-test theo từng feature, không coverage target cố định). Không tự thêm
-tooling nặng hơn mặt bằng chung của workspace mà không có nhu cầu cụ thể.
+`package.json`. Verify hiện tại: `npm run typecheck` (`tsc --noEmit`),
+`npm run lint` (ESLint), `npm run build` (Next tự chạy typecheck + prerender
+toàn bộ route — build fail nếu 1 route lỗi runtime khi render, và fail nếu
+1 page dùng dynamic API không cẩn thận nhờ `export const dynamic = 'error'`
+ở cả 4 page, xem [adr/003-i18n-next-intl.md](adr/003-i18n-next-intl.md)).
+Việc thiếu test runner không phải "chưa làm tới" một cách tình cờ — 2 repo
+khác trong workspace cũng ở mức tương tự lúc này: `so_cham_cong_backend`'s
+root CLAUDE.md ghi rõ "no test/lint script configured yet";
+`so_cham_cong_app` có test nhưng chỉ từ khi cần (widget test theo từng
+feature, không coverage target cố định). Không tự thêm tooling nặng hơn mặt
+bằng chung của workspace mà không có nhu cầu cụ thể.
 
 ## Khi giai đoạn 2 bắt đầu (gọi backend, có logic thật cần test)
 
@@ -38,8 +41,9 @@ shape).
 
 ## Accessibility testing
 
-Chưa có ESLint plugin a11y (`eslint-plugin-jsx-a11y`) vì chưa có ESLint
-config nào trong repo — khi thêm ESLint (xem
-[adr/001-tech-stack.md](adr/001-tech-stack.md)), bật kèm plugin này ngay từ
-đầu thay vì thêm sau; checklist a11y thủ công hiện dùng ở
-`.claude/commands/review.md`.
+ESLint đã cấu hình (`eslint.config.mjs`, `eslint-config-next/core-web-vitals`
+
+- `eslint-config-next/typescript`) — `eslint-config-next` đã tự bao gồm
+  `eslint-plugin-jsx-a11y` (không cần cài/khai báo riêng), chạy qua
+  `npm run lint`. Checklist a11y thủ công bổ sung (không tự động hoá được)
+  vẫn ở `.claude/commands/review.md`.

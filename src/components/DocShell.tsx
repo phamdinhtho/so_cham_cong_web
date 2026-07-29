@@ -1,24 +1,24 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { NavKey } from '@/lib/nav'
 import doc from '@/styles/doc.module.css'
 import { BackToTop } from './BackToTop'
 import { Footer } from './Footer'
-import { T } from './T'
 import { TopBar } from './TopBar'
 import s from './DocShell.module.css'
 
 export interface TocItem {
   /** Phải khớp `id` của <section> tương ứng trong nội dung trang. */
   id: string
-  vi: string
-  en: string
+  /** Nhãn hiển thị, đã resolve (t()) bởi trang gọi. */
+  label: string
 }
 
 interface DocShellProps {
   current: NavKey
-  subtitle: { vi: string; en: string }
+  subtitle: ReactNode
   hero: ReactNode
   toc: TocItem[]
   children: ReactNode
@@ -33,6 +33,7 @@ interface DocShellProps {
  * render và truyền vào qua `children`.
  */
 export function DocShell({ current, subtitle, hero, toc, children }: DocShellProps) {
+  const t = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const ids = toc.map((item) => item.id).join('|')
@@ -70,8 +71,8 @@ export function DocShell({ current, subtitle, hero, toc, children }: DocShellPro
       {hero}
 
       <div className={s.layout}>
-        <nav className={`${s.toc}${open ? ` ${s.open}` : ''}`} aria-label="Mục lục">
-          <T as="h4" vi="Mục lục" en="Contents" />
+        <nav className={`${s.toc}${open ? ` ${s.open}` : ''}`} aria-label={t('toc')}>
+          <h4>{t('toc')}</h4>
           <ol>
             {toc.map((item) => (
               <li key={item.id}>
@@ -80,7 +81,7 @@ export function DocShell({ current, subtitle, hero, toc, children }: DocShellPro
                   className={active === item.id ? s.active : undefined}
                   onClick={() => setOpen(false)}
                 >
-                  <T vi={item.vi} en={item.en} />
+                  {item.label}
                 </a>
               </li>
             ))}

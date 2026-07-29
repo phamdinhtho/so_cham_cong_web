@@ -59,11 +59,19 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-be-vietnam-pro), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
-    Roboto, sans-serif;
+  font-family:
+    var(--font-be-vietnam-pro),
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    system-ui,
+    Roboto,
+    sans-serif;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
 }
 
 a {
@@ -108,7 +116,10 @@ a {
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.1s ease;
 }
 
 .pillbtn:hover {
@@ -118,24 +129,6 @@ a {
 
 .pillbtn:active {
   transform: scale(0.96);
-}
-
-/* ---- Song ngữ ----
-   Mỗi khối nội dung render cả 2 ngôn ngữ (component <T />), CSS ẩn bản không
-   dùng theo class trên <html>. Nhờ vậy trang vẫn prerender tĩnh hoàn toàn và
-   không nháy nội dung khi đổi ngôn ngữ.
-   `revert` (không phải `initial`) để <p>/<li>/<td> giữ đúng display của thẻ —
-   `initial` biến tất cả thành inline, làm các đoạn văn bản EN dính liền nhau. */
-[data-lang='en'] {
-  display: none;
-}
-
-html.lang-en [data-lang='en'] {
-  display: revert;
-}
-
-html.lang-en [data-lang='vi'] {
-  display: none;
 }
 
 @media print {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { applyTheme, resolvedTheme } from '@/lib/prefs'
 import { IconMoon, IconSun } from './icons'
 import s from './ThemeToggle.module.css'
@@ -10,11 +11,13 @@ import s from './ThemeToggle.module.css'
  * hydration và không nháy icon sai khi tải trang.
  */
 export function ThemeToggle() {
+  const t = useTranslations('common')
+
   return (
     <button
       type="button"
       className={`pillbtn ${s.btn}`}
-      aria-label="Đổi giao diện sáng/tối"
+      aria-label={t('themeToggleLabel')}
       onClick={() => applyTheme(resolvedTheme() === 'dark' ? 'light' : 'dark')}
     >
       <IconMoon className={s.moon} />

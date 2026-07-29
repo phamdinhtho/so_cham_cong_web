@@ -1,23 +1,26 @@
 'use client'
 
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
+import { Link } from '@/i18n/navigation'
 import { NAV, type NavKey } from '@/lib/nav'
 import { IconMenu } from './icons'
 import { LangToggle } from './LangToggle'
 import { Logo } from './Logo'
-import { T } from './T'
 import { ThemeToggle } from './ThemeToggle'
 import s from './TopBar.module.css'
 
 interface TopBarProps {
   current: NavKey
-  /** Dòng phụ dưới tên brand — thường là tên trang hiện tại. */
-  subtitle: { vi: string; en: string }
+  /** Dòng phụ dưới tên brand — đã được resolve (t()/t.rich()) bởi trang gọi. */
+  subtitle: ReactNode
   /** Chỉ trang có mục lục mới truyền — hiện nút mở drawer ở mobile. */
   onMenuClick?: () => void
 }
 
 export function TopBar({ current, subtitle, onMenuClick }: TopBarProps) {
+  const t = useTranslations('common')
+
   return (
     <div className={s.topbar}>
       <div className={s.inner}>
@@ -25,7 +28,7 @@ export function TopBar({ current, subtitle, onMenuClick }: TopBarProps) {
           <button
             type="button"
             className={`pillbtn ${s.menuToggle}`}
-            aria-label="Mở mục lục"
+            aria-label={t('menuToggleLabel')}
             onClick={onMenuClick}
           >
             <IconMenu />
@@ -35,10 +38,8 @@ export function TopBar({ current, subtitle, onMenuClick }: TopBarProps) {
         <Link className={s.brand} href="/">
           <Logo />
           <span>
-            Sổ Chấm Công
-            <small>
-              <T vi={subtitle.vi} en={subtitle.en} />
-            </small>
+            {t('brand')}
+            <small>{subtitle}</small>
           </span>
         </Link>
 
@@ -50,7 +51,7 @@ export function TopBar({ current, subtitle, onMenuClick }: TopBarProps) {
               className={item.key === current ? s.current : undefined}
               aria-current={item.key === current ? 'page' : undefined}
             >
-              <T vi={item.vi} en={item.en} />
+              {t(`nav.${item.key}`)}
             </Link>
           ))}
         </div>

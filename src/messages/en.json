@@ -1,0 +1,284 @@
+{
+  "common": {
+    "brand": "Sổ Chấm Công",
+    "nav": {
+      "home": "Home",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "deleteAccount": "Delete account"
+    },
+    "footer": { "copyright": "© 2026 Sổ Chấm Công. All rights reserved." },
+    "toc": "Contents",
+    "menuToggleLabel": "Open menu",
+    "themeToggleLabel": "Toggle light/dark theme",
+    "backToTopLabel": "Back to top",
+    "readMore": "Read more"
+  },
+  "home": {
+    "metaDescription": "Legal page for the Sổ Chấm Công app — privacy policy, terms of use, and account-deletion instructions.",
+    "subtitle": "Legal & privacy",
+    "badge": "User data transparency",
+    "title": "Sổ Chấm Công legal documents",
+    "lead": "Sổ Chấm Công is a personal attendance-tracking app that's offline-first by design. This page gathers all of the app's legal documents — pick one below.",
+    "cards": {
+      "privacy": {
+        "title": "Privacy Policy",
+        "desc": "What data is collected, why, and how you stay in control of it."
+      },
+      "terms": {
+        "title": "Terms of Use",
+        "desc": "The binding terms that apply when you create an account or use the app."
+      },
+      "deleteAccount": {
+        "title": "Request Account Deletion",
+        "desc": "How to delete your account and server-side data, even without the app installed."
+      }
+    }
+  },
+  "terms": {
+    "metaTitle": "Terms of Use",
+    "metaDescription": "Terms of Use for the Sổ Chấm Công app.",
+    "title": "Terms of Use",
+    "badge": "Legally binding terms",
+    "lead": "These terms apply when you use the <b>Sổ Chấm Công</b> app. Please read carefully before creating an account or signing in.",
+    "meta": {
+      "effectiveDate": "<b>Effective date:</b> Jul 14, 2026",
+      "version": "<b>Applies to version:</b> 1.0.0"
+    },
+    "draftNotice": "This is a draft template following a standard structure and <b>has not yet undergone formal legal review</b>. Content is identical to the \"Terms of Use\" screen inside the app.",
+    "toc": {
+      "gioiThieu": "Introduction & scope",
+      "haiCheDo": "Two usage modes",
+      "taiKhoan": "Account & security",
+      "suDungHopLe": "Acceptable use",
+      "duLieuBanTao": "Data you create",
+      "soHuuTriTue": "Intellectual property",
+      "mienTru": "Disclaimer & limitation of liability",
+      "chamDut": "Termination",
+      "thayDoi": "Changes to these terms",
+      "luatApDung": "Governing law",
+      "lienHe": "Contact"
+    },
+    "sections": {
+      "gioiThieu": {
+        "heading": "Introduction & scope",
+        "body": "These Terms of Use apply to the Sổ Chấm Công app (Android/iOS) and any related backend service used to sync your data when you choose to sign in. By creating an account, signing in (including quick sign-in via Google/Zalo once that feature is enabled), or continuing to use the app, you confirm that you have read, understood, and agree to be bound by the terms below."
+      },
+      "haiCheDo": {
+        "heading": "Two usage modes",
+        "body": "Personal mode runs fully offline — your data stays only on your device. Organization mode requires signing in / registering an account to sync your work-log data with our server and with other members of the organization you join — this mode is currently under development and not yet selectable by users in v1.0.0. You can switch between the two modes at any time from Settings, subject to what has been enabled in the version you're running."
+      },
+      "taiKhoan": {
+        "heading": "Account & security",
+        "body": "You are responsible for keeping your sign-in credentials confidential and for all activity under your account. Please notify us as soon as you notice any unauthorized access. Information you provide when registering (username, email, phone number) must be accurate and kept up to date."
+      },
+      "suDungHopLe": {
+        "heading": "Acceptable use",
+        "body": "You agree not to use the app to: violate applicable law; interfere with, disrupt, or gain unauthorized access to our systems or data, or those of other users; copy, reverse-engineer, or exploit the app's source code beyond what the law permits; or impersonate another organization or individual when using the Organization/Team feature."
+      },
+      "duLieuBanTao": {
+        "heading": "Data you create",
+        "body": "Work-log entries, work types, allowances, and notes you enter remain your own property. We only process this data to provide the sync service while you are in Organization mode — see the <privacyLink>Privacy Policy</privacyLink> for details."
+      },
+      "soHuuTriTue": {
+        "heading": "Intellectual property",
+        "body": "The Sổ Chấm Công app, including its source code, design, branding, and logo, is the property of the developer. These terms grant you no ownership rights in the app beyond a personal, non-commercial license for its intended use."
+      },
+      "mienTru": {
+        "heading": "Disclaimer of warranties & limitation of liability",
+        "body": "The app is provided \"as is\", with no warranty that it is error-free or continuously available. To the extent permitted by law, we are not liable for indirect damages arising from your use or inability to use the app, including data loss caused by device failure or uninstallation."
+      },
+      "chamDut": {
+        "heading": "Termination",
+        "body": "You may stop using the app or request account deletion at any time — see our <deleteLink>Request Account Deletion</deleteLink> page. We may suspend or terminate account access if we detect a serious violation of these terms."
+      },
+      "thayDoi": {
+        "heading": "Changes to these terms",
+        "body": "We may update these terms from time to time, particularly as new features ship. The \"Effective from\" date at the top of this page will be updated accordingly. Continuing to use the app after a change takes effect means you accept the new terms."
+      },
+      "luatApDung": {
+        "heading": "Governing law",
+        "body": "These terms are governed by the laws of Vietnam. Any disputes will first be resolved through good-faith negotiation before being brought to a competent authority."
+      },
+      "lienHe": {
+        "heading": "Contact",
+        "intro": "If you have questions about these terms, please contact:",
+        "contactName": "Phạm Đình Thơ — Developer",
+        "contactNote": "We respond to requests as promptly as possible."
+      }
+    }
+  },
+  "deleteAccount": {
+    "metaTitle": "Request Account Deletion",
+    "metaDescription": "How to request deletion of your Sổ Chấm Công account and server-side data, with or without the app installed.",
+    "title": "Request Account Deletion",
+    "badge": "Account & data deletion",
+    "lead": "This page explains how to delete your Sổ Chấm Công account and related server-side data — even if you no longer have the app installed.",
+    "toc": {
+      "apDungChoAi": "Who this applies to",
+      "trongUngDung": "Option 1 — In the app",
+      "khongCanApp": "Option 2 — Without the app",
+      "duLieuXoa": "What gets deleted",
+      "thoiGian": "Processing time"
+    },
+    "sections": {
+      "apDungChoAi": {
+        "heading": "Who this applies to",
+        "body": "This section only applies if you have <b>signed in / registered an account</b> (online sync) in Sổ Chấm Công. If you only use offline Personal mode and have never signed in, no server-side account exists — all your data lives solely on your device, and uninstalling the app (or clearing app data in OS settings) removes everything."
+      },
+      "trongUngDung": {
+        "heading": "Option 1 — In the app",
+        "step1Title": "Open Settings",
+        "step1Desc": "Scroll to the bottom of the Settings screen, below the Data section.",
+        "step2Title": "Tap \"Delete account\"",
+        "step2Desc": "Re-enter your password to confirm your identity.",
+        "step3Title": "Your request is recorded with a 30-day grace period",
+        "step3Desc": "During these 30 days you can cancel anytime with the \"Cancel deletion request\" button in the same spot, or via the cancel link in the confirmation email."
+      },
+      "khongCanApp": {
+        "heading": "Option 2 — Without the app installed",
+        "intro": "If you've uninstalled the app, can't sign in, or need to request deletion on someone else's behalf (e.g. a family member's account), email us using the template below. We'll verify and process the request manually.",
+        "contactTitle": "Email an account-deletion request",
+        "contactDesc": "Subject: \"Sổ Chấm Công account deletion request\". Body: your username or the email/phone number your account was registered with, so we can verify and process it."
+      },
+      "duLieuXoa": {
+        "heading": "What gets deleted",
+        "server": "<b>On the server:</b> account info (email, username, phone) is anonymized and the profile cleared; synced work-log/work-type/allowance data is permanently deleted once the request is confirmed.",
+        "device": "<b>On your device:</b> deleting your server account does <b>not</b> automatically erase local data on your phone — uninstall the app or clear its app data in OS settings if you also want that removed.",
+        "org": "<b>Organizations you own:</b> if the account currently owns an organization, the deletion request is blocked until ownership is transferred or the organization is dissolved."
+      },
+      "thoiGian": {
+        "heading": "Processing time",
+        "body": "In-app requests have a 30-day grace period before permanent deletion, so you have time to cancel if you change your mind. Email requests are processed manually within a reasonable time, typically a few business days once your identity is verified.",
+        "note": "See more on data retention in our <privacyLink>Privacy Policy</privacyLink>."
+      }
+    }
+  },
+  "privacy": {
+    "metaTitle": "Privacy Policy",
+    "metaDescription": "Privacy Policy for the Sổ Chấm Công app — what data is collected, how it is used, and how it is protected.",
+    "title": "Privacy Policy",
+    "badge": "Data security & transparency",
+    "lead": "The <b>Sổ Chấm Công</b> app respects your privacy. This page explains exactly what data is collected, why, and how you stay in control of it.",
+    "meta": {
+      "effectiveDate": "<b>Effective date:</b> Jul 12, 2026",
+      "lastUpdated": "<b>Last updated:</b> Jul 12, 2026",
+      "version": "<b>Applies to version:</b> 1.0.0"
+    },
+    "toc": {
+      "gioiThieu": "Introduction",
+      "haiCheDo": "Two usage modes",
+      "thuThap": "Information we collect",
+      "khongThuThap": "What we do NOT collect",
+      "suDung": "How we use information",
+      "baoMat": "Storage & security",
+      "chiaSe": "Third-party sharing",
+      "quyenHen": "Device permissions",
+      "quyenCuaBan": "Your rights",
+      "luuGiu": "Data retention",
+      "treEm": "Children's privacy",
+      "thayDoi": "Changes to this policy",
+      "lienHe": "Contact"
+    },
+    "sections": {
+      "gioiThieu": {
+        "heading": "Introduction",
+        "intro": "<b>Sổ Chấm Công</b> (\"Attendance Notebook\") is a personal work-log app that helps you record work days, work types, hours and allowances to track your monthly income. This policy covers the Sổ Chấm Công mobile app (Android/iOS) and any backend service used to sync your data when you choose to sign in.",
+        "consent": "By downloading or using the app, you agree to the collection and use of information as described in this policy."
+      },
+      "haiCheDo": {
+        "heading": "Two usage modes",
+        "intro": "On first launch you choose one of two modes. How much of your data ever leaves your device depends entirely on this choice:",
+        "personalTitle": "Personal (default)",
+        "personalBody": "Fully offline. All data stays in a local SQLite database on your device and is <b>never</b> transmitted anywhere unless you actively sign in to enable sync.",
+        "orgTitle": "Organization",
+        "orgBody": "Requires signing in / registering an account. Your work-log data is synced with our server so it can be accessed across devices. <b>Under development</b> — not yet selectable by users in v1.0.0, planned for v2.0.",
+        "footnote": "Personal-mode users can enable sign-in later from Settings to switch to online sync, and can return to offline mode at any time."
+      },
+      "thuThap": {
+        "heading": "Information we collect",
+        "h1": "3.1 Account information (only if you sign in / register)",
+        "table1Data": "Data",
+        "table1Purpose": "Purpose",
+        "table1Row1Data": "Username, email",
+        "table1Row1Purpose": "Account creation & authentication",
+        "table1Row2Data": "Phone number (optional)",
+        "table1Row2Purpose": "Contact, account recovery",
+        "table1Row3Data": "Password",
+        "table1Row3Purpose": "Hashed before storage — we never store plain-text passwords",
+        "table1Row4Data": "Device-verification OTP",
+        "table1Row4Purpose": "Emailed when signing in from an unrecognized device",
+        "h2": "3.2 Work-log data (synced only if you're signed in)",
+        "list1": "<b>Work types</b> you create: name, coefficient, unit rate, color",
+        "list2": "<b>Logged entries</b>: date, work type, hours, any note you type in",
+        "list3": "<b>Recurring allowances</b> you set up: name, amount, frequency",
+        "list4": "<b>App preferences</b>: currency, monthly goal, theme, reminder time",
+        "callout": "In Personal mode, everything in section 3.2 <b>exists only on your device</b> — we never see it and hold no server-side copy."
+      },
+      "khongThuThap": {
+        "heading": "What we do NOT collect",
+        "intro": "Sổ Chấm Công does not integrate any advertising, behavioral-analytics, or third-party tracking library. Specifically, we do not collect:",
+        "item1": "Location (GPS)",
+        "item2": "Contacts / camera / photo library",
+        "item3": "Advertising identifiers",
+        "item4": "Third-party behavioral analytics or ad SDKs"
+      },
+      "suDung": {
+        "heading": "How we use information",
+        "item1": "Creating, authenticating and securing your account (including OTP device verification)",
+        "item2": "Syncing your work-log data across devices when you're signed in",
+        "item3": "Computing your work totals, income and monthly-goal progress locally on your device",
+        "item4": "Sending the daily check-in reminder you opt into (handled locally — no push-notification server involved)",
+        "muted": "We do not use your data for advertising purposes, and we never sell or rent it in any form."
+      },
+      "baoMat": {
+        "heading": "Storage & security",
+        "item1": "<b>On-device:</b> data lives in a local SQLite database inside the app's private sandbox, inaccessible to other apps.",
+        "item2": "<b>In transit:</b> every connection to our server uses HTTPS. Sessions use an <code>HttpOnly</code> cookie — no plain-text token is stored on device.",
+        "item3": "<b>Passwords:</b> one-way hashed server-side before storage; we cannot ever view your original password.",
+        "item4": "<b>Backup/restore:</b> CSV/JSON export and import are initiated and controlled entirely by you through your OS's share sheet — we have no access to these files."
+      },
+      "chiaSe": {
+        "heading": "Third-party sharing",
+        "body": "We <b>do not share, sell, or rent</b> your personal data to any third party for marketing or commercial purposes.",
+        "callout": "Google/Zalo quick sign-in is currently a <b>\"coming soon\"</b> stub and is not active in the app. When it ships, this policy will be updated to state exactly what data (e.g. name, public email) is received from that provider, before the feature is enabled for users.",
+        "muted": "Data may only be disclosed where required by law, or to protect the rights, property, or safety of users and ourselves."
+      },
+      "quyenHen": {
+        "heading": "Device permissions",
+        "permission": "Permission",
+        "why": "Why it's needed",
+        "row1Permission": "Notifications",
+        "row1Why": "Show the daily check-in reminder (only if you enable it)",
+        "row2Permission": "Storage / file access",
+        "row2Why": "Save & pick CSV/JSON files when you export a report or import a backup",
+        "muted": "The app never requests location, camera, contacts, or microphone permissions."
+      },
+      "quyenCuaBan": {
+        "heading": "Your rights",
+        "item1": "<b>Access & export:</b> export a CSV report or a full JSON backup at any time from Settings.",
+        "item2": "<b>Delete local data:</b> uninstalling the app or clearing app data in OS settings removes everything stored on your device.",
+        "item3": "<b>Delete account & server data:</b> request in-app (Settings → Delete account) or via our <deleteLink>Request Account Deletion</deleteLink> page — no app install required.",
+        "item4": "<b>Opt out of sync:</b> switch back to offline/Personal mode at any time in Settings to stop sending data to our server."
+      },
+      "luuGiu": {
+        "heading": "Data retention",
+        "body": "Local data persists on your device indefinitely until you delete it. Server-side account/sync data is retained for as long as your account is active, and is permanently deleted once we confirm your account-deletion request."
+      },
+      "treEm": {
+        "heading": "Children's privacy",
+        "body": "Sổ Chấm Công is not directed at, and does not knowingly collect personal information from, children under 13. If you believe your child has provided us with personal information, please contact us so it can be removed."
+      },
+      "thayDoi": {
+        "heading": "Changes to this policy",
+        "body": "We may update this policy from time to time, particularly as new features ship (e.g. Google/Zalo sign-in). The \"Last updated\" date at the top of this page will change accordingly. We encourage you to review this page periodically."
+      },
+      "lienHe": {
+        "heading": "Contact",
+        "intro": "If you have questions about this policy or want to exercise your rights (export, delete data/account), please contact:",
+        "contactName": "Phạm Đình Thơ — Developer",
+        "contactNote": "We respond to privacy-related requests as promptly as possible."
+      }
+    }
+  }
+}

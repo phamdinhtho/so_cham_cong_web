@@ -10,11 +10,6 @@
       "Bash(npx tsc*)",
       "Bash(npx next*)"
     ],
-    "deny": [
-      "Bash(npm publish*)",
-      "Bash(rm -rf*)",
-      "Bash(git push --force*)",
-      "Bash(git push -f*)"
-    ]
+    "deny": ["Bash(npm publish*)", "Bash(rm -rf*)", "Bash(git push --force*)", "Bash(git push -f*)"]
   }
 }

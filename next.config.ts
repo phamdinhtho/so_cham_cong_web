@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import createNextIntlPlugin from 'next-intl/plugin'
 
 /** Giữ nguyên bộ header bảo mật đã có trong vercel.json trước khi chuyển sang Next. */
 const securityHeaders = [
@@ -21,7 +22,10 @@ const nextConfig: NextConfig = {
 
   async rewrites() {
     // URL cũ đã publish ở Play Store / Google Search Console — giữ nguyên đường dẫn.
-    return [{ source: '/privacy-policy', destination: '/privacy' }]
+    // Destination phải trỏ thẳng route đã có locale (`/vi/...`) — khác `redirects()`
+    // dưới, rewrite không đi qua middleware lần 2 nên next-intl không tự thêm locale
+    // được; thiếu tiền tố này Next không tìm thấy trang (404).
+    return [{ source: '/privacy-policy', destination: '/vi/privacy' }]
   },
 
   async redirects() {
@@ -35,4 +39,6 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default nextConfig
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
+
+export default withNextIntl(nextConfig)

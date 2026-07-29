@@ -3,27 +3,28 @@
 ## Component pattern
 
 File phẳng, không folder-per-component: `Name.tsx` + `Name.module.css`
-cạnh nhau, không `Name/index.tsx`. Ví dụ thật (`src/components/T.tsx`):
+cạnh nhau, không `Name/index.tsx`. Ví dụ thật (`src/components/LangToggle.tsx`):
 
 ```tsx
-import { createElement, type CSSProperties, type ReactNode } from 'react'
+'use client'
 
-type Tag = 'span' | 'p' | 'li' | 'td' | 'th' | 'b' | 'h3' | 'h4' | 'div'
+import { useLocale } from 'next-intl'
+import { usePathname, useRouter } from '@/i18n/navigation'
 
-interface TProps {
-  vi: ReactNode
-  en: ReactNode
-  as?: Tag
-  className?: string
-  style?: CSSProperties
-}
+export function LangToggle() {
+  const locale = useLocale()
+  const pathname = usePathname()
+  const router = useRouter()
+  const target = locale === 'vi' ? 'en' : 'vi'
 
-export function T({ vi, en, as = 'span', className, style }: TProps) {
   return (
-    <>
-      {createElement(as, { 'data-lang': 'vi', className, style, key: 'vi' }, vi)}
-      {createElement(as, { 'data-lang': 'en', className, style, key: 'en' }, en)}
-    </>
+    <button
+      type="button"
+      className="pillbtn"
+      onClick={() => router.replace(pathname, { locale: target })}
+    >
+      {target.toUpperCase()}
+    </button>
   )
 }
 ```
@@ -42,7 +43,7 @@ Quy tắc rút ra từ đây, áp dụng cho mọi component mới:
   cần chạy trong browser → **Server Component** (không đánh dấu gì —
   đây là default của mọi file trong `src/app/` và `src/components/`).
 - Cần 1 trong các thứ trên → `'use client'` ở dòng đầu file, và ghi rõ
-  *lý do cụ thể* (không phải "vì nó là interactive chung chung"). 3 ví dụ
+  _lý do cụ thể_ (không phải "vì nó là interactive chung chung"). 3 ví dụ
   thật trong repo:
   - `ThemeToggle.tsx` — `onClick` gọi `localStorage`/`document.documentElement`.
   - `BackToTop.tsx` — `useEffect` gắn `window.addEventListener('scroll', ...)`.
@@ -54,20 +55,37 @@ Quy tắc rút ra từ đây, áp dụng cho mọi component mới:
   `LangToggle`, `BackToTop` đều là component riêng, không đánh dấu cả
   `layout.tsx`/`page.tsx` chứa chúng).
 
-## Song ngữ vi/en
+## Song ngữ vi/en (next-intl)
 
-**Luôn** qua `<T vi="..." en="..." />`, không bao giờ
-`{lang === 'vi' ? '...' : '...'}`. Lý do: `<T>` render cả 2 bản vào DOM
-cùng lúc và để CSS (`[data-lang]` ở `globals.css`) ẩn bản không khớp
-`class="lang-vi|lang-en"` trên `<html>` — nhờ vậy trang vẫn prerender tĩnh
-100%, đổi ngôn ngữ không cần re-render React, không có bản dịch nào bị
-tính vào bundle JS riêng.
+Text hiển thị **luôn** lấy từ `src/messages/{vi,en}.json`, không hardcode
+chuỗi vi/en trong JSX, không `{locale === 'vi' ? '...' : '...'}` tay. Xem
+[docs/adr/003-i18n-next-intl.md](adr/003-i18n-next-intl.md) cho lý do đảo
+từ cơ chế `<T>` cũ (đã xoá) sang next-intl.
 
-- `as` phải khớp ngữ cảnh HTML hợp lệ: `as="td"` trong `<table>`,
-  `as="li"` trong `<ul>`, `as="p"` cho đoạn văn, mặc định `as="span"` cho
-  text inline.
-- Nội dung có markup (bold, link) truyền JSX trực tiếp vào `vi`/`en`:
-  `vi={<>Xem thêm ở <Link href="/privacy">...</Link></>}`.
+- **Server Component không async** (phần lớn component dùng chung —
+  `TopBar`, `Footer`, ...) hoặc **Client Component** (`'use client'`) →
+  `useTranslations('namespace')` (hook đồng bộ).
+- **Server Component async** (page, `generateMetadata` — cần `await
+params` để lấy `locale`) → **`getTranslations`**, không phải
+  `useTranslations` — gọi `useTranslations` trong async component fail
+  ngay lúc build. Luôn truyền `locale` tường minh:
+  `await getTranslations({ locale, namespace })`, và gọi
+  `setRequestLocale(locale)` trước đó — thiếu 1 trong 2 làm mất static
+  rendering (route chuyển từ `● SSG` sang `ƒ Dynamic`) mà không có lỗi rõ
+  ràng nếu thiếu `dynamic = 'error'` ở đầu file (xem CLAUDE.md Rule 7).
+- Text có markup (bold, link) dùng `t.rich('key', { b: (chunks) =>
+<b>{chunks}</b>, ... })` — tag trong message JSON viết dạng
+  `<b>...</b>`, tên tag khớp key của object truyền vào `.rich()`. 1 message
+  có thể dùng lại cùng 1 tag nhiều lần (vd. `<b>...</b> ... <b>...</b>`
+  trong cùng chuỗi).
+- Link nội bộ trong nội dung dịch dùng `Link` từ `@/i18n/navigation`
+  (không phải `next/link`) làm renderer cho tag rich text:
+  `t.rich('body', { privacyLink: (chunks) => <Link href="/privacy">{chunks}</Link> })`.
+- **Heading (h2) và mục lục (toc) của cùng 1 section không phải lúc nào
+  cũng trùng chữ** — vài section có bản đầy đủ hơn ở heading, bản rút gọn
+  ở toc (xem `docs/adr/003-i18n-next-intl.md` "Hệ quả"). Luôn có 2 key
+  riêng (`sections.<x>.heading` và `toc.<x>`) trong message JSON, không
+  gộp lại dù chúng trông giống nhau ở đa số section khác.
 
 ## CSS Modules
 

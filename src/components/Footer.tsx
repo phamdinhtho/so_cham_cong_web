@@ -1,19 +1,18 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import { NAV } from '@/lib/nav'
-import { T } from './T'
 import s from './Footer.module.css'
 
 export function Footer() {
+  const t = useTranslations('common')
+
   return (
     <footer className={s.footer}>
-      <T
-        vi="© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
-        en="© 2026 Sổ Chấm Công. All rights reserved."
-      />
+      <span>{t('footer.copyright')}</span>
       <span className={s.footlinks}>
         {NAV.map((item) => (
           <Link key={item.key} href={item.href}>
-            <T vi={item.vi} en={item.en} />
+            {t(`nav.${item.key}`)}
           </Link>
         ))}
       </span>

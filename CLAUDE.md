@@ -6,8 +6,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 - **Giai đoạn 1 — xong**: 4 trang pháp lý tĩnh (`/`, `/privacy`, `/terms`,
   `/delete-account`) — hoàn toàn prerender, không gọi backend.
 - **Giai đoạn 2 — sắp tới**: web app thật, đăng nhập + tự chấm công (mirror
-  "Cá nhân" của app Flutter, gọi `so_cham_cong_backend`), sau đó (giai đoạn
-  3) dashboard tổ chức cho Owner/Manager. **Chưa có spec** — mọi thay đổi
+  "Cá nhân" của app Flutter, gọi `so_cham_cong_backend`), sau đó (giai đoạn 3) dashboard tổ chức cho Owner/Manager. **Chưa có spec** — mọi thay đổi
   gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root (xuyên
   repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở dưới.
 
@@ -20,29 +19,41 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   CSS `--brand`, `--bg`, ... khớp `so_cham_cong_design_system`) —
   **không Tailwind, không component library**. Icon tự vẽ SVG
   (`src/components/icons.tsx`), không cài icon package.
-- Song ngữ vi/en: cả 2 bản luôn render trong DOM, CSS ẩn bản không khớp
-  `class="lang-vi|lang-en"` trên `<html>` (component `<T vi=... en=... />`,
-  `src/components/T.tsx`) — **không dùng i18n router-based** (không có
-  `/en/` prefix), để trang vẫn 100% static/prerender được. Theme sáng/tối
-  tương tự: `data-theme` attribute + `prefers-color-scheme`. Cả 2 lựa chọn
+- Song ngữ vi/en: **next-intl**, route-based nhưng locale mặc định (`vi`)
+  không có prefix (`localePrefix: 'as-needed'`, `src/i18n/routing.ts`) —
+  `/privacy` (vi) và `/en/privacy` (en). Nội dung ở
+  `src/messages/{vi,en}.json`, đọc qua `useTranslations`/`getTranslations`
+  — **không còn component `<T>`** (đã xoá, xem
+  [docs/adr/003-i18n-next-intl.md](docs/adr/003-i18n-next-intl.md) cho lý
+  do đảo quyết định "không route-based" ban đầu). Theme sáng/tối riêng
+  biệt, không qua next-intl: `data-theme` attribute + `prefers-color-scheme`,
   lưu `localStorage`, áp dụng bằng script inline trong `<head>`
-  (`src/lib/prefs.ts` → `PREFS_SCRIPT`) chạy trước paint đầu tiên để không
-  nháy sai ngôn ngữ/theme.
-- Chưa có: HTTP client, server-state cache (TanStack Query/SWR), client
-  state store (Zustand/Redux), form library, test runner, ESLint/Prettier,
-  git hooks, CI — xem [docs/state.md](docs/state.md) và
-  [docs/api-integration.md](docs/api-integration.md) cho định hướng khi
-  giai đoạn 2 thực sự bắt đầu; đây là quyết định của `/spec-design` cho
-  feature đầu tiên cần chúng, không tự thêm trước.
+  (`src/lib/prefs.ts` → `PREFS_SCRIPT`) chạy trước paint đầu tiên.
+- Redux Toolkit (`src/lib/redux/`), Axios (`src/lib/http.ts`, chỉ cho
+  Client Component gọi `/api/auth/*`), React Hook Form, TanStack Query
+  (`src/lib/query-client.ts` + `src/app/providers.tsx`) — cài đặt chủ động
+  trước khi có consumer thật, xem
+  [docs/adr/002-redux-axios-rhf-query.md](docs/adr/002-redux-axios-rhf-query.md)
+  và [docs/state.md](docs/state.md) trước khi thêm slice/query/form đầu
+  tiên.
+- ESLint (flat config, `eslint-config-next`) + Prettier đã cấu hình —
+  `npm run lint`/`npm run format`.
 
 ## Cấu trúc thư mục
 
 ```text
 src/
-├── app/              # App Router — 1 route = 1 folder, page.tsx (+ layout.tsx gốc, globals.css, icon.svg)
+├── app/
+│   ├── [locale]/     # App Router — 1 route = 1 folder dưới đây, page.tsx (+ layout.tsx — root layout thật, có <html lang={locale}>)
+│   ├── globals.css   # design token, base style — không gắn locale
+│   ├── icon.svg      # favicon, nằm ngoài [locale] (metadata file, không phải route)
+│   └── providers.tsx # Redux Provider + QueryClientProvider
+├── i18n/             # routing.ts (locale/prefix), navigation.ts (Link/router locale-aware), request.ts (getRequestConfig)
+├── messages/         # vi.json + en.json — NGUỒN DUY NHẤT của mọi text hiển thị
 ├── components/       # Component dùng chung ≥2 route — file phẳng, PascalCase.tsx cạnh PascalCase.module.css
-├── lib/               # Thuần TS, không JSX: prefs.ts (theme/lang), nav.ts (danh mục điều hướng + email liên hệ)
-└── styles/           # CSS Modules dùng chung ≥2 route nhưng không gắn 1 component cụ thể (doc.module.css, home.module.css)
+├── lib/              # Thuần TS: prefs.ts (theme), nav.ts, http.ts (axios), query-client.ts, redux/
+├── styles/           # CSS Modules dùng chung ≥2 route (doc.module.css, home.module.css)
+└── proxy.ts          # middleware (đổi tên từ middleware.ts theo convention Next 16) — next-intl locale routing
 public/               # Static asset phục vụ nguyên trạng qua domain root (assets/img/logo.png, robots.txt)
 ```
 
@@ -56,9 +67,12 @@ npm run dev         # next dev, Turbopack, mặc định http://localhost:3000
 npm run build        # next build — chạy trước khi coi 1 thay đổi là xong
 npm run start         # next start, serve bản build production
 npm run typecheck     # tsc --noEmit
+npm run lint          # eslint .
+npm run format        # prettier --write .
+npm run format:check  # prettier --check . (dùng ở CI nếu có sau này)
 ```
 
-Không có `lint`/`test` script — chưa cấu hình ESLint/test runner (xem
+Không có `test` script — chưa cấu hình test runner (xem
 [docs/testing.md](docs/testing.md)).
 
 ## Rules
@@ -66,9 +80,14 @@ Không có `lint`/`test` script — chưa cấu hình ESLint/test runner (xem
 1. Không thêm Tailwind/component library/icon package mà không đổi quyết
    định này ở [docs/adr/001-tech-stack.md](docs/adr/001-tech-stack.md) trước
    — xem ADR để biết lý do đã chọn CSS Modules + icon tự vẽ.
-2. Nội dung song ngữ luôn qua `<T vi=... en=... />`, không viết
-   `{lang === 'vi' ? a : b}` — cách đó re-render mất phần static/prerender
-   và không khớp cơ chế ẩn-bằng-CSS đã chọn.
+2. Text hiển thị cho người dùng lấy qua `useTranslations`/`getTranslations`
+   từ `src/messages/{vi,en}.json` — không hardcode chuỗi vi/en trong JSX,
+   không viết `{locale === 'vi' ? a : b}` tay. Component **async** (dùng
+   `getTranslations`) không được gọi `useTranslations` (lỗi ngay lúc
+   build, xem [docs/adr/003-i18n-next-intl.md](docs/adr/003-i18n-next-intl.md)).
+   Link nội bộ dùng `Link`/`useRouter`/`usePathname` từ `@/i18n/navigation`,
+   **không phải** `next/link`/`next/navigation` — bản `next/*` không tự
+   thêm/giữ prefix locale.
 3. Icon mới thêm vào `src/components/icons.tsx` theo pattern `Svg` sẵn có
    (viewBox 24x24, stroke, dùng class `.icon` global) — không import icon
    package.
@@ -76,12 +95,22 @@ Không có `lint`/`test` script — chưa cấu hình ESLint/test runner (xem
    colocate ngay trong `src/app/<route>/` (xem
    [docs/conventions.md](docs/conventions.md)). Không tạo file rồi để trống
    "phòng khi cần sau".
-5. Trước khi coi 1 đổi là xong: `npm run typecheck && npm run build` phải
-   sạch — Next 16 chạy typecheck riêng trong `next build`, không chỉ dựa
-   vào `tsc --noEmit`.
+5. Trước khi coi 1 đổi là xong: `npm run typecheck && npm run build &&
+npm run lint` phải sạch — Next 16 chạy typecheck riêng trong
+   `next build`, không chỉ dựa vào `tsc --noEmit`. Chạy `npm run format`
+   nếu Prettier báo lệch.
 6. Header bảo mật (`X-Content-Type-Options`, `X-Frame-Options`, ...) khai
    báo ở `next.config.ts` — không xoá khi sửa config, đây là kế thừa từ
    `vercel.json` cũ (đã xoá) qua migrate sang Next.
+7. Page/`generateMetadata` mới trong `src/app/[locale]/` phải theo đúng
+   pattern đã dùng ở cả 4 trang hiện có: `async function`, nhận
+   `params: Promise<{locale: string}>`, `await params`, gọi
+   `setRequestLocale(locale)` trước, rồi `await getTranslations({locale,
+namespace})` — không dùng `useTranslations` (hook đồng bộ) trong
+   component async, không bỏ qua `setRequestLocale`. Giữ
+   `export const dynamic = 'error'` ở đầu mỗi page — nếu thiếu 1 bước
+   trên, build sẽ fail rõ ràng thay vì âm thầm mất static rendering. Xem
+   [docs/adr/003-i18n-next-intl.md](docs/adr/003-i18n-next-intl.md).
 
 ## Specs-Driven Workflow
 
@@ -109,17 +138,19 @@ spec.
   Module, naming, khi nào colocate vs `src/components/`
 - [docs/components.md](docs/components.md) — inventory component dùng
   chung hiện có
-- [docs/state.md](docs/state.md) — vì sao chưa cần state library, decision
-  tree cho khi cần
+- [docs/state.md](docs/state.md) — Redux Toolkit đã cài nhưng store rỗng
+  (chưa có slice), decision tree trước khi thêm slice/query/form đầu tiên
 - [docs/api-integration.md](docs/api-integration.md) — shape thật của
-  `so_cham_cong_backend` (`ApiResponse`, cookie session, CORS) + kế hoạch
-  fetch wrapper cho giai đoạn 2
+  `so_cham_cong_backend` (`ApiResponse`, cookie session, CORS) + kiến trúc
+  BFF cho giai đoạn 2
 - [docs/testing.md](docs/testing.md) — vì sao chưa có test runner, đề xuất
   khi cần
 - [docs/adr/](docs/adr/) — quyết định kiến trúc
 
 ## Sprint hiện tại
 
-Vừa xong: hạ tầng Next.js (App Router, CSS Modules, song ngữ, theme) + 4
-trang pháp lý migrate 1:1 từ HTML tĩnh cũ. Tiếp theo: `/spec-new` ở root cho
-web app cá nhân (giai đoạn 2) — chưa bắt đầu.
+Vừa xong: hạ tầng Next.js (App Router, CSS Modules, theme) + 4 trang pháp
+lý migrate 1:1 từ HTML tĩnh cũ, sau đó chuyển song ngữ từ `<T>` tự viết
+sang next-intl (route-based, `as-needed`) + cài trước Redux Toolkit/Axios/
+React Hook Form/TanStack Query/ESLint/Prettier cho giai đoạn 2. Tiếp theo:
+`/spec-new` ở root cho web app cá nhân (giai đoạn 2) — chưa bắt đầu.

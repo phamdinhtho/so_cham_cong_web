@@ -1,17 +1,16 @@
-export type NavKey = 'home' | 'privacy' | 'terms' | 'delete-account'
+export type NavKey = 'home' | 'privacy' | 'terms' | 'deleteAccount'
 
 export interface NavItem {
+  /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
   key: NavKey
   href: string
-  vi: string
-  en: string
 }
 
 export const NAV: NavItem[] = [
-  { key: 'home', href: '/', vi: 'Trang chủ', en: 'Home' },
-  { key: 'privacy', href: '/privacy', vi: 'Quyền riêng tư', en: 'Privacy' },
-  { key: 'terms', href: '/terms', vi: 'Điều khoản', en: 'Terms' },
-  { key: 'delete-account', href: '/delete-account', vi: 'Xoá tài khoản', en: 'Delete account' },
+  { key: 'home', href: '/' },
+  { key: 'privacy', href: '/privacy' },
+  { key: 'terms', href: '/terms' },
+  { key: 'deleteAccount', href: '/delete-account' },
 ]
 
 export const CONTACT_EMAIL = 'phamdinhtho.0105@gmail.com'

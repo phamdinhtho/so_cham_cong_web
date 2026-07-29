@@ -30,7 +30,7 @@ component cần có thể đã tồn tại (`T`, `Logo`, icon trong `icons.tsx`,
 ## 3. Style
 
 - Style riêng của component → `Name.module.css`, import `s from
-  './Name.module.css'`, dùng `s.foo`.
+'./Name.module.css'`, dùng `s.foo`.
 - Style dùng ở ≥2 component không liên quan trực tiếp (ví dụ style khối nội
   dung tài liệu dài, dùng bởi cả `DocShell` và 3 trang doc) →
   `src/styles/<tên>.module.css`, không lặp lại trong từng
