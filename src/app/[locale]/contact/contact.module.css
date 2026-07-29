@@ -1,0 +1,117 @@
+/* Colocate ngay trong route: dùng ở đúng 1 trang (xem docs/conventions.md).
+   Style form dùng chung nằm ở src/styles/form.module.css — không lặp ở đây. */
+
+.wrap {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 20px 64px;
+}
+
+.layout {
+  display: grid;
+  /* `minmax(0, …)` chứ không `1.4fr`: track `fr` mặc định có `min-width: auto`,
+     nên một email dài trong cột phải sẽ nong grid rộng hơn viewport. */
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+.formCol {
+  min-width: 0;
+}
+
+.formHeading {
+  margin: 0 0 18px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.sideCol {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ── Khối tự tra (REQ-9) ───────────────────────────────────────────────────── */
+.selfHelp {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+}
+
+.selfHelpHeading {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.selfHelpLead {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.selfHelpList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.selfHelpLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+  border: 1px solid transparent;
+}
+
+.selfHelpLink:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.selfHelpLink :global(.icon) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--brand);
+}
+
+/* Mũi tên đẩy sang phải, và nhạt hơn để không tranh chú ý với nhãn. */
+.selfHelpGo {
+  margin-left: auto;
+  color: var(--text-muted) !important;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  /* Ở 1 cột, các kênh liên hệ + khối tự tra xuống DƯỚI form: người mở trang này
+     phần lớn là để gửi tin nhắn, đẩy form xuống cuối là bắt họ cuộn qua thứ họ
+     không cần. */
+  .sideCol {
+    order: 2;
+  }
+}
