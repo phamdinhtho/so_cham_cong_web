@@ -1,0 +1,73 @@
+/* Trang kết quả xác nhận / huỷ nhận tin — một khối ngắn giữa trang.
+   Dùng nguyên bộ token ở globals.css, không thêm token mới: `--surface`,
+   `--border`, `--text`, `--text-muted` đều đảo giá trị giữa sáng và tối nên
+   khối này tự đúng ở cả 2 theme. */
+
+/* Khung trang cho CẢ 2 route kết quả — để ở đây thay vì 2 file `*.module.css`
+   colocate giống nhau từng dòng. Hẹp hơn `--maxw` của các trang khác vì nội dung
+   chỉ là một khối thông báo ngắn. */
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 20px 72px;
+}
+
+.block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 32px 28px;
+  text-align: center;
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  color: var(--brand);
+}
+
+/* Ca token hỏng: cùng icon-size nhưng màu trung tính — không tô đỏ, vì phần lớn
+   người rơi vào đây chỉ bấm lại một link cũ trong thư, không phải gặp lỗi. */
+.iconMuted {
+  color: var(--text-muted);
+}
+
+.title {
+  margin: 12px 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.body {
+  margin: 0 auto 22px;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-dark);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Trạng thái đang xử lý — cũng là `fallback` của <Suspense> ở page. */
+.pending {
+  margin: 0;
+  padding: 32px 28px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-muted);
+}

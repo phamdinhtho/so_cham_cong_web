@@ -23,7 +23,13 @@
     "COMMON_003": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
     "WEB_NETWORK": "Không kết nối được tới máy chủ. Kiểm tra kết nối mạng rồi thử lại.",
     "WEB_MALFORMED_RESPONSE": "Máy chủ trả về dữ liệu không đọc được. Vui lòng thử lại sau.",
-    "WEB_MISCONFIGURED": "Ứng dụng chưa được cấu hình đúng. Vui lòng liên hệ hỗ trợ."
+    "WEB_MISCONFIGURED": "Ứng dụng chưa được cấu hình đúng. Vui lòng liên hệ hỗ trợ.",
+    "CONTACT_001": "Địa chỉ email này đã gửi nhiều tin nhắn hôm nay. Hãy thử lại vào ngày mai.",
+    "CONTACT_002": "Không gửi được tin nhắn này. Hãy thử lại, hoặc gửi email trực tiếp cho chúng tôi.",
+    "SOCIAL_001": "Đăng nhập Google chưa được bật. Hãy dùng email và mật khẩu.",
+    "SOCIAL_002": "Đăng nhập Zalo chưa được bật. Hãy dùng email và mật khẩu.",
+    "NEWSLETTER_001": "Link này không đúng hoặc đã được dùng rồi.",
+    "NEWSLETTER_002": "Link này đã quá hạn. Hãy đăng ký lại để nhận link mới."
   },
   "auth": {
     "shared": {
@@ -46,7 +52,10 @@
       "google": "Google",
       "zalo": "Zalo",
       "facebook": "Facebook",
-      "comingSoon": "Đăng nhập bằng {provider} sắp ra mắt."
+      "comingSoon": "Đăng nhập bằng {provider} sắp ra mắt.",
+      "signingIn": "Đang đăng nhập…",
+      "failed": "Chưa đăng nhập được bằng {provider}. Bạn có thể thử lại, hoặc dùng email và mật khẩu.",
+      "zaloSeparateAccount": "Zalo tạo một tài khoản riêng. Nếu bạn đã có tài khoản bằng email, hãy đăng nhập bằng email đó để không tách dữ liệu chấm công."
     },
     "login": {
       "metaTitle": "Đăng nhập",
@@ -117,7 +126,8 @@
       "deleteAccount": "Xoá tài khoản",
       "entries": "Chấm công",
       "workTypes": "Loại công",
-      "stats": "Thống kê"
+      "stats": "Thống kê",
+      "contact": "Liên hệ"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -250,10 +260,41 @@
       "eyebrow": "Dành cho chủ doanh nghiệp",
       "heading": "Quản lý công của cả đội, không chỉ của mình",
       "lead": "Tạo tổ chức, mời người vào, phân quyền ai được làm gì. Nhân viên vẫn dùng đúng ứng dụng chấm công cá nhân mà họ đã quen.",
-      "createOrg": "Tạo tổ chức và trở thành Owner ngay sau khi đăng nhập.",
-      "invite": "Mời thành viên bằng mã, QR hoặc link — không cần họ có tài khoản trước.",
-      "roles": "Ba mức quyền Owner / Manager / Member, đổi hoặc gỡ bất cứ lúc nào.",
-      "team": "Xem danh sách đội và thông tin từng thành viên ở tab Đội.",
+      "items": {
+        "createOrg": {
+          "title": "Tạo tổ chức",
+          "desc": "Tạo tổ chức và trở thành Owner ngay sau khi đăng nhập."
+        },
+        "invite": {
+          "title": "Mời bằng mã hoặc QR",
+          "desc": "Mời thành viên bằng mã, QR hoặc link — không cần họ có tài khoản trước."
+        },
+        "roles": {
+          "title": "Phân quyền ba mức",
+          "desc": "Ba mức quyền Owner / Manager / Member, đổi hoặc gỡ bất cứ lúc nào."
+        },
+        "team": {
+          "title": "Danh sách đội",
+          "desc": "Xem danh sách đội và thông tin từng thành viên ở tab Đội."
+        }
+      },
+      "rolesLabel": "Ba mức phân quyền",
+      "roles": {
+        "owner": {
+          "name": "Owner",
+          "desc": "Toàn quyền tổ chức"
+        },
+        "manager": {
+          "name": "Manager",
+          "desc": "Quản lý thành viên"
+        },
+        "member": {
+          "name": "Member",
+          "desc": "Tự chấm công của mình"
+        }
+      },
+      "ctaPrimary": "Tạo tài khoản miễn phí",
+      "ctaSecondary": "Liên hệ tư vấn",
       "soonLabel": "Đang phát triển:",
       "soon": "chấm công thay cho cả đội, thống kê toàn tổ chức và loại công dùng chung. Hiện mỗi người vẫn tự chấm công của mình."
     },
@@ -330,12 +371,19 @@
     },
     "newsletter": {
       "heading": "Đăng ký nhận tin",
-      "lead": "Cập nhật sản phẩm mới và ưu đãi độc quyền.",
+      "lead": "Thông báo khi có tính năng mới và thay đổi quan trọng.",
       "placeholder": "Email của bạn",
       "submit": "Đăng ký",
+      "submitting": "Đang gửi…",
       "note": "Chỉ dùng để gửi thông báo về sản phẩm. Huỷ nhận bất cứ lúc nào.",
-      "opened": "Đã mở thư nháp gửi tới {email} — bấm gửi là xong.",
-      "invalid": "Email không đúng định dạng."
+      "privacyNote": "Xem cách chúng tôi xử lý email của bạn:",
+      "privacyLink": "Chính sách quyền riêng tư",
+      "invalid": "Email không đúng định dạng.",
+      "sent": "Đã gửi link xác nhận tới {email}. Mở hộp thư và bấm xác nhận — nhớ kiểm cả thư mục Spam.",
+      "already": "Địa chỉ này đã đăng ký nhận tin rồi — bạn không cần làm gì thêm.",
+      "recentlySent": "Link xác nhận đã được gửi trước đó. Kiểm hộp thư và cả thư mục Spam; nếu vẫn không thấy, thử lại sau 24 giờ hoặc viết cho {email}.",
+      "rateLimited": "Đã có quá nhiều lượt đăng ký từ mạng của bạn. Thử lại sau một giờ.",
+      "error": "Không gửi được lúc này. Thử lại, hoặc viết cho {email}."
     },
     "footerCols": {
       "about": "Sổ chấm công cá nhân: tự khai loại công và hệ số của bạn, chấm từng ngày, xem tổng công và thu nhập theo đúng kỳ lương.",
@@ -489,7 +537,9 @@
       "luuGiu": "Thời gian lưu giữ dữ liệu",
       "treEm": "Trẻ em",
       "thayDoi": "Thay đổi chính sách",
-      "lienHe": "Liên hệ"
+      "lienHe": "Liên hệ",
+      "dangNhapXaHoi": "Đăng nhập Google / Zalo",
+      "nhanTin": "Đăng ký nhận tin"
     },
     "sections": {
       "gioiThieu": {
@@ -589,6 +639,19 @@
         "intro": "Nếu bạn có câu hỏi về chính sách này hoặc muốn thực hiện quyền của mình (xuất, xoá dữ liệu/tài khoản), vui lòng liên hệ:",
         "contactName": "Phạm Đình Thơ — Nhà phát triển",
         "contactNote": "Chúng tôi phản hồi các yêu cầu về quyền riêng tư trong thời gian sớm nhất có thể."
+      },
+      "dangNhapXaHoi": {
+        "heading": "Đăng nhập bằng Google / Zalo",
+        "intro": "Nếu bạn chọn đăng nhập bằng <b>Google</b> hoặc <b>Zalo</b>, chúng tôi nhận từ nhà cung cấp đó những thông tin sau và chỉ dùng để tạo hoặc nhận diện tài khoản của bạn: mã định danh của nhà cung cấp, tên hiển thị, ảnh đại diện, và <b>email</b> (chỉ với Google — Zalo không cung cấp email). Chúng tôi <b>không</b> nhận được mật khẩu của bạn ở nhà cung cấp đó, và <b>không</b> đăng gì thay bạn.",
+        "note": "Trên trang Đăng nhập của website, trình duyệt của bạn tải một đoạn mã do Google cung cấp để hiển thị hộp thoại chọn tài khoản. Vì vậy Google có thể nhận được yêu cầu từ thiết bị của bạn khi bạn mở trang Đăng nhập, kể cả khi bạn không bấm nút Google. Đoạn mã này <b>chỉ</b> được tải ở trang Đăng nhập, không có ở các trang khác. Bạn vẫn có thể đăng nhập bằng email và mật khẩu như bình thường."
+      },
+      "nhanTin": {
+        "heading": "Đăng ký nhận tin qua email",
+        "intro": "Nếu bạn tự nhập email vào ô <b>Đăng ký nhận tin</b> ở trang chủ, chúng tôi lưu <b>địa chỉ email</b>, <b>ngôn ngữ bạn đang xem trang</b> và <b>thời điểm bạn đăng ký, xác nhận hoặc huỷ nhận</b>. Chúng tôi <b>không</b> lưu địa chỉ IP hay thông tin trình duyệt của lượt đăng ký, và <b>không</b> tự thêm địa chỉ của bạn vào danh sách này khi bạn tạo tài khoản hay gửi tin nhắn liên hệ.",
+        "purpose": "Danh sách này chỉ dùng để gửi thông báo về <b>tính năng mới và thay đổi quan trọng</b> của sản phẩm. Không quảng cáo, không khuyến mãi, không bán hay chuyển danh sách cho bất kỳ bên nào.",
+        "doubleOptIn": "Sau khi bạn nhập email, chúng tôi gửi <b>một</b> thư yêu cầu xác nhận. Chừng nào bạn chưa bấm xác nhận, địa chỉ đó <b>không nhận bất kỳ thư nội dung nào</b> từ chúng tôi.",
+        "sender": "Thư do chính chủ dự án soạn và gửi bằng hạ tầng email của dự án (Gmail SMTP). <b>Không có dịch vụ gửi tin của bên thứ ba nào</b> nhận được danh sách này.",
+        "withdraw": "Mọi thư đều có link huỷ nhận: <b>một cú bấm, không cần đăng nhập</b>. Huỷ nhận sẽ giữ lại bản ghi ở trạng thái <b>đã huỷ nhận</b> để chúng tôi không gửi nhầm lần nữa; nếu bạn muốn <b>xoá hẳn</b> địa chỉ khỏi hệ thống thì liên hệ theo mục bên dưới và chúng tôi xoá bản ghi thật sự."
       }
     }
   },
@@ -668,5 +731,94 @@
     "dayCount": "Số ngày có công",
     "breakdownTitle": "Bóc tách theo loại công",
     "breakdownEntries": "{count} lần"
+  },
+  "contact": {
+    "metaTitle": "Liên hệ & hỗ trợ — Sổ Chấm Công",
+    "metaDescription": "Gửi tin nhắn cho đội hỗ trợ Sổ Chấm Công, hoặc liên hệ qua email và điện thoại.",
+    "badge": "Liên hệ & hỗ trợ",
+    "title": "Cần giúp gì, cứ nói với chúng tôi",
+    "lead": "Gửi tin nhắn ngay tại đây, không cần cài ứng dụng thư. Bạn cũng không cần có tài khoản.",
+    "form": {
+      "heading": "Gửi tin nhắn",
+      "nameLabel": "Tên của bạn (không bắt buộc)",
+      "namePlaceholder": "Nguyễn Văn A",
+      "emailLabel": "Email",
+      "emailPlaceholder": "email@cua-ban.com",
+      "emailHint": "Chúng tôi trả lời vào địa chỉ này.",
+      "topicLabel": "Chủ đề",
+      "topics": {
+        "technical": "Lỗi kỹ thuật",
+        "account": "Câu hỏi về tài khoản",
+        "feature": "Góp ý tính năng",
+        "privacy": "Quyền riêng tư & dữ liệu",
+        "other": "Khác"
+      },
+      "messageLabel": "Nội dung",
+      "messagePlaceholder": "Mô tả càng cụ thể càng nhanh được giúp: bạn đang làm gì, thấy gì xảy ra, và mong đợi điều gì.",
+      "submit": "Gửi tin nhắn",
+      "submitting": "Đang gửi…",
+      "privacyNote": "Khi gửi, chúng tôi lưu tên, email, nội dung tin nhắn, địa chỉ IP và thông tin trình duyệt của bạn để xử lý yêu cầu. Xem chi tiết ở trang Quyền riêng tư.",
+      "privacyLink": "Quyền riêng tư"
+    },
+    "validation": {
+      "emailRequired": "Hãy nhập email của bạn.",
+      "emailInvalid": "Email này chưa đúng định dạng.",
+      "topicRequired": "Hãy chọn một chủ đề.",
+      "messageRequired": "Hãy nhập nội dung tin nhắn.",
+      "messageTooShort": "Nội dung cần ít nhất 20 ký tự để chúng tôi hiểu vấn đề.",
+      "messageTooLong": "Nội dung dài quá 5000 ký tự. Hãy rút ngắn hoặc gửi thành nhiều tin."
+    },
+    "success": {
+      "title": "Đã nhận tin nhắn của bạn",
+      "body": "Chúng tôi đã gửi một thư xác nhận vào email của bạn. Nếu không thấy, hãy kiểm tra cả hộp thư rác.",
+      "referenceLabel": "Mã tham chiếu",
+      "backHome": "Về trang chủ"
+    },
+    "error": {
+      "title": "Chưa gửi được tin nhắn",
+      "fallbackLead": "Nội dung bạn vừa viết vẫn còn nguyên bên dưới. Bạn có thể thử lại, hoặc gửi trực tiếp tới:"
+    },
+    "rateLimited": {
+      "ip": "Bạn đã gửi khá nhiều tin nhắn trong thời gian ngắn. Hãy thử lại sau khoảng một giờ.",
+      "email": "Địa chỉ email này đã gửi nhiều tin nhắn hôm nay. Hãy thử lại vào ngày mai, hoặc gọi điện nếu việc gấp."
+    },
+    "channels": {
+      "heading": "Cách khác để liên hệ",
+      "emailLabel": "Email hỗ trợ",
+      "phoneLabel": "Điện thoại",
+      "phoneHours": "9:00–18:00, thứ Hai đến thứ Sáu",
+      "zaloNote": "Số này cũng nhận tin nhắn Zalo (Zalo cá nhân, không phải Zalo OA).",
+      "responseTimeLabel": "Thời gian phản hồi",
+      "responseTime": "Trong vòng 2 ngày làm việc"
+    },
+    "selfHelp": {
+      "heading": "Có thể đã có sẵn câu trả lời",
+      "lead": "Ba mục dưới đây trả lời phần lớn câu hỏi chúng tôi nhận được.",
+      "faq": "Câu hỏi thường gặp",
+      "deleteAccount": "Cách xoá tài khoản",
+      "privacy": "Dữ liệu của tôi được dùng thế nào"
+    }
+  },
+  "newsletter": {
+    "confirm": {
+      "metaTitle": "Xác nhận đăng ký nhận tin — Sổ Chấm Công",
+      "pending": "Đang xác nhận đăng ký của bạn…",
+      "successTitle": "Đã xác nhận",
+      "successBody": "Địa chỉ {email} đã được thêm vào danh sách nhận tin. Chúng tôi chỉ gửi khi có tính năng mới hoặc thay đổi quan trọng, và mọi thư đều có link huỷ nhận.",
+      "invalidTitle": "Link không dùng được",
+      "invalidBody": "Link này không đúng hoặc đã được dùng rồi. Nếu bạn đã bấm xác nhận trước đó thì không cần làm gì thêm.",
+      "expiredTitle": "Link đã quá hạn",
+      "expiredBody": "Link xác nhận chỉ có hiệu lực trong 7 ngày và không gia hạn được. Bạn đăng ký lại là chúng tôi gửi link mới."
+    },
+    "unsubscribe": {
+      "metaTitle": "Huỷ nhận tin — Sổ Chấm Công",
+      "pending": "Đang huỷ đăng ký nhận tin…",
+      "successTitle": "Đã huỷ nhận tin",
+      "successBody": "Chúng tôi sẽ không gửi thư nào tới địa chỉ này nữa. Bấm nhầm? Bạn đăng ký lại được ngay bên dưới.",
+      "invalidTitle": "Link không dùng được",
+      "invalidBody": "Link huỷ nhận này không đúng. Nếu bạn vẫn nhận được thư, hãy dùng link huỷ nhận ở cuối lá thư gần nhất."
+    },
+    "resubscribe": "Đăng ký lại",
+    "missingToken": "Link thiếu mã xác thực. Hãy mở lại đúng link trong thư — một số ứng dụng thư cắt bớt địa chỉ khi chuyển tiếp."
   }
 }
