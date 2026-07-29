@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
@@ -16,6 +16,24 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: 'swap',
   variable: '--font-be-vietnam-pro',
 })
+
+/**
+ * Khai báo trang này TỰ hỗ trợ cả sáng và tối → render ra
+ * `<meta name="color-scheme" content="light dark">`.
+ *
+ * Không phải trang trí: **Auto Dark Mode của Chrome** (`chrome://flags/
+ * #enable-force-dark`, và mặc định bật trên một số bản Android) tự tô tối mọi
+ * trang mà nó cho là "không hỗ trợ dark", rồi bỏ qua trang nào có khai báo hỗ
+ * trợ. CSS của ta đặt `color-scheme: light` khi ở theme sáng (đúng, để
+ * scrollbar/form control sáng theo) — nhưng Chrome đọc đúng nghĩa đó là "trang
+ * này chỉ có sáng" và tô tối đè lên, khiến theme sáng của ta hiện ra tối và
+ * người dùng tưởng giao diện lỗi. Meta này nói rõ "tôi tự lo cả 2 theme, đừng
+ * can thiệp"; giá trị THỰC của từng theme vẫn do `color-scheme` trong
+ * globals.css quyết định.
+ */
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
@@ -74,6 +92,7 @@ export default async function LocaleLayout({
   const clientMessages = {
     common: messages.common,
     errors: messages.errors,
+    notFound: messages.notFound,
     auth: messages.auth,
     entries: messages.entries,
     workTypes: messages.workTypes,

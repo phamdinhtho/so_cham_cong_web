@@ -1,0 +1,95 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+/* Nút chỉ có logo, không kèm nhãn chữ: logo Google/Facebook/Zalo đều đã tự nhận
+   diện, mà riêng logo Zalo BẢN THÂN nó là wordmark "Zalo" — đặt cạnh chữ "Zalo"
+   là lặp lại chính nó. Bỏ nhãn cũng lấy được chỗ cho logo to hơn (24px thay vì
+   18px), đủ đọc được wordmark Zalo. Tên nhà cung cấp vẫn có qua
+   `aria-label`/`title` cho screen reader và tooltip. */
+.btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.1s ease;
+}
+
+.btn:hover {
+  border-color: var(--brand);
+  background: var(--surface-2);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* Mờ vì đang "sắp ra mắt" (social_login REQ-9), nhưng vẫn bấm được — xem
+   comment trong QuickLogin.tsx về lý do không dùng `disabled`. */
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+/* Ô trắng bo góc cho CẢ 3 logo, ở cả 2 theme.
+   Lý do: ảnh Zalo là WebP lossy KHÔNG có alpha (nền trắng đục), còn
+   Google/Facebook là SVG trong suốt. Nếu để mộc, theme tối cho ra 1 ô trắng
+   (Zalo) đứng cạnh 2 logo nằm trực tiếp trên nền tối — trông như lỗi ảnh thiếu
+   nền trong suốt. Cho cả 3 cùng một ô trắng thì sự khác biệt đó biến mất và
+   trông như 3 app icon cố ý. Ở theme sáng ô trắng trùng `--surface` nên vô
+   hình — không đổi gì so với trước. */
+.chip {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}

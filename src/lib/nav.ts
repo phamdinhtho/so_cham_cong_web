@@ -32,4 +32,4 @@ export const APP_NAV: AppNavItem[] = [
   { key: 'stats', href: '/stats' },
 ]
 
-export const CONTACT_EMAIL = 'phamdinhtho.0105@gmail.com'
+export const CONTACT_EMAIL = 'support.attendance@gmail.com'

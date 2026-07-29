@@ -179,6 +179,177 @@ export function IconSmartphone(p: IconProps) {
   )
 }
 
+export function IconCheck(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <polyline points="4 12 9 17 20 6" />
+    </Svg>
+  )
+}
+
+export function IconChevronRight(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <polyline points="9 5 16 12 9 19" />
+    </Svg>
+  )
+}
+
+/** Bảo mật/xác minh — khiên. Dùng ở panel thương hiệu của trang auth. */
+export function IconShield(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z" />
+      <polyline points="9 12 11 14 15 10" />
+    </Svg>
+  )
+}
+
+/** Trang không tìm thấy — la bàn, "bạn đang lạc đường" chứ không phải "hỏng". */
+export function IconCompass(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="12" r="9" />
+      <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5" />
+    </Svg>
+  )
+}
+
+export function IconHome(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
+      <path d="M9.5 21v-6h5v6" />
+    </Svg>
+  )
+}
+
+export function IconArrowLeft(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12 5 5 12 12 19" />
+    </Svg>
+  )
+}
+
+export function IconLogIn(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M14 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <polyline points="9 8 13 12 9 16" />
+      <line x1="13" y1="12" x2="3" y2="12" />
+    </Svg>
+  )
+}
+
+export function IconUserPlus(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="10" cy="8" r="3.5" />
+      <path d="M3.5 20a6.5 6.5 0 0 1 13 0" />
+      <line x1="19" y1="7" x2="19" y2="13" />
+      <line x1="16" y1="10" x2="22" y2="10" />
+    </Svg>
+  )
+}
+
+export function IconMail(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <polyline points="3.5 6.5 12 13 20.5 6.5" />
+    </Svg>
+  )
+}
+
+/** Không có mạng — đường wifi bị gạch chéo. */
+export function IconWifiOff(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M5 12.5a9.5 9.5 0 0 1 4-2.3" />
+      <path d="M15 10.2a9.5 9.5 0 0 1 4 2.3" />
+      <path d="M8.5 16a5.5 5.5 0 0 1 7 0" />
+      <line x1="12" y1="20" x2="12.01" y2="20" />
+      <line x1="3" y1="3" x2="21" y2="21" />
+    </Svg>
+  )
+}
+
+/** Phụ cấp / khoản trừ — tờ tiền. */
+export function IconPayments(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="2" y="6" width="16" height="11" rx="2" />
+      <circle cx="10" cy="11.5" r="2.5" />
+      <path d="M21 9v9a2 2 0 0 1-2 2H6" />
+    </Svg>
+  )
+}
+
+export function IconDownload(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3v11" />
+      <polyline points="7.5 10 12 14.5 16.5 10" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </Svg>
+  )
+}
+
+export function IconBell(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 14 6 10z" />
+      <path d="M10 19a2 2 0 0 0 4 0" />
+    </Svg>
+  )
+}
+
+/** Nhiều người — dùng cho khối tổ chức/đội. */
+export function IconUsers(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 5.2a3.5 3.5 0 0 1 0 5.6" />
+      <path d="M17.5 14.2A6.5 6.5 0 0 1 21.5 20" />
+    </Svg>
+  )
+}
+
+export function IconQrCode(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <line x1="14" y1="14" x2="14" y2="14.01" />
+      <line x1="18" y1="14" x2="21" y2="14" />
+      <line x1="14" y1="18" x2="14" y2="21" />
+      <line x1="18" y1="18" x2="21" y2="21" />
+    </Svg>
+  )
+}
+
+/** Phân quyền — huy hiệu người có dấu tích. */
+export function IconBadgeCheck(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 2.5l2.2 1.6 2.7-.2 1 2.5 2.3 1.4-.7 2.6.7 2.6-2.3 1.4-1 2.5-2.7-.2L12 18.5l-2.2-1.6-2.7.2-1-2.5L3.8 13l.7-2.6L3.8 7.8 6.1 6.4l1-2.5 2.7.2z" />
+      <polyline points="9 10.8 11.2 13 15 9" />
+    </Svg>
+  )
+}
+
+export function IconChevronDown(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <polyline points="5 9 12 16 19 9" />
+    </Svg>
+  )
+}
+
 export function IconXCircle(p: IconProps) {
   return (
     <Svg {...p}>

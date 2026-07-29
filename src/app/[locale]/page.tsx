@@ -1,24 +1,48 @@
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
-import { Footer } from '@/components/Footer'
+import { AppStoreMark, GooglePlayMark } from '@/components/BrandMarks'
+import { Footer, FooterColumns } from '@/components/Footer'
 import {
+  IconBadgeCheck,
+  IconBell,
   IconCalendarCheck,
   IconCategory,
   IconChart,
+  IconCheck,
+  IconChevronDown,
   IconCloud,
   IconDoc,
+  IconDownload,
   IconLock,
+  IconMail,
   IconMonitor,
+  IconPayments,
+  IconQrCode,
+  IconShield,
   IconSmartphone,
   IconTrash,
+  IconUsers,
+  IconWifiOff,
 } from '@/components/icons'
+import { NewsletterForm } from '@/components/NewsletterForm'
+import { PhoneMockup } from '@/components/PhoneMockup'
 import { TopBar } from '@/components/TopBar'
 import { WorkTypeBadge } from '@/components/WorkTypeBadge'
 import { Link } from '@/i18n/navigation'
 import { ENTITY_COLOR_PALETTE } from '@/lib/entity-colors'
-import type { NavKey } from '@/lib/nav'
+import { CONTACT_EMAIL, type NavKey } from '@/lib/nav'
 import { WORK_TYPE_ICONS } from '@/lib/work-type-icons'
 import s from '@/styles/home.module.css'
+
+/** URL Play Store — `applicationId` thật trong `so_cham_cong_app/android/app/build.gradle`.
+ *
+ * ⚠️ Link này sẽ ra trang "không tìm thấy" cho tới khi app được cấp production
+ * access: `so_cham_cong_app/docs/release-checklist.md` cho thấy app còn ở closed
+ * testing (mốc đủ 14 ngày tester là 2026-08-06, bước "Apply for production" chưa
+ * tick). Chủ dự án chốt dùng link thật luôn (2026-07-29) — ghi lại để lúc đó
+ * không ai tưởng là bug. */
+const PLAY_STORE_URL =
+  'https://play.google.com/store/apps/details?id=com.sochamcong.so_cham_cong_app'
 
 /**
  * Trang chủ = landing giới thiệu sản phẩm cho người CHƯA đăng nhập.
@@ -56,6 +80,42 @@ const FEATURES: { key: string; icon: ReactNode }[] = [
   { key: 'workTypes', icon: <IconCategory /> },
   { key: 'multiEntry', icon: <IconCalendarCheck /> },
   { key: 'payPeriod', icon: <IconChart /> },
+  { key: 'allowances', icon: <IconPayments /> },
+  { key: 'exports', icon: <IconDoc /> },
+  { key: 'offline', icon: <IconWifiOff /> },
+]
+
+const STATS = ['free', 'ads', 'types', 'platforms'] as const
+const STEPS = ['declare', 'log', 'review'] as const
+
+/** Chỉ liệt kê thứ ĐÃ code thật trong app (O1 của
+ *  `so_cham_cong_app/docs/business_specs/organization_mode.spec.md`). Chấm công
+ *  cho cả đội / thống kê toàn tổ chức chưa có → nằm ở ô "Đang phát triển". */
+const BIZ_ITEMS: { key: string; icon: ReactNode }[] = [
+  { key: 'createOrg', icon: <IconUsers /> },
+  { key: 'invite', icon: <IconQrCode /> },
+  { key: 'roles', icon: <IconBadgeCheck /> },
+  { key: 'team', icon: <IconCalendarCheck /> },
+]
+
+const PRIVACY_ITEMS: { key: string; icon: ReactNode }[] = [
+  { key: 'offline', icon: <IconSmartphone /> },
+  { key: 'otp', icon: <IconShield /> },
+  { key: 'lock', icon: <IconLock /> },
+  { key: 'erase', icon: <IconTrash /> },
+]
+
+const FAQ_ITEMS = ['cost', 'period', 'offline', 'naming'] as const
+
+const INSTALL_CHIPS: { key: string; icon: ReactNode }[] = [
+  { key: 'tap', icon: <IconCheck /> },
+  { key: 'offline', icon: <IconWifiOff /> },
+  { key: 'types', icon: <IconCategory /> },
+  { key: 'allowances', icon: <IconPayments /> },
+  { key: 'slip', icon: <IconDoc /> },
+  { key: 'csv', icon: <IconDownload /> },
+  { key: 'reminder', icon: <IconBell /> },
+  { key: 'lock', icon: <IconLock /> },
 ]
 
 const PLATFORMS: { key: string; icon: ReactNode }[] = [
@@ -87,6 +147,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <TopBar
         cta={
           <>
+            {/* Liên hệ = mailto thật, không phải anchor xuống footer: người bấm
+                "Liên hệ" muốn gửi được thư ngay, không phải bị cuộn đi chỗ khác.
+                ⚠️ `cta` của TopBar tự ẩn ở ≤720px (bug overflow đã đo, xem
+                TopBar.tsx) — nên trên mobile nút này không có. Đường đi thay thế
+                là email trong footer, luôn hiện. */}
+            <a
+              className={`${s.btnSecondary} ${s.btnTopbar} ${s.btnContact}`}
+              href={`mailto:${CONTACT_EMAIL}`}
+            >
+              <IconMail />
+              {t('contact')}
+            </a>
             <Link className={`${s.btnSecondary} ${s.btnTopbar}`} href="/login">
               {t('ctaLogin')}
             </Link>
@@ -162,6 +234,31 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </section>
 
+        <section className={s.statStrip}>
+          {STATS.map((key) => (
+            <div key={key} className={s.stat}>
+              <span className={s.statValue}>{t(`stats.${key}Value`)}</span>
+              <span className={s.statLabel}>{t(`stats.${key}Label`)}</span>
+            </div>
+          ))}
+        </section>
+
+        <section className={s.block}>
+          <h2 className={s.blockHeading}>{t('steps.heading')}</h2>
+          <p className={s.blockLead}>{t('steps.lead')}</p>
+          <div className={s.steps}>
+            {STEPS.map((key, i) => (
+              <div key={key} className={s.step}>
+                <span className={s.stepNum} aria-hidden>
+                  {i + 1}
+                </span>
+                <h3 className={s.cardTitle}>{t(`steps.${key}.title`)}</h3>
+                <p className={s.cardText}>{t(`steps.${key}.desc`)}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className={s.block}>
           <h2 className={s.blockHeading}>{t('features.heading')}</h2>
           <p className={s.blockLead}>{t('features.lead')}</p>
@@ -172,6 +269,52 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <h3 className={s.cardTitle}>{t(`features.${feature.key}.title`)}</h3>
                 <p className={s.cardText}>{t(`features.${feature.key}.desc`)}</p>
               </article>
+            ))}
+          </div>
+        </section>
+
+        <section className={s.block}>
+          <div className={s.bizBlock}>
+            <div>
+              <span className={s.eyebrow}>
+                <IconUsers /> {t('business.eyebrow')}
+              </span>
+              <h2 className={s.blockHeading} style={{ marginTop: 14 }}>
+                {t('business.heading')}
+              </h2>
+              <p className={s.blockLead} style={{ marginBottom: 0 }}>
+                {t('business.lead')}
+              </p>
+            </div>
+            <div>
+              <ul className={s.bizList}>
+                {BIZ_ITEMS.map((item) => (
+                  <li key={item.key} className={s.bizItem}>
+                    {item.icon}
+                    <span>{t(`business.${item.key}`)}</span>
+                  </li>
+                ))}
+              </ul>
+              {/* Nói thẳng phần chưa có — xem BIZ_ITEMS. */}
+              <p className={s.bizSoon}>
+                <strong>{t('business.soonLabel')}</strong> {t('business.soon')}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className={s.block}>
+          <h2 className={s.blockHeading}>{t('privacy.heading')}</h2>
+          <p className={s.blockLead}>{t('privacy.lead')}</p>
+          <div className={s.privacyGrid}>
+            {PRIVACY_ITEMS.map((item) => (
+              <div key={item.key} className={s.privacyItem}>
+                <span className={s.privacyIcon}>{item.icon}</span>
+                <div>
+                  <h3 className={s.privacyTitle}>{t(`privacy.${item.key}.title`)}</h3>
+                  <p className={s.privacyText}>{t(`privacy.${item.key}.desc`)}</p>
+                </div>
+              </div>
             ))}
           </div>
         </section>
@@ -191,6 +334,74 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ))}
           </div>
         </section>
+
+        <section className={s.block}>
+          <h2 className={s.blockHeading}>{t('faq.heading')}</h2>
+          <p className={s.blockLead}>{t('faq.lead')}</p>
+          <div className={s.faq}>
+            {FAQ_ITEMS.map((key, i) => (
+              // `<details>` thật, không JS: mở được cả khi script lỗi, và Google
+              // đọc được nội dung câu trả lời. Mở sẵn câu đầu để người ta thấy
+              // ngay đây là khối bấm mở được.
+              <details key={key} className={s.faqItem} open={i === 0}>
+                <summary className={s.faqSummary}>
+                  {t(`faq.${key}.q`)}
+                  <IconChevronDown />
+                </summary>
+                <p className={s.faqAnswer}>{t(`faq.${key}.a`)}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className={s.block}>
+          <div className={s.installBlock}>
+            <div>
+              <h2 className={s.blockHeading}>{t('install.heading')}</h2>
+              <p className={s.blockLead}>{t('install.lead')}</p>
+
+              <div className={s.chipRow}>
+                {INSTALL_CHIPS.map((chip) => (
+                  <span key={chip.key} className={s.featChip}>
+                    {chip.icon}
+                    {t(`install.chips.${chip.key}`)}
+                  </span>
+                ))}
+              </div>
+
+              <div className={s.installRow}>
+                <a className={s.storeBtn} href={PLAY_STORE_URL}>
+                  <GooglePlayMark />
+                  <span>
+                    <span className={s.storeSmall}>{t('install.playSmall')}</span>
+                    {t('install.playName')}
+                  </span>
+                </a>
+                {/* Chưa có bản iOS nào. `aria-disabled` + `title` nói rõ trạng
+                    thái; không dùng `href` giả để không ai bấm vào rồi đi đâu cả. */}
+                <span
+                  className={`${s.storeBtn} ${s.storeBtnSoon}`}
+                  role="link"
+                  aria-disabled="true"
+                  title={t('install.appStoreSoon')}
+                >
+                  <AppStoreMark />
+                  <span>
+                    <span className={s.storeSmall}>{t('install.appSmall')}</span>
+                    {t('install.appName')}
+                  </span>
+                </span>
+                <Link className={s.btnSecondary} href="/register">
+                  {t('install.web')}
+                </Link>
+              </div>
+
+              <p className={s.installNote}>{t('install.note')}</p>
+            </div>
+
+            <PhoneMockup />
+          </div>
+        </section>
       </div>
 
       <div className={s.legalStrip}>
@@ -206,7 +417,67 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </div>
 
-      <Footer nav={false} contact />
+      <div className={s.newsletter}>
+        <div className={s.newsletterInner}>
+          <div>
+            <h2 className={s.newsletterHeading}>{t('newsletter.heading')}</h2>
+            <p className={s.newsletterLead}>{t('newsletter.lead')}</p>
+          </div>
+          {/* Chuỗi resolve sẵn ở đây rồi truyền vào: `NewsletterForm` là Client
+              Component mà namespace `home` cố tình không nằm trong
+              `clientMessages` của layout — xem comment trong NewsletterForm.tsx. */}
+          <NewsletterForm
+            placeholder={t('newsletter.placeholder')}
+            submitLabel={t('newsletter.submit')}
+            note={t('newsletter.note')}
+            invalidMessage={t('newsletter.invalid')}
+            openedMessage={t('newsletter.opened', { email: CONTACT_EMAIL })}
+          />
+        </div>
+      </div>
+
+      <Footer
+        columns={
+          <FooterColumns
+            brand={common('brand')}
+            about={t('footerCols.about')}
+            productHeading={t('footerCols.productHeading')}
+            productLinks={
+              <>
+                <li>
+                  <Link href="/entries">{common('nav.entries')}</Link>
+                </li>
+                <li>
+                  <Link href="/work-types">{common('nav.workTypes')}</Link>
+                </li>
+                <li>
+                  <Link href="/stats">{common('nav.stats')}</Link>
+                </li>
+              </>
+            }
+            docsHeading={t('footerCols.docsHeading')}
+            docsLinks={LEGAL.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href}>{common(`nav.${item.key}`)}</Link>
+              </li>
+            ))}
+            contactHeading={t('footerCols.contactHeading')}
+            contactLinks={
+              <>
+                <li>
+                  <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                </li>
+                <li>
+                  <Link href="/login">{t('ctaLogin')}</Link>
+                </li>
+                <li>
+                  <Link href="/register">{t('ctaCreate')}</Link>
+                </li>
+              </>
+            }
+          />
+        }
+      />
     </>
   )
 }

@@ -35,6 +35,19 @@
       "passwordMin": "Password must be at least 8 characters.",
       "passwordMismatch": "The passwords don’t match."
     },
+    "shell": {
+      "headline": "Log your work and see your income, right in the browser",
+      "pointEntry": "One tap to log a day — totals follow your workplace’s own pay period.",
+      "pointSync": "One account, in sync with the mobile app.",
+      "pointSecurity": "Sign-ins from an unrecognised device always get an OTP check."
+    },
+    "quickLogin": {
+      "divider": "or",
+      "google": "Google",
+      "zalo": "Zalo",
+      "facebook": "Facebook",
+      "comingSoon": "Signing in with {provider} is coming soon."
+    },
     "login": {
       "metaTitle": "Sign in",
       "title": "Sign in",
@@ -64,6 +77,7 @@
       "title": "Verify this device",
       "lead": "This is your first time signing in from this device. Enter the code we just emailed you to continue.",
       "otpLabel": "Verification code",
+      "otpSentTo": "Code sent to {target}",
       "trustDeviceLabel": "Trust this device for 30 days",
       "submit": "Verify",
       "missingSession": "That verification session is no longer valid. Please sign in again."
@@ -71,6 +85,7 @@
     "forgotPassword": {
       "metaTitle": "Forgot password",
       "title": "Reset your password",
+      "stepStatus": "Step {current} of {total}",
       "findAccount": {
         "lead": "Enter the email or phone number on your account so we can find it.",
         "identifierLabel": "Email or phone number"
@@ -114,6 +129,33 @@
     "readMore": "Read more",
     "logout": "Sign out"
   },
+  "notFound": {
+    "code": "ERROR 404",
+    "title": "We can’t find that page",
+    "lead": "The address you opened doesn’t exist, or it has moved. Check the address, or pick one of the pages below.",
+    "backHome": "Go to homepage",
+    "goBack": "Go back",
+    "suggestionsHeading": "You may be looking for",
+    "suggestions": {
+      "login": {
+        "title": "Sign in",
+        "desc": "Open your attendance book"
+      },
+      "register": {
+        "title": "Create account",
+        "desc": "Free, ready to use"
+      },
+      "privacy": {
+        "title": "Privacy",
+        "desc": "How your data is used"
+      },
+      "deleteAccount": {
+        "title": "Delete account",
+        "desc": "Erase all your attendance data"
+      }
+    },
+    "help": "Still not what you need?"
+  },
   "home": {
     "metaDescription": "Sổ Chấm Công — log your work days using your own work types and rates, then see total work units and income for your actual pay period. Runs in the browser, free.",
     "subtitle": "Personal attendance tracking",
@@ -150,6 +192,18 @@
       "payPeriod": {
         "title": "Your real pay period",
         "desc": "Does your workplace close the month on the 25th? Statistics run from the 26th of last month to the 25th of this one, not the calendar month."
+      },
+      "allowances": {
+        "title": "Allowances and deductions",
+        "desc": "Add lunch or travel allowances, or deduct an advance — applied straight to the period income instead of worked out on the side."
+      },
+      "exports": {
+        "title": "Work slips and CSV export",
+        "desc": "Export a work slip as PDF to send to your workplace, or a CSV to open in Excel when you need to cross-check."
+      },
+      "offline": {
+        "title": "Log work with no connection",
+        "desc": "The Android app stores data on the device, so basements and workshops are fine; it syncs once you are back online."
       }
     },
     "platforms": {
@@ -164,7 +218,133 @@
         "desc": "Works with no connection — data is stored on the device, and you can sign in later to sync. The mobile version is in testing."
       }
     },
-    "legalLabel": "Legal documents"
+    "legalLabel": "Legal documents",
+    "contact": "Contact",
+    "stats": {
+      "freeValue": "0 đ",
+      "freeLabel": "Free, with no cap on the days you log",
+      "adsValue": "0",
+      "adsLabel": "Ads. And we never sell your data",
+      "typesValue": "5",
+      "typesLabel": "Work types ready on sign-up, all of them editable",
+      "platformsValue": "2",
+      "platformsLabel": "Platforms: web and Android, one account"
+    },
+    "steps": {
+      "heading": "How it works",
+      "lead": "Three steps — set up once, then it is one tap a day.",
+      "declare": {
+        "title": "Define your work types",
+        "desc": "Give each type a name, a coefficient and an hourly rate. Five common ones are there already, ready to adjust."
+      },
+      "log": {
+        "title": "Log each day",
+        "desc": "Pick the day, pick the type, done. Worked two types in one day? Log it twice, each with its own hours and note."
+      },
+      "review": {
+        "title": "See work units and income",
+        "desc": "Total units, hours, days and income for the current pay period — recalculated the moment you log anything."
+      }
+    },
+    "business": {
+      "eyebrow": "For business owners",
+      "heading": "Track the whole team, not just yourself",
+      "lead": "Create an organisation, invite people in, decide who can do what. Your staff keep using the same personal app they already know.",
+      "createOrg": "Create an organisation and become its Owner right after signing in.",
+      "invite": "Invite members by code, QR or link — they do not need an account first.",
+      "roles": "Three levels: Owner / Manager / Member. Change or remove any time.",
+      "team": "See the roster and each member’s details in the Team tab.",
+      "soonLabel": "In development:",
+      "soon": "logging work on behalf of the team, organisation-wide stats and shared work types. For now each person still logs their own."
+    },
+    "privacy": {
+      "heading": "Your attendance data is yours",
+      "lead": "This data is your income — so this is the part we spell out most clearly.",
+      "offline": {
+        "title": "The Android app runs offline",
+        "desc": "Fully usable without signing in, with data kept on your device. Sign in only if you want it synced."
+      },
+      "otp": {
+        "title": "New devices get verified",
+        "desc": "Signing in from a device you have never used needs an OTP sent by email, even with the right password."
+      },
+      "lock": {
+        "title": "Lock the app with a PIN or biometrics",
+        "desc": "Turn it on in Settings so nobody who picks up your phone can open your records."
+      },
+      "erase": {
+        "title": "Delete your account whenever",
+        "desc": "Do it yourself in the app, or send a request through the account deletion page."
+      }
+    },
+    "faq": {
+      "heading": "Frequently asked questions",
+      "lead": "The four things people ask most before signing up.",
+      "cost": {
+        "q": "Does it cost anything?",
+        "a": "No. Logging, statistics and data export are all free, there is no cap on the days you log, and there are no ads."
+      },
+      "period": {
+        "q": "My workplace closes the month on the 25th — does that work?",
+        "a": "Yes. Set your pay-period cut-off in Settings and statistics follow it — for example the 26th of last month to the 25th of this one — rather than the calendar month."
+      },
+      "offline": {
+        "q": "Can I log work with no connection?",
+        "a": "The Android app works normally offline because data is stored on the device, then syncs when you are back online. The web version needs a connection, since its data lives on the server so you can open it from any machine."
+      },
+      "naming": {
+        "q": "My workplace uses unusual names for shifts — can I set those?",
+        "a": "Yes. You choose the name, coefficient, colour and hourly rate for each work type, so \"night shift\", \"day rate\" or whatever your workplace calls it all work."
+      }
+    },
+    "install": {
+      "heading": "Install the Sổ Chấm Công app",
+      "lead": "Log work right on your own device — it works with no connection and syncs when you are back online. Same account as the web version.",
+      "chips": {
+        "tap": "One-tap logging",
+        "offline": "Works offline",
+        "types": "Many work types",
+        "allowances": "Allowances & deductions",
+        "slip": "PDF work slip",
+        "csv": "CSV export",
+        "reminder": "Daily reminder",
+        "lock": "PIN & fingerprint lock"
+      },
+      "playSmall": "GET IT ON",
+      "playName": "Google Play",
+      "appSmall": "COMING SOON TO",
+      "appName": "App Store",
+      "web": "Use it on the web",
+      "note": "The Android build is in testing. There is no iOS build yet — we will announce it when there is.",
+      "appStoreSoon": "The iOS build is not released yet. We will announce it when it is."
+    },
+    "phone": {
+      "month": "July 2026",
+      "totalUnits": "Work units",
+      "totalHours": "Total hours",
+      "cta": "Log today",
+      "weekdays": "M,T,W,T,F,S,S",
+      "regular": "Regular",
+      "overtime": "Overtime",
+      "leave": "Paid leave"
+    },
+    "newsletter": {
+      "heading": "Subscribe to updates",
+      "lead": "New releases and subscriber-only offers.",
+      "placeholder": "Your email",
+      "submit": "Subscribe",
+      "note": "Used only to send product news. Unsubscribe any time.",
+      "opened": "Opened a draft to {email} — just hit send.",
+      "invalid": "That email doesn’t look valid."
+    },
+    "footerCols": {
+      "about": "A personal attendance book: define your own work types and rates, log each day, and see total work units and income for your actual pay period.",
+      "productHeading": "Product",
+      "docsHeading": "Documents",
+      "contactHeading": "Contact",
+      "install": "Install the app",
+      "tagline": "Personal attendance tracking · Web and Android"
+    }
   },
   "terms": {
     "metaTitle": "Terms of Use",

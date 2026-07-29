@@ -1,11 +1,13 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorMessageKey } from '@/lib/api-errors'
 import { http } from '@/lib/http'
+import { IconCheck, IconChevronRight, IconInfo } from './icons'
+import f from './ForgotPasswordForm.module.css'
 import s from '@/styles/form.module.css'
 
 /**
@@ -33,35 +35,82 @@ type Step =
   | { name: 'resetPassword'; account: FoundAccount; resetToken: string }
   | { name: 'done' }
 
+/** Thứ tự để vẽ stepper — trùng thứ tự 4 bước của `Step`, trừ `done`. */
+const STEP_ORDER = ['findAccount', 'sendOtp', 'verifyOtp', 'resetPassword'] as const
+
 export function ForgotPasswordForm() {
   const [step, setStep] = useState<Step>({ name: 'findAccount' })
 
-  switch (step.name) {
-    case 'findAccount':
-      return <FindAccountStep onFound={(account) => setStep({ name: 'sendOtp', account })} />
-    case 'sendOtp':
-      return (
-        <SendOtpStep
-          account={step.account}
-          onSent={() => setStep({ name: 'verifyOtp', account: step.account })}
-        />
-      )
-    case 'verifyOtp':
-      return (
-        <VerifyOtpStep
-          account={step.account}
-          onVerified={(resetToken) =>
-            setStep({ name: 'resetPassword', account: step.account, resetToken })
-          }
-        />
-      )
-    case 'resetPassword':
-      return (
-        <ResetPasswordStep resetToken={step.resetToken} onDone={() => setStep({ name: 'done' })} />
-      )
-    case 'done':
-      return <DoneStep />
-  }
+  // `done` không phải bước thứ 5 — nó là kết quả, nên stepper ẩn hẳn ở đó thay
+  // vì hiện 4/4 (không còn gì để đi tiếp).
+  const body = (() => {
+    switch (step.name) {
+      case 'findAccount':
+        return <FindAccountStep onFound={(account) => setStep({ name: 'sendOtp', account })} />
+      case 'sendOtp':
+        return (
+          <SendOtpStep
+            account={step.account}
+            onSent={() => setStep({ name: 'verifyOtp', account: step.account })}
+          />
+        )
+      case 'verifyOtp':
+        return (
+          <VerifyOtpStep
+            account={step.account}
+            onVerified={(resetToken) =>
+              setStep({ name: 'resetPassword', account: step.account, resetToken })
+            }
+          />
+        )
+      case 'resetPassword':
+        return (
+          <ResetPasswordStep
+            resetToken={step.resetToken}
+            onDone={() => setStep({ name: 'done' })}
+          />
+        )
+      case 'done':
+        return <DoneStep />
+    }
+  })()
+
+  return (
+    <>
+      {step.name === 'done' ? null : <Stepper current={step.name} />}
+      {body}
+    </>
+  )
+}
+
+function Stepper({ current }: { current: (typeof STEP_ORDER)[number] }) {
+  const t = useTranslations('auth.forgotPassword')
+  const index = STEP_ORDER.indexOf(current)
+
+  return (
+    <div
+      className={f.stepper}
+      // Stepper là thông tin trạng thái, không phải danh sách để đọc từng ô —
+      // screen reader chỉ cần "Bước 2 trên 4", nên các ô số bị ẩn khỏi cây a11y
+      // và câu tóm tắt đi qua aria-label.
+      role="group"
+      aria-label={t('stepStatus', { current: index + 1, total: STEP_ORDER.length })}
+    >
+      {STEP_ORDER.map((name, i) => (
+        <Fragment key={name}>
+          {i > 0 ? (
+            <span className={`${f.line} ${i <= index ? f.lineDone : ''}`} aria-hidden />
+          ) : null}
+          <span
+            className={`${f.step} ${i < index ? f.stepDone : ''} ${i === index ? f.stepCurrent : ''}`}
+            aria-hidden
+          >
+            {i < index ? <IconCheck /> : i + 1}
+          </span>
+        </Fragment>
+      ))}
+    </div>
+  )
 }
 
 /** Hook dùng chung: lỗi cấp form + hàm dịch. */
@@ -144,6 +193,20 @@ function SendOtpStep({ account, onSent }: { account: FoundAccount; onSent: () =>
     }
   }
 
+  // Hàng chọn cách nhận mã là HÀNH ĐỘNG, không phải radio: `send()` gọi API
+  // ngay trong onClick, nên vẽ radio + nút "Gửi mã" sẽ hứa một bước xác nhận
+  // không tồn tại. Trước đây cả 2 cách là 2 nút xanh chính giống hệt nhau, nhìn
+  // như 2 lựa chọn ngang hàng nhau với việc submit form — giờ đích đến đã che
+  // nằm ở dòng phụ, và mũi tên nói "bấm là đi".
+  const methods = [
+    account.masked_email
+      ? { key: 'email' as const, title: t('methodEmail'), sub: account.masked_email }
+      : null,
+    account.masked_phone
+      ? { key: 'sms' as const, title: t('methodSms'), sub: account.masked_phone }
+      : null,
+  ].filter((m): m is { key: 'email' | 'sms'; title: string; sub: string } => m !== null)
+
   return (
     <div className={s.form}>
       <FormError message={formError} />
@@ -151,29 +214,26 @@ function SendOtpStep({ account, onSent }: { account: FoundAccount; onSent: () =>
 
       {/* Chỉ hiện cách nào tài khoản thật sự có. Hiện "gửi SMS" khi profile
           không có số điện thoại là mời người dùng bấm vào việc chắc chắn lỗi. */}
-      {account.masked_email ? (
-        <button
-          className={s.submit}
-          type="button"
-          disabled={pending !== null}
-          onClick={() => send('email')}
-        >
-          {pending === 'email'
-            ? shared('submitting')
-            : `${t('methodEmail')} — ${account.masked_email}`}
-        </button>
-      ) : null}
-
-      {account.masked_phone ? (
-        <button
-          className={s.submit}
-          type="button"
-          disabled={pending !== null}
-          onClick={() => send('sms')}
-        >
-          {pending === 'sms' ? shared('submitting') : `${t('methodSms')} — ${account.masked_phone}`}
-        </button>
-      ) : null}
+      <div className={f.methods}>
+        {methods.map(({ key, title, sub }) => (
+          <button
+            key={key}
+            className={s.actionRow}
+            type="button"
+            disabled={pending !== null}
+            onClick={() => send(key)}
+          >
+            <span className={s.actionRowIcon}>
+              <IconInfo />
+            </span>
+            <span className={s.actionRowText}>
+              <span className={s.actionRowTitle}>{title}</span>
+              <span className={s.actionRowSub}>{pending === key ? shared('submitting') : sub}</span>
+            </span>
+            <IconChevronRight className={s.actionRowGo} />
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -216,7 +276,7 @@ function VerifyOtpStep({
         </label>
         <input
           id="otp"
-          className={s.input}
+          className={`${s.input} ${s.otpInput}`}
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -316,7 +376,14 @@ function DoneStep() {
 
   return (
     <div className={s.form}>
-      <p>{t('done')}</p>
+      <div className={f.done}>
+        <span className={f.doneIcon}>
+          <IconCheck />
+        </span>
+        <p className={f.doneText} role="status">
+          {t('done')}
+        </p>
+      </div>
       <button className={s.submit} type="button" onClick={() => router.push('/login')}>
         {shared('backToLogin')}
       </button>

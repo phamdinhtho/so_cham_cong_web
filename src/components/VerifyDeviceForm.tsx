@@ -12,6 +12,7 @@ import {
   subscribeDeviceVerification,
 } from '@/lib/auth-session'
 import { http } from '@/lib/http'
+import { IconInfo } from './icons'
 import s from '@/styles/form.module.css'
 
 interface VerifyDeviceValues {
@@ -81,7 +82,14 @@ export function VerifyDeviceForm() {
         </p>
       ) : null}
 
-      {handoff.masked_email ? <p className={s.hint}>{handoff.masked_email}</p> : null}
+      {/* Địa chỉ đã che là thông tin quan trọng nhất ở màn này — nó trả lời
+          "mã đang ở đâu mà tìm". Trước đây nó là 1 dòng xám nhỏ lẫn vào form. */}
+      {handoff.masked_email ? (
+        <p className={s.infoBanner}>
+          <IconInfo />
+          <span>{t('otpSentTo', { target: handoff.masked_email })}</span>
+        </p>
+      ) : null}
 
       <div className={s.field}>
         <label className={s.label} htmlFor="otp">
@@ -89,7 +97,7 @@ export function VerifyDeviceForm() {
         </label>
         <input
           id="otp"
-          className={s.input}
+          className={`${s.input} ${s.otpInput}`}
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -100,7 +108,7 @@ export function VerifyDeviceForm() {
       </div>
 
       <label className={s.checkboxField}>
-        <input type="checkbox" {...register('trust_device')} />
+        <input className={s.checkbox} type="checkbox" {...register('trust_device')} />
         {t('trustDeviceLabel')}
       </label>
 

@@ -35,6 +35,19 @@
       "passwordMin": "Mật khẩu cần tối thiểu 8 ký tự.",
       "passwordMismatch": "Mật khẩu nhập lại không khớp."
     },
+    "shell": {
+      "headline": "Chấm công và xem thu nhập ngay trên trình duyệt",
+      "pointEntry": "Chấm công 1 chạm, tự tính công theo đúng kỳ lương nơi bạn làm.",
+      "pointSync": "Cùng một tài khoản, đồng bộ với ứng dụng di động.",
+      "pointSecurity": "Đăng nhập từ thiết bị lạ luôn được xác minh qua OTP."
+    },
+    "quickLogin": {
+      "divider": "hoặc",
+      "google": "Google",
+      "zalo": "Zalo",
+      "facebook": "Facebook",
+      "comingSoon": "Đăng nhập bằng {provider} sắp ra mắt."
+    },
     "login": {
       "metaTitle": "Đăng nhập",
       "title": "Đăng nhập",
@@ -64,6 +77,7 @@
       "title": "Xác minh thiết bị",
       "lead": "Đây là lần đầu bạn đăng nhập từ thiết bị này. Nhập mã chúng tôi vừa gửi qua email để tiếp tục.",
       "otpLabel": "Mã xác minh",
+      "otpSentTo": "Mã đã gửi tới {target}",
       "trustDeviceLabel": "Tin cậy thiết bị này trong 30 ngày",
       "submit": "Xác minh",
       "missingSession": "Phiên xác minh không còn hiệu lực. Vui lòng đăng nhập lại."
@@ -71,6 +85,7 @@
     "forgotPassword": {
       "metaTitle": "Quên mật khẩu",
       "title": "Đặt lại mật khẩu",
+      "stepStatus": "Bước {current} trên {total}",
       "findAccount": {
         "lead": "Nhập email hoặc số điện thoại đã đăng ký để chúng tôi tìm tài khoản của bạn.",
         "identifierLabel": "Email hoặc số điện thoại"
@@ -114,6 +129,33 @@
     "readMore": "Xem chi tiết",
     "logout": "Đăng xuất"
   },
+  "notFound": {
+    "code": "LỖI 404",
+    "title": "Không tìm thấy trang này",
+    "lead": "Đường dẫn bạn vừa mở không có, hoặc đã được đổi. Kiểm tra lại địa chỉ, hoặc chọn một trong những trang dưới đây.",
+    "backHome": "Về trang chủ",
+    "goBack": "Quay lại trang trước",
+    "suggestionsHeading": "Có thể bạn đang tìm",
+    "suggestions": {
+      "login": {
+        "title": "Đăng nhập",
+        "desc": "Vào sổ chấm công của bạn"
+      },
+      "register": {
+        "title": "Tạo tài khoản",
+        "desc": "Miễn phí, dùng ngay"
+      },
+      "privacy": {
+        "title": "Quyền riêng tư",
+        "desc": "Dữ liệu của bạn được dùng thế nào"
+      },
+      "deleteAccount": {
+        "title": "Yêu cầu xoá tài khoản",
+        "desc": "Xoá toàn bộ dữ liệu chấm công"
+      }
+    },
+    "help": "Vẫn không thấy thứ bạn cần?"
+  },
   "home": {
     "metaDescription": "Sổ Chấm Công — tự chấm công theo loại công và hệ số của bạn, xem tổng công và thu nhập theo đúng kỳ lương. Dùng ngay trên trình duyệt, miễn phí.",
     "subtitle": "Chấm công cá nhân",
@@ -150,6 +192,18 @@
       "payPeriod": {
         "title": "Đúng kỳ lương của bạn",
         "desc": "Nơi bạn làm chốt công ngày 25? Thống kê tính theo kỳ 26 tháng trước đến 25 tháng này, không phải tháng dương lịch."
+      },
+      "allowances": {
+        "title": "Phụ cấp và các khoản trừ",
+        "desc": "Thêm phụ cấp ăn trưa, đi lại, hay trừ tạm ứng — cộng trừ thẳng vào thu nhập của kỳ, không phải tính tay ra ngoài."
+      },
+      "exports": {
+        "title": "Phiếu công và xuất CSV",
+        "desc": "Xuất phiếu công thành PDF để gửi cho nơi làm việc, hoặc xuất CSV mở lại bằng Excel nếu bạn cần đối chiếu."
+      },
+      "offline": {
+        "title": "Chấm được cả khi mất mạng",
+        "desc": "Bản Android lưu ngay trên máy nên vào hầm, vào xưởng vẫn chấm được; có mạng thì đồng bộ lại sau."
       }
     },
     "platforms": {
@@ -164,7 +218,133 @@
         "desc": "Dùng được cả khi không có mạng — dữ liệu lưu ngay trên máy, đăng nhập sau nếu muốn đồng bộ. Bản di động đang thử nghiệm."
       }
     },
-    "legalLabel": "Tài liệu pháp lý"
+    "legalLabel": "Tài liệu pháp lý",
+    "contact": "Liên hệ",
+    "stats": {
+      "freeValue": "0 đ",
+      "freeLabel": "Miễn phí, không giới hạn số ngày chấm",
+      "adsValue": "0",
+      "adsLabel": "Quảng cáo. Không bán dữ liệu cho ai",
+      "typesValue": "5",
+      "typesLabel": "Loại công có sẵn khi tạo tài khoản, sửa được hết",
+      "platformsValue": "2",
+      "platformsLabel": "Nền tảng: web và Android, cùng một tài khoản"
+    },
+    "steps": {
+      "heading": "Dùng thế nào",
+      "lead": "Ba bước, làm một lần đầu rồi mỗi ngày chỉ còn một chạm.",
+      "declare": {
+        "title": "Khai loại công của bạn",
+        "desc": "Đặt tên, hệ số và đơn giá mỗi giờ cho từng loại công. Có sẵn 5 loại thông dụng để sửa lại cho nhanh."
+      },
+      "log": {
+        "title": "Chấm từng ngày",
+        "desc": "Chọn ngày, chọn loại công, xong. Một ngày làm hai loại thì ghi hai lần, kèm số giờ và ghi chú riêng."
+      },
+      "review": {
+        "title": "Xem công và thu nhập",
+        "desc": "Tổng công, tổng giờ, số ngày và thu nhập của kỳ lương hiện tại — tính lại ngay mỗi lần bạn chấm thêm."
+      }
+    },
+    "business": {
+      "eyebrow": "Dành cho chủ doanh nghiệp",
+      "heading": "Quản lý công của cả đội, không chỉ của mình",
+      "lead": "Tạo tổ chức, mời người vào, phân quyền ai được làm gì. Nhân viên vẫn dùng đúng ứng dụng chấm công cá nhân mà họ đã quen.",
+      "createOrg": "Tạo tổ chức và trở thành Owner ngay sau khi đăng nhập.",
+      "invite": "Mời thành viên bằng mã, QR hoặc link — không cần họ có tài khoản trước.",
+      "roles": "Ba mức quyền Owner / Manager / Member, đổi hoặc gỡ bất cứ lúc nào.",
+      "team": "Xem danh sách đội và thông tin từng thành viên ở tab Đội.",
+      "soonLabel": "Đang phát triển:",
+      "soon": "chấm công thay cho cả đội, thống kê toàn tổ chức và loại công dùng chung. Hiện mỗi người vẫn tự chấm công của mình."
+    },
+    "privacy": {
+      "heading": "Dữ liệu chấm công là của bạn",
+      "lead": "Chấm công là thu nhập của bạn — nên đây là phần chúng tôi nói rõ nhất.",
+      "offline": {
+        "title": "Bản Android chạy offline",
+        "desc": "Không đăng nhập vẫn dùng được đầy đủ, dữ liệu nằm trên máy bạn. Đăng nhập chỉ khi muốn đồng bộ."
+      },
+      "otp": {
+        "title": "Thiết bị lạ phải xác minh",
+        "desc": "Đăng nhập từ máy chưa từng dùng sẽ cần mã OTP gửi qua email, kể cả khi mật khẩu đúng."
+      },
+      "lock": {
+        "title": "Khoá ứng dụng bằng PIN hoặc sinh trắc",
+        "desc": "Bật trong Cài đặt để người khác cầm máy cũng không mở được sổ công của bạn."
+      },
+      "erase": {
+        "title": "Xoá tài khoản bất cứ lúc nào",
+        "desc": "Tự xoá trong ứng dụng, hoặc gửi yêu cầu qua trang Yêu cầu xoá tài khoản."
+      }
+    },
+    "faq": {
+      "heading": "Câu hỏi thường gặp",
+      "lead": "Bốn câu được hỏi nhiều nhất trước khi tạo tài khoản.",
+      "cost": {
+        "q": "Có mất phí không?",
+        "a": "Không. Toàn bộ tính năng chấm công, thống kê và xuất dữ liệu đều miễn phí, không giới hạn số ngày chấm và không có quảng cáo."
+      },
+      "period": {
+        "q": "Nơi tôi làm chốt công ngày 25, tính được không?",
+        "a": "Được. Bạn đặt ngày chốt kỳ lương trong Cài đặt, thống kê sẽ tính theo kỳ đó — ví dụ 26 tháng trước đến 25 tháng này — chứ không theo tháng dương lịch."
+      },
+      "offline": {
+        "q": "Không có mạng thì chấm được không?",
+        "a": "Bản Android chấm được bình thường khi mất mạng vì dữ liệu lưu ngay trên máy; khi có mạng lại thì đồng bộ. Bản web thì cần mạng, vì dữ liệu nằm trên máy chủ để bạn xem được từ nhiều máy."
+      },
+      "naming": {
+        "q": "Loại công ở chỗ tôi tên lạ, đặt được không?",
+        "a": "Được. Bạn tự đặt tên, hệ số, màu và đơn giá mỗi giờ cho từng loại công, nên gọi là \"ca 3\", \"công nhật\" hay bất cứ tên nào nơi bạn làm đang dùng cũng được."
+      }
+    },
+    "install": {
+      "heading": "Cài đặt ứng dụng Sổ Chấm Công",
+      "lead": "Chấm công ngay trên máy của bạn — chạy được cả khi không có mạng, đồng bộ lại khi có. Cùng một tài khoản với bản web.",
+      "chips": {
+        "tap": "Chấm 1 chạm",
+        "offline": "Dùng offline",
+        "types": "Nhiều loại công",
+        "allowances": "Phụ cấp & trừ khác",
+        "slip": "Phiếu công PDF",
+        "csv": "Xuất CSV",
+        "reminder": "Nhắc chấm công",
+        "lock": "Khoá bằng PIN, vân tay"
+      },
+      "playSmall": "TẢI TRÊN",
+      "playName": "Google Play",
+      "appSmall": "SẮP RA MẮT TRÊN",
+      "appName": "App Store",
+      "web": "Dùng ngay trên web",
+      "note": "Bản Android đang ở giai đoạn thử nghiệm. Bản iOS chưa có, sẽ thông báo khi phát hành.",
+      "appStoreSoon": "Bản iOS chưa phát hành. Chúng tôi sẽ thông báo khi có."
+    },
+    "phone": {
+      "month": "Tháng 7, 2026",
+      "totalUnits": "Tổng công",
+      "totalHours": "Tổng giờ",
+      "cta": "Chấm công hôm nay",
+      "weekdays": "H,B,T,N,S,B,C",
+      "regular": "Công thường",
+      "overtime": "Tăng ca",
+      "leave": "Nghỉ phép"
+    },
+    "newsletter": {
+      "heading": "Đăng ký nhận tin",
+      "lead": "Cập nhật sản phẩm mới và ưu đãi độc quyền.",
+      "placeholder": "Email của bạn",
+      "submit": "Đăng ký",
+      "note": "Chỉ dùng để gửi thông báo về sản phẩm. Huỷ nhận bất cứ lúc nào.",
+      "opened": "Đã mở thư nháp gửi tới {email} — bấm gửi là xong.",
+      "invalid": "Email không đúng định dạng."
+    },
+    "footerCols": {
+      "about": "Sổ chấm công cá nhân: tự khai loại công và hệ số của bạn, chấm từng ngày, xem tổng công và thu nhập theo đúng kỳ lương.",
+      "productHeading": "Sản phẩm",
+      "docsHeading": "Tài liệu",
+      "contactHeading": "Liên hệ",
+      "install": "Cài đặt ứng dụng",
+      "tagline": "Chấm công cá nhân · Web và Android"
+    }
   },
   "terms": {
     "metaTitle": "Điều khoản sử dụng",

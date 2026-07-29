@@ -1,20 +1,119 @@
 .page {
-  max-width: 440px;
-  margin: 0 auto;
-  padding: 24px 20px 60px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
 }
 
-.topbar {
+/* ── Panel thương hiệu (chỉ ≥900px) ─────────────────────────────────────── */
+
+/* Nền panel đi THEO THEME, không cố định.
+   Bản đầu tôi ép `#0b5637` ở cả 2 theme, nên ở theme sáng cả trang đăng nhập
+   thành một khối xanh rất tối chiếm gần nửa màn hình — sáng hay tối đều trông
+   như đang ở theme tối. `--brand-tint` giải quyết bằng đúng 1 khai báo: theme
+   sáng là xanh bạc hà nhạt (#d3f3e1), theme tối là xanh rừng đậm (#123526).
+   Chữ dùng token `--text`/`--text-muted` nên tự đảo theo, không hardcode. */
+.brandPanel {
+  background: var(--brand-tint);
+  color: var(--text);
+  padding: 48px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  /* Ở theme sáng nền panel và nền form đều nhạt — cần 1 đường phân tách, nếu
+     không 2 cột dính vào nhau thành một mảng màu. */
+  border-right: 1px solid var(--border);
+}
+
+.brandMark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.brandLogo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex: none;
+}
+
+.brandBody {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 380px;
+}
+
+.brandHeadline {
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: 800;
+  margin: 0;
+}
+
+.brandPoints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.brandPoint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Ô icon dùng `--surface` chứ không phải `--brand`: chữ/icon trắng trên
+   `--brand` (#17a566) chỉ đạt 3,2:1 — cùng lý do `--brand-solid` tồn tại trong
+   globals.css. Ô trắng + icon `--brand-dark` đạt thừa ngưỡng ở cả 2 theme. */
+.brandPointIcon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--brand-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+
+.brandFoot {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* ── Panel form ─────────────────────────────────────────────────────────── */
+
+.formPanel {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.formTopbar {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 20px 20px 0;
 }
 
-.brand {
-  display: flex;
+.mobileMark {
+  display: none;
   align-items: center;
   gap: 10px;
   font-weight: 700;
@@ -23,9 +122,9 @@
   color: var(--text);
 }
 
-.brand svg {
-  width: 30px;
-  height: 30px;
+.mobileLogo {
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   flex: none;
 }
@@ -37,26 +136,38 @@
   gap: 8px;
 }
 
+.formCenter {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px 60px;
+}
+
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 28px 24px;
+  width: 100%;
+  max-width: 400px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .title {
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.01em;
+  line-height: 1.25;
   margin: 0;
 }
 
 .lead {
-  margin: -12px 0 0;
+  margin: 0;
   color: var(--text-muted);
   font-size: 14.5px;
 }
@@ -68,4 +179,18 @@
   text-align: center;
   font-size: 14px;
   color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brandPanel {
+    display: none;
+  }
+
+  .mobileMark {
+    display: inline-flex;
+  }
 }

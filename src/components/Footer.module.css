@@ -22,3 +22,107 @@
 .footlinks a:hover {
   color: var(--text);
 }
+
+/* ── Bố cục 4 cột (chỉ trang chủ) ──────────────────────────────────────────
+   Bản 1 dòng ở trên vẫn giữ cho 4 trang pháp lý — trang ngắn thì footer 1 dòng
+   là đủ. Trang chủ giờ dài thêm 6 khối nên cần chỗ gom link lại. */
+
+.site {
+  border-top: 1px solid var(--border);
+  padding: 40px 0 28px;
+}
+
+.grid {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brandLogo {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex: none;
+}
+
+.about {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  max-width: 34ch;
+}
+
+/* `h2` chứ không phải `div`: đây là tiêu đề của một nhóm link, nên phải nằm
+   trong cây heading để người dùng trình đọc màn hình nhảy tới được. Cỡ chữ nhỏ
+   là quyết định thị giác, không phải lý do để hạ cấp thành thẻ vô nghĩa. */
+.colHeading {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.colList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.colList a {
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.colList a:hover {
+  color: var(--brand-dark);
+  text-decoration: underline;
+}
+
+.bottom {
+  max-width: var(--maxw);
+  margin: 28px auto 0;
+  padding: 18px 20px 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.bottom a {
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
