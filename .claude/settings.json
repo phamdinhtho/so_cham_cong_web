@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev*)",
+      "Bash(npm run build*)",
+      "Bash(npm run start*)",
+      "Bash(npm run typecheck*)",
+      "Bash(npm install)",
+      "Bash(npm install *)",
+      "Bash(npx tsc*)",
+      "Bash(npx next*)"
+    ],
+    "deny": [
+      "Bash(npm publish*)",
+      "Bash(rm -rf*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)"
+    ]
+  }
+}

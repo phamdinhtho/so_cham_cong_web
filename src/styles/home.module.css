@@ -1,0 +1,74 @@
+.linkgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+
+.linkcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.linkcard:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+
+.linkcardIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-tint);
+  color: var(--brand-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.linkcard h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.linkcard p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.linkcardArrow {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+
+/* Có tên thẻ để thắng `.icon` (global) bất kể thứ tự file CSS. */
+svg.arrowIcon {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+@media (max-width: 780px) {
+  .linkgrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,24 @@
+.footer {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 24px 20px 50px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footlinks {
+  display: flex;
+  gap: 14px;
+}
+
+.footlinks a {
+  color: var(--text-muted);
+}
+
+.footlinks a:hover {
+  color: var(--text);
+}

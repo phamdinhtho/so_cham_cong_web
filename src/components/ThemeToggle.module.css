@@ -1,0 +1,21 @@
+.btn .sun {
+  display: none;
+}
+
+:root[data-theme='dark'] .btn .sun {
+  display: inline-block;
+}
+
+:root[data-theme='dark'] .btn .moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .btn .sun {
+    display: inline-block;
+  }
+
+  :root:not([data-theme='light']) .btn .moon {
+    display: none;
+  }
+}
