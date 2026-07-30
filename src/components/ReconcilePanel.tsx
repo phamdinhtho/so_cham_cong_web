@@ -86,6 +86,19 @@ export async function ReconcilePanel({
         <Link className="pillbtn" href={nextHref} aria-label={tStats('nextPeriod')}>
           ›
         </Link>
+        {/*
+          `<a>` thô, KHÔNG `Link` của next-intl: đây là một lượt TẢI FILE tới route
+          handler ngoài locale routing (`/bff/*`). `Link` sẽ cố điều hướng client-side
+          và thêm tiền tố locale — cả hai đều sai cho một endpoint trả `attachment`.
+          `download` để browser tải thẳng thay vì mở tab.
+        */}
+        <a
+          className={s.exportLink}
+          href={`/bff/export/entries-csv?locale=${locale}&anchor=${stats.span.start}`}
+          download
+        >
+          {t('exportCsv')}
+        </a>
       </header>
 
       {/* Số công/giờ/ngày — bối cảnh cho phần tiền bên dưới, không phải mục đích chính. */}

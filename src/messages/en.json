@@ -940,7 +940,8 @@
     "allowancesHint": "Added to income, allocated across the days of the period. Editing here updates the figures above.",
     "advancesTitle": "Advances & deductions",
     "advancesHint": "Subtracted from gross income to give net pay. Only items in the current period are shown.",
-    "empty": "No data in this period yet."
+    "empty": "No data in this period yet.",
+    "exportCsv": "Export CSV"
   },
   "timesheet": {
     "metaTitle": "Timesheet — Attendance",
@@ -1034,5 +1035,26 @@
       "emailUnverified": "Email not verified.",
       "goalDefault": "Using the default goal of 26 work units — the server has no goal for you yet (the app has never run \"Back up to server\")."
     }
+  },
+  "csv": {
+    "date": "Date",
+    "workType": "Work type",
+    "coefficient": "Coefficient",
+    "hours": "Hours",
+    "rate": "Rate applied",
+    "note": "Note",
+    "workplace": "Workplace",
+    "unknownWorkType": "(deleted work type)",
+    "totalWorkUnits": "Total work units",
+    "dayOffs": "Days off",
+    "advanceDeductionHeader": "Advances & deductions",
+    "typeAdvance": "Advance",
+    "typeDeduction": "Deduction",
+    "entriesIncome": "Work pay",
+    "allowanceIncome": "Allowances",
+    "totalIncome": "Gross income",
+    "totalAdvances": "Total advances",
+    "totalDeductions": "Total deductions",
+    "netIncome": "Net pay"
   }
 }

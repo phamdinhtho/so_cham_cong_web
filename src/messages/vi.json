@@ -940,7 +940,8 @@
     "allowancesHint": "Cộng vào thu nhập, phân bổ theo số ngày của kỳ. Sửa ở đây là con số phía trên đổi theo.",
     "advancesTitle": "Tạm ứng & khoản trừ",
     "advancesHint": "Trừ khỏi thu nhập gộp để ra Thực nhận. Chỉ hiện các khoản thuộc kỳ đang xem.",
-    "empty": "Kỳ này chưa có dữ liệu nào."
+    "empty": "Kỳ này chưa có dữ liệu nào.",
+    "exportCsv": "Xuất CSV"
   },
   "timesheet": {
     "metaTitle": "Chấm công — Sổ Chấm Công",
@@ -1034,5 +1035,26 @@
       "emailUnverified": "Email chưa xác minh.",
       "goalDefault": "Đang dùng mục tiêu mặc định 26 công — máy chủ chưa có mục tiêu của bạn (app chưa từng \"Sao lưu lên máy chủ\")."
     }
+  },
+  "csv": {
+    "date": "Ngày",
+    "workType": "Loại công",
+    "coefficient": "Hệ số",
+    "hours": "Số giờ",
+    "rate": "Đơn giá áp dụng",
+    "note": "Ghi chú",
+    "workplace": "Nơi làm việc",
+    "unknownWorkType": "(loại công đã xoá)",
+    "totalWorkUnits": "Tổng công",
+    "dayOffs": "Số ngày nghỉ",
+    "advanceDeductionHeader": "Tạm ứng & khoản trừ",
+    "typeAdvance": "Tạm ứng",
+    "typeDeduction": "Khoản trừ",
+    "entriesIncome": "Tiền công",
+    "allowanceIncome": "Phụ cấp",
+    "totalIncome": "Thu nhập gộp",
+    "totalAdvances": "Tổng tạm ứng",
+    "totalDeductions": "Tổng khoản trừ",
+    "netIncome": "Thực nhận"
   }
 }
