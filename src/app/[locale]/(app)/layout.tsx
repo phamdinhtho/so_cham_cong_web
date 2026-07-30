@@ -49,5 +49,13 @@ export default async function AppLayout({
   // control-flow analysis). `return` làm TS thấy nhánh này kết thúc.
   if (!user) return redirect({ href: '/login', locale })
 
-  return <AppShell userName={user.full_name ?? user.user_name}>{children}</AppShell>
+  return (
+    <AppShell
+      userName={user.full_name ?? user.user_name}
+      email={user.email}
+      avatarUrl={user.avatar}
+    >
+      {children}
+    </AppShell>
+  )
 }

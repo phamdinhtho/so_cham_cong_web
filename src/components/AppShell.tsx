@@ -1,10 +1,10 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
-import { Link, usePathname, useRouter } from '@/i18n/navigation'
-import { http } from '@/lib/http'
+import type { ReactNode } from 'react'
+import { Link, usePathname } from '@/i18n/navigation'
 import { APP_NAV } from '@/lib/nav'
+import { AccountMenu } from './AccountMenu'
 import { LangToggle } from './LangToggle'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
@@ -13,37 +13,33 @@ import s from './AppShell.module.css'
 /**
  * Khung cho `(app)/*` — người dùng đã đăng nhập.
  *
- * KHÔNG dùng lại `TopBar`: khác hẳn đối tượng và nav (Chấm công/Loại
- * công/Thống kê + đăng xuất, không có 4 link pháp lý). Tái dùng
- * `LangToggle`/`ThemeToggle` nguyên trạng.
+ * KHÔNG dùng lại `TopBar`: khác hẳn đối tượng và nav (Chấm công / Đối soát /
+ * Thiết lập, không có 4 link pháp lý). Tái dùng `LangToggle`/`ThemeToggle`
+ * nguyên trạng.
  *
- * Là Client Component vì nút đăng xuất cần `onClick` — phần dữ liệu user do
- * Server Component (`(app)/layout.tsx`) đọc rồi truyền vào qua props.
+ * Là Client Component vì `usePathname()` (đánh dấu mục nav đang mở) là hook —
+ * phần dữ liệu user do Server Component (`(app)/layout.tsx`) đọc rồi truyền vào
+ * qua props.
+ *
+ * 🔴 Sửa 2026-07-30: doc cũ ghi nav là "Chấm công/Loại công/Thống kê" và ghi lý do
+ * là-Client là "nút đăng xuất cần onClick". Cả hai đã lỗi thời — nav gộp còn 3 mục,
+ * và đăng xuất đã chuyển vào `AccountMenu`.
  */
 export function AppShell({
   userName,
+  email,
+  avatarUrl,
   children,
 }: {
   /** Tên hiển thị; layout truyền `full_name ?? user_name`. */
   userName: string
+  email: string
+  avatarUrl: string | null
   children: ReactNode
 }) {
   const t = useTranslations('common')
-  const router = useRouter()
   const pathname = usePathname()
-  const [loggingOut, setLoggingOut] = useState(false)
 
-  async function logout() {
-    setLoggingOut(true)
-    try {
-      await http.post('/auth/logout')
-    } catch {
-      // Logout lỗi (mạng/backend) vẫn đưa người dùng về trang đăng nhập: cookie
-      // có thể đã bị xoá, và giữ họ ở lại trong app là tệ hơn.
-    }
-    router.push('/login')
-    router.refresh()
-  }
 
   return (
     <div className={s.page}>
@@ -68,12 +64,14 @@ export function AppShell({
           </nav>
 
           <div className={s.actions}>
-            <span className={s.userName}>{userName}</span>
-            <button type="button" className="pillbtn" onClick={logout} disabled={loggingOut}>
-              {t('logout')}
-            </button>
             <LangToggle />
             <ThemeToggle />
+            {/*
+              Tên + avatar + mọi tiện ích bảo mật gom vào menu Tài khoản (yêu cầu
+              2026-07-30). Trước đó header có tên trần + nút Đăng xuất rời, còn hồ
+              sơ / đổi mật khẩu / xoá tài khoản thì web KHÔNG có đường nào.
+            */}
+            <AccountMenu userName={userName} email={email} avatarUrl={avatarUrl} />
           </div>
         </div>
       </header>

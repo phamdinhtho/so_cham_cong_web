@@ -100,6 +100,22 @@ export interface WorkplaceRate {
   unit_rate: number
 }
 
+/**
+ * `GET /user-info` — thông tin cá nhân của user đang đăng nhập (S7).
+ *
+ * Tách khỏi `AuthUser` có chủ đích: `/auth/me` phục vụ việc **gác cổng** (định
+ * danh + role, dùng ở `(app)/layout.tsx`), còn đây là **hồ sơ người dùng tự
+ * sửa**. Hai endpoint, hai mục đích — đừng gộp rồi dùng lẫn.
+ */
+export interface UserInfo {
+  full_name: string | null
+  avatar: string | null
+  gender: string | null
+  /** ISO datetime — UI chỉ dùng phần ngày (`slice(0, 10)`). */
+  date_of_birth: string | null
+  phone_number: string | null
+}
+
 /** Lý do nghỉ — tập ĐÓNG 5 giá trị, khớp `@IsIn` backend + `DayOffReason` app. */
 export type DayOffReason = 'normal' | 'sick' | 'leave' | 'holiday' | 'other'
 

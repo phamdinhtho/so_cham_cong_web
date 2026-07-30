@@ -111,6 +111,8 @@ export default async function LocaleLayout({
     timesheet: messages.timesheet,
     // `RateMatrix` (Client) dung useTranslations('settings').
     settings: messages.settings,
+    // `AccountMenu` + `AccountPanel` (ca 2 Client) dung namespace nay.
+    account: messages.account,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
     // ~49 key nên chi phí payload chấp nhận được — khác `home` (dài, cố ý để
     // ngoài và truyền chuỗi qua props, xem `NewsletterForm`).
