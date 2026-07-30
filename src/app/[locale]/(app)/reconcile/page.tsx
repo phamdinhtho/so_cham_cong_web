@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ReconcilePanel } from '@/components/ReconcilePanel'
 import { apiFetch } from '@/lib/api'
+import { requireSession } from '@/lib/require-session'
 import type {
   AdvanceDeduction,
   Allowance,
@@ -55,8 +56,17 @@ export default async function ReconcilePage({
   const { anchor: rawAnchor } = await searchParams
   const t = await getTranslations({ locale, namespace: 'reconcile' })
 
-  const [entries, workTypes, settings, advanceDeductions, allowances, dayOffs, workplaceRates, workplaces] =
-    await Promise.all([
+  const [
+    entries,
+    workTypes,
+    settings,
+    advanceDeductions,
+    allowances,
+    dayOffs,
+    workplaceRates,
+    workplaces,
+  ] = await requireSession(locale, () =>
+    Promise.all([
       apiFetch<Entry[]>('/entries'),
       apiFetch<WorkType[]>('/work-types'),
       apiFetch<UserSetting[]>('/user-settings'),
@@ -65,7 +75,8 @@ export default async function ReconcilePage({
       apiFetch<DayOff[]>('/day-offs'),
       apiFetch<WorkplaceRate[]>('/workplace-rates'),
       apiFetch<Workplace[]>('/workplaces'),
-    ])
+    ]),
+  )
 
   const payPeriodEndDay = readPayPeriodEndDay(settings)
   const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)

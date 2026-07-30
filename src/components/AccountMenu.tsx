@@ -1,9 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
+import { setAppMode } from '@/app/[locale]/(app)/mode-actions'
 import { Link, useRouter } from '@/i18n/navigation'
 import { http } from '@/lib/http'
+import type { AppMode } from '@/lib/mode'
 import s from './AccountMenu.module.css'
 
 /**
@@ -22,17 +24,57 @@ export function AccountMenu({
   userName,
   email,
   avatarUrl,
+  mode,
+  orgName,
 }: {
   userName: string
   email: string
   avatarUrl: string | null
+  /**
+   * Chế độ đang bật, đọc từ cookie ở `(app)/layout.tsx`.
+   *
+   * Truyền xuống qua prop chứ **không** để component này tự đọc
+   * `document.cookie`: server đã đọc nó để render đúng bảng điều khiển, nên đọc
+   * lần thứ hai ở client là tạo nguồn sự thật thứ hai — và nó sẽ lệch đúng trong
+   * một nhịp sau khi bấm công tắc.
+   */
+  mode: AppMode
+  /**
+   * Tên tổ chức, `null` nếu tài khoản chưa thuộc tổ chức nào.
+   *
+   * Dùng để nói trước hệ quả: bật chế độ Tổ chức khi chưa có tổ chức sẽ dẫn tới
+   * màn tạo/tham gia, không phải một bảng điều khiển. Nói ra ngay trên công tắc thì
+   * người dùng không phải bấm để biết.
+   */
+  orgName: string | null
 }) {
   const t = useTranslations('common')
   const tAccount = useTranslations('account')
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [switching, startSwitching] = useTransition()
   const wrapRef = useRef<HTMLDivElement>(null)
+
+  /**
+   * Đổi chế độ (yêu cầu chủ dự án 2026-07-30).
+   *
+   * `router.refresh()` sau action là **bắt buộc**, không phải cho chắc: Server
+   * Action đã `revalidatePath`, nhưng cây React đang hiển thị vẫn là cây cũ cho tới
+   * khi có một lượt refresh. Thiếu nó thì cookie đã đổi mà bảng điều khiển vẫn là
+   * bảng cũ đến lần điều hướng kế tiếp — trông y như công tắc bị hỏng.
+   */
+  function switchMode(next: AppMode) {
+    if (next === mode) {
+      setOpen(false)
+      return
+    }
+    startSwitching(async () => {
+      await setAppMode(next)
+      router.refresh()
+      setOpen(false)
+    })
+  }
 
   // Đóng khi bấm ra ngoài hoặc bấm Esc — hai đường thoát tối thiểu của một menu
   // mở bằng click. Thiếu chúng thì menu "dính" và người dùng phải bấm lại đúng
@@ -107,6 +149,63 @@ export function AccountMenu({
             <span className={s.identityName}>{userName}</span>
             <span className={s.identityEmail}>{email}</span>
           </li>
+
+          {/*
+            ── Công tắc Cá nhân / Tổ chức (yêu cầu chủ dự án 2026-07-30) ──
+
+            Đặt ở ĐẦU menu, trên các mục hồ sơ/mật khẩu: nó không phải một tiện ích
+            thỉnh thoảng dùng như những mục kia — nó quyết định **toàn bộ** phần còn
+            lại của app hiển thị cái gì. Để nó lẫn dưới "Đổi mật khẩu" là xếp thứ tự
+            theo cấu trúc dữ liệu chứ không theo tầm quan trọng.
+
+            `role="menuitemradio"` + `aria-checked` chứ không phải 2 nút thường: đây
+            là chọn MỘT trong hai trạng thái loại trừ nhau, và trình đọc màn hình cần
+            biết cái nào đang bật. Hai `<button>` trơn sẽ được đọc thành hai hành
+            động không liên quan.
+          */}
+          <li className={s.sectionLabel} role="presentation">
+            {tAccount('modeLabel')}
+          </li>
+          <li role="none">
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={mode === 'personal'}
+              className={mode === 'personal' ? s.modeItemOn : s.modeItem}
+              disabled={switching}
+              onClick={() => switchMode('personal')}
+            >
+              <span className={s.modeName}>{tAccount('modePersonal')}</span>
+              <span className={s.modeHint}>{tAccount('modePersonalHint')}</span>
+            </button>
+          </li>
+          <li role="none">
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={mode === 'org'}
+              className={mode === 'org' ? s.modeItemOn : s.modeItem}
+              disabled={switching}
+              onClick={() => switchMode('org')}
+            >
+              <span className={s.modeName}>{tAccount('modeOrg')}</span>
+              {/*
+                Nói trước hệ quả: chưa có tổ chức thì bật chế độ này sẽ ra màn
+                tạo/tham gia, không phải một bảng điều khiển. Nói ở đây thì người
+                dùng không phải bấm để biết.
+
+                `orgName` chỉ có giá trị khi ĐANG ở chế độ Tổ chức (layout không gọi
+                API tổ chức ở chế độ Cá nhân, để không bắt người dùng cá nhân trả
+                thêm một lượt gọi ở mọi trang) — nên ở chế độ Cá nhân luôn hiện câu
+                chung, không phải câu "chưa có tổ chức".
+              */}
+              <span className={s.modeHint}>
+                {mode === 'org' ? (orgName ?? tAccount('modeOrgNone')) : tAccount('modeOrgHint')}
+              </span>
+            </button>
+          </li>
+
+          <li className={s.divider} role="separator" />
 
           <li role="none">
             <Link className={s.item} href="/account" role="menuitem" onClick={() => setOpen(false)}>

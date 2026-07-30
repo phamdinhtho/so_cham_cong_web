@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { TimesheetPanel } from '@/components/TimesheetPanel'
 import { apiFetch } from '@/lib/api'
+import { requireSession } from '@/lib/require-session'
 import type { DayOff, Entry, UserSetting, WorkType, Workplace } from '@/lib/models'
 import {
   hasCustomPayPeriod,
@@ -46,13 +47,15 @@ export default async function TimesheetPage({
   const t = await getTranslations({ locale, namespace: 'timesheet' })
   const tStats = await getTranslations({ locale, namespace: 'stats' })
 
-  const [entries, workTypes, dayOffs, workplaces, settings] = await Promise.all([
-    apiFetch<Entry[]>('/entries'),
-    apiFetch<WorkType[]>('/work-types'),
-    apiFetch<DayOff[]>('/day-offs'),
-    apiFetch<Workplace[]>('/workplaces'),
-    apiFetch<UserSetting[]>('/user-settings'),
-  ])
+  const [entries, workTypes, dayOffs, workplaces, settings] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<Entry[]>('/entries'),
+      apiFetch<WorkType[]>('/work-types'),
+      apiFetch<DayOff[]>('/day-offs'),
+      apiFetch<Workplace[]>('/workplaces'),
+      apiFetch<UserSetting[]>('/user-settings'),
+    ]),
+  )
 
   const payPeriodEndDay = readPayPeriodEndDay(settings)
   const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)

@@ -200,3 +200,59 @@ export function computeHeadcount(members: OrgMember[], todayIso: string): OrgHea
 export function inviteExpired(invite: PendingInvite, now = new Date()): boolean {
   return new Date(invite.expires_at).getTime() < now.getTime()
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cảnh báo — MỘT bản duy nhất, dùng ở cả `/org` và bảng điều khiển tổ chức
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface OrgAlert {
+  /** Khoá i18n trong namespace `org`. */
+  key: string
+  /** Có thì truyền vào `t(key, values)` — hiện chỉ dùng `count`. */
+  count?: number
+}
+
+/**
+ * 🔴 Gom về đây (2026-07-30) khi thêm bảng điều khiển tổ chức vào `/overview`.
+ *
+ * Trước đó danh sách này nằm **trong** `OrgPanel`. Nếu để nguyên rồi viết bản thứ
+ * hai cho dashboard, hai bên sẽ trôi lệch: dashboard cảnh báo "3 người chưa được
+ * mời" mà mở `/org` ra lại thấy con số khác, hoặc tệ hơn là dashboard **im lặng**
+ * về một việc `/org` đang báo. Một danh sách cảnh báo mà người dùng không tin được
+ * thì tệ hơn không có cảnh báo nào.
+ *
+ * Nguyên tắc chọn: **chỉ những thứ CÓ VIỆC PHẢI LÀM.** Không đưa vào đây thứ chỉ
+ * mang tính thông tin — một danh sách mà dòng nào cũng bỏ qua được thì lần có cảnh
+ * báo thật cũng bị bỏ qua.
+ */
+export function computeOrgAlerts(
+  members: OrgMember[],
+  organization: Organization,
+  /** Vai trò của **người đang xem** — Member không thấy cảnh báo quản lý nào. */
+  role: OrgRole,
+  v2: boolean,
+): OrgAlert[] {
+  const alerts: OrgAlert[] = []
+  if (!canManageMembers(role)) return alerts
+
+  if (organization.invite_enabled === false) alerts.push({ key: 'alertInviteOff' })
+
+  // Nhân sự chấm hộ mà chưa từng được mời: họ **không bao giờ** tự chấm được, và
+  // đây là lý do #1 khiến Owner tưởng đã "thêm người xong".
+  const managedNoInvite = members.filter((m) => m.is_managed && !m.has_account && !m.pending_invite)
+  if (managedNoInvite.length > 0) {
+    alerts.push({ key: 'alertManagedNoInvite', count: managedNoInvite.length })
+  }
+
+  const expired = members.filter((m) => m.pending_invite && inviteExpired(m.pending_invite))
+  if (expired.length > 0) alerts.push({ key: 'alertInviteExpired', count: expired.length })
+
+  // Không ai đủ điều kiện nhận quyền Owner → tổ chức không có đường chuyển quyền
+  // nếu Owner rời đi. Chỉ đúng khi đã có `v2` (endpoint chuyển quyền ở đó).
+  const successors = members.filter(
+    (m) => m.role !== 'OWNER' && m.has_account && m.status === 'ACTIVE',
+  )
+  if (isOwner(role) && v2 && successors.length === 0) alerts.push({ key: 'alertNoSuccessor' })
+
+  return alerts
+}

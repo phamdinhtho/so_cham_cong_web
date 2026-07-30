@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { Link, usePathname } from '@/i18n/navigation'
+import type { AppMode } from '@/lib/mode'
 import { APP_NAV } from '@/lib/nav'
 import { AccountMenu } from './AccountMenu'
 import { LangToggle } from './LangToggle'
@@ -29,17 +30,22 @@ export function AppShell({
   userName,
   email,
   avatarUrl,
+  mode,
+  orgName,
   children,
 }: {
   /** Tên hiển thị; layout truyền `full_name ?? user_name`. */
   userName: string
   email: string
   avatarUrl: string | null
+  /** Chế độ Cá nhân / Tổ chức — chỉ chuyển tiếp xuống `AccountMenu`. */
+  mode: AppMode
+  /** Tên tổ chức, `null` nếu chưa thuộc tổ chức nào (hoặc đang ở chế độ Cá nhân). */
+  orgName: string | null
   children: ReactNode
 }) {
   const t = useTranslations('common')
   const pathname = usePathname()
-
 
   return (
     <div className={s.page}>
@@ -71,7 +77,13 @@ export function AppShell({
               2026-07-30). Trước đó header có tên trần + nút Đăng xuất rời, còn hồ
               sơ / đổi mật khẩu / xoá tài khoản thì web KHÔNG có đường nào.
             */}
-            <AccountMenu userName={userName} email={email} avatarUrl={avatarUrl} />
+            <AccountMenu
+              userName={userName}
+              email={email}
+              avatarUrl={avatarUrl}
+              mode={mode}
+              orgName={orgName}
+            />
           </div>
         </div>
       </header>

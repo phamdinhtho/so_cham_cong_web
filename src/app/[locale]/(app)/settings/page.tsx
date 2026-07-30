@@ -5,6 +5,7 @@ import { RateMatrix } from '@/components/RateMatrix'
 import { WorkTypeManager } from '@/components/WorkTypeManager'
 import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { apiFetch } from '@/lib/api'
+import { requireSession } from '@/lib/require-session'
 import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
 import {
   MONTHLY_GOAL_SETTING_KEY,
@@ -39,21 +40,19 @@ export async function generateMetadata({
  *
  * Không có `export const dynamic = 'error'`: trang đọc cookie session.
  */
-export default async function SettingsPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>
-}) {
+export default async function SettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations({ locale, namespace: 'settings' })
 
-  const [workTypes, workplaces, rates, settings] = await Promise.all([
-    apiFetch<WorkType[]>('/work-types'),
-    apiFetch<Workplace[]>('/workplaces'),
-    apiFetch<WorkplaceRate[]>('/workplace-rates'),
-    apiFetch<UserSetting[]>('/user-settings'),
-  ])
+  const [workTypes, workplaces, rates, settings] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<WorkType[]>('/work-types'),
+      apiFetch<Workplace[]>('/workplaces'),
+      apiFetch<WorkplaceRate[]>('/workplace-rates'),
+      apiFetch<UserSetting[]>('/user-settings'),
+    ]),
+  )
 
   const sortedWorkplaces = [...workplaces].sort(
     (a, b) => Number(a.is_archived) - Number(b.is_archived) || a.sort_order - b.sort_order,

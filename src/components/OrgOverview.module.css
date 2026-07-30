@@ -1,0 +1,191 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  margin: 0 0 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.head h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+/* Vai trò của người đang xem — nó quyết định họ thấy bảng nào, nên hiện rõ. */
+.roleBadge {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border-radius: 999px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metrics li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts li {
+  padding: 0.6rem 0.8rem;
+  font-size: 0.87rem;
+  background: color-mix(in srgb, #f2b8105c 35%, transparent);
+  border-left: 3px solid #f2b810;
+  border-radius: calc(var(--radius) / 3);
+}
+
+.card,
+.notYet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.card h2,
+.notYet h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.notYet p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+/*
+ * Khối "chưa có" dùng viền gạch — khác hẳn khối có dữ liệu thật (viền liền).
+ * Mục đích: người đọc phân biệt được "số bằng 0" với "chưa có số nào" chỉ bằng cách
+ * nhìn, không cần đọc hết câu.
+ */
+.notYet {
+  border-style: dashed;
+  background: var(--bg);
+}
+
+.sub {
+  font-size: 0.82rem;
+}
+
+.warn {
+  font-weight: 600;
+  color: #8a5a00;
+}
+
+:global([data-theme='dark']) .warn {
+  color: #f2c94c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .warn {
+    color: #f2c94c;
+  }
+}
+
+:global([data-theme='light']) .warn {
+  color: #8a5a00;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.facts dt {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.action,
+.actionGhost {
+  padding: 0.55rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: calc(var(--radius) / 2);
+}
+
+.action {
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+}
+
+.actionGhost {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}

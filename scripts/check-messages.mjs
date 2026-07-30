@@ -8,13 +8,15 @@
  * trang thành `/reconcile` làm xoá `common.nav.stats`, trong khi trang chủ vẫn
  * `common('nav.stats')` — build sạch, trang chủ vỡ.
  *
- * Bốn kiểm tra:
+ * Năm kiểm tra:
  *   1. **vi và en có cùng tập khoá** (đệ quy). Lệch là lỗi runtime ở đúng locale
  *      thiếu khoá — thứ rất dễ lọt vì ta hầu như chỉ mở tiếng Việt.
  *   2. **Mọi `nav.<key>` dùng trong `src/` đều tồn tại** ở cả 2 locale. Giới hạn ở
- *      `nav.*` có chủ đích: đó là chỗ khoá bị xoá khi đổi cấu trúc màn hình, và
- *      quét mọi lời gọi `t('...')` cần phân giải namespace theo ngữ cảnh — phức
- *      tạp hơn nhiều mà bắt được ít hơn.
+ *      `nav.*` có chủ đích: đó là chỗ khoá bị xoá khi đổi cấu trúc màn hình.
+ *      ⚠️ Bản đầu của mục này còn viết *"quét mọi lời gọi `t('...')` … bắt được ít
+ *      hơn"* — **nửa sau đã sai**: kiểm tra 5 (bản tổng quát) bắt được cả 2 lỗi
+ *      runtime thật trong ngày, còn kiểm tra 2 không bắt được cái nào. Nửa đầu
+ *      ("phức tạp hơn nhiều") thì đúng — xem 2 chốt an toàn ở kiểm tra 5.
  *   3. **Mọi mục trong `NAV`/`APP_NAV` của `src/lib/nav.ts` có copy.** Thêm
  *      2026-07-30 vì kiểm tra 2 có lỗ: nav được render bằng template literal
  *      `t(\`nav.${item.key}\`)`, mà kiểm tra 2 chỉ thấy chuỗi hằng.
@@ -24,9 +26,19 @@
  *      **có tồn tại** ở cả 2 locale mà vẫn thiếu **chỉ ở phía client** — kiểm tra
  *      1–3 đều pass, `npm run build` cũng pass.
  *
- * 📌 Cả 3 kiểm tra thêm sau đều ra đời từ **một lỗi runtime thật đã xảy ra**, không
+ *   5. **Mọi khoá `t('...')` dạng chuỗi hằng đều tồn tại, ở MỌI namespace.** Thêm
+ *      2026-07-30 sau lỗi runtime `Could not resolve 'account.modeLabel'` — ca mà
+ *      **cả 4 kiểm tra trên đều pass**: khoá thiếu ở cả 2 locale, không phải `nav.*`,
+ *      không phải mục nav, và `account` **có** trong allowlist client. Thiếu là một
+ *      *khoá bên trong* namespace.
+ *
+ * 📌 Cả 4 kiểm tra thêm sau đều ra đời từ **một lỗi runtime thật đã xảy ra**, không
  * phải từ suy đoán. Mỗi lần là cùng một kiểu: khoá message giải quyết lúc CHẠY, nên
  * `build` xanh không nói gì về việc trang có mở được hay không.
+ *
+ * ⚠️ Kiểm tra 5 **không phủ hết**: nó bỏ qua trọn file khi không xác định tĩnh được
+ * namespace của biến `t`. Số file bị bỏ qua được **in ra mỗi lần chạy** — đọc dòng
+ * đó, đừng chỉ đọc chữ "OK".
  *
  * Chạy: `npm run check:messages`
  */
@@ -191,6 +203,104 @@ for (const file of walkFiles(SRC_DIR)) {
   }
 }
 
+// ── 5. mọi khoá literal `t('...')` đều tồn tại, ở MỌI namespace ───────────
+/**
+ * 🔴 Thêm 2026-07-30 sau lỗi runtime thứ hai trong cùng một ngày:
+ * `MISSING_MESSAGE: Could not resolve 'account.modeLabel'`.
+ *
+ * Kiểm tra 1–4 **đều pass** với lỗi đó: khoá thiếu ở **cả hai** locale (nên kiểm 1
+ * không thấy), không phải khoá `nav.*` (kiểm 2), không phải mục nav (kiểm 3), và
+ * `account` **có** trong allowlist client (kiểm 4) — thứ thiếu là một *khoá bên
+ * trong* namespace.
+ *
+ * ## Về nhận định cũ ở kiểm tra 2
+ *
+ * Kiểm tra 2 tự giới hạn ở `nav.*` với lý do bản tổng quát *"phức tạp hơn nhiều mà
+ * bắt được ít hơn"*. Nửa sau của câu đó **đã được chứng minh sai bằng dữ liệu**: cả
+ * hai lỗi MISSING_MESSAGE thật trong ngày đều bị kiểm tra 5 bắt, còn kiểm tra 2
+ * không bắt được cái nào. Nhưng nửa đầu thì **đúng** — bản đầu tiên của kiểm tra 5
+ * bắn ra **23 báo động sai** trong một file duy nhất. Nên nó cần 2 chốt an toàn ở
+ * dưới, chứ không phải chỉ quét thô.
+ *
+ * ## Hai chốt an toàn, và vì sao thà bỏ sót hơn báo sai
+ *
+ * Chính file này đã ghi: *"một cái quét thô hơn sẽ ồn tới mức người ta bỏ qua nó —
+ * mà công cụ bị bỏ qua thì tệ hơn không có"*. Nên khi **không chắc** biến `t` đang
+ * thuộc namespace nào, ta **bỏ qua cả file** thay vì đoán:
+ *
+ * 1. **Namespace động** — `useTranslations(namespace)` với `namespace` là biến
+ *    (`ForgotPasswordForm.tsx` làm đúng vậy để dùng chung một form cho 4 bước).
+ *    Không thể biết lúc tĩnh.
+ * 2. **Cùng tên biến, hai namespace khác nhau trong một file** — `const t` khai ở
+ *    2 component trong cùng file, mỗi cái một namespace. Regex không có phạm vi
+ *    (scope) nên không phân biệt được lời gọi nào thuộc cái nào.
+ *
+ * Số file bị bỏ qua được **in ra**, không im lặng: một lỗ đã biết và đo được thì
+ * còn xử lý được, một lỗ vô hình thì không.
+ *
+ * 📌 Template literal (`` t(`role.${x}`) ``) và biến (`t(key)`) cũng bị bỏ qua —
+ * không thể biết giá trị lúc tĩnh. Đó cũng là lý do kiểm tra 3 phải tồn tại riêng
+ * cho mảng nav.
+ */
+const NS_LITERAL = [
+  // const t = useTranslations('org')                                → client
+  /const\s+([A-Za-z_$][\w$]*)\s*=\s*useTranslations\(\s*['"]([^'"]*)['"]\s*\)/g,
+  // const t = await getTranslations('org')                          → server, ngắn
+  /const\s+([A-Za-z_$][\w$]*)\s*=\s*await\s+getTranslations\(\s*['"]([^'"]*)['"]\s*\)/g,
+  // const t = await getTranslations({ locale, namespace: 'org' })   → server
+  /const\s+([A-Za-z_$][\w$]*)\s*=\s*await\s+getTranslations\(\s*\{[^}]*namespace:\s*['"]([^'"]*)['"]/g,
+]
+
+/** `useTranslations(bien)` / `getTranslations(bien)` — namespace không tĩnh được. */
+const NS_DYNAMIC = /(?:useTranslations|getTranslations)\(\s*(?!['"[{)])/g
+
+let literalKeysChecked = 0
+const skippedFiles = []
+
+for (const file of walkFiles(SRC_DIR)) {
+  const source = stripComments(readFileSync(file, 'utf8'))
+
+  /** biến → namespace ('' = gốc, khi `useTranslations()` không tham số) */
+  const nsOf = new Map()
+  let ambiguous = false
+  for (const re of NS_LITERAL) {
+    for (const m of source.matchAll(re)) {
+      const [, varName, ns] = m
+      // Chốt 2: cùng tên biến, hai namespace khác nhau → không dám đoán.
+      if (nsOf.has(varName) && nsOf.get(varName) !== ns) ambiguous = true
+      nsOf.set(varName, ns)
+    }
+  }
+  if (nsOf.size === 0) continue
+
+  // Chốt 1: file có namespace động thì mọi biến trong đó đều không đáng tin.
+  if (NS_DYNAMIC.test(source)) ambiguous = true
+  NS_DYNAMIC.lastIndex = 0 // regex có cờ `g` — không reset là lần test sau lệch.
+
+  if (ambiguous) {
+    skippedFiles.push(file)
+    continue
+  }
+
+  for (const [varName, ns] of nsOf) {
+    // `t('k')`, `t.rich('k')`, `t.raw('k')` — chỉ CHUỖI HẰNG. `\b` để `t` không
+    // khớp phần cuối của một tên khác (vd. `format`).
+    const callRe = new RegExp(
+      `\\b${varName}(?:\\.rich|\\.raw)?\\(\\s*['"]([A-Za-z0-9_.]+)['"]`,
+      'g',
+    )
+    for (const m of source.matchAll(callRe)) {
+      const full = ns ? `${ns}.${m[1]}` : m[1]
+      literalKeysChecked++
+      for (const locale of LOCALES) {
+        if (!keySets[locale].has(full)) {
+          problems.push(`\`${varName}('${m[1]}')\` ở ${file} → THIẾU \`${full}\` ở ${locale}.json`)
+        }
+      }
+    }
+  }
+}
+
 if (problems.length > 0) {
   console.error(`check-messages: ${problems.length} vấn đề\n`)
   for (const problem of problems) console.error(`  ✗ ${problem}`)
@@ -201,5 +311,21 @@ if (problems.length > 0) {
 const total = keySets[LOCALES[0]].size
 console.log(
   `check-messages: OK — ${total} khoá khớp giữa ${LOCALES.join('/')}, ` +
-    `${navReferences.size} tham chiếu nav hằng + ${navKeysFromArrays.size} mục nav + ${allowlist.size} namespace client`,
+    `${navReferences.size} tham chiếu nav hằng, ${navKeysFromArrays.size} mục nav, ` +
+    `${allowlist.size} namespace client, ${literalKeysChecked} khoá literal`,
 )
+
+/*
+ * In ra chỗ CHƯA phủ được — không im lặng.
+ *
+ * Kiểm tra 5 bỏ qua trọn file khi không xác định được namespace của biến `t` (xem
+ * hai chốt an toàn ở trên). Nếu không in ra, dòng "OK" phía trên sẽ đọc thành "đã
+ * kiểm hết", mà thực tế có file không được kiểm khoá nào — đúng kiểu ngộ nhận mà
+ * cả file này tồn tại để chống.
+ */
+if (skippedFiles.length > 0) {
+  console.log(
+    `  ↳ kiểm tra 5 bỏ qua ${skippedFiles.length} file (namespace không xác định tĩnh được): ` +
+      skippedFiles.join(', '),
+  )
+}

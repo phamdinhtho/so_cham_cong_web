@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { WorkSlip } from '@/components/WorkSlip'
 import { apiFetch } from '@/lib/api'
+import { requireSession } from '@/lib/require-session'
 import type {
   AdvanceDeduction,
   Allowance,
@@ -71,8 +72,18 @@ export default async function SlipPage({
   const { anchor: rawAnchor, hideMoney } = await searchParams
   const t = await getTranslations({ locale, namespace: 'slip' })
 
-  const [entries, workTypes, settings, advanceDeductions, allowances, dayOffs, workplaceRates, workplaces, user] =
-    await Promise.all([
+  const [
+    entries,
+    workTypes,
+    settings,
+    advanceDeductions,
+    allowances,
+    dayOffs,
+    workplaceRates,
+    workplaces,
+    user,
+  ] = await requireSession(locale, () =>
+    Promise.all([
       apiFetch<Entry[]>('/entries'),
       apiFetch<WorkType[]>('/work-types'),
       apiFetch<UserSetting[]>('/user-settings'),
@@ -82,7 +93,8 @@ export default async function SlipPage({
       apiFetch<WorkplaceRate[]>('/workplace-rates'),
       apiFetch<Workplace[]>('/workplaces'),
       apiFetch<AuthUser>('/auth/me'),
-    ])
+    ]),
+  )
 
   const payPeriodEndDay = readPayPeriodEndDay(settings)
   const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)

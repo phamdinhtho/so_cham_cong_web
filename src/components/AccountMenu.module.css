@@ -135,3 +135,71 @@
     display: none;
   }
 }
+
+/* ── Công tắc Cá nhân / Tổ chức (2026-07-30) ─────────────────────────────── */
+
+.sectionLabel {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/*
+ * Hai dòng (tên chế độ + hệ quả) nên KHÔNG dùng lại `.item`: `.item` là một dòng
+ * chữ đơn, nhồi thêm dòng phụ vào sẽ làm mọi mục còn lại của menu cao theo.
+ */
+.modeItem,
+.modeItemOn {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 8px 10px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.modeItem:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+/*
+ * Chế độ đang bật: nền thương hiệu nhạt + vạch trái. Không dùng dấu ✓ đơn lẻ —
+ * `aria-checked` đã lo phần trình đọc màn hình, còn mắt thường thì một khối được
+ * tô nhận ra nhanh hơn một ký tự nhỏ ở lề.
+ */
+.modeItemOn {
+  background: color-mix(in srgb, var(--brand-solid) 12%, transparent);
+  box-shadow: inset 3px 0 0 0 var(--brand-solid);
+}
+
+.modeItem:disabled,
+.modeItemOn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.modeName {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.modeHint {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.divider {
+  height: 1px;
+  margin: 5px 0;
+  background: var(--border);
+}

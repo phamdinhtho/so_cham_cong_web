@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { AppShell } from '@/components/AppShell'
 import { redirect } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
+import { resolveAppMode } from '@/lib/mode-server'
 import type { AuthUser } from '@/lib/models'
+import type { OrgMembership } from '@/lib/org'
 
 /**
  * Cổng gác cho mọi trang cần đăng nhập (REQ-7).
@@ -49,11 +51,39 @@ export default async function AppLayout({
   // control-flow analysis). `return` làm TS thấy nhánh này kết thúc.
   if (!user) return redirect({ href: '/login', locale })
 
+  /*
+   * Chế độ Cá nhân / Tổ chức. Logic (cookie trước, `/user-settings` khi thiếu
+   * cookie) nằm ở `resolveAppMode()` vì `/overview` cũng cần đúng giá trị này —
+   * `cache()` trong đó bảo đảm hai nơi thấy CÙNG một câu trả lời và chỉ tốn tối đa
+   * một lượt gọi API.
+   */
+  const mode = await resolveAppMode()
+
+  /*
+   * Tên tổ chức cho công tắc trong menu Tài khoản.
+   *
+   * Chỉ gọi khi đang ở chế độ Tổ chức: ở chế độ Cá nhân, công tắc vẫn hiện (đó là
+   * đường vào duy nhất để tạo/tham gia tổ chức) nhưng không cần tên — nên người
+   * dùng cá nhân **không** phải trả thêm một lượt gọi API ở mọi trang.
+   */
+  let orgName: string | null = null
+  if (mode === 'org') {
+    try {
+      const membership = await apiFetch<OrgMembership | null>('/organizations/me')
+      orgName = membership?.organization.name ?? null
+    } catch {
+      // `null` = "chưa thuộc tổ chức nào" theo đúng nghĩa công tắc cần; lỗi mạng ở
+      // đây không được làm vỡ khung app.
+    }
+  }
+
   return (
     <AppShell
       userName={user.full_name ?? user.user_name}
       email={user.email}
       avatarUrl={user.avatar}
+      mode={mode}
+      orgName={orgName}
     >
       {children}
     </AppShell>

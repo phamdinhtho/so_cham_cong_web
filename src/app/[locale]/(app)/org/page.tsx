@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { OrgOnboarding } from '@/components/OrgOnboarding'
 import { OrgPanel } from '@/components/OrgPanel'
 import { apiFetch } from '@/lib/api'
+import { requireSession } from '@/lib/require-session'
 import type { OrgMember, OrgMembership } from '@/lib/org'
 import { orgV2Enabled } from '@/lib/org'
 import { todayLocalIso } from '@/lib/stats'
@@ -43,7 +44,9 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
    * phải lỗi: nó nghĩa là "tài khoản chưa thuộc tổ chức nào". Bắt lỗi rồi coi
    * `null` là thất bại sẽ chặn đúng những người cần thấy màn onboarding nhất.
    */
-  const membership = await apiFetch<OrgMembership | null>('/organizations/me')
+  const membership = await requireSession(locale, () =>
+    apiFetch<OrgMembership | null>('/organizations/me'),
+  )
 
   if (!membership) return <OrgOnboarding />
 
@@ -53,7 +56,9 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
    * Nên KHÔNG gọi có điều kiện theo vai trò ở đây: làm vậy là dựng một tầng phân
    * quyền thứ hai ở web, và nó sẽ lệch với tầng thật.
    */
-  const members = await apiFetch<OrgMember[]>('/organizations/members')
+  const members = await requireSession(locale, () =>
+    apiFetch<OrgMember[]>('/organizations/members'),
+  )
 
   return (
     <OrgPanel

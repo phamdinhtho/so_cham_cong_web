@@ -1033,7 +1033,13 @@
       "male": "Male",
       "female": "Female",
       "other": "Other"
-    }
+    },
+    "modeLabel": "Mode",
+    "modePersonal": "Personal",
+    "modePersonalHint": "Your own hours",
+    "modeOrg": "Organization",
+    "modeOrgHint": "Time tracking for a business",
+    "modeOrgNone": "No organization yet — tap to create or join"
   },
   "overview": {
     "metaTitle": "Overview — Attendance",
@@ -1216,6 +1222,23 @@
     "settingsNeedsV2": "Editing organization settings is not in the running version yet. It is ready and ships with the next server update.",
     "requireApprovalLabel": "Entries need approval before they count",
     "requireApprovalHint": "On: entries people log themselves wait for an Owner or Manager. Off: they count right away.",
-    "v2Footnote": "Some organization features (Accountant role, joined/left dates, editing settings, transferring ownership, activity log) ship with the next server update."
+    "v2Footnote": "Some organization features (Accountant role, joined/left dates, editing settings, transferring ownership, activity log) ship with the next server update.",
+    "dashboardEyebrow": "Organization dashboard",
+    "dashboardActions": "Shortcuts",
+    "dashboardGoTeam": "Manage people",
+    "dashboardGoSettings": "Organization settings",
+    "dashboardGoEntries": "My hours",
+    "dashboardGoTeamRead": "View the team",
+    "dashboardTimesheetTitle": "Organization timesheet",
+    "dashboardTimesheetNotYet": "Not open yet. Organization time tracking needs organization work types — that part is being built. Once it's open, the person × day timesheet appears here.",
+    "dashboardMoneyNotYet": "Payroll for the period will appear here at the same time — there are no entries to total yet.",
+    "dashboardManagerNoMoney": "Managers don't see money. You log and approve hours; costs belong to the Owner and the Accountant.",
+    "dashboardMemberTitle": "You in this organization",
+    "dashboardApprovalFact": "Approval",
+    "dashboardMemberTimesheetTitle": "Your hours",
+    "dashboardMemberNotShared": "The organization does NOT see the hours you log. Organization time tracking is not open yet, so everything you enter is still your own personal data.",
+    "dashboardMemberUsePersonal": "Keep logging in Personal mode — nothing is lost. You'll be told when the organization opens time tracking.",
+    "dashboardNoOrg": "You are not in an organization yet. Create one, or enter an invite code if someone invited you.",
+    "dashboardNoOrgCta": "Create or join an organization"
   }
 }

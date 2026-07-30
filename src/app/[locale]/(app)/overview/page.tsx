@@ -1,7 +1,12 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { Link } from '@/i18n/navigation'
+import { OrgOverview } from '@/components/OrgOverview'
 import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
+import { resolveAppMode } from '@/lib/mode-server'
+import { orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
+import { requireSession } from '@/lib/require-session'
 import type {
   AdvanceDeduction,
   Allowance,
@@ -22,6 +27,7 @@ import {
   spanDays,
   todayLocalIso,
 } from '@/lib/stats'
+import s from './overview.module.css'
 
 export async function generateMetadata({
   params,
@@ -50,17 +56,44 @@ export async function generateMetadata({
  *    cho cùng chữ "tháng này".
  * 3. Mục tiêu công **phẳng**, không chia tỷ lệ ngày — xem `readMonthlyGoal`.
  */
-export default async function OverviewPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>
-}) {
+export default async function OverviewPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   setRequestLocale(locale)
+
+  /*
+   * ── Rẽ theo chế độ TRƯỚC khi gọi API (yêu cầu chủ dự án 2026-07-30) ──
+   *
+   * Phải rẽ ở đây, không phải sau: nhánh cá nhân dưới đây gọi **8** endpoint song
+   * song, mà chế độ Tổ chức không dùng cái nào trong 8 cái đó. Gọi rồi mới bỏ là
+   * bắt người dùng chờ 8 lượt gọi để xem một bảng không liên quan.
+   *
+   * `resolveAppMode()` dùng `cache()` nên đây và `(app)/layout.tsx` chắc chắn thấy
+   * CÙNG một câu trả lời — không có chuyện khung app hiện "Tổ chức" mà nội dung là
+   * bảng cá nhân.
+   */
+  if ((await resolveAppMode()) === 'org') {
+    return <OrgOverviewSection locale={locale} />
+  }
+
   const t = await getTranslations({ locale, namespace: 'overview' })
 
-  const [entries, workTypes, settings, advanceDeductions, allowances, dayOffs, workplaceRates, user] =
-    await Promise.all([
+  /*
+   * `requireSession` bọc cả nhóm: khi session hết hạn giữa lúc đang dùng, page và
+   * layout render SONG SONG nên redirect của layout không kịp — không có nó thì
+   * người dùng thấy `Runtime ApiError: Authentication token missing` thay vì được
+   * đưa về trang đăng nhập.
+   */
+  const [
+    entries,
+    workTypes,
+    settings,
+    advanceDeductions,
+    allowances,
+    dayOffs,
+    workplaceRates,
+    user,
+  ] = await requireSession(locale, () =>
+    Promise.all([
       apiFetch<Entry[]>('/entries'),
       apiFetch<WorkType[]>('/work-types'),
       apiFetch<UserSetting[]>('/user-settings'),
@@ -69,7 +102,8 @@ export default async function OverviewPage({
       apiFetch<DayOff[]>('/day-offs'),
       apiFetch<WorkplaceRate[]>('/workplace-rates'),
       apiFetch<AuthUser>('/auth/me'),
-    ])
+    ]),
+  )
 
   const payPeriodEndDay = readPayPeriodEndDay(settings)
   // `parseAnchor(undefined)` → hôm nay. Cố ý không nhận `?anchor=`: màn này neo
@@ -93,15 +127,20 @@ export default async function OverviewPage({
   // Nhịp kỳ. `daysElapsed` kẹp trong kỳ: nếu hôm nay đã qua kỳ (người dùng mở app
   // sau ngày chốt công) thì "đã qua" là toàn kỳ, không phải một số lớn hơn tổng.
   const daysTotal = spanDays(span)
-  const daysElapsed = todayIso > span.end ? daysTotal : Math.max(0, spanDays({ start: span.start, end: todayIso }))
+  const daysElapsed =
+    todayIso > span.end ? daysTotal : Math.max(0, spanDays({ start: span.start, end: todayIso }))
 
   /*
    * Ngày trống = ngày ĐÃ QUA trong kỳ mà không có bản ghi công và cũng không được
    * đánh dấu nghỉ. Chỉ đếm tới hôm nay — đếm cả ngày tương lai thì mọi người đều
    * "trống 20 ngày" ngay đầu kỳ, và cảnh báo mất hết ý nghĩa.
    */
-  const datesWithEntry = new Set(entries.filter((e) => isWithinSpan(e.date, span)).map((e) => e.date))
-  const datesWithDayOff = new Set(dayOffs.filter((d) => isWithinSpan(d.date, span)).map((d) => d.date))
+  const datesWithEntry = new Set(
+    entries.filter((e) => isWithinSpan(e.date, span)).map((e) => e.date),
+  )
+  const datesWithDayOff = new Set(
+    dayOffs.filter((d) => isWithinSpan(d.date, span)).map((d) => d.date),
+  )
   let emptyDayCount = 0
   const [startYear, startMonth, startDay] = span.start.split('-').map(Number)
   const cursor = new Date(startYear, startMonth - 1, startDay)
@@ -161,5 +200,68 @@ export default async function OverviewPage({
         alerts={alerts}
       />
     </>
+  )
+}
+
+/**
+ * Nhánh **chế độ Tổ chức** của `/overview`.
+ *
+ * Là hàm riêng trong cùng file, không phải file mới: nó chỉ lấy dữ liệu rồi giao
+ * cho `OrgOverview` render — tách ra một file nữa là thêm một chỗ phải mở khi đọc
+ * một nhánh của cùng một trang.
+ */
+async function OrgOverviewSection({ locale }: { locale: string }) {
+  /*
+   * Tên `tOrg`, KHÔNG phải `t` — dù `t` ngắn hơn và đây là scope riêng.
+   *
+   * `scripts/check-messages.mjs` (kiểm tra 5) dò biến ↔ namespace bằng regex, không
+   * có phạm vi. Hai lần khai `const t` với hai namespace khác nhau trong cùng một
+   * file làm nó **bỏ qua trọn file** để không báo sai — tức là mọi khoá của trang này
+   * mất luôn lớp kiểm tra, đúng lớp vừa bắt được 2 lỗi runtime hôm nay.
+   */
+  const tOrg = await getTranslations({ locale, namespace: 'org' })
+
+  const membership = await requireSession(locale, () =>
+    apiFetch<OrgMembership | null>('/organizations/me'),
+  )
+
+  /*
+   * Bật chế độ Tổ chức mà chưa thuộc tổ chức nào là trạng thái **hợp lệ**, không
+   * phải lỗi: công tắc trong menu Tài khoản là đường vào duy nhất để tạo/tham gia.
+   *
+   * Không tự chuyển hướng sang `/org`: người dùng bấm "Tổ chức" rồi bị đẩy sang một
+   * URL khác sẽ không hiểu chuyện gì vừa xảy ra. Một khối giải thích kèm một nút thì
+   * họ tự quyết.
+   */
+  if (!membership) {
+    return (
+      <div className={s.emptyOrg}>
+        <h1>{tOrg('onboardTitle')}</h1>
+        <p>{tOrg('dashboardNoOrg')}</p>
+        <Link className={s.emptyOrgCta} href="/org">
+          {tOrg('dashboardNoOrgCta')}
+        </Link>
+      </div>
+    )
+  }
+
+  /*
+   * Danh sách nhân sự: MỌI vai trò đọc được (backend chỉ lọc `code` của lời mời),
+   * nên không gọi có điều kiện theo vai trò — làm vậy là dựng tầng phân quyền thứ
+   * hai ở web và nó sẽ lệch với tầng thật.
+   */
+  const members = await requireSession(locale, () =>
+    apiFetch<OrgMember[]>('/organizations/members'),
+  )
+
+  return (
+    <OrgOverview
+      locale={locale}
+      organization={membership.organization}
+      role={membership.role}
+      members={members}
+      todayIso={todayLocalIso()}
+      v2={orgV2Enabled()}
+    />
   )
 }

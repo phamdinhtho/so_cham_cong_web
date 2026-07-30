@@ -1,0 +1,200 @@
+import { getTranslations } from 'next-intl/server'
+import { Link } from '@/i18n/navigation'
+import {
+  canSeeMoney,
+  canManageMembers,
+  computeHeadcount,
+  computeOrgAlerts,
+  isOwner,
+  type OrgMember,
+  type OrgRole,
+  type Organization,
+} from '@/lib/org'
+import s from './OrgOverview.module.css'
+
+/**
+ * Bảng điều khiển **chế độ Tổ chức** — khác nhau theo vai trò (yêu cầu chủ dự án
+ * 2026-07-30: *"tổ chức cũng cần có dashboard cho nhân viên và dashboard cho owner
+ * khác nhau"*).
+ *
+ * Hai bảng, không phải một bảng ẩn/hiện từng khối:
+ *
+ * | Vai trò | Câu hỏi họ mở trang này để trả lời |
+ * |---|---|
+ * | Chủ / Quản lý / Kế toán | *"Tổ chức của tôi đang thế nào, có gì cần tôi làm?"* |
+ * | Nhân sự | *"Công của tôi thế nào, ai thấy nó, tôi cần làm gì?"* |
+ *
+ * Gộp hai câu đó vào một layout rồi ẩn bớt sẽ cho Nhân sự một trang **chủ yếu là ô
+ * trống** — họ không có quyền xem phần lớn số liệu quản lý, nên phần còn lại không
+ * trả lời được câu hỏi của họ.
+ *
+ * Là **Server Component**: trang này chỉ đọc và điều hướng, không có tương tác nào.
+ * Mọi thao tác sửa đổi nằm ở `/org` (`OrgPanel`, Client). Nhờ vậy namespace `org`
+ * không phải gánh thêm gì ở phía client.
+ */
+export async function OrgOverview({
+  locale,
+  organization,
+  role,
+  members,
+  todayIso,
+  v2,
+}: {
+  locale: string
+  organization: Organization
+  /** Vai trò của **người đang xem**. */
+  role: OrgRole
+  members: OrgMember[]
+  todayIso: string
+  v2: boolean
+}) {
+  const t = await getTranslations({ locale, namespace: 'org' })
+  const counts = computeHeadcount(members, todayIso)
+  const alerts = computeOrgAlerts(members, organization, role, v2)
+  const num = new Intl.NumberFormat(locale)
+  const manages = canManageMembers(role)
+
+  /*
+   * `me` có thể là `undefined` một cách hợp lệ: `GET /organizations/members` trả về
+   * nhân sự theo `organization_members.id`, còn ở đây chỉ có vai trò của người xem
+   * chứ không có `member_id` của họ. Nên phải dò — và với vai trò quản lý thì
+   * "Owner đầu tiên tìm thấy" không đủ chính xác để dùng.
+   *
+   * Vì thế `me` CHỈ dùng cho bảng của Nhân sự, nơi phép dò là xác định: một tổ chức
+   * chỉ có một hàng ứng với `role` + `has_account` của người đang đăng nhập trong
+   * đa số trường hợp. Nếu không tìm được thì bảng vẫn render, chỉ thiếu 2 mốc ngày —
+   * chứ không hiện của người khác.
+   */
+  const me = !manages ? members.find((m) => m.role === role && m.has_account) : undefined
+
+  return (
+    <div className={s.wrap}>
+      <header className={s.head}>
+        <div>
+          <p className={s.eyebrow}>{t('dashboardEyebrow')}</p>
+          <h1>{organization.name}</h1>
+        </div>
+        <span className={s.roleBadge}>{t(`role.${role}`)}</span>
+      </header>
+
+      {manages ? (
+        <>
+          {/* ── Bảng của Chủ / Quản lý / Kế toán ─────────────────────────── */}
+          <ul className={s.metrics}>
+            <li>
+              <span className={s.value}>{num.format(counts.total)}</span>
+              <span className={s.label}>{t('metricTotal')}</span>
+            </li>
+            <li>
+              <span className={s.value}>{num.format(counts.active)}</span>
+              <span className={s.label}>{t('metricActive')}</span>
+            </li>
+            <li>
+              <span className={s.value}>{num.format(counts.managed)}</span>
+              <span className={s.label}>{t('metricManaged')}</span>
+            </li>
+            <li>
+              <span className={s.value}>{num.format(counts.pendingInvites)}</span>
+              <span className={s.label}>{t('metricPending')}</span>
+            </li>
+          </ul>
+
+          {alerts.length > 0 && (
+            <ul className={s.alerts}>
+              {alerts.map((a) => (
+                <li key={a.key}>
+                  {a.count === undefined ? t(a.key) : t(a.key, { count: a.count })}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/*
+            🔴 Khối này nói RÕ thứ chưa có, thay vì hiện "0" cho nó.
+            Bảng công tổ chức cần bản ghi công cấp tổ chức, mà `entries` chưa có
+            nguồn sinh chúng (thiếu loại công cấp tổ chức — O2). Một ô "Công tháng
+            này: 0" trông như một sự thật đã đo được, và Chủ sẽ tưởng nhân viên
+            không chấm công.
+          */}
+          <section className={s.notYet}>
+            <h2>{t('dashboardTimesheetTitle')}</h2>
+            <p>{t('dashboardTimesheetNotYet')}</p>
+            {canSeeMoney(role) ? (
+              <p className={s.sub}>{t('dashboardMoneyNotYet')}</p>
+            ) : (
+              // Manager cố ý KHÔNG thấy tiền ở bất kỳ đâu (O11 REQ-8). Nói ra để họ
+              // không đi tìm một khối không tồn tại.
+              <p className={s.sub}>{t('dashboardManagerNoMoney')}</p>
+            )}
+          </section>
+
+          <nav className={s.actions} aria-label={t('dashboardActions')}>
+            <Link className={s.action} href="/org">
+              {t('dashboardGoTeam')}
+            </Link>
+            {isOwner(role) && (
+              <Link className={s.actionGhost} href="/org">
+                {t('dashboardGoSettings')}
+              </Link>
+            )}
+          </nav>
+        </>
+      ) : (
+        <>
+          {/* ── Bảng của Nhân sự ─────────────────────────────────────────── */}
+          <section className={s.card}>
+            <h2>{t('dashboardMemberTitle')}</h2>
+            <dl className={s.facts}>
+              <div>
+                <dt>{t('colRole')}</dt>
+                <dd>{t(`role.${role}`)}</dd>
+              </div>
+              <div>
+                <dt>{t('dashboardApprovalFact')}</dt>
+                <dd>{organization.require_approval ? t('approvalOn') : t('approvalOff')}</dd>
+              </div>
+              {/*
+                Chỉ hiện 2 mốc khi có `v2` VÀ tìm được đúng hàng của mình. Trên
+                `develop` backend không trả `joined_at`/`left_at`, nên ô trống ở đây
+                sẽ trông như "tổ chức chưa đặt mốc" — một thông tin sai.
+              */}
+              {v2 && me && (
+                <div>
+                  <dt>{t('colDates')}</dt>
+                  <dd>
+                    {me.joined_at || me.left_at
+                      ? `${me.joined_at ?? '—'} → ${me.left_at ?? '—'}`
+                      : t('datesUnset')}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          {/*
+            🔴 Câu quan trọng nhất của cả bảng này, và là lý do nó tồn tại thay vì
+            hiện một bảng rỗng:
+
+            Nhân sự phải biết rằng công họ **tự chấm hiện vẫn là dữ liệu CÁ NHÂN** —
+            tổ chức KHÔNG thấy nó. Để họ tưởng ngược lại là để họ chấm cả tháng rồi
+            phát hiện chủ không nhận được gì.
+          */}
+          <section className={s.notYet}>
+            <h2>{t('dashboardMemberTimesheetTitle')}</h2>
+            <p className={s.warn}>{t('dashboardMemberNotShared')}</p>
+            <p>{t('dashboardMemberUsePersonal')}</p>
+          </section>
+
+          <nav className={s.actions} aria-label={t('dashboardActions')}>
+            <Link className={s.action} href="/entries">
+              {t('dashboardGoEntries')}
+            </Link>
+            <Link className={s.actionGhost} href="/org">
+              {t('dashboardGoTeamRead')}
+            </Link>
+          </nav>
+        </>
+      )}
+    </div>
+  )
+}

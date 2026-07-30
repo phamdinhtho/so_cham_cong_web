@@ -1033,7 +1033,13 @@
       "male": "Nam",
       "female": "Nữ",
       "other": "Khác"
-    }
+    },
+    "modeLabel": "Chế độ",
+    "modePersonal": "Cá nhân",
+    "modePersonalHint": "Công của riêng bạn",
+    "modeOrg": "Tổ chức",
+    "modeOrgHint": "Chấm công cho doanh nghiệp",
+    "modeOrgNone": "Chưa có tổ chức — bấm để tạo hoặc tham gia"
   },
   "overview": {
     "metaTitle": "Tổng quan — Sổ Chấm Công",
@@ -1216,6 +1222,23 @@
     "settingsNeedsV2": "Sửa cài đặt tổ chức chưa có trên phiên bản đang chạy. Tính năng đã sẵn sàng và sẽ bật cùng bản cập nhật máy chủ tiếp theo.",
     "requireApprovalLabel": "Công cần được duyệt trước khi vào bảng",
     "requireApprovalHint": "Bật: công do nhân sự tự chấm ở trạng thái chờ, Chủ tổ chức hoặc Quản lý duyệt mới tính. Tắt: vào bảng ngay.",
-    "v2Footnote": "Một số tính năng tổ chức (Kế toán, mốc vào làm/nghỉ việc, sửa cài đặt, chuyển quyền Chủ, nhật ký hoạt động) sẽ bật cùng bản cập nhật máy chủ tiếp theo."
+    "v2Footnote": "Một số tính năng tổ chức (Kế toán, mốc vào làm/nghỉ việc, sửa cài đặt, chuyển quyền Chủ, nhật ký hoạt động) sẽ bật cùng bản cập nhật máy chủ tiếp theo.",
+    "dashboardEyebrow": "Bảng điều khiển tổ chức",
+    "dashboardActions": "Lối đi nhanh",
+    "dashboardGoTeam": "Quản lý nhân sự",
+    "dashboardGoSettings": "Cài đặt tổ chức",
+    "dashboardGoEntries": "Chấm công của tôi",
+    "dashboardGoTeamRead": "Xem danh sách nhân sự",
+    "dashboardTimesheetTitle": "Bảng công của tổ chức",
+    "dashboardTimesheetNotYet": "Chưa mở. Chấm công cấp tổ chức cần loại công của tổ chức — phần đó đang được xây. Khi mở, bảng công theo người × ngày sẽ hiện ở đây.",
+    "dashboardMoneyNotYet": "Số tiền phải trả theo kỳ cũng sẽ hiện ở đây cùng lúc — hiện chưa có bản ghi công nào để tính.",
+    "dashboardManagerNoMoney": "Vai trò Quản lý không xem số tiền. Bạn chấm công và duyệt công; phần chi phí thuộc Chủ tổ chức và Kế toán.",
+    "dashboardMemberTitle": "Bạn trong tổ chức này",
+    "dashboardApprovalFact": "Duyệt công",
+    "dashboardMemberTimesheetTitle": "Công của bạn",
+    "dashboardMemberNotShared": "Tổ chức CHƯA thấy công bạn tự chấm. Chấm công cấp tổ chức chưa mở, nên mọi ngày công bạn nhập hiện vẫn là dữ liệu cá nhân của riêng bạn.",
+    "dashboardMemberUsePersonal": "Cứ tiếp tục chấm ở chế độ Cá nhân — dữ liệu không mất. Khi tổ chức mở chấm công, bạn sẽ được thông báo.",
+    "dashboardNoOrg": "Bạn chưa thuộc tổ chức nào. Tạo tổ chức của bạn, hoặc nhập mã mời nếu ai đó đã mời bạn.",
+    "dashboardNoOrgCta": "Tạo hoặc tham gia tổ chức"
   }
 }

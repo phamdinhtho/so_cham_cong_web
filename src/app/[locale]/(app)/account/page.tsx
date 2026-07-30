@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { AccountPanel } from '@/components/AccountPanel'
 import { apiFetch } from '@/lib/api'
+import { requireSession } from '@/lib/require-session'
 import type { AuthUser, UserInfo } from '@/lib/models'
 
 export async function generateMetadata({
@@ -22,11 +23,7 @@ export async function generateMetadata({
  *
  * Không có `export const dynamic = 'error'`: trang đọc cookie session.
  */
-export default async function AccountPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>
-}) {
+export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations({ locale, namespace: 'account' })
@@ -38,7 +35,15 @@ export default async function AccountPage({
    * đó chỉ nên làm mất phần tương ứng chứ không làm trắng cả màn — người dùng
    * vào đây có thể đang cần đúng cái form đổi mật khẩu.
    */
-  const user = await apiFetch<AuthUser>('/auth/me')
+  /*
+   * CHỈ lời gọi này được bọc `requireSession`. Hai lời gọi dưới đã có `try/catch`
+   * riêng với fallback `null` có chủ đích (mất một khối còn hơn trắng cả màn) — bọc
+   * thêm sẽ biến "thiếu hồ sơ" thành "đăng xuất", tức đá người dùng ra khỏi đúng cái
+   * form họ vào đây để dùng.
+   *
+   * `/auth/me` thì khác: 401 ở đây nghĩa là session đã hết thật.
+   */
+  const user = await requireSession(locale, () => apiFetch<AuthUser>('/auth/me'))
 
   let info: UserInfo | null = null
   try {

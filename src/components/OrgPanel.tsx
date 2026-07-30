@@ -21,6 +21,7 @@ import {
   assignableRoles,
   canManageMembers,
   computeHeadcount,
+  computeOrgAlerts,
   inviteExpired,
   isOwner,
   type OrgMember,
@@ -126,25 +127,15 @@ export function OrgPanel({
       .catch(() => setError(errorMessageKeyForCode('WEB_CLIPBOARD_BLOCKED')))
   }
 
-  // ── Cảnh báo: chỉ những thứ CÓ VIỆC PHẢI LÀM ────────────────────────────────
-  // Không đưa vào đây thứ chỉ mang tính thông tin — một danh sách cảnh báo mà
-  // dòng nào cũng bỏ qua được thì lần có cảnh báo thật cũng bị bỏ qua.
-  const alerts: string[] = []
-  if (canManage && organization.invite_enabled === false) alerts.push('alertInviteOff')
-  // Nhân sự chấm hộ mà chưa từng được mời: họ **không bao giờ** tự chấm được, và
-  // đây là lý do #1 khiến Owner tưởng đã "thêm người xong".
-  const managedNoInvite = members.filter(
-    (m) => m.is_managed && !m.has_account && !m.pending_invite,
-  ).length
-  if (canManage && managedNoInvite > 0) alerts.push('alertManagedNoInvite')
-  const expired = members.filter((m) => m.pending_invite && inviteExpired(m.pending_invite)).length
-  if (canManage && expired > 0) alerts.push('alertInviteExpired')
-  // Không có ai đủ điều kiện nhận quyền Owner → tổ chức không có đường chuyển
-  // quyền nếu Owner rời đi. Chỉ đúng khi đã có `v2` (endpoint mới tồn tại ở đó).
-  const transferable = members.filter(
-    (m) => m.role !== 'OWNER' && m.has_account && m.status === 'ACTIVE',
-  )
-  if (owner && v2 && transferable.length === 0) alerts.push('alertNoSuccessor')
+  /*
+   * Cảnh báo lấy từ `computeOrgAlerts` ở `lib/org.ts` — MỘT bản dùng chung với bảng
+   * điều khiển tổ chức ở `/overview`.
+   *
+   * Trước 2026-07-30 danh sách này viết ngay tại đây. Giữ nguyên rồi viết bản thứ hai
+   * cho dashboard sẽ làm hai bên trôi lệch: dashboard báo "3 người chưa được mời" mà
+   * mở `/org` ra thấy số khác — hoặc tệ hơn, dashboard im lặng về việc `/org` đang báo.
+   */
+  const alerts = computeOrgAlerts(members, organization, role, v2)
 
   return (
     <div className={s.wrap}>
@@ -209,14 +200,8 @@ export function OrgPanel({
 
       {alerts.length > 0 && (
         <ul className={s.alerts}>
-          {alerts.map((key) => (
-            <li key={key}>
-              {key === 'alertManagedNoInvite'
-                ? t('alertManagedNoInvite', { count: managedNoInvite })
-                : key === 'alertInviteExpired'
-                  ? t('alertInviteExpired', { count: expired })
-                  : t(key)}
-            </li>
+          {alerts.map((a) => (
+            <li key={a.key}>{a.count === undefined ? t(a.key) : t(a.key, { count: a.count })}</li>
           ))}
         </ul>
       )}
