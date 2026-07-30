@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { cssColor } from '@/lib/entity-colors'
-import type { Entry, WorkType } from '@/lib/models'
+import type { Entry, WorkType, Workplace } from '@/lib/models'
 import s from '@/styles/form.module.css'
 import w from './WorkTypeForm.module.css'
 
@@ -12,6 +12,11 @@ export interface EntryFormValues {
   work_type_id: string
   hours: number
   note: string
+  /**
+   * Nơi làm việc (P9 REQ-3). Chuỗi **rỗng** = không gán — `EntryManager` đổi nó
+   * thành `null` trước khi gửi, vì `<select>` không mang được giá trị null.
+   */
+  workplace_id: string
 }
 
 /** `yyyy-MM-dd` theo múi giờ LOCAL — `toISOString()` sẽ lệch 1 ngày ở VN (UTC+7). */
@@ -25,6 +30,8 @@ function todayLocalIso(): string {
 export function EntryForm({
   existing,
   workTypes,
+  workplaces = [],
+  lastUsedWorkplaceId,
   onSubmit,
   onCancel,
   submitting,
@@ -32,6 +39,15 @@ export function EntryForm({
   existing?: Entry
   /** Chỉ loại công còn sống — dropdown không nên chứa loại công đã xoá mềm. */
   workTypes: WorkType[]
+  /**
+   * Nơi làm việc còn hoạt động (P9). **Rỗng thì bộ chọn không hiện** — tương
+   * đương REQ-1.1 ("tính năng đang TẮT thì không hiện UI nào"), vì trên web việc
+   * tạo nơi đầu tiên chính là hành động bật tính năng (web không đọc được cờ
+   * `workplaceEnabled` của app — cờ đó nằm trong sqflite cục bộ, không đồng bộ).
+   */
+  workplaces?: Workplace[]
+  /** Nơi dùng gần nhất — điền sẵn khi thêm mới (REQ-3.1). */
+  lastUsedWorkplaceId?: string | null
   onSubmit: (values: EntryFormValues) => void
   onCancel: () => void
   submitting: boolean
@@ -48,6 +64,9 @@ export function EntryForm({
       work_type_id: existing?.work_type_id ?? workTypes[0]?.id ?? '',
       hours: existing?.hours ?? 8,
       note: existing?.note ?? '',
+      // REQ-3.1 — điền sẵn nơi đã dùng gần nhất khi thêm mới, để trường hợp phổ
+      // biến (làm cho cùng một chủ nhiều ngày liền) không phải chọn lại mỗi lần.
+      workplace_id: existing?.workplace_id ?? lastUsedWorkplaceId ?? '',
     },
   })
 
@@ -90,6 +109,29 @@ export function EntryForm({
         </select>
         {errors.work_type_id ? <p className={s.fieldError}>{errors.work_type_id.message}</p> : null}
       </div>
+
+      {/*
+        REQ-1.1 chuyển thể cho web: chưa có nơi làm việc nào thì KHÔNG hiện bộ
+        chọn. Web không đọc được cờ `workplaceEnabled` của app (cờ nằm trong
+        sqflite cục bộ, không nằm trong `/user-settings`), nên "có ≥1 nơi" là dấu
+        hiệu duy nhất đáng tin cho việc người dùng có dùng tính năng này hay không.
+      */}
+      {workplaces.length > 0 ? (
+        <div className={s.field}>
+          <label className={s.label} htmlFor="entry-workplace">
+            {t('workplaceLabel')}
+          </label>
+          <select id="entry-workplace" className={s.input} {...register('workplace_id')}>
+            {/* REQ-3.2 — "không có nơi" là lựa chọn hợp lệ, không phải trạng thái lỗi. */}
+            <option value="">{t('workplaceNone')}</option>
+            {workplaces.map((wp) => (
+              <option key={wp.id} value={wp.id}>
+                {wp.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
 
       <div className={s.field}>
         <label className={s.label} htmlFor="entry-hours">

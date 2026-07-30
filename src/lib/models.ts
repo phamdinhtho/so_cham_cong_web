@@ -57,6 +57,47 @@ export interface Entry {
   date: string
   note: string | null
   hours: number
+  /**
+   * Nơi làm việc của buổi chấm này (P9), `null` nếu không gán.
+   *
+   * 🔴 **Trước 2026-07-30 field này KHÔNG được khai** dù backend vẫn trả về — và
+   * đó là **lỗi lệch số**: đơn giá của cặp (nơi, loại công) ghi đè đơn giá mặc
+   * định (`workplace_rates`), nên bỏ `workplace_id` là tính thu nhập bằng đơn giá
+   * sai cho mọi buổi có gán nơi. Xem `resolveUnitRate` trong `stats.ts`.
+   */
+  workplace_id: string | null
+}
+
+/**
+ * `GET /workplaces` — nơi làm việc / chủ thuê (P9).
+ *
+ * ⚠️ Backend còn `organization_id` (chế độ Doanh nghiệp, REQ-10) và `is_delete`.
+ * Web chưa dùng nên không khai — đừng suy ra là backend không có.
+ */
+export interface Workplace {
+  id: string
+  name: string
+  /** ARGB int — dùng `cssColor()` ở `src/lib/entity-colors.ts`. */
+  color_value: number
+  note: string | null
+  /** Đã lưu trữ: không cho gán mới, nhưng lịch sử vẫn giữ (REQ-2.2). */
+  is_archived: boolean
+  sort_order: number
+}
+
+/**
+ * `GET /workplace-rates` — đơn giá riêng cho cặp (nơi làm việc, loại công), REQ-5.
+ *
+ * `member_id` là tầng của chế độ **Doanh nghiệp** (đơn giá riêng theo người) —
+ * web Cá nhân không dùng, nhưng khai ra để không ai tưởng nó không tồn tại rồi
+ * bỏ qua lúc lọc.
+ */
+export interface WorkplaceRate {
+  id: string
+  workplace_id: string
+  work_type_id: string
+  member_id: string | null
+  unit_rate: number
 }
 
 /** Lý do nghỉ — tập ĐÓNG 5 giá trị, khớp `@IsIn` backend + `DayOffReason` app. */

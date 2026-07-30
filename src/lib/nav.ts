@@ -24,7 +24,7 @@ export const NAV: NavItem[] = [
   { key: 'contact', href: '/contact' },
 ]
 
-export type AppNavKey = 'entries' | 'workTypes' | 'allowances' | 'dayOffs' | 'stats' | 'advanceDeductions'
+export type AppNavKey = 'entries' | 'workTypes' | 'allowances' | 'dayOffs' | 'workplaces' | 'stats' | 'advanceDeductions'
 
 export interface AppNavItem {
   /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
@@ -42,6 +42,7 @@ export const APP_NAV: AppNavItem[] = [
   { key: 'workTypes', href: '/work-types' },
   { key: 'allowances', href: '/allowances' },
   { key: 'dayOffs', href: '/day-offs' },
+  { key: 'workplaces', href: '/workplaces' },
   // Đặt TRƯỚC `stats` có chủ đích: "Thực nhận" ở Thống kê tính từ dữ liệu nhập ở
   // đây, nên thứ tự nav đi theo thứ tự người dùng cần dùng (nhập → xem kết quả).
   { key: 'advanceDeductions', href: '/advance-deductions' },

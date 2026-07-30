@@ -130,7 +130,8 @@
       "contact": "Contact",
       "advanceDeductions": "Advances",
       "allowances": "Allowances",
-      "dayOffs": "Days off"
+      "dayOffs": "Days off",
+      "workplaces": "Workplaces"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
@@ -710,7 +711,9 @@
       "cancel": "Cancel",
       "dateInvalid": "Please pick a date.",
       "numberInvalid": "Please enter a valid number.",
-      "numberMin": "Hours can’t be less than 0."
+      "numberMin": "Hours can’t be less than 0.",
+      "workplaceLabel": "Workplace",
+      "workplaceNone": "— None —"
     },
     "list": {
       "hoursSuffix": "h",
@@ -906,5 +909,26 @@
       "holiday": "Public holiday",
       "other": "Other"
     }
+  },
+  "workplaces": {
+    "metaTitle": "Workplaces — Attendance",
+    "title": "Workplaces",
+    "lead": "For working across several employers or sites, so each can be reconciled separately. Creating your first workplace turns the feature on — the picker will appear when logging work.",
+    "empty": "No workplaces yet.",
+    "addNew": "Add workplace",
+    "edit": "Edit",
+    "delete": "Delete",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archived": "archived",
+    "deleteConfirm": "Delete this workplace? Only possible if it is not assigned to any record.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "fieldName": "Name",
+    "fieldColor": "Colour",
+    "fieldNote": "Note",
+    "nameInvalid": "Enter a workplace name.",
+    "nameDuplicate": "A workplace with this name already exists.",
+    "archiveVsDeleteHint": "Archive: keeps history, only blocks new assignments. Delete: only possible while unused — if already assigned, archive instead so existing records keep their label."
   }
 }

@@ -130,7 +130,8 @@
       "contact": "Liên hệ",
       "advanceDeductions": "Tạm ứng",
       "allowances": "Phụ cấp",
-      "dayOffs": "Ngày nghỉ"
+      "dayOffs": "Ngày nghỉ",
+      "workplaces": "Nơi làm việc"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -710,7 +711,9 @@
       "cancel": "Huỷ",
       "dateInvalid": "Vui lòng chọn ngày.",
       "numberInvalid": "Vui lòng nhập một số hợp lệ.",
-      "numberMin": "Số giờ không được nhỏ hơn 0."
+      "numberMin": "Số giờ không được nhỏ hơn 0.",
+      "workplaceLabel": "Nơi làm việc",
+      "workplaceNone": "— Không gán —"
     },
     "list": {
       "hoursSuffix": "giờ",
@@ -906,5 +909,26 @@
       "holiday": "Nghỉ lễ",
       "other": "Khác"
     }
+  },
+  "workplaces": {
+    "metaTitle": "Nơi làm việc — Sổ Chấm Công",
+    "title": "Nơi làm việc",
+    "lead": "Dùng khi bạn làm cho nhiều chủ / nhiều công trình, để đối soát riêng từng nơi. Tạo nơi đầu tiên là bật tính năng — bộ chọn khi chấm công sẽ xuất hiện.",
+    "empty": "Chưa có nơi làm việc nào.",
+    "addNew": "Thêm nơi làm việc",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "archive": "Lưu trữ",
+    "unarchive": "Bỏ lưu trữ",
+    "archived": "đã lưu trữ",
+    "deleteConfirm": "Xoá nơi làm việc này? Chỉ xoá được nơi chưa gán cho bản ghi nào.",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "fieldName": "Tên",
+    "fieldColor": "Màu",
+    "fieldNote": "Ghi chú",
+    "nameInvalid": "Nhập tên nơi làm việc.",
+    "nameDuplicate": "Đã có nơi làm việc trùng tên.",
+    "archiveVsDeleteHint": "Lưu trữ: giữ lịch sử, chỉ không cho gán mới. Xoá: chỉ dùng được khi nơi chưa gán cho bản ghi nào — nếu đã gán, hãy lưu trữ để không mất nhãn của các bản ghi cũ."
   }
 }

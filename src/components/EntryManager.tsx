@@ -10,7 +10,7 @@ import {
 } from '@/app/[locale]/(app)/entries/actions'
 import { Link } from '@/i18n/navigation'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
-import type { DayOff, Entry, WorkType } from '@/lib/models'
+import type { DayOff, Entry, WorkType, Workplace } from '@/lib/models'
 import { EntryForm, type EntryFormValues } from './EntryForm'
 import { WorkTypeBadge } from './WorkTypeBadge'
 import s from './WorkTypeManager.module.css'
@@ -26,6 +26,7 @@ export function EntryManager({
   entries,
   workTypes,
   dayOffs = [],
+  workplaces = [],
 }: {
   entries: Entry[]
   workTypes: WorkType[]
@@ -41,6 +42,12 @@ export function EntryManager({
    * Mặc định `[]` để không nơi gọi nào vỡ.
    */
   dayOffs?: DayOff[]
+  /**
+   * Nơi làm việc **còn hoạt động** (P9) — dùng cho bộ chọn khi chấm công. Nơi đã
+   * lưu trữ cố ý không có ở đây: REQ-2.2 nói nơi đã lưu trữ không cho gán mới,
+   * nhưng lịch sử vẫn giữ.
+   */
+  workplaces?: Workplace[]
 }) {
   const t = useTranslations('entries')
   const tList = useTranslations('entries.list')
@@ -57,6 +64,7 @@ export function EntryManager({
   // Loại công đã xoá mềm không còn trong `/work-types`, nhưng entry cũ vẫn trỏ
   // tới nó (REQ-4.2) → tra bằng Map và có nhánh "đã xoá" thay vì crash.
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
+  const workplaceById = new Map(workplaces.map((wp) => [wp.id, wp]))
 
   function handleResult(result: ActionResult) {
     if (result.ok) {
@@ -73,6 +81,13 @@ export function EntryManager({
       work_type_id: values.work_type_id,
       hours: values.hours,
       ...(values.note.trim() ? { note: values.note.trim() } : {}),
+      // Chuỗi rỗng của `<select>` → `null` (bỏ gán nơi), KHÔNG bỏ field:
+      // không gửi field = "giữ nguyên giá trị cũ" ở backend, nên người dùng chọn
+      // lại "Không có nơi" sẽ không có tác dụng gì. Chỉ bỏ field khi bộ chọn
+      // không hiện (chưa có nơi nào) — lúc đó thật sự không có ý định gì.
+      ...(workplaces.length > 0
+        ? { workplace_id: values.workplace_id === '' ? null : values.workplace_id }
+        : {}),
     }
     startTransition(async () => {
       const result =
@@ -133,6 +148,8 @@ export function EntryManager({
             key={editing}
             existing={editingItem}
             workTypes={workTypes}
+            workplaces={workplaces}
+            lastUsedWorkplaceId={entries.find((e) => e.workplace_id != null)?.workplace_id ?? null}
             onSubmit={submit}
             onCancel={() => {
               setEditing(null)
@@ -181,6 +198,17 @@ export function EntryManager({
                         </span>
                         <span className={s.itemMeta}>
                           {entry.hours} {tList('hoursSuffix')}
+                          {/*
+                            Hiện tên nơi làm việc: nếu không, việc gán nơi là vô
+                            hình sau khi lưu — và nó ảnh hưởng TIỀN (đơn giá riêng
+                            theo cặp nơi/loại công), nên phải thấy được.
+                            Tra trong `workplaces` (chỉ nơi còn hoạt động) nên nơi
+                            đã lưu trữ sẽ không hiện tên — chấp nhận được ở bản
+                            này, ghi rõ trong tasks.
+                          */}
+                          {entry.workplace_id
+                            ? ` · ${workplaceById.get(entry.workplace_id)?.name ?? ''}`
+                            : ''}
                           {entry.note ? ` · ${entry.note}` : ''}
                         </span>
                       </div>

@@ -1,4 +1,13 @@
-import type { AdvanceDeduction, Allowance, DayOff, DayOffReason, Entry, UserSetting, WorkType } from './models'
+import type {
+  AdvanceDeduction,
+  Allowance,
+  DayOff,
+  DayOffReason,
+  Entry,
+  UserSetting,
+  WorkType,
+  WorkplaceRate,
+} from './models'
 
 /**
  * Tính kỳ "Tháng" và các con số thống kê (REQ-6, REQ-6.1).
@@ -194,6 +203,50 @@ export function isWithinSpan(date: string, span: DateSpan): boolean {
   return date >= span.start && date <= span.end
 }
 
+/**
+ * Bảng tra đơn giá riêng theo cặp (nơi làm việc, loại công) — O(1) thay vì quét
+ * lại danh sách cho từng bản ghi công. Gọi MỘT lần rồi tái dùng cho cả kỳ.
+ *
+ * Key `"<workplace_id>|<work_type_id>"`: JS không có tuple làm key như Dart
+ * `(int, int)`, nên nối chuỗi. Dùng `|` vì UUID không chứa ký tự này.
+ *
+ * ⚠️ Bỏ qua dòng có `member_id` — đó là tầng của chế độ **Doanh nghiệp** (đơn giá
+ * riêng theo người). Trộn vào đây sẽ làm đơn giá của một thành viên đè lên đơn
+ * giá Cá nhân của chính người đang xem.
+ */
+export function buildRateLookup(rates: WorkplaceRate[]): Map<string, number> {
+  const map = new Map<string, number>()
+  for (const rate of rates) {
+    if (rate.member_id != null) continue
+    map.set(`${rate.workplace_id}|${rate.work_type_id}`, Number(rate.unit_rate))
+  }
+  return map
+}
+
+/**
+ * Đơn giá áp dụng cho một bản ghi công — **chỗ DUY NHẤT** quyết định việc này.
+ *
+ * ⚠️ COPY 1:1 luật của `so_cham_cong_app/lib/utils/rate_resolver.dart`. Hai tầng:
+ *   1. đơn giá riêng của cặp (nơi làm việc, loại công)
+ *   2. `workType.unit_rate` mặc định
+ *
+ * 🔴 So sánh với `undefined`, **KHÔNG** dùng `||`/truthiness: đơn giá **0** là
+ * khai thật (làm không lương / tình nguyện) và phải **thắng** đơn giá mặc định.
+ * `override || workType.unit_rate` sẽ âm thầm bỏ qua số 0 — đúng cái bẫy mà bản
+ * app đã ghi chú để tránh.
+ */
+export function resolveUnitRate(
+  workType: WorkType,
+  workplaceId: string | null,
+  ratesByPair: Map<string, number>,
+): number {
+  if (workplaceId != null) {
+    const override = ratesByPair.get(`${workplaceId}|${workType.id}`)
+    if (override !== undefined && Number.isFinite(override)) return override
+  }
+  return Number(workType.unit_rate)
+}
+
 /** Số ngày của kỳ, **tính cả 2 đầu** — khớp `DateSpan.days` bên app. */
 export function spanDays(span: DateSpan): number {
   const [ys, ms, ds] = span.start.split('-').map(Number)
@@ -271,8 +324,17 @@ export function computePeriodStats(
    * thường — hai thứ cùng tồn tại được, không loại trừ nhau.
    */
   dayOffs: DayOff[] = [],
+  /**
+   * Đơn giá riêng theo cặp (nơi làm việc, loại công) — P9 REQ-5. Mặc định `[]`.
+   *
+   * 🔴 Bỏ tham số này = **tính sai tiền** cho mọi buổi chấm có gán nơi làm việc,
+   * vì đơn giá riêng của cặp (nơi, loại công) **đè lên** `work_types.unit_rate`.
+   * Xem `resolveUnitRate`.
+   */
+  workplaceRates: WorkplaceRate[] = [],
 ): PeriodStats {
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
+  const ratesByPair = buildRateLookup(workplaceRates)
   const inSpan = entries.filter((entry) => isWithinSpan(entry.date, span))
 
   let totalHours = 0
@@ -291,7 +353,10 @@ export function computePeriodStats(
     if (!workType || workType.standard_hours <= 0) continue
 
     const workUnits = workType.coefficient * (entry.hours / workType.standard_hours)
-    const income = workUnits * workType.unit_rate
+    // 🔴 Đơn giá qua `resolveUnitRate`, KHÔNG dùng thẳng `workType.unit_rate`:
+    // cặp (nơi làm việc, loại công) có thể có đơn giá riêng đè lên (P9 REQ-5).
+    // Dùng thẳng `unit_rate` là tính sai tiền cho mọi buổi có gán nơi làm việc.
+    const income = workUnits * resolveUnitRate(workType, entry.workplace_id, ratesByPair)
     totalWorkUnits += workUnits
     totalIncome += income
 
