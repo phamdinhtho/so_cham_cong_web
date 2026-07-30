@@ -555,7 +555,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <Link href="/work-types">{common('nav.workTypes')}</Link>
                 </li>
                 <li>
-                  <Link href="/stats">{common('nav.stats')}</Link>
+                  {/*
+                    🔴 Sửa 2026-07-30: trước đây trỏ `/stats` + `common('nav.stats')`.
+                    Cả route lẫn khoá message đều đã bị xoá khi gộp 3 trang thành
+                    `/reconcile` — và next-intl resolve khoá **lúc chạy**, nên
+                    `npm run build` vẫn pass còn trang chủ thì lỗi
+                    `MISSING_MESSAGE` ngay khi mở. Đúng cái bẫy mà
+                    `specs/_templates/design.web.md` đã ghi: "lệch key là lỗi
+                    runtime, không phải warning".
+                  */}
+                  <Link href="/reconcile">{common('nav.reconcile')}</Link>
                 </li>
               </>
             }
