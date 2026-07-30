@@ -50,6 +50,32 @@ export const WEB_ERROR_CODE = {
   INVALID_PAY_PERIOD: 'WEB_INVALID_PAY_PERIOD',
   /** Mục tiêu công ≤ 0. Cùng lý do như trên. */
   INVALID_GOAL: 'WEB_INVALID_GOAL',
+
+  // ── Chế độ Doanh nghiệp (O1 + specs/organization_foundation) ──
+  /**
+   * Endpoint chỉ có trên backend `v2`, mà backend đang chạy là `develop`.
+   *
+   * ⚠️ Đây **không** phải lỗi của người dùng và cũng không phải bug — nó là trạng
+   * thái triển khai thật (web không có nhánh v1/v2, xem `src/lib/org.ts`). Copy
+   * của nó phải nói "chưa có trên phiên bản đang chạy", không phải "có lỗi".
+   */
+  ORG_V2_REQUIRED: 'WEB_ORG_V2_REQUIRED',
+  /** Tên tổ chức / tên nhân sự rỗng sau khi trim. */
+  ORG_NAME_REQUIRED: 'WEB_ORG_NAME_REQUIRED',
+  /** Mã mời < 6 ký tự — chặn trước khi tốn một vòng mạng. */
+  ORG_CODE_TOO_SHORT: 'WEB_ORG_CODE_TOO_SHORT',
+  /** Cố đặt vai trò `OWNER` qua đường đổi vai trò; phải dùng chuyển quyền Owner. */
+  ORG_USE_TRANSFER: 'WEB_ORG_USE_TRANSFER',
+  /** `left_at` < `joined_at`. */
+  ORG_LEFT_BEFORE_JOINED: 'WEB_ORG_LEFT_BEFORE_JOINED',
+  /**
+   * `navigator.clipboard` không dùng được — nó là **secure-context only**, nên trên
+   * HTTP thuần (vd. mở bằng IP trong mạng nội bộ) nó không tồn tại.
+   *
+   * ⚠️ Không chặn việc: mã mời vẫn hiện dạng chữ ngay cạnh nút nên người dùng
+   * chọn-copy tay được. Copy của mã này phải nói vậy, không được nói "thử lại".
+   */
+  CLIPBOARD_BLOCKED: 'WEB_CLIPBOARD_BLOCKED',
 } as const
 
 /**

@@ -8,13 +8,16 @@
  * trang thành `/reconcile` làm xoá `common.nav.stats`, trong khi trang chủ vẫn
  * `common('nav.stats')` — build sạch, trang chủ vỡ.
  *
- * Hai kiểm tra:
+ * Ba kiểm tra:
  *   1. **vi và en có cùng tập khoá** (đệ quy). Lệch là lỗi runtime ở đúng locale
  *      thiếu khoá — thứ rất dễ lọt vì ta hầu như chỉ mở tiếng Việt.
  *   2. **Mọi `nav.<key>` dùng trong `src/` đều tồn tại** ở cả 2 locale. Giới hạn ở
  *      `nav.*` có chủ đích: đó là chỗ khoá bị xoá khi đổi cấu trúc màn hình, và
  *      quét mọi lời gọi `t('...')` cần phân giải namespace theo ngữ cảnh — phức
  *      tạp hơn nhiều mà bắt được ít hơn.
+ *   3. **Mọi mục trong `NAV`/`APP_NAV` của `src/lib/nav.ts` có copy.** Thêm
+ *      2026-07-30 vì kiểm tra 2 có lỗ: nav được render bằng template literal
+ *      `t(\`nav.${item.key}\`)`, mà kiểm tra 2 chỉ thấy chuỗi hằng.
  *
  * Chạy: `npm run check:messages`
  */
@@ -90,7 +93,40 @@ for (const file of walkFiles(SRC_DIR)) {
 for (const [key, file] of navReferences) {
   for (const locale of LOCALES) {
     if (!keySets[locale].has(`common.nav.${key}`)) {
-      problems.push(`\`nav.${key}\` dùng ở ${file} nhưng THIẾU \`common.nav.${key}\` ở ${locale}.json`)
+      problems.push(
+        `\`nav.${key}\` dùng ở ${file} nhưng THIẾU \`common.nav.${key}\` ở ${locale}.json`,
+      )
+    }
+  }
+}
+
+// ── 3. mọi key trong `NAV`/`APP_NAV` của nav.ts đều có copy ───────────────
+/**
+ * 🔴 Lỗ của kiểm tra 2, bít ngày 2026-07-30 khi thêm mục nav `org`.
+ *
+ * `AppShell`/`Footer` render nav bằng **`t(\`nav.${item.key}\`)`** — một template
+ * literal. Kiểm tra 2 chỉ nhận chuỗi hằng, nên nó **không thấy** các khoá này:
+ * thêm một mục vào `APP_NAV` mà quên copy sẽ lọt qua cả `build`, cả
+ * `check:messages`, rồi vỡ lúc chạy — đúng loại lỗi mà file này tồn tại để chặn.
+ *
+ * Đọc thẳng `nav.ts` bằng regex thay vì import: script là ESM thuần, không có
+ * bước biên dịch TS, nên `import('@/lib/nav')` không chạy được ở đây.
+ */
+const navSource = readFileSync(join(SRC_DIR, 'lib/nav.ts'), 'utf8')
+const navKeysFromArrays = new Set(
+  [...stripComments(navSource).matchAll(/\{\s*key:\s*'([A-Za-z0-9_]+)'/g)].map((m) => m[1]),
+)
+if (navKeysFromArrays.size === 0) {
+  // Không tìm thấy gì nghĩa là regex đã lệch khỏi cấu trúc `nav.ts` — báo lỗi
+  // thay vì im lặng "OK", vì im lặng ở đây là mất hẳn kiểm tra 3.
+  problems.push('Không đọc được key nào từ src/lib/nav.ts — regex của kiểm tra 3 đã lỗi thời')
+}
+for (const key of navKeysFromArrays) {
+  for (const locale of LOCALES) {
+    if (!keySets[locale].has(`common.nav.${key}`)) {
+      problems.push(
+        `\`${key}\` có trong mảng nav ở src/lib/nav.ts nhưng THIẾU \`common.nav.${key}\` ở ${locale}.json`,
+      )
     }
   }
 }
@@ -103,4 +139,7 @@ if (problems.length > 0) {
 }
 
 const total = keySets[LOCALES[0]].size
-console.log(`check-messages: OK — ${total} khoá khớp giữa ${LOCALES.join('/')}, ${navReferences.size} tham chiếu nav hợp lệ`)
+console.log(
+  `check-messages: OK — ${total} khoá khớp giữa ${LOCALES.join('/')}, ` +
+    `${navReferences.size} tham chiếu nav hằng + ${navKeysFromArrays.size} mục trong mảng nav`,
+)

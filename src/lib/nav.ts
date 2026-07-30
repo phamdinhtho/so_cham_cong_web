@@ -24,7 +24,7 @@ export const NAV: NavItem[] = [
   { key: 'contact', href: '/contact' },
 ]
 
-export type AppNavKey = 'overview' | 'entries' | 'reconcile' | 'settings'
+export type AppNavKey = 'overview' | 'org' | 'entries' | 'reconcile' | 'settings'
 
 export interface AppNavItem {
   /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
@@ -54,8 +54,24 @@ export interface AppNavItem {
  * Còn lại: `workTypes` + `workplaces` → **"Thiết lập"**, kèm **ma trận đơn giá
  * nơi × loại công** (`workplace` REQ-5) — thứ hiện chưa có nhà.
  */
+/*
+ * 🔴 `org` ở vị trí **thứ hai**, không phải cuối — chủ dự án 2026-07-30: *"mode
+ * Doanh Nghiệp là phần quan trọng nhất, đa số user trên web là ở mode này vì mode
+ * cá nhân thì user thích bản mobile hơn."* Xếp nó sau `settings` là nói ngược lại
+ * điều đó bằng thứ tự.
+ *
+ * Vẫn **sau** `overview` vì `overview` là trang đích sau đăng nhập — mục đầu tiên
+ * của nav nên là nơi người dùng vừa ở, nếu không mục "đang xem" của lần tải đầu
+ * lại không phải mục đầu tiên.
+ *
+ * `org` hiện **cho mọi tài khoản**, kể cả người chưa thuộc tổ chức nào: đó chính
+ * là đường **duy nhất** để tạo tổ chức hoặc nhập mã mời (`/org` tự chuyển sang
+ * màn onboarding khi `GET /organizations/me` trả `null`). Ẩn nó cho người chưa có
+ * tổ chức là bỏ luôn lối vào.
+ */
 export const APP_NAV: AppNavItem[] = [
   { key: 'overview', href: '/overview' },
+  { key: 'org', href: '/org' },
   { key: 'entries', href: '/entries' },
   { key: 'reconcile', href: '/reconcile' },
   { key: 'settings', href: '/settings' },

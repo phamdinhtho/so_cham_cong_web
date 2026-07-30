@@ -20,9 +20,14 @@ import { ApiError, WEB_ERROR_CODE } from './api-types'
  * `unknown` (vẫn hiện được gì đó cho người dùng, thay vì key rỗng).
  *
  * Nguồn: `so_cham_cong_backend/src/shared/exceptions/error_codes.ts` (nhóm
- * Auth/User/OTP/Validation/Generic — bỏ các nhóm ngoài phạm vi MVP:
- * ORG_*, ACC_DEL_*, PAYMENT_*, WORKPLACE_*, AGENT_*, PRODUCT_*) + 3 code
- * `WEB_*` do `src/lib/api.ts` tự sinh.
+ * Auth/User/OTP/Validation/Generic **+ ORG_\*** — bỏ các nhóm web chưa gọi tới:
+ * ACC_DEL_*, PAYMENT_*, WORKPLACE_*, AGENT_*, PRODUCT_*) + các code `WEB_*` do
+ * `src/lib/api.ts` và Server Action tự sinh.
+ *
+ * 📌 `ORG_*` vào đây ngày 2026-07-30 cùng màn `/org`. Trước đó chúng bị xếp là
+ * "ngoài phạm vi MVP" — không còn đúng: chế độ Doanh nghiệp là phần **quan trọng
+ * nhất** của bản web (chủ dự án), nên 8 mã đó là lỗi người dùng gặp thường xuyên
+ * nhất ở đây, không phải lỗi hiếm.
  */
 const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // Auth
@@ -80,6 +85,24 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // cho một lỗi hoàn toàn rõ.
   WEB_ERROR_CODE.INVALID_PAY_PERIOD,
   WEB_ERROR_CODE.INVALID_GOAL,
+  // Tổ chức (O1 + specs/organization_foundation) — 8 mã của backend.
+  // ⚠️ `ORG_004`/`ORG_005` là 403 phân quyền, KHÔNG phải lỗi người dùng gõ sai:
+  // copy của chúng phải nói "cần quyền Chủ tổ chức", không phải "thử lại".
+  'ORG_001', // tài khoản đã thuộc một tổ chức
+  'ORG_002', // mã mời không hợp lệ
+  'ORG_003', // mời đang bị tắt
+  'ORG_004', // không phải Chủ tổ chức
+  'ORG_005', // không phải Quản lý trở lên
+  'ORG_006', // không tìm thấy nhân sự / lời mời
+  'ORG_007', // không được sửa Chủ tổ chức
+  'ORG_008', // lời mời hết hạn
+  // Do Server Action của `/org` tự kiểm — cùng lý do như 2 mã P10 ở trên.
+  WEB_ERROR_CODE.ORG_V2_REQUIRED,
+  WEB_ERROR_CODE.ORG_NAME_REQUIRED,
+  WEB_ERROR_CODE.ORG_CODE_TOO_SHORT,
+  WEB_ERROR_CODE.ORG_USE_TRANSFER,
+  WEB_ERROR_CODE.ORG_LEFT_BEFORE_JOINED,
+  WEB_ERROR_CODE.CLIPBOARD_BLOCKED,
 ])
 
 /** Key dùng khi code không nhận diện được — phải tồn tại trong messages. */

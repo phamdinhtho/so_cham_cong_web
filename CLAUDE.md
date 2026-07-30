@@ -20,7 +20,25 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   nhưng không trả lời được "chủ còn nợ tôi bao nhiêu", đúng cái gap mà
   v1.1.0 của app tồn tại để lấp. Backend **không đổi gì**, endpoint
   `/advance-deductions` đã có từ 27/07.
-- **Giai đoạn 3 — chưa bắt đầu**: dashboard tổ chức cho Owner/Manager.
+- **Giai đoạn 3 — đã bắt đầu 2026-07-30**: chế độ **Doanh nghiệp**. Chủ dự án:
+  *"mode Doanh Nghiệp là phần quan trọng nhất, đa số user trên web là ở mode này
+  vì mode cá nhân thì user thích bản mobile hơn."* Nên đây **không** phải phần
+  phụ thêm sau cá nhân — nó là mục đích chính của bản web.
+
+  Đã có: **một** màn `/org` (`OrgPanel` + `OrgOnboarding`) gộp onboarding, dải số
+  nhân sự, cảnh báo, bảng nhân sự với mọi thao tác ngay trên dòng, mời người, và
+  cài đặt tổ chức. Backend: 12 endpoint org trên `develop` + 6 endpoint mới ở
+  `../specs/organization_foundation/`.
+
+  🔴 **Đọc `src/lib/org.ts` `orgV2Enabled()` trước khi thêm lời gọi API tổ chức.**
+  Backend có hai nhánh (`develop`, `v2`); repo này **không** — nên mọi thứ ship ở
+  đây là lên production ngay và chỉ gọi được endpoint đã có trên `develop`. 6 thứ
+  (vai trò Kế toán, sửa cài đặt tổ chức, chuyển quyền Owner, mốc vào làm/nghỉ
+  việc, hồ sơ nhân sự, nhật ký hoạt động) nằm sau env `ORG_V2_ENDPOINTS`.
+
+  **Chưa có**: bảng công tổ chức (ma trận người × ngày). Không phải bỏ sót —
+  `entries` còn **chưa có `organization_id`**, nên chưa có bản ghi công cấp tổ
+  chức nào để hiển thị. Nó thuộc O2/O3.
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
 (xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở

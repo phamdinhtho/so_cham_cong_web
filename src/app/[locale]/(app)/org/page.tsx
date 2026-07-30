@@ -1,0 +1,79 @@
+import type { Metadata } from 'next'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { OrgOnboarding } from '@/components/OrgOnboarding'
+import { OrgPanel } from '@/components/OrgPanel'
+import { apiFetch } from '@/lib/api'
+import type { OrgMember, OrgMembership } from '@/lib/org'
+import { orgV2Enabled } from '@/lib/org'
+import { todayLocalIso } from '@/lib/stats'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'org' })
+  return { title: t('metaTitle') }
+}
+
+/**
+ * **Tổ chức** — điểm vào duy nhất của chế độ Doanh nghiệp trên web.
+ *
+ * Chủ dự án (2026-07-30): *"mode Doanh Nghiệp là phần quan trọng nhất, đa số user
+ * trên web là ở mode này vì mode cá nhân thì user thích bản mobile hơn."*
+ *
+ * Hai trạng thái, **không** phải hai route:
+ * - chưa thuộc tổ chức nào → `OrgOnboarding` (tạo hoặc tham gia)
+ * - đã thuộc → `OrgPanel` (số liệu + nhân sự + lời mời + cài đặt)
+ *
+ * Tách thành `/org/new` + `/org` sẽ cần một lần redirect ở mỗi lần tải trang, và
+ * `GET /organizations/me` là thứ duy nhất biết đi hướng nào — nên nó phải chạy
+ * trước redirect, tức redirect không tiết kiệm được gì.
+ *
+ * Không có `export const dynamic = 'error'`: trang đọc cookie session (giống 5
+ * trang `(app)` còn lại).
+ */
+export default async function OrgPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params
+  setRequestLocale(locale)
+
+  /*
+   * `data: null` là câu trả lời BÌNH THƯỜNG của `GET /organizations/me`, không
+   * phải lỗi: nó nghĩa là "tài khoản chưa thuộc tổ chức nào". Bắt lỗi rồi coi
+   * `null` là thất bại sẽ chặn đúng những người cần thấy màn onboarding nhất.
+   */
+  const membership = await apiFetch<OrgMembership | null>('/organizations/me')
+
+  if (!membership) return <OrgOnboarding />
+
+  /*
+   * Mọi vai trò đọc được danh sách này — Member cũng thấy đồng nghiệp, chỉ không
+   * thấy mã mời thật (backend lọc `code`, xem `organization/CLAUDE.md` quy tắc 3).
+   * Nên KHÔNG gọi có điều kiện theo vai trò ở đây: làm vậy là dựng một tầng phân
+   * quyền thứ hai ở web, và nó sẽ lệch với tầng thật.
+   */
+  const members = await apiFetch<OrgMember[]>('/organizations/members')
+
+  return (
+    <OrgPanel
+      locale={locale}
+      organization={membership.organization}
+      role={membership.role}
+      members={members}
+      /*
+       * Tính ở **server** để server và client nhất trí (tránh lệch khi hydrate), và
+       * để dùng đúng một hàm với 5 trang `(app)` còn lại.
+       *
+       * ⚠️ Không phải "giờ địa phương của người dùng": trên Vercel, `new Date()` phía
+       * server là **UTC**, nên từ 00:00 đến 07:00 giờ Việt Nam nó trả về **ngày hôm
+       * trước**. Ở đây hệ quả nhỏ và có giới hạn — `todayIso` chỉ dùng để đếm
+       * `left_at <= today`, nên một người vừa nghỉ **đúng hôm nay** có thể chưa được
+       * đếm cho tới 07:00. Sửa đúng cần múi giờ của tổ chức (chưa có trường đó), nên
+       * đây là lệch **đã biết**, không phải chỗ bị bỏ sót.
+       */
+      todayIso={todayLocalIso()}
+      v2={orgV2Enabled()}
+    />
+  )
+}
