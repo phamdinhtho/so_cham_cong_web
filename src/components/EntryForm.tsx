@@ -13,7 +13,7 @@ export interface EntryFormValues {
   hours: number
   note: string
   /**
-   * Nơi làm việc (P9 REQ-3). Chuỗi **rỗng** = không gán — `EntryManager` đổi nó
+   * Nơi làm việc (P9 REQ-3). Chuỗi **rỗng** = không gán — `TimesheetPanel` đổi nó
    * thành `null` trước khi gửi, vì `<select>` không mang được giá trị null.
    */
   workplace_id: string

@@ -127,7 +127,6 @@
       "entries": "Chấm công",
       "workTypes": "Loại công",
       "contact": "Liên hệ",
-      "dayOffs": "Ngày nghỉ",
       "workplaces": "Nơi làm việc",
       "reconcile": "Đối soát"
     },
@@ -942,5 +941,13 @@
     "advancesTitle": "Tạm ứng & khoản trừ",
     "advancesHint": "Trừ khỏi thu nhập gộp để ra Thực nhận. Chỉ hiện các khoản thuộc kỳ đang xem.",
     "empty": "Kỳ này chưa có dữ liệu nào."
+  },
+  "timesheet": {
+    "metaTitle": "Chấm công — Sổ Chấm Công",
+    "title": "Chấm công",
+    "addEntry": "+ Chấm",
+    "markDayOff": "Nghỉ",
+    "prevPeriod": "Kỳ trước",
+    "nextPeriod": "Kỳ sau"
   }
 }

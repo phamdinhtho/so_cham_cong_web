@@ -124,10 +124,9 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "deleteAccount": "Delete account",
-      "entries": "Log work",
+      "entries": "Timesheet",
       "workTypes": "Work types",
       "contact": "Contact",
-      "dayOffs": "Days off",
       "workplaces": "Workplaces",
       "reconcile": "Reconcile"
     },
@@ -942,5 +941,13 @@
     "advancesTitle": "Advances & deductions",
     "advancesHint": "Subtracted from gross income to give net pay. Only items in the current period are shown.",
     "empty": "No data in this period yet."
+  },
+  "timesheet": {
+    "metaTitle": "Timesheet — Attendance",
+    "title": "Timesheet",
+    "addEntry": "+ Log",
+    "markDayOff": "Day off",
+    "prevPeriod": "Previous period",
+    "nextPeriod": "Next period"
   }
 }
