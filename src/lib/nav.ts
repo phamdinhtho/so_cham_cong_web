@@ -24,7 +24,7 @@ export const NAV: NavItem[] = [
   { key: 'contact', href: '/contact' },
 ]
 
-export type AppNavKey = 'entries' | 'reconcile' | 'workTypes' | 'workplaces'
+export type AppNavKey = 'entries' | 'reconcile' | 'settings'
 
 export interface AppNavItem {
   /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
@@ -57,8 +57,7 @@ export interface AppNavItem {
 export const APP_NAV: AppNavItem[] = [
   { key: 'entries', href: '/entries' },
   { key: 'reconcile', href: '/reconcile' },
-  { key: 'workTypes', href: '/work-types' },
-  { key: 'workplaces', href: '/workplaces' },
+  { key: 'settings', href: '/settings' },
 ]
 
 export const CONTACT_EMAIL = 'support.attendance@gmail.com'

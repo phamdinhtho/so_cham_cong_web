@@ -109,6 +109,8 @@ export default async function LocaleLayout({
     reconcile: messages.reconcile,
     // `TimesheetPanel` (Client) dung useTranslations('timesheet'). 6 key.
     timesheet: messages.timesheet,
+    // `RateMatrix` (Client) dung useTranslations('settings').
+    settings: messages.settings,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
     // ~49 key nên chi phí payload chấp nhận được — khác `home` (dài, cố ý để
     // ngoài và truyền chuỗi qua props, xem `NewsletterForm`).

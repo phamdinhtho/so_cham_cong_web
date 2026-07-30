@@ -552,7 +552,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <Link href="/entries">{common('nav.entries')}</Link>
                 </li>
                 <li>
-                  <Link href="/work-types">{common('nav.workTypes')}</Link>
+                  <Link href="/settings">{common('nav.settings')}</Link>
                 </li>
                 <li>
                   {/*

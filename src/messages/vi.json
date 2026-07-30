@@ -125,10 +125,9 @@
       "terms": "Điều khoản",
       "deleteAccount": "Xoá tài khoản",
       "entries": "Chấm công",
-      "workTypes": "Loại công",
       "contact": "Liên hệ",
-      "workplaces": "Nơi làm việc",
-      "reconcile": "Đối soát"
+      "reconcile": "Đối soát",
+      "settings": "Thiết lập"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -949,5 +948,18 @@
     "markDayOff": "Nghỉ",
     "prevPeriod": "Kỳ trước",
     "nextPeriod": "Kỳ sau"
+  },
+  "settings": {
+    "metaTitle": "Thiết lập — Sổ Chấm Công",
+    "title": "Thiết lập",
+    "workTypesTitle": "Loại công",
+    "workplacesTitle": "Nơi làm việc",
+    "rateMatrixTitle": "Đơn giá theo nơi làm việc",
+    "rateMatrixHint": "Đơn giá riêng cho từng cặp nơi làm việc × loại công. Ô để trống là dùng đơn giá mặc định của loại công (hiện mờ trong ô). Ghi 0 là khai thật — làm không lương — và khác với để trống.",
+    "rateMatrixCorner": "Nơi / Loại công",
+    "rateMatrixEmpty": "Cần có ít nhất một nơi làm việc và một loại công để khai đơn giá riêng.",
+    "rateMatrixSave": "Lưu bảng đơn giá",
+    "rateMatrixSaved": "Đã lưu.",
+    "rateInvalid": "Đơn giá phải là số không âm."
   }
 }

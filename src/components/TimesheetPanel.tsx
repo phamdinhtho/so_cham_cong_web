@@ -125,7 +125,7 @@ export function TimesheetPanel({
     return (
       <div className={s.wrap}>
         <p className={s.empty}>{t('noWorkTypes')}</p>
-        <Link className={s.addButton} href="/work-types">
+        <Link className={s.addButton} href="/settings">
           {t('goToWorkTypes')}
         </Link>
       </div>

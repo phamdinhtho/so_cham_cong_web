@@ -1,0 +1,149 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lead,
+.empty {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 13.5px;
+  color: #a3373d;
+}
+
+:global([data-theme='dark']) .error {
+  color: #f2b8bb;
+}
+
+/* Bảng có thể rộng hơn màn hình khi nhiều loại công → cuộn NGANG trong khung
+   riêng, không để cả trang cuộn ngang. */
+.tableScroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 480px;
+}
+
+.thCorner,
+.th,
+.thRow,
+.td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.thCorner {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.th {
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.th span {
+  display: block;
+}
+
+.thDefault {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cột tên nơi làm việc dính bên trái khi cuộn ngang — không thì cuộn tới cột thứ
+   4 là không còn biết đang xem chủ nào. */
+.thRow {
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: table-cell;
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.td {
+  background: var(--surface);
+}
+
+.cellInput {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  width: 116px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cellInput::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+.cellInput:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.submit {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: none;
+  border-radius: 999px;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.savedNote {
+  font-size: 13px;
+  color: var(--text-muted);
+}
