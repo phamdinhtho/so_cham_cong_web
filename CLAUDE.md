@@ -12,7 +12,14 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   — **19/20 task xong**, chỉ còn `T20` = verify thủ công cần chủ dự án tự
   chạy (rate limit theo IP, đăng ký tài khoản mới xem icon 5 loại công mặc
   định, light + dark, vi + en). Đã có: 7 route BFF `/bff/auth/*`, 4 trang
-  auth, 3 trang `(app)` (`/entries`, `/work-types`, `/stats`).
+  auth, **4** trang `(app)` (`/entries`, `/work-types`, `/stats`,
+  `/advance-deductions`).
+- **Giai đoạn 2b — xong 2026-07-30**: **tạm ứng & khoản trừ + Thực nhận**
+  (`../specs/advance_deduction/` nhóm `[web]`, T20-T27). Trước đó `/stats`
+  chỉ hiện **thu nhập gộp** — tức web trả lời được "tôi làm bao nhiêu công"
+  nhưng không trả lời được "chủ còn nợ tôi bao nhiêu", đúng cái gap mà
+  v1.1.0 của app tồn tại để lấp. Backend **không đổi gì**, endpoint
+  `/advance-deductions` đã có từ 27/07.
 - **Giai đoạn 3 — chưa bắt đầu**: dashboard tổ chức cho Owner/Manager.
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root

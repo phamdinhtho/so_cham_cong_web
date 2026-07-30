@@ -1,0 +1,185 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useState, useTransition } from 'react'
+import {
+  createAdvanceDeduction,
+  deleteAdvanceDeduction,
+  updateAdvanceDeduction,
+  type ActionResult,
+} from '@/app/[locale]/(app)/advance-deductions/actions'
+import { Link } from '@/i18n/navigation'
+import { errorMessageKeyForCode } from '@/lib/api-errors'
+import type { AdvanceDeduction } from '@/lib/models'
+import {
+  AdvanceDeductionForm,
+  type AdvanceDeductionFormValues,
+} from './AdvanceDeductionForm'
+import s from './AdvanceDeductionManager.module.css'
+
+/**
+ * Danh sách tạm ứng / khoản trừ của kỳ đang xem + form thêm/sửa (REQ-1, REQ-2,
+ * REQ-7).
+ *
+ * `items` LUÔN lấy từ props (Server Component truyền xuống), không copy vào
+ * state — cùng lý do đã ghi ở `WorkTypeManager`: sau mỗi Server Action,
+ * `revalidatePath` render lại Server Component và props tự cập nhật. Copy vào
+ * state là tự tạo 2 nguồn sự thật rồi lệch nhau.
+ *
+ * Chuyển kỳ bằng `<Link>` (URL `?anchor=`), không phải state — back/forward của
+ * browser hoạt động đúng và link chia sẻ được.
+ */
+export function AdvanceDeductionManager({
+  locale,
+  items,
+  prevHref,
+  nextHref,
+  defaultDate,
+  periodLabel,
+}: {
+  locale: string
+  items: AdvanceDeduction[]
+  prevHref: string
+  nextHref: string
+  defaultDate: string
+  periodLabel: string
+}) {
+  const t = useTranslations('advanceDeductions')
+  const tErrors = useTranslations('errors')
+
+  // `null` = không mở form; `'new'` = thêm mới; còn lại = id đang sửa.
+  const [editing, setEditing] = useState<'new' | string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+
+  const money = new Intl.NumberFormat(locale)
+
+  function handleResult(result: ActionResult) {
+    if (result.ok) {
+      setEditing(null)
+      setError(null)
+      return
+    }
+    setError(tErrors(errorMessageKeyForCode(result.errorCode)))
+  }
+
+  function submit(values: AdvanceDeductionFormValues) {
+    startTransition(async () => {
+      const result =
+        editing && editing !== 'new'
+          ? await updateAdvanceDeduction(editing, values)
+          : await createAdvanceDeduction(values)
+      handleResult(result)
+    })
+  }
+
+  function remove(id: string) {
+    if (!window.confirm(t('deleteConfirm'))) return
+    startTransition(async () => {
+      handleResult(await deleteAdvanceDeduction(id))
+    })
+  }
+
+  const editingItem = editing && editing !== 'new' ? items.find((i) => i.id === editing) : undefined
+
+  // Tổng của kỳ đang xem — cùng phép cộng mà `computePeriodStats` dùng cho
+  // `/stats`, nhưng ở đây `items` đã được server lọc theo kỳ nên không lọc lại.
+  let totalAdvance = 0
+  let totalDeduction = 0
+  for (const item of items) {
+    const amount = Number(item.amount)
+    if (!Number.isFinite(amount)) continue
+    if (item.type === 'advance') totalAdvance += amount
+    else totalDeduction += amount
+  }
+
+  return (
+    <div className={s.wrap}>
+      <div className={s.periodBar}>
+        <Link className="pillbtn" href={prevHref} aria-label={t('prevPeriod')}>
+          ‹
+        </Link>
+        <span className={s.periodLabel}>{periodLabel}</span>
+        <Link className="pillbtn" href={nextHref} aria-label={t('nextPeriod')}>
+          ›
+        </Link>
+      </div>
+
+      <div className={s.totals}>
+        <div className={s.total}>
+          <span className={s.totalLabel}>{t('totalAdvance')}</span>
+          <span className={s.totalValue}>{money.format(Math.round(totalAdvance))}</span>
+        </div>
+        <div className={s.total}>
+          <span className={s.totalLabel}>{t('totalDeduction')}</span>
+          <span className={s.totalValue}>{money.format(Math.round(totalDeduction))}</span>
+        </div>
+      </div>
+
+      {error ? (
+        <p className={s.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {editing ? (
+        <AdvanceDeductionForm
+          initial={editingItem}
+          defaultDate={defaultDate}
+          pending={pending}
+          onSubmit={submit}
+          onCancel={() => {
+            setEditing(null)
+            setError(null)
+          }}
+        />
+      ) : (
+        <button className={s.addButton} type="button" onClick={() => setEditing('new')}>
+          {t('add')}
+        </button>
+      )}
+
+      {items.length === 0 ? (
+        <p className={s.empty}>{t('empty')}</p>
+      ) : (
+        <ul className={s.list}>
+          {items.map((item) => (
+            <li key={item.id} className={s.row}>
+              <span
+                className={item.type === 'advance' ? s.tagAdvance : s.tagDeduction}
+                /* Nhãn chữ + màu, không chỉ dấu — xem ghi chú ở Form. */
+              >
+                {item.type === 'advance' ? t('typeAdvance') : t('typeDeduction')}
+              </span>
+              <div className={s.body}>
+                <span className={s.amount}>{money.format(Math.round(Number(item.amount)))}</span>
+                <span className={s.meta}>
+                  {item.date}
+                  {item.note ? ` · ${item.note}` : ''}
+                </span>
+              </div>
+              <div className={s.rowActions}>
+                <button
+                  className={s.ghostBtn}
+                  type="button"
+                  onClick={() => setEditing(item.id)}
+                  disabled={pending}
+                >
+                  {t('edit')}
+                </button>
+                <button
+                  className={s.ghostBtn}
+                  type="button"
+                  onClick={() => remove(item.id)}
+                  disabled={pending}
+                >
+                  {t('delete')}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

@@ -58,3 +58,24 @@ export interface Entry {
   note: string | null
   hours: number
 }
+
+/** Tạm ứng (đã nhận trước) hoặc khoản trừ (phạt, tiền cơm...) — cùng bảng. */
+export type AdvanceDeductionType = 'advance' | 'deduction'
+
+/**
+ * `GET /advance-deductions` — 1 khoản tạm ứng hoặc khoản trừ.
+ *
+ * `amount` LUÔN dương (backend `@IsPositive()`); dấu nằm ở `type`, không ở số.
+ *
+ * ⚠️ Backend còn có `workplace_id` (trục "Nơi làm việc", feature `workplace`)
+ * nhưng web **chưa có** trục đó nên không khai ở đây. Không khai KHÔNG có nghĩa
+ * là được phép gửi thiếu khi update — xem `advance-deductions/actions.ts`.
+ */
+export interface AdvanceDeduction {
+  id: string
+  /** `yyyy-MM-dd`. */
+  date: string
+  amount: number
+  type: AdvanceDeductionType
+  note: string | null
+}

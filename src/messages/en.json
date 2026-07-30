@@ -127,7 +127,8 @@
       "entries": "Log work",
       "workTypes": "Work types",
       "stats": "Stats",
-      "contact": "Contact"
+      "contact": "Contact",
+      "advanceDeductions": "Advances"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
@@ -730,7 +731,10 @@
     "totalIncome": "Estimated income",
     "dayCount": "Days worked",
     "breakdownTitle": "By work type",
-    "breakdownEntries": "{count} entries"
+    "breakdownEntries": "{count} entries",
+    "totalAdvances": "Advances",
+    "totalDeductions": "Deductions",
+    "netIncome": "Net pay"
   },
   "contact": {
     "metaTitle": "Contact & support — Attendance",
@@ -820,5 +824,29 @@
     },
     "resubscribe": "Subscribe again",
     "missingToken": "This link is missing its token. Please open the original link from the email — some mail apps truncate the address when forwarding."
+  },
+  "advanceDeductions": {
+    "metaTitle": "Advances & deductions — Attendance",
+    "title": "Advances & deductions",
+    "periodDefault": "{month}/{year}",
+    "periodCustom": "{month}/{year} ({start} – {end})",
+    "prevPeriod": "Previous period",
+    "nextPeriod": "Next period",
+    "empty": "No entries for this period yet.",
+    "add": "Add entry",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this entry?",
+    "save": "Save",
+    "cancel": "Cancel",
+    "typeAdvance": "Advance",
+    "typeDeduction": "Deduction",
+    "totalAdvance": "Total advances",
+    "totalDeduction": "Total deductions",
+    "fieldDate": "Date",
+    "fieldAmount": "Amount",
+    "fieldType": "Type",
+    "fieldNote": "Note",
+    "amountInvalid": "Amount must be greater than 0."
   }
 }

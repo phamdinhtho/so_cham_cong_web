@@ -112,3 +112,61 @@
   font-size: 16px;
   font-weight: 700;
 }
+
+/*
+ * Đối soát lương (feature `advance_deduction`, REQ-3) — thêm 2026-07-30.
+ * Danh sách dòng, không phải tile: 3 con số này đọc theo thứ tự trên xuống
+ * (gộp − ứng − trừ = thực nhận), khác 4 tile ở trên vốn độc lập với nhau.
+ */
+.settlement {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 6px 16px;
+}
+
+.settleRow,
+.settleRowNet {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+}
+
+.settleRow + .settleRow,
+.settleRow + .settleRowNet {
+  border-top: 1px solid var(--border);
+}
+
+.settleLabel {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.settleValue {
+  font-size: 15.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.settleValueNet {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* REQ-3.1 — ứng quá tay: tô cảnh báo nhưng vẫn hiển thị đúng số âm. */
+.settleValueNegative {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #a3373d;
+}
+
+:global([data-theme='dark']) .settleValueNegative {
+  color: #f2b8bb;
+}

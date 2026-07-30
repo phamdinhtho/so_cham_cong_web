@@ -39,6 +39,7 @@ export async function StatsSummary({
     : t('periodDefault', { month: label.month, year: label.year })
 
   const money = new Intl.NumberFormat(locale)
+  const hasSettlement = stats.totalAdvances > 0 || stats.totalDeductions > 0
   // Số công là số thập phân (1.875 công) — cắt còn 2 chữ số cho dễ đọc, nhưng
   // KHÔNG làm tròn khi tính (xem stats.ts), chỉ khi hiển thị.
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
@@ -55,7 +56,12 @@ export async function StatsSummary({
         </Link>
       </div>
 
-      {stats.entryCount === 0 ? (
+      {/*
+        Trước 2026-07-30 điều kiện chỉ là `entryCount === 0`. Đã nới thêm phần
+        tạm ứng/khoản trừ: người ứng tiền trong một kỳ mà chưa chấm công buổi nào
+        vẫn phải thấy số của mình, chứ không phải một dòng "chưa có dữ liệu".
+      */}
+      {stats.entryCount === 0 && !hasSettlement ? (
         <p className={s.empty}>{t('empty')}</p>
       ) : (
         <>
@@ -75,6 +81,37 @@ export async function StatsSummary({
             <div className={s.tile}>
               <span className={s.tileLabel}>{t('totalIncome')}</span>
               <span className={s.tileValue}>{money.format(Math.round(stats.totalIncome))}</span>
+            </div>
+          </div>
+
+          {/*
+            Đối soát lương (REQ-3): Tạm ứng → Khoản trừ → Thực nhận.
+            LUÔN hiện cả 3 dòng, kể cả khi bằng 0 — ẩn đi thì người dùng không
+            biết tính năng tồn tại, mà đây đúng là con số họ cần ("chủ còn nợ
+            tôi bao nhiêu").
+          */}
+          <div className={s.settlement}>
+            <div className={s.settleRow}>
+              <span className={s.settleLabel}>{t('totalAdvances')}</span>
+              <span className={s.settleValue}>
+                {money.format(Math.round(stats.totalAdvances))}
+              </span>
+            </div>
+            <div className={s.settleRow}>
+              <span className={s.settleLabel}>{t('totalDeductions')}</span>
+              <span className={s.settleValue}>
+                {money.format(Math.round(stats.totalDeductions))}
+              </span>
+            </div>
+            <div className={s.settleRowNet}>
+              <span className={s.settleLabel}>{t('netIncome')}</span>
+              {/*
+                REQ-3.1: Thực nhận âm (ứng quá tay) VẪN hiện số âm, tô cảnh báo,
+                không kẹp về 0 và không chặn gì. Đây là tình huống thật.
+              */}
+              <span className={stats.netIncome < 0 ? s.settleValueNegative : s.settleValueNet}>
+                {money.format(Math.round(stats.netIncome))}
+              </span>
             </div>
           </div>
 

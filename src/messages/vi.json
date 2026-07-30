@@ -127,7 +127,8 @@
       "entries": "Chấm công",
       "workTypes": "Loại công",
       "stats": "Thống kê",
-      "contact": "Liên hệ"
+      "contact": "Liên hệ",
+      "advanceDeductions": "Tạm ứng"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -730,7 +731,10 @@
     "totalIncome": "Thu nhập ước tính",
     "dayCount": "Số ngày có công",
     "breakdownTitle": "Bóc tách theo loại công",
-    "breakdownEntries": "{count} lần"
+    "breakdownEntries": "{count} lần",
+    "totalAdvances": "Tạm ứng",
+    "totalDeductions": "Khoản trừ",
+    "netIncome": "Thực nhận"
   },
   "contact": {
     "metaTitle": "Liên hệ & hỗ trợ — Sổ Chấm Công",
@@ -820,5 +824,29 @@
     },
     "resubscribe": "Đăng ký lại",
     "missingToken": "Link thiếu mã xác thực. Hãy mở lại đúng link trong thư — một số ứng dụng thư cắt bớt địa chỉ khi chuyển tiếp."
+  },
+  "advanceDeductions": {
+    "metaTitle": "Tạm ứng & khoản trừ — Sổ Chấm Công",
+    "title": "Tạm ứng & khoản trừ",
+    "periodDefault": "Tháng {month}/{year}",
+    "periodCustom": "Tháng {month}/{year} ({start} – {end})",
+    "prevPeriod": "Kỳ trước",
+    "nextPeriod": "Kỳ sau",
+    "empty": "Kỳ này chưa có khoản nào.",
+    "add": "Thêm khoản",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "deleteConfirm": "Xoá khoản này?",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "typeAdvance": "Tạm ứng",
+    "typeDeduction": "Khoản trừ",
+    "totalAdvance": "Tổng tạm ứng",
+    "totalDeduction": "Tổng khoản trừ",
+    "fieldDate": "Ngày",
+    "fieldAmount": "Số tiền",
+    "fieldType": "Phân loại",
+    "fieldNote": "Ghi chú",
+    "amountInvalid": "Số tiền phải lớn hơn 0."
   }
 }

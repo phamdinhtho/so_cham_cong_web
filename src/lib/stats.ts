@@ -1,4 +1,4 @@
-import type { Entry, WorkType } from './models'
+import type { AdvanceDeduction, Entry, UserSetting, WorkType } from './models'
 
 /**
  * Tính kỳ "Tháng" và các con số thống kê (REQ-6, REQ-6.1).
@@ -16,6 +16,42 @@ export interface DateSpan {
   start: string
   /** `yyyy-MM-dd`, bao gồm cả ngày này. */
   end: string
+}
+
+/** Key trong `/user-settings` do app di động ghi (feature `pay_period`). */
+export const PAY_PERIOD_SETTING_KEY = 'pay_period_end_day'
+
+/**
+ * Đọc ngày chốt công từ `/user-settings`.
+ *
+ * 🆕 Chuyển vào đây 2026-07-30 (trước đó là helper cục bộ trong
+ * `(app)/stats/page.tsx`): trang `/advance-deductions` phải chia kỳ **giống hệt**
+ * `/stats`, nếu không thì tổng tạm ứng của "kỳ tháng 7" ở 2 trang ra 2 con số
+ * khác nhau. Nhân bản helper là cách chắc chắn nhất để chúng lệch nhau về sau.
+ */
+export function readPayPeriodEndDay(settings: UserSetting[]): number {
+  const row = settings.find((s) => s.key === PAY_PERIOD_SETTING_KEY)
+  const parsed = Number.parseInt(row?.value ?? '', 10)
+  // Không set / không parse được → 0 = tháng dương lịch (mặc định, giữ đúng
+  // hành vi app khi người dùng chưa bật kỳ tuỳ chỉnh).
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+/** `yyyy-MM-dd` (local) — dùng cho query `?anchor=`. */
+export function todayLocalIso(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`
+}
+
+/** `?anchor=yyyy-MM-dd` → `Date`; giá trị thiếu/sai định dạng → hôm nay. */
+export function parseAnchor(raw: string | undefined): Date {
+  if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [year, month, day] = raw.split('-').map(Number)
+    const date = new Date(year, month - 1, day)
+    if (!Number.isNaN(date.getTime())) return date
+  }
+  const [year, month, day] = todayLocalIso().split('-').map(Number)
+  return new Date(year, month - 1, day)
 }
 
 /** `pay_period_end_day` hợp lệ (1..28) mới coi là kỳ tuỳ chỉnh — xem REQ-1.2 của `pay_period`. */
@@ -122,6 +158,18 @@ export interface PeriodStats {
   totalIncome: number
   /** Bóc tách theo loại công, giảm dần theo số công. */
   breakdown: WorkTypeBreakdown[]
+
+  /** Tổng các khoản `type = 'advance'` có ngày trong kỳ (số dương). */
+  totalAdvances: number
+  /** Tổng các khoản `type = 'deduction'` có ngày trong kỳ (số dương). */
+  totalDeductions: number
+  /**
+   * `totalIncome − totalAdvances − totalDeductions`.
+   *
+   * **Có thể âm** (ứng quá tay) và đó là giá trị hợp lệ — REQ-3.1 nói rõ phải
+   * hiển thị số âm, không kẹp về 0. Đừng `Math.max(0, ...)` ở đây.
+   */
+  netIncome: number
 }
 
 /** `start`/`end` bao gồm cả 2 đầu; so sánh chuỗi `yyyy-MM-dd` là đủ (cùng định dạng, cùng độ dài). */
@@ -142,6 +190,13 @@ export function computePeriodStats(
   entries: Entry[],
   workTypes: WorkType[],
   span: DateSpan,
+  /**
+   * Tạm ứng / khoản trừ của cùng kỳ (feature `advance_deduction`, REQ-3).
+   *
+   * Mặc định `[]` có chủ đích: tham số này thêm vào sau khi hàm đã có nơi gọi,
+   * nên mặc định giữ mọi lời gọi cũ chạy đúng như trước thay vì buộc sửa hết.
+   */
+  advanceDeductions: AdvanceDeduction[] = [],
 ): PeriodStats {
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
   const inSpan = entries.filter((entry) => isWithinSpan(entry.date, span))
@@ -177,6 +232,18 @@ export function computePeriodStats(
     .map(([id, bucket]) => ({ workType: workTypeById.get(id)!, ...bucket }))
     .sort((a, b) => b.workUnits - a.workUnits)
 
+  // `Number(...)` phòng backend trả FLOAT dạng chuỗi — đã gặp ở API khác. Cộng
+  // chuỗi mà không ép kiểu sẽ ra "1000500" thay vì 1500, im lặng và rất khó thấy.
+  let totalAdvances = 0
+  let totalDeductions = 0
+  for (const item of advanceDeductions) {
+    if (!isWithinSpan(item.date, span)) continue
+    const amount = Number(item.amount)
+    if (!Number.isFinite(amount)) continue
+    if (item.type === 'advance') totalAdvances += amount
+    else totalDeductions += amount
+  }
+
   return {
     span,
     entryCount: inSpan.length,
@@ -185,5 +252,9 @@ export function computePeriodStats(
     totalWorkUnits,
     totalIncome,
     breakdown,
+    totalAdvances,
+    totalDeductions,
+    // KHÔNG kẹp về 0 — xem chú thích của `netIncome` ở `PeriodStats`.
+    netIncome: totalIncome - totalAdvances - totalDeductions,
   }
 }

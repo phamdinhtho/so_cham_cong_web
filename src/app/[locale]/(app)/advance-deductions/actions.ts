@@ -1,0 +1,98 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { apiFetch } from '@/lib/api'
+import { apiErrorCode } from '@/lib/api-errors'
+import type { AdvanceDeduction, AdvanceDeductionType } from '@/lib/models'
+
+/**
+ * Server Action cho CRUD tạm ứng / khoản trừ — gọi thẳng
+ * `so_cham_cong_backend`, KHÔNG qua BFF (`/bff/*` chỉ dành cho auth).
+ *
+ * Trả `{ ok }` thay vì throw, cùng lý do như `work-types/actions.ts` và
+ * `entries/actions.ts`: lỗi throw trong Server Action nổi lên `error.tsx` và
+ * làm mất form đang điền.
+ *
+ * Contract: `../../../../../../specs/advance_deduction/design.api.md`
+ * (backend không đổi gì cho web — endpoint đã xong 2026-07-27).
+ */
+
+export interface ActionResult {
+  ok: boolean
+  errorCode?: string
+}
+
+export interface AdvanceDeductionInput {
+  /** `yyyy-MM-dd`. */
+  date: string
+  /** Luôn dương — dấu nằm ở `type`. Backend chặn `<= 0` bằng `@IsPositive()`. */
+  amount: number
+  type: AdvanceDeductionType
+  note?: string
+}
+
+function failed(error: unknown): ActionResult {
+  return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+}
+
+function revalidateAdvanceDeductions() {
+  revalidatePath('/[locale]/advance-deductions', 'page')
+  // Thống kê tính "Thực nhận" từ chính danh sách này — không revalidate là số
+  // liệu lệch ngay sau khi thêm/sửa/xoá. Đúng lỗi `entries/actions.ts` đã xử lý.
+  revalidatePath('/[locale]/stats', 'page')
+}
+
+/**
+ * `workplace_id` cố ý KHÔNG gửi: trục "Nơi làm việc" chỉ có ở app di động
+ * (feature `workplace`), web chưa có. Backend nhận thiếu field optional này thì
+ * ghi NULL — đúng ý muốn với bản ghi tạo từ web.
+ */
+export async function createAdvanceDeduction(
+  input: AdvanceDeductionInput,
+): Promise<ActionResult> {
+  try {
+    await apiFetch<AdvanceDeduction>('/advance-deductions', { method: 'POST', body: input })
+    revalidateAdvanceDeductions()
+    return { ok: true }
+  } catch (error) {
+    return failed(error)
+  }
+}
+
+/**
+ * ⚠️ Cũng KHÔNG gửi `workplace_id` — và điều đó **an toàn**, đã kiểm code thật:
+ * `advance_deduction.service.ts` update bằng spread-nếu-`!== undefined`, nên
+ * field không gửi thì **giữ nguyên giá trị cũ**, không bị ghi NULL.
+ *
+ * Vì sao phải ghi rõ ở đây: nếu backend đổi sang ghi đè toàn phần, người dùng
+ * gắn tạm ứng cho "chủ A" trong app rồi sang web sửa số tiền sẽ **mất nhãn chủ**
+ * — im lặng. Đổi backend thì phải sửa cả chỗ này để gửi lại `workplace_id`.
+ *
+ * 📌 Đừng tin comment ở `UpdateEntryDto` của backend ("không gửi field thì server
+ * ghi NULL") — nó nói về `create`, không phải `update`, và trái với code service.
+ */
+export async function updateAdvanceDeduction(
+  id: string,
+  input: AdvanceDeductionInput,
+): Promise<ActionResult> {
+  try {
+    await apiFetch<AdvanceDeduction>(`/advance-deductions/${id}`, {
+      method: 'PUT',
+      body: input,
+    })
+    revalidateAdvanceDeductions()
+    return { ok: true }
+  } catch (error) {
+    return failed(error)
+  }
+}
+
+export async function deleteAdvanceDeduction(id: string): Promise<ActionResult> {
+  try {
+    await apiFetch(`/advance-deductions/${id}`, { method: 'DELETE' })
+    revalidateAdvanceDeductions()
+    return { ok: true }
+  } catch (error) {
+    return failed(error)
+  }
+}
