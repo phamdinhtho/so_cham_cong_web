@@ -46,6 +46,35 @@ export function readPayPeriodEndDay(settings: UserSetting[]): number {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
+/** Key trong `/user-settings` do app ghi (mục tiêu công hàng tháng, P6). */
+export const MONTHLY_GOAL_SETTING_KEY = 'monthly_goal'
+
+/**
+ * Mục tiêu công của **một kỳ**. Mặc định **26** — đúng `AppSettings.monthlyGoal`
+ * bên app (`app_settings.dart:4`).
+ *
+ * ⚠️ Hai điều dễ làm sai:
+ *
+ * 1. **KHÔNG chia theo tỷ lệ số ngày của kỳ.** App dùng
+ *    `StatsRange.month => monthlyGoal` — **phẳng**
+ *    (`stats_calculations.dart:265`). Nhánh `* span.days / 30` là của
+ *    `StatsRange.custom`, không phải kỳ Tháng. "Cải tiến" bằng cách chia tỷ lệ ở
+ *    web là làm web lệch app mọi khi kỳ công ≠ 30 ngày.
+ * 2. **Giá trị có thể VẮNG hoặc CŨ.** App chỉ đẩy key này lên trong `pushNow()`
+ *    — tức khi người dùng bấm "Sao lưu lên máy chủ" thủ công, **không** auto-push
+ *    theo từng thay đổi. Vắng → dùng 26; và web không có cách nào biết giá trị
+ *    trên server có còn khớp máy hay không.
+ *
+ * Vì (2), web hiện **chỉ đọc** key này. Cho sửa từ web sẽ là last-writer-wins với
+ * `pushNow`/`pullNow` của app (không merge) — việc đó thuộc một spec riêng của
+ * `personal_sync`, không làm ké ở đây.
+ */
+export function readMonthlyGoal(settings: UserSetting[]): number {
+  const row = settings.find((s) => s.key === MONTHLY_GOAL_SETTING_KEY)
+  const parsed = Number.parseFloat(row?.value ?? '')
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 26
+}
+
 /** `yyyy-MM-dd` (local) — dùng cho query `?anchor=`. */
 export function todayLocalIso(): string {
   const now = new Date()

@@ -45,7 +45,7 @@ export function AppShell({
     <div className={s.page}>
       <header className={s.topbar}>
         <div className={s.inner}>
-          <Link className={s.brand} href="/entries">
+          <Link className={s.brand} href="/overview">
             <Logo />
             <span>{t('brand')}</span>
           </Link>

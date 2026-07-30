@@ -127,7 +127,8 @@
       "entries": "Chấm công",
       "contact": "Liên hệ",
       "reconcile": "Đối soát",
-      "settings": "Thiết lập"
+      "settings": "Thiết lập",
+      "overview": "Tổng quan"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -1001,6 +1002,37 @@
       "male": "Nam",
       "female": "Nữ",
       "other": "Khác"
+    }
+  },
+  "overview": {
+    "metaTitle": "Tổng quan — Sổ Chấm Công",
+    "title": "Tổng quan",
+    "todayTitle": "Hôm nay",
+    "todayNotLogged": "Chưa chấm công hôm nay.",
+    "todayLogged": "Đã chấm {count} buổi hôm nay.",
+    "todayIsDayOff": "Hôm nay đã đánh dấu: {reason}.",
+    "checkInToday": "Chấm công hôm nay · {workType}",
+    "markTodayOff": "Đánh dấu nghỉ hôm nay",
+    "goToTimesheet": "Mở Chấm công",
+    "goalTitle": "Mục tiêu kỳ này",
+    "goalUnit": "công",
+    "goalFlatNote": "Mục tiêu tính cho cả kỳ, không chia theo ngày.",
+    "goalAria": "Đã đạt {percent}% mục tiêu kỳ",
+    "paceTitle": "Nhịp kỳ",
+    "paceElapsed": "Ngày đã qua",
+    "paceRemaining": "Ngày còn lại",
+    "paceEmpty": "Ngày trống",
+    "moneyTitle": "Thực nhận tạm tính",
+    "moneyEstimate": "Tạm tính: phụ cấp phân bổ cho cả kỳ, kể cả ngày chưa tới.",
+    "goToReconcile": "Xem Đối soát →",
+    "alertsTitle": "Cần xử lý",
+    "alertAction": "Mở →",
+    "alert": {
+      "noWorkTypes": "Chưa có loại công nào — chưa chấm công được.",
+      "emptyDays": "{count} ngày đã qua trong kỳ chưa chấm và chưa đánh dấu nghỉ.",
+      "negativeNet": "Thực nhận đang âm — đã ứng quá tiền công kỳ này.",
+      "emailUnverified": "Email chưa xác minh.",
+      "goalDefault": "Đang dùng mục tiêu mặc định 26 công — máy chủ chưa có mục tiêu của bạn (app chưa từng \"Sao lưu lên máy chủ\")."
     }
   }
 }

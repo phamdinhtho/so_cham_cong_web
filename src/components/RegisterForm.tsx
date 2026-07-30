@@ -52,7 +52,7 @@ export function RegisterForm() {
       await http.post('/auth/register', payload)
       // Backend cấp cookie session ngay khi đăng ký (không chặn bởi xác minh
       // email — REQ-1), nên vào thẳng trang chấm công.
-      router.push('/entries')
+      router.push('/overview')
       router.refresh()
     } catch (error) {
       setFormError(tErrors(apiErrorMessageKey(error)))

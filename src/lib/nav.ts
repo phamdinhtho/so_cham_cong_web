@@ -24,7 +24,7 @@ export const NAV: NavItem[] = [
   { key: 'contact', href: '/contact' },
 ]
 
-export type AppNavKey = 'entries' | 'reconcile' | 'settings'
+export type AppNavKey = 'overview' | 'entries' | 'reconcile' | 'settings'
 
 export interface AppNavItem {
   /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
@@ -55,6 +55,7 @@ export interface AppNavItem {
  * nơi × loại công** (`workplace` REQ-5) — thứ hiện chưa có nhà.
  */
 export const APP_NAV: AppNavItem[] = [
+  { key: 'overview', href: '/overview' },
   { key: 'entries', href: '/entries' },
   { key: 'reconcile', href: '/reconcile' },
   { key: 'settings', href: '/settings' },

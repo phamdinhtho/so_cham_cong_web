@@ -51,7 +51,7 @@ export function LoginForm() {
         return
       }
 
-      router.push('/entries')
+      router.push('/overview')
       // Cookie session vừa được set — `router.refresh()` để Server Component
       // của `(app)` đọc lại bằng cookie mới thay vì dùng payload RSC đã cache.
       router.refresh()

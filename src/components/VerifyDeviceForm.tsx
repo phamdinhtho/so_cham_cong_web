@@ -55,7 +55,7 @@ export function VerifyDeviceForm() {
         trust_device: values.trust_device,
       })
       clearDeviceVerificationHandoff()
-      router.push('/entries')
+      router.push('/overview')
       router.refresh()
     } catch (error) {
       setFormError(tErrors(apiErrorMessageKey(error)))

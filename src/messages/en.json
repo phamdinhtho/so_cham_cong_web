@@ -127,7 +127,8 @@
       "entries": "Timesheet",
       "contact": "Contact",
       "reconcile": "Reconcile",
-      "settings": "Settings"
+      "settings": "Settings",
+      "overview": "Overview"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
@@ -1001,6 +1002,37 @@
       "male": "Male",
       "female": "Female",
       "other": "Other"
+    }
+  },
+  "overview": {
+    "metaTitle": "Overview — Attendance",
+    "title": "Overview",
+    "todayTitle": "Today",
+    "todayNotLogged": "No work logged today.",
+    "todayLogged": "{count} session(s) logged today.",
+    "todayIsDayOff": "Marked today as: {reason}.",
+    "checkInToday": "Log today · {workType}",
+    "markTodayOff": "Mark today off",
+    "goToTimesheet": "Open Timesheet",
+    "goalTitle": "Goal this period",
+    "goalUnit": "work units",
+    "goalFlatNote": "The goal covers the whole period; it is not pro-rated by day.",
+    "goalAria": "{percent}% of the period goal reached",
+    "paceTitle": "Period pace",
+    "paceElapsed": "Days elapsed",
+    "paceRemaining": "Days remaining",
+    "paceEmpty": "Empty days",
+    "moneyTitle": "Estimated net pay",
+    "moneyEstimate": "Estimate: allowances are spread over the whole period, including days not yet reached.",
+    "goToReconcile": "Open Reconcile →",
+    "alertsTitle": "Needs attention",
+    "alertAction": "Open →",
+    "alert": {
+      "noWorkTypes": "No work types yet — you cannot log work.",
+      "emptyDays": "{count} elapsed day(s) this period have no entry and no day-off.",
+      "negativeNet": "Net pay is negative — advances exceed the work pay this period.",
+      "emailUnverified": "Email not verified.",
+      "goalDefault": "Using the default goal of 26 work units — the server has no goal for you yet (the app has never run \"Back up to server\")."
     }
   }
 }
