@@ -25,6 +25,9 @@ export async function StatsSummary({
   nextHref: string
 }) {
   const t = await getTranslations({ locale, namespace: 'stats' })
+  // Server Component → `getTranslations`, KHÔNG `useTranslations` (hook đồng bộ,
+  // lỗi ngay lúc build trong component async — xem adr/003).
+  const tDayOffs = await getTranslations({ locale, namespace: 'dayOffs' })
   const label = monthSpanLabelParts(stats.span)
 
   // Kỳ khác mặc định thì LUÔN ghi rõ khoảng ngày (REQ-2 của `pay_period`) —
@@ -78,6 +81,22 @@ export async function StatsSummary({
               <span className={s.tileLabel}>{t('dayCount')}</span>
               <span className={s.tileValue}>{stats.dayCount}</span>
             </div>
+            {/*
+              Số ngày nghỉ (P7 REQ-4) — chỉ hiện khi có, vì phần lớn kỳ sẽ là 0 và
+              một tile luôn bằng 0 chỉ làm loãng 4 tile còn lại.
+              Tách theo lý do đặt ở dòng dưới tile, không nhồi vào giá trị.
+            */}
+            {stats.dayOffCount > 0 ? (
+              <div className={s.tile}>
+                <span className={s.tileLabel}>{t('dayOffCount')}</span>
+                <span className={s.tileValue}>{stats.dayOffCount}</span>
+                <span className={s.tileHint}>
+                  {Object.entries(stats.dayOffByReason)
+                    .map(([reason, count]) => `${tDayOffs(`reason.${reason}`)}: ${count}`)
+                    .join(' · ')}
+                </span>
+              </div>
+            ) : null}
             <div className={s.tile}>
               <span className={s.tileLabel}>{t('totalIncome')}</span>
               <span className={s.tileValue}>{money.format(Math.round(stats.totalIncome))}</span>

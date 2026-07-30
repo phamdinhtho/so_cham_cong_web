@@ -129,7 +129,8 @@
       "stats": "Thống kê",
       "contact": "Liên hệ",
       "advanceDeductions": "Tạm ứng",
-      "allowances": "Phụ cấp"
+      "allowances": "Phụ cấp",
+      "dayOffs": "Ngày nghỉ"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -737,7 +738,8 @@
     "totalDeductions": "Khoản trừ",
     "netIncome": "Thực nhận",
     "entriesIncome": "Tiền công",
-    "allowanceIncome": "Phụ cấp"
+    "allowanceIncome": "Phụ cấp",
+    "dayOffCount": "Ngày nghỉ"
   },
   "contact": {
     "metaTitle": "Liên hệ & hỗ trợ — Sổ Chấm Công",
@@ -875,6 +877,34 @@
       "day": "Mỗi ngày",
       "week": "Mỗi tuần",
       "month": "Mỗi tháng"
+    }
+  },
+  "dayOffs": {
+    "metaTitle": "Ngày nghỉ — Sổ Chấm Công",
+    "title": "Ngày nghỉ",
+    "lead": "Ghi lại ngày không đi làm. Ngày nghỉ không sinh công và không sinh thu nhập — nó không phải một loại công.",
+    "empty": "Kỳ này chưa có ngày nghỉ nào.",
+    "add": "Đánh dấu ngày nghỉ",
+    "edit": "Sửa",
+    "delete": "Bỏ đánh dấu",
+    "deleteConfirm": "Bỏ đánh dấu ngày nghỉ này?",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "totalDays": "Số ngày nghỉ trong kỳ",
+    "fieldDate": "Ngày",
+    "fieldReason": "Lý do",
+    "fieldNote": "Ghi chú",
+    "upsertHint": "Mỗi ngày chỉ có một bản ghi nghỉ — chọn lại ngày đã nghỉ sẽ ghi đè lý do cũ.",
+    "periodDefault": "Tháng {month}/{year}",
+    "periodCustom": "Tháng {month}/{year} ({start} – {end})",
+    "prevPeriod": "Kỳ trước",
+    "nextPeriod": "Kỳ sau",
+    "reason": {
+      "normal": "Nghỉ thường",
+      "sick": "Nghỉ ốm",
+      "leave": "Nghỉ phép",
+      "holiday": "Nghỉ lễ",
+      "other": "Khác"
     }
   }
 }

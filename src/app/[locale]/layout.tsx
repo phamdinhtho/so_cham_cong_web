@@ -103,6 +103,8 @@ export default async function LocaleLayout({
     advanceDeductions: messages.advanceDeductions,
     // `AllowanceManager` la Client Component (form + useTransition). 16 key.
     allowances: messages.allowances,
+    // `DayOffManager` (Client) + nhan ngay nghi trong `EntryManager` (Client).
+    dayOffs: messages.dayOffs,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
     // ~49 key nên chi phí payload chấp nhận được — khác `home` (dài, cố ý để
     // ngoài và truyền chuỗi qua props, xem `NewsletterForm`).

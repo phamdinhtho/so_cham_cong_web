@@ -129,7 +129,8 @@
       "stats": "Stats",
       "contact": "Contact",
       "advanceDeductions": "Advances",
-      "allowances": "Allowances"
+      "allowances": "Allowances",
+      "dayOffs": "Days off"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
@@ -737,7 +738,8 @@
     "totalDeductions": "Deductions",
     "netIncome": "Net pay",
     "entriesIncome": "Work pay",
-    "allowanceIncome": "Allowances"
+    "allowanceIncome": "Allowances",
+    "dayOffCount": "Days off"
   },
   "contact": {
     "metaTitle": "Contact & support — Attendance",
@@ -875,6 +877,34 @@
       "day": "Per day",
       "week": "Per week",
       "month": "Per month"
+    }
+  },
+  "dayOffs": {
+    "metaTitle": "Days off — Attendance",
+    "title": "Days off",
+    "lead": "Record days you did not work. A day off produces no work units and no income — it is not a work type.",
+    "empty": "No days off in this period yet.",
+    "add": "Mark a day off",
+    "edit": "Edit",
+    "delete": "Unmark",
+    "deleteConfirm": "Unmark this day off?",
+    "save": "Save",
+    "cancel": "Cancel",
+    "totalDays": "Days off this period",
+    "fieldDate": "Date",
+    "fieldReason": "Reason",
+    "fieldNote": "Note",
+    "upsertHint": "One record per day — picking a date that is already marked overwrites its reason.",
+    "periodDefault": "{month}/{year}",
+    "periodCustom": "{month}/{year} ({start} – {end})",
+    "prevPeriod": "Previous period",
+    "nextPeriod": "Next period",
+    "reason": {
+      "normal": "Regular",
+      "sick": "Sick",
+      "leave": "Annual leave",
+      "holiday": "Public holiday",
+      "other": "Other"
     }
   }
 }

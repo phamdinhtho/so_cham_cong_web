@@ -59,6 +59,27 @@ export interface Entry {
   hours: number
 }
 
+/** Lý do nghỉ — tập ĐÓNG 5 giá trị, khớp `@IsIn` backend + `DayOffReason` app. */
+export type DayOffReason = 'normal' | 'sick' | 'leave' | 'holiday' | 'other'
+
+/**
+ * `GET /day-offs` — một ngày được đánh dấu là ngày nghỉ (P7).
+ *
+ * Ngày nghỉ **không sinh công, không sinh thu nhập**, và **không** xuất hiện
+ * trong breakdown theo loại công (REQ-2). Nó là resource riêng, không phải một
+ * loại công hệ số 0 — đó chính là lý do P7 tồn tại.
+ *
+ * Một ngày có **tối đa một** bản ghi (REQ-1.1) — backend enforce bằng cách để
+ * `POST /day-offs` là **upsert theo `date`**, không phải insert.
+ */
+export interface DayOff {
+  id: string
+  /** `yyyy-MM-dd`. */
+  date: string
+  reason: DayOffReason
+  note: string | null
+}
+
 /** Tần suất của phụ cấp — khớp `Allowance.frequency` phía app + `@IsIn` backend. */
 export type AllowanceFrequency = 'hour' | 'day' | 'week' | 'month'
 

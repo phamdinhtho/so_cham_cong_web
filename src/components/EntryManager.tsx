@@ -10,7 +10,7 @@ import {
 } from '@/app/[locale]/(app)/entries/actions'
 import { Link } from '@/i18n/navigation'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
-import type { Entry, WorkType } from '@/lib/models'
+import type { DayOff, Entry, WorkType } from '@/lib/models'
 import { EntryForm, type EntryFormValues } from './EntryForm'
 import { WorkTypeBadge } from './WorkTypeBadge'
 import s from './WorkTypeManager.module.css'
@@ -22,10 +22,33 @@ import e from './EntryManager.module.css'
  * `entries`/`workTypes` luôn lấy từ props (Server Component), không copy vào
  * state — xem lý do ở `WorkTypeManager`.
  */
-export function EntryManager({ entries, workTypes }: { entries: Entry[]; workTypes: WorkType[] }) {
+export function EntryManager({
+  entries,
+  workTypes,
+  dayOffs = [],
+}: {
+  entries: Entry[]
+  workTypes: WorkType[]
+  /**
+   * Ngày nghỉ (P7) — chỉ để **gắn nhãn** cạnh tiêu đề ngày, không ảnh hưởng gì
+   * tới bản ghi công.
+   *
+   * Đây là bản **chuyển thể** của REQ-3 (`day_off`): REQ-3 nói về ô ngày trên
+   * lịch tháng, nhưng web không có lịch tháng — trang này là danh sách nhóm theo
+   * ngày. Giữ đúng *ý* của REQ-3 (ngày nghỉ phải nhận ra được ngay ở chỗ người
+   * dùng xem công) mà không bịa ra một lịch tháng chỉ để khớp câu chữ.
+   *
+   * Mặc định `[]` để không nơi gọi nào vỡ.
+   */
+  dayOffs?: DayOff[]
+}) {
   const t = useTranslations('entries')
   const tList = useTranslations('entries.list')
   const tErrors = useTranslations('errors')
+  const tDayOffs = useTranslations('dayOffs')
+
+  // Một ngày tối đa một bản ghi nghỉ (REQ-1.1) nên Map là đủ, không cần mảng.
+  const dayOffByDate = new Map(dayOffs.map((d) => [d.date, d]))
 
   const [editing, setEditing] = useState<'new' | string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -126,7 +149,20 @@ export function EntryManager({ entries, workTypes }: { entries: Entry[]; workTyp
         <div className={e.days}>
           {days.map(([date, dayEntries]) => (
             <section key={date} className={e.day}>
-              <h2 className={e.dayHeading}>{date}</h2>
+              <h2 className={e.dayHeading}>
+                {date}
+                {/*
+                  Ngày nghỉ và bản ghi công CÙNG TỒN TẠI được trên một ngày (đi
+                  làm bù nửa buổi — REQ-5 của `day_off`). Nên đây là nhãn thêm
+                  vào, không phải nhánh thay thế: các buổi chấm công của ngày đó
+                  vẫn hiện bình thường bên dưới.
+                */}
+                {dayOffByDate.has(date) ? (
+                  <span className={e.dayOffTag}>
+                    {tDayOffs(`reason.${dayOffByDate.get(date)!.reason}`)}
+                  </span>
+                ) : null}
+              </h2>
               <ul className={s.list}>
                 {dayEntries.map((entry) => {
                   const workType = workTypeById.get(entry.work_type_id)

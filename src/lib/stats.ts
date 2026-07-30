@@ -1,4 +1,4 @@
-import type { AdvanceDeduction, Allowance, Entry, UserSetting, WorkType } from './models'
+import type { AdvanceDeduction, Allowance, DayOff, DayOffReason, Entry, UserSetting, WorkType } from './models'
 
 /**
  * Tính kỳ "Tháng" và các con số thống kê (REQ-6, REQ-6.1).
@@ -179,6 +179,14 @@ export interface PeriodStats {
    * hiển thị số âm, không kẹp về 0. Đừng `Math.max(0, ...)` ở đây.
    */
   netIncome: number
+
+  /** Số ngày được đánh dấu nghỉ trong kỳ (REQ-4). */
+  dayOffCount: number
+  /**
+   * Số ngày nghỉ tách theo lý do — chỉ chứa lý do THỰC SỰ có trong kỳ, để UI
+   * không phải hiện 5 dòng trong đó 4 dòng bằng 0.
+   */
+  dayOffByReason: Partial<Record<DayOffReason, number>>
 }
 
 /** `start`/`end` bao gồm cả 2 đầu; so sánh chuỗi `yyyy-MM-dd` là đủ (cùng định dạng, cùng độ dài). */
@@ -253,6 +261,16 @@ export function computePeriodStats(
    * hơn** app cho cùng một tài khoản — trái với chính lời hứa ở đầu file này.
    */
   allowances: Allowance[] = [],
+  /**
+   * Ngày nghỉ (P7). Mặc định `[]`.
+   *
+   * ⚠️ CHỈ dùng để ĐẾM (REQ-4). Ngày nghỉ **không** sinh công và **không** sinh
+   * thu nhập (REQ-2) — đừng đưa nó vào `totalWorkUnits`, `totalIncome` hay
+   * `breakdown` dưới bất kỳ hình thức nào. Nếu một ngày vừa có ngày nghỉ vừa có
+   * bản ghi công (đi làm bù nửa buổi, REQ-5) thì bản ghi công đó vẫn tính bình
+   * thường — hai thứ cùng tồn tại được, không loại trừ nhau.
+   */
+  dayOffs: DayOff[] = [],
 ): PeriodStats {
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
   const inSpan = entries.filter((entry) => isWithinSpan(entry.date, span))
@@ -305,6 +323,13 @@ export function computePeriodStats(
   const allowanceIncome =
     allowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
 
+  // REQ-4 — chỉ ĐẾM, không tính tiền/công. Xem cảnh báo ở tham số .
+  const dayOffsInSpan = dayOffs.filter((d) => isWithinSpan(d.date, span))
+  const dayOffByReason: Partial<Record<DayOffReason, number>> = {}
+  for (const d of dayOffsInSpan) {
+    dayOffByReason[d.reason] = (dayOffByReason[d.reason] ?? 0) + 1
+  }
+
   return {
     span,
     entryCount: inSpan.length,
@@ -317,6 +342,8 @@ export function computePeriodStats(
     breakdown,
     totalAdvances,
     totalDeductions,
+    dayOffCount: dayOffsInSpan.length,
+    dayOffByReason,
     // Trừ từ tổng thu nhập ĐÃ GỒM phụ cấp — không phải từ `totalIncome` cục bộ
     // (chỉ có phần entry). Dùng biến cục bộ ở đây là lệch số lần thứ hai.
     // KHÔNG kẹp về 0 — xem chú thích của `netIncome` ở `PeriodStats`.
