@@ -8,7 +8,7 @@
  * trang thành `/reconcile` làm xoá `common.nav.stats`, trong khi trang chủ vẫn
  * `common('nav.stats')` — build sạch, trang chủ vỡ.
  *
- * Ba kiểm tra:
+ * Bốn kiểm tra:
  *   1. **vi và en có cùng tập khoá** (đệ quy). Lệch là lỗi runtime ở đúng locale
  *      thiếu khoá — thứ rất dễ lọt vì ta hầu như chỉ mở tiếng Việt.
  *   2. **Mọi `nav.<key>` dùng trong `src/` đều tồn tại** ở cả 2 locale. Giới hạn ở
@@ -18,6 +18,15 @@
  *   3. **Mọi mục trong `NAV`/`APP_NAV` của `src/lib/nav.ts` có copy.** Thêm
  *      2026-07-30 vì kiểm tra 2 có lỗ: nav được render bằng template literal
  *      `t(\`nav.${item.key}\`)`, mà kiểm tra 2 chỉ thấy chuỗi hằng.
+ *   4. **Namespace mà Client Component dùng đều có trong `clientMessages`** của
+ *      `[locale]/layout.tsx`. Thêm 2026-07-30 sau lỗi runtime `Could not resolve
+ *      'org'`: layout cố ý chỉ gửi một allowlist namespace sang client, nên khoá
+ *      **có tồn tại** ở cả 2 locale mà vẫn thiếu **chỉ ở phía client** — kiểm tra
+ *      1–3 đều pass, `npm run build` cũng pass.
+ *
+ * 📌 Cả 3 kiểm tra thêm sau đều ra đời từ **một lỗi runtime thật đã xảy ra**, không
+ * phải từ suy đoán. Mỗi lần là cùng một kiểu: khoá message giải quyết lúc CHẠY, nên
+ * `build` xanh không nói gì về việc trang có mở được hay không.
  *
  * Chạy: `npm run check:messages`
  */
@@ -131,6 +140,57 @@ for (const key of navKeysFromArrays) {
   }
 }
 
+// ── 4. namespace của Client Component phải có trong `clientMessages` ──────
+/**
+ * 🔴 Thêm 2026-07-30 sau một lỗi runtime thật: `MISSING_MESSAGE: Could not resolve
+ * 'org'`. Màn `/org` thêm namespace `org` + 2 Client Component dùng nó, nhưng
+ * không thêm vào danh sách `clientMessages` ở `[locale]/layout.tsx`.
+ *
+ * `npm run build` pass, kiểm tra 1–3 pass — vì khoá **có tồn tại** ở cả 2 locale.
+ * Thứ thiếu là ở chỗ khác: layout cố ý **chỉ gửi một allowlist namespace** sang
+ * client (để không nhồi nguyên văn chính sách quyền riêng tư vào payload mọi
+ * trang), nên một namespace ngoài allowlist là `undefined` **chỉ ở phía client**.
+ *
+ * Layout đã có sẵn một comment cảnh báo đúng điều này. Nó không đủ — người sửa
+ * (chính tôi) đọc rồi vẫn bỏ sót. Nên chuyển nó thành kiểm tra máy chạy.
+ *
+ * Cách nhận biết Client Component: file có `'use client'` ở đầu. Chỉ quét file có
+ * chỉ thị đó, vì Server Component đọc thẳng từ `getTranslations` và **không** đi
+ * qua allowlist — bắt chúng vào đây sẽ đòi gửi cả `privacy`/`terms` sang client,
+ * đúng thứ allowlist tồn tại để tránh.
+ */
+const LAYOUT = 'src/app/[locale]/layout.tsx'
+const layoutSource = readFileSync(LAYOUT, 'utf8')
+const clientBlock = layoutSource.match(/const clientMessages = \{([\s\S]*?)\n {2}\}/)
+if (!clientBlock) {
+  // Không đọc được allowlist = mất hẳn kiểm tra 4. Báo lỗi thay vì im lặng "OK".
+  problems.push(
+    `Không đọc được \`const clientMessages = {...}\` trong ${LAYOUT} — regex của kiểm tra 4 đã lỗi thời`,
+  )
+}
+const allowlist = new Set(
+  clientBlock
+    ? [...stripComments(clientBlock[1]).matchAll(/^\s*([A-Za-z0-9_]+)\s*:/gm)].map((m) => m[1])
+    : [],
+)
+
+for (const file of walkFiles(SRC_DIR)) {
+  const raw = readFileSync(file, 'utf8')
+  // `'use client'` phải ở đầu file mới có hiệu lực — kiểm 3 dòng đầu, không phải
+  // cả file (một chuỗi `'use client'` nằm trong comment giữa file không tính).
+  const isClient = /^\s*(['"])use client\1/.test(raw)
+  if (!isClient) continue
+  const source = stripComments(raw)
+  for (const m of source.matchAll(/useTranslations\(\s*['"`]([A-Za-z0-9_]+)['"`]/g)) {
+    const ns = m[1]
+    if (!allowlist.has(ns)) {
+      problems.push(
+        `\`${file}\` là Client Component dùng useTranslations('${ns}') nhưng '${ns}' KHÔNG có trong clientMessages ở ${LAYOUT}`,
+      )
+    }
+  }
+}
+
 if (problems.length > 0) {
   console.error(`check-messages: ${problems.length} vấn đề\n`)
   for (const problem of problems) console.error(`  ✗ ${problem}`)
@@ -141,5 +201,5 @@ if (problems.length > 0) {
 const total = keySets[LOCALES[0]].size
 console.log(
   `check-messages: OK — ${total} khoá khớp giữa ${LOCALES.join('/')}, ` +
-    `${navReferences.size} tham chiếu nav hằng + ${navKeysFromArrays.size} mục trong mảng nav`,
+    `${navReferences.size} tham chiếu nav hằng + ${navKeysFromArrays.size} mục nav + ${allowlist.size} namespace client`,
 )

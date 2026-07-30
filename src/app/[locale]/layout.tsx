@@ -113,6 +113,20 @@ export default async function LocaleLayout({
     settings: messages.settings,
     // `AccountMenu` + `AccountPanel` (ca 2 Client) dung namespace nay.
     account: messages.account,
+    /*
+     * `OrgPanel` + `OrgOnboarding` (cả 2 Client — form + `useTransition` gọi Server
+     * Action) dùng `useTranslations('org')`. 83 key, namespace lớn nhất gửi sang
+     * client, nhưng không có cách nào tránh: toàn bộ màn `/org` là tương tác
+     * (đổi vai trò, ngưng/mở, mốc ngày, mã mời, chuyển quyền) nên gần như mọi key
+     * đều dùng từ phía client.
+     *
+     * 🔴 Bỏ sót dòng này chính là lỗi đã xảy ra thật lúc thêm màn `/org`
+     * (2026-07-30): `MISSING_MESSAGE: Could not resolve 'org'`. Cảnh báo ngay phía
+     * trên đã nói đúng điều đó, và `npm run build` + `check:messages` **đều pass** —
+     * nên `check:messages` giờ có kiểm tra 4 tự đối chiếu danh sách này với các
+     * Client Component, thay vì trông vào việc người sửa đọc được cảnh báo.
+     */
+    org: messages.org,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
