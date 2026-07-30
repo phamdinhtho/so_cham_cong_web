@@ -1,0 +1,100 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.input {
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.hint,
+.note {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.info {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+/* Cảnh báo đồng bộ: viền cảnh báo chứ không phải chữ mờ — nó là hành vi có thể
+   làm mất thay đổi của người dùng, không phải một chú thích phụ. */
+.warning {
+  margin: 0;
+  font-size: 13px;
+  background: var(--surface-2);
+  border-left: 3px solid #d9a2a6;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text-muted);
+}
+
+:global([data-theme='dark']) .warning {
+  border-left-color: #6b3a3d;
+}
+
+.actions {
+  display: flex;
+}
+
+.submit {
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: none;
+  border-radius: 999px;
+  padding: 10px 20px;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -42,6 +42,14 @@ export const WEB_ERROR_CODE = {
   MALFORMED: 'WEB_MALFORMED_RESPONSE',
   /** Thiếu cấu hình `API_BASE_URL`. */
   MISCONFIGURED: 'WEB_MISCONFIGURED',
+  /**
+   * Ngày chốt công ngoài 0..28 (P10). Do **Server Action tự kiểm**, không phải
+   * backend trả — Server Action là endpoint thật, gọi trực tiếp được, nên không
+   * dựa vào validate ở client.
+   */
+  INVALID_PAY_PERIOD: 'WEB_INVALID_PAY_PERIOD',
+  /** Mục tiêu công ≤ 0. Cùng lý do như trên. */
+  INVALID_GOAL: 'WEB_INVALID_GOAL',
 } as const
 
 /**

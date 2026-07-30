@@ -1,0 +1,231 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.printBtn {
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: none;
+  border-radius: 999px;
+  padding: 10px 20px;
+  cursor: pointer;
+}
+
+.toggleLink {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--brand-dark);
+}
+
+.sheet {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 26px 28px;
+}
+
+.header {
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.meta dt {
+  color: var(--text-muted);
+}
+
+.meta dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14.5px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid var(--border);
+  padding: 7px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-bottom: 2px solid var(--border);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.numCol {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.noteCol {
+  overflow-wrap: anywhere;
+}
+
+.totals {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  max-width: 360px;
+  margin-left: auto;
+}
+
+.totalRow,
+.netRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  font-size: 14px;
+}
+
+.totalRow + .totalRow {
+  border-top: 1px solid var(--border);
+}
+
+.netRow {
+  border-top: 2px solid var(--border);
+  margin-top: 4px;
+  padding-top: 11px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.totalRow span,
+.netRow span {
+  color: var(--text-muted);
+}
+
+.netRow span {
+  color: var(--text);
+}
+
+.totalRow strong,
+.netRow strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  margin-top: 40px;
+}
+
+.signBox {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.signLabel {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.signLine {
+  border-bottom: 1px solid var(--text-muted);
+}
+
+/*
+ * ── IN ──────────────────────────────────────────────────────────────
+ *
+ * Đây là phần khiến P11 hoạt động trên web mà không cần thư viện PDF nào: browser
+ * "In → Lưu thành PDF" cho ra file có **chữ chọn/copy được**, khác bản app (capture
+ * PNG rồi nhúng vào PDF nên chữ là ảnh).
+ */
+@media print {
+  /* Ẩn khung app: header/nav/toolbar không thuộc phiếu công. `:global` vì đây là
+     class của AppShell, không phải của module này. */
+  :global(header),
+  .toolbar {
+    display: none !important;
+  }
+
+  .page {
+    gap: 0;
+  }
+
+  /* Phiếu in không cần bóng/viền/nền — chúng chỉ tốn mực và làm bản in mờ. */
+  .sheet {
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  /* Không để một dòng bị cắt ngang giữa 2 trang giấy. */
+  .table tr {
+    break-inside: avoid;
+  }
+
+  /* Tổng + chỗ ký phải nằm cùng một trang với nhau: một tờ giấy chỉ có chỗ ký mà
+     không có con số là vô nghĩa khi đối soát. */
+  .totals,
+  .signatures {
+    break-inside: avoid;
+  }
+
+  .signatures {
+    break-before: avoid;
+  }
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    padding: 18px 16px;
+  }
+
+  .totals {
+    max-width: none;
+  }
+
+  .signatures {
+    gap: 24px;
+  }
+}

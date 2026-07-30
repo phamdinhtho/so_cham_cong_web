@@ -1,10 +1,17 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { PeriodSettingsForm } from '@/components/PeriodSettingsForm'
 import { RateMatrix } from '@/components/RateMatrix'
 import { WorkTypeManager } from '@/components/WorkTypeManager'
 import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { apiFetch } from '@/lib/api'
-import type { WorkType, Workplace, WorkplaceRate } from '@/lib/models'
+import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
+import {
+  MONTHLY_GOAL_SETTING_KEY,
+  PAY_PERIOD_SETTING_KEY,
+  readMonthlyGoal,
+  readPayPeriodEndDay,
+} from '@/lib/stats'
 import s from './settings.module.css'
 
 export async function generateMetadata({
@@ -41,10 +48,11 @@ export default async function SettingsPage({
   setRequestLocale(locale)
   const t = await getTranslations({ locale, namespace: 'settings' })
 
-  const [workTypes, workplaces, rates] = await Promise.all([
+  const [workTypes, workplaces, rates, settings] = await Promise.all([
     apiFetch<WorkType[]>('/work-types'),
     apiFetch<Workplace[]>('/workplaces'),
     apiFetch<WorkplaceRate[]>('/workplace-rates'),
+    apiFetch<UserSetting[]>('/user-settings'),
   ])
 
   const sortedWorkplaces = [...workplaces].sort(
@@ -57,6 +65,19 @@ export default async function SettingsPage({
       <h1>{t('title')}</h1>
 
       <div className={s.sections}>
+        {/* Kỳ công đứng ĐẦU: nó đổi ranh giới kỳ nên đổi mọi con số ở 3 màn còn
+            lại — quan trọng hơn cấu hình loại công/nơi làm việc. */}
+        <section className={s.card}>
+          <h2 className={s.sectionTitle}>{t('periodTitle')}</h2>
+          <PeriodSettingsForm
+            initialPayPeriodEndDay={readPayPeriodEndDay(settings)}
+            initialMonthlyGoal={readMonthlyGoal(settings)}
+            hasServerValues={settings.some(
+              (row) => row.key === PAY_PERIOD_SETTING_KEY || row.key === MONTHLY_GOAL_SETTING_KEY,
+            )}
+          />
+        </section>
+
         <section className={s.card}>
           <h2 className={s.sectionTitle}>{t('workTypesTitle')}</h2>
           <WorkTypeManager items={workTypes} />

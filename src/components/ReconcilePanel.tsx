@@ -99,6 +99,11 @@ export async function ReconcilePanel({
         >
           {t('exportCsv')}
         </a>
+        {/* Phiếu công (P11) — bản IN ĐƯỢC, có chỗ ký hai bên. Khác CSV: CSV để mở
+            bằng Excel, phiếu công để in ra giấy cho hai bên ký. */}
+        <Link className={s.exportLink} href={`/slip?anchor=${stats.span.start}`}>
+          {t('workSlip')}
+        </Link>
       </header>
 
       {/* Số công/giờ/ngày — bối cảnh cho phần tiền bên dưới, không phải mục đích chính. */}

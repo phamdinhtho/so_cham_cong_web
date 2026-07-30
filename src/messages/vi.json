@@ -29,7 +29,9 @@
     "SOCIAL_001": "Đăng nhập Google chưa được bật. Hãy dùng email và mật khẩu.",
     "SOCIAL_002": "Đăng nhập Zalo chưa được bật. Hãy dùng email và mật khẩu.",
     "NEWSLETTER_001": "Link này không đúng hoặc đã được dùng rồi.",
-    "NEWSLETTER_002": "Link này đã quá hạn. Hãy đăng ký lại để nhận link mới."
+    "NEWSLETTER_002": "Link này đã quá hạn. Hãy đăng ký lại để nhận link mới.",
+    "WEB_INVALID_PAY_PERIOD": "Ngày chốt công phải từ 0 tới 28.",
+    "WEB_INVALID_GOAL": "Mục tiêu công phải lớn hơn 0."
   },
   "auth": {
     "shared": {
@@ -941,7 +943,8 @@
     "advancesTitle": "Tạm ứng & khoản trừ",
     "advancesHint": "Trừ khỏi thu nhập gộp để ra Thực nhận. Chỉ hiện các khoản thuộc kỳ đang xem.",
     "empty": "Kỳ này chưa có dữ liệu nào.",
-    "exportCsv": "Xuất CSV"
+    "exportCsv": "Xuất CSV",
+    "workSlip": "Phiếu công"
   },
   "timesheet": {
     "metaTitle": "Chấm công — Sổ Chấm Công",
@@ -962,7 +965,18 @@
     "rateMatrixEmpty": "Cần có ít nhất một nơi làm việc và một loại công để khai đơn giá riêng.",
     "rateMatrixSave": "Lưu bảng đơn giá",
     "rateMatrixSaved": "Đã lưu.",
-    "rateInvalid": "Đơn giá phải là số không âm."
+    "rateInvalid": "Đơn giá phải là số không âm.",
+    "periodTitle": "Kỳ công & mục tiêu",
+    "payPeriodLabel": "Ngày chốt công (0 = tháng dương lịch)",
+    "payPeriodCalendar": "Đang dùng tháng dương lịch: từ ngày 1 tới ngày cuối tháng.",
+    "payPeriodExample": "Kỳ sẽ tính từ ngày {next} tháng trước tới ngày {day} tháng này.",
+    "payPeriodInvalid": "Ngày chốt công phải từ 0 tới 28.",
+    "goalLabel": "Mục tiêu công mỗi kỳ",
+    "goalHint": "Dùng cho vòng tiến độ ở Tổng quan. Tính cho cả kỳ, không chia theo ngày.",
+    "goalInvalid": "Mục tiêu công phải lớn hơn 0.",
+    "periodSaved": "Đã lưu kỳ công & mục tiêu.",
+    "periodUsingDefaults": "Máy chủ chưa có cấu hình của bạn — đang hiển thị mặc định (tháng dương lịch, 26 công). Lưu ở đây là ghi lên máy chủ.",
+    "syncWarning": "Lưu ý đồng bộ: nếu bạn cũng dùng app trên điện thoại, lần bấm \"Sao lưu lên máy chủ\" trên app sẽ ghi đè giá trị này bằng giá trị của điện thoại. Muốn giữ thay đổi vừa làm ở đây thì trên app hãy bấm \"Khôi phục từ máy chủ\" trước."
   },
   "account": {
     "metaTitle": "Tài khoản — Sổ Chấm Công",
@@ -1056,5 +1070,35 @@
     "totalAdvances": "Tổng tạm ứng",
     "totalDeductions": "Tổng khoản trừ",
     "netIncome": "Thực nhận"
+  },
+  "slip": {
+    "metaTitle": "Phiếu công — Sổ Chấm Công",
+    "title": "PHIẾU CÔNG",
+    "print": "In / Lưu PDF",
+    "hideMoney": "Ẩn cột tiền",
+    "showMoney": "Hiện cột tiền",
+    "backToReconcile": "← Về Đối soát",
+    "person": "Người làm",
+    "period": "Kỳ",
+    "periodDefault": "Tháng {month}/{year}",
+    "periodCustom": "Tháng {month}/{year} ({start} – {end})",
+    "empty": "Kỳ này chưa có buổi chấm công nào.",
+    "colDate": "Ngày",
+    "colWorkType": "Loại công",
+    "colWorkplace": "Nơi làm việc",
+    "colHours": "Giờ",
+    "colWorkUnits": "Công",
+    "colIncome": "Thành tiền",
+    "colNote": "Ghi chú",
+    "unknownWorkType": "(loại công đã xoá)",
+    "totalWorkUnits": "Tổng công",
+    "totalHours": "Tổng giờ",
+    "dayOffCount": "Số ngày nghỉ",
+    "totalIncome": "Thu nhập gộp",
+    "totalAdvances": "Tạm ứng",
+    "totalDeductions": "Khoản trừ",
+    "netIncome": "Thực nhận",
+    "signWorker": "Người làm ký",
+    "signEmployer": "Chủ ký"
   }
 }

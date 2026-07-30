@@ -75,6 +75,11 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   WEB_ERROR_CODE.NETWORK,
   WEB_ERROR_CODE.MALFORMED,
   WEB_ERROR_CODE.MISCONFIGURED,
+  // Do Server Action tự kiểm (P10) — phải đăng ký ở đây, nếu không
+  // `errorMessageKeyForCode` sẽ trả `unknown` và người dùng thấy "lỗi không rõ"
+  // cho một lỗi hoàn toàn rõ.
+  WEB_ERROR_CODE.INVALID_PAY_PERIOD,
+  WEB_ERROR_CODE.INVALID_GOAL,
 ])
 
 /** Key dùng khi code không nhận diện được — phải tồn tại trong messages. */

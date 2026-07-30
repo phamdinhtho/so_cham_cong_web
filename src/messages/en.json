@@ -29,7 +29,9 @@
     "SOCIAL_001": "Google sign-in is not enabled yet. Please use your email and password.",
     "SOCIAL_002": "Zalo sign-in is not enabled yet. Please use your email and password.",
     "NEWSLETTER_001": "This link is not valid or has already been used.",
-    "NEWSLETTER_002": "This link has expired. Subscribe again to get a new one."
+    "NEWSLETTER_002": "This link has expired. Subscribe again to get a new one.",
+    "WEB_INVALID_PAY_PERIOD": "Pay period end day must be between 0 and 28.",
+    "WEB_INVALID_GOAL": "The goal must be greater than 0."
   },
   "auth": {
     "shared": {
@@ -941,7 +943,8 @@
     "advancesTitle": "Advances & deductions",
     "advancesHint": "Subtracted from gross income to give net pay. Only items in the current period are shown.",
     "empty": "No data in this period yet.",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "workSlip": "Work slip"
   },
   "timesheet": {
     "metaTitle": "Timesheet — Attendance",
@@ -962,7 +965,18 @@
     "rateMatrixEmpty": "You need at least one workplace and one work type to set per-pair rates.",
     "rateMatrixSave": "Save rates",
     "rateMatrixSaved": "Saved.",
-    "rateInvalid": "Rate must be a non-negative number."
+    "rateInvalid": "Rate must be a non-negative number.",
+    "periodTitle": "Pay period & goal",
+    "payPeriodLabel": "Pay period end day (0 = calendar month)",
+    "payPeriodCalendar": "Using the calendar month: from the 1st to the last day.",
+    "payPeriodExample": "The period will run from the {next}th of the previous month to the {day}th of this month.",
+    "payPeriodInvalid": "Pay period end day must be between 0 and 28.",
+    "goalLabel": "Work-unit goal per period",
+    "goalHint": "Used by the progress ring on Overview. Covers the whole period; not pro-rated by day.",
+    "goalInvalid": "The goal must be greater than 0.",
+    "periodSaved": "Pay period & goal saved.",
+    "periodUsingDefaults": "The server has no configuration for you yet — showing defaults (calendar month, 26 work units). Saving here writes them to the server.",
+    "syncWarning": "Sync note: if you also use the mobile app, tapping \"Back up to server\" there will overwrite this value with the phone one. To keep what you just changed here, tap \"Restore from server\" in the app first."
   },
   "account": {
     "metaTitle": "Account — Attendance",
@@ -1056,5 +1070,35 @@
     "totalAdvances": "Total advances",
     "totalDeductions": "Total deductions",
     "netIncome": "Net pay"
+  },
+  "slip": {
+    "metaTitle": "Work slip — Attendance",
+    "title": "WORK SLIP",
+    "print": "Print / Save PDF",
+    "hideMoney": "Hide money column",
+    "showMoney": "Show money column",
+    "backToReconcile": "← Back to Reconcile",
+    "person": "Worker",
+    "period": "Period",
+    "periodDefault": "{month}/{year}",
+    "periodCustom": "{month}/{year} ({start} – {end})",
+    "empty": "No work logged in this period.",
+    "colDate": "Date",
+    "colWorkType": "Work type",
+    "colWorkplace": "Workplace",
+    "colHours": "Hours",
+    "colWorkUnits": "Units",
+    "colIncome": "Amount",
+    "colNote": "Note",
+    "unknownWorkType": "(deleted work type)",
+    "totalWorkUnits": "Total units",
+    "totalHours": "Total hours",
+    "dayOffCount": "Days off",
+    "totalIncome": "Gross income",
+    "totalAdvances": "Advances",
+    "totalDeductions": "Deductions",
+    "netIncome": "Net pay",
+    "signWorker": "Worker signature",
+    "signEmployer": "Employer signature"
   }
 }
