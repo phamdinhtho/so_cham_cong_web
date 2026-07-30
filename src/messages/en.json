@@ -128,7 +128,8 @@
       "workTypes": "Work types",
       "stats": "Stats",
       "contact": "Contact",
-      "advanceDeductions": "Advances"
+      "advanceDeductions": "Advances",
+      "allowances": "Allowances"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
@@ -734,7 +735,9 @@
     "breakdownEntries": "{count} entries",
     "totalAdvances": "Advances",
     "totalDeductions": "Deductions",
-    "netIncome": "Net pay"
+    "netIncome": "Net pay",
+    "entriesIncome": "Work pay",
+    "allowanceIncome": "Allowances"
   },
   "contact": {
     "metaTitle": "Contact & support — Attendance",
@@ -848,5 +851,30 @@
     "fieldType": "Type",
     "fieldNote": "Note",
     "amountInvalid": "Amount must be greater than 0."
+  },
+  "allowances": {
+    "metaTitle": "Allowances — Attendance",
+    "title": "Recurring allowances",
+    "lead": "Recurring add-ons (lunch, fuel…), independent of work-type rates. Allocated across the days of the period in Stats.",
+    "empty": "No allowances yet.",
+    "addNew": "Add allowance",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this allowance?",
+    "save": "Save",
+    "cancel": "Cancel",
+    "fieldName": "Name",
+    "fieldAmount": "Amount",
+    "fieldFrequency": "Frequency",
+    "totalDaily": "Total per day",
+    "perDay": "≈ {value}/day",
+    "nameInvalid": "Enter an allowance name.",
+    "amountInvalid": "Amount cannot be negative.",
+    "frequency": {
+      "hour": "Per hour",
+      "day": "Per day",
+      "week": "Per week",
+      "month": "Per month"
+    }
   }
 }

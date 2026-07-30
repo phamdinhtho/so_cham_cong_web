@@ -1,4 +1,4 @@
-import type { AdvanceDeduction, Entry, UserSetting, WorkType } from './models'
+import type { AdvanceDeduction, Allowance, Entry, UserSetting, WorkType } from './models'
 
 /**
  * Tính kỳ "Tháng" và các con số thống kê (REQ-6, REQ-6.1).
@@ -154,7 +154,16 @@ export interface PeriodStats {
   totalHours: number
   /** Tổng công quy đổi = Σ coefficient × (hours / standard_hours). */
   totalWorkUnits: number
-  /** Tổng thu nhập ước tính = Σ công quy đổi × unit_rate của loại công. */
+  /**
+   * Thu nhập từ **các buổi chấm công** = Σ công quy đổi × unit_rate.
+   *
+   * 🔴 Đây KHÔNG phải tổng thu nhập — xem `totalIncome`. Trước 2026-07-30 field
+   * `totalIncome` mang đúng con số này và đó là **lỗi lệch số với app**.
+   */
+  entriesIncome: number
+  /** Phụ cấp phân bổ cho kỳ = Σ `allowanceDailyRate` × số ngày của kỳ. */
+  allowanceIncome: number
+  /** Tổng thu nhập = `entriesIncome + allowanceIncome` — khớp công thức app. */
   totalIncome: number
   /** Bóc tách theo loại công, giảm dần theo số công. */
   breakdown: WorkTypeBreakdown[]
@@ -177,6 +186,44 @@ export function isWithinSpan(date: string, span: DateSpan): boolean {
   return date >= span.start && date <= span.end
 }
 
+/** Số ngày của kỳ, **tính cả 2 đầu** — khớp `DateSpan.days` bên app. */
+export function spanDays(span: DateSpan): number {
+  const [ys, ms, ds] = span.start.split('-').map(Number)
+  const [ye, me, de] = span.end.split('-').map(Number)
+  const start = Date.UTC(ys, ms - 1, ds)
+  const end = Date.UTC(ye, me - 1, de)
+  // `Date.UTC` chứ không `new Date(y, m, d)`: giờ địa phương có DST sẽ làm phép
+  // trừ ra 23h/25h và chia 86400000 bị lệch 1 ngày ở đúng những kỳ chứa mốc đổi
+  // giờ. Việt Nam không có DST, nhưng công thức không nên phụ thuộc điều đó.
+  return Math.round((end - start) / 86_400_000) + 1
+}
+
+/**
+ * Quy đổi phụ cấp về mức tương đương **theo ngày**, để phân bổ theo tỷ lệ trên
+ * một khoảng thời gian bất kỳ.
+ *
+ * ⚠️ COPY 1:1 từ `Allowance.dailyRate` bên app
+ * (`so_cham_cong_app/lib/data/models/allowance.dart`) — kể cả các con số "kỳ lạ"
+ * (`hour` × 8 giờ của một ngày công chuẩn, `week` ÷ 7, `month` ÷ 30). Sửa bên nào
+ * thì phải sửa cả bên kia, nếu không cùng một tài khoản sẽ ra 2 con số thu nhập.
+ */
+export function allowanceDailyRate(allowance: Allowance): number {
+  const amount = Number(allowance.amount)
+  if (!Number.isFinite(amount)) return 0
+  switch (allowance.frequency) {
+    case 'hour':
+      return amount * 8
+    case 'day':
+      return amount
+    case 'week':
+      return amount / 7
+    case 'month':
+      return amount / 30
+    default:
+      return 0
+  }
+}
+
 /**
  * Công thức (khớp `congFor`/`incomeFor` bên app):
  * - công quy đổi = `coefficient × (hours / standard_hours)`
@@ -197,6 +244,15 @@ export function computePeriodStats(
    * nên mặc định giữ mọi lời gọi cũ chạy đúng như trước thay vì buộc sửa hết.
    */
   advanceDeductions: AdvanceDeduction[] = [],
+  /**
+   * Phụ cấp định kỳ (P2). Mặc định `[]` cùng lý do như `advanceDeductions`.
+   *
+   * 🔴 Bỏ tham số này = **lệch số với app**: app tính
+   * `entriesIncome + allowancesDailyRate × span.days`
+   * (`stats_calculations.dart`), nên thiếu phụ cấp thì web hiện thu nhập **thấp
+   * hơn** app cho cùng một tài khoản — trái với chính lời hứa ở đầu file này.
+   */
+  allowances: Allowance[] = [],
 ): PeriodStats {
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
   const inSpan = entries.filter((entry) => isWithinSpan(entry.date, span))
@@ -244,17 +300,26 @@ export function computePeriodStats(
     else totalDeductions += amount
   }
 
+  // Phụ cấp phân bổ theo SỐ NGÀY CỦA KỲ, không theo số ngày có chấm công: đó là
+  // khoản định kỳ (ăn trưa, xăng xe) chứ không gắn với buổi làm nào. Khớp app.
+  const allowanceIncome =
+    allowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
+
   return {
     span,
     entryCount: inSpan.length,
     dayCount: days.size,
     totalHours,
     totalWorkUnits,
-    totalIncome,
+    entriesIncome: totalIncome,
+    allowanceIncome,
+    totalIncome: totalIncome + allowanceIncome,
     breakdown,
     totalAdvances,
     totalDeductions,
+    // Trừ từ tổng thu nhập ĐÃ GỒM phụ cấp — không phải từ `totalIncome` cục bộ
+    // (chỉ có phần entry). Dùng biến cục bộ ở đây là lệch số lần thứ hai.
     // KHÔNG kẹp về 0 — xem chú thích của `netIncome` ở `PeriodStats`.
-    netIncome: totalIncome - totalAdvances - totalDeductions,
+    netIncome: totalIncome + allowanceIncome - totalAdvances - totalDeductions,
   }
 }

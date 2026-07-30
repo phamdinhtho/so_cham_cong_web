@@ -59,6 +59,21 @@ export interface Entry {
   hours: number
 }
 
+/** Tần suất của phụ cấp — khớp `Allowance.frequency` phía app + `@IsIn` backend. */
+export type AllowanceFrequency = 'hour' | 'day' | 'week' | 'month'
+
+/**
+ * `GET /allowances` — khoản phụ cấp định kỳ (ăn trưa, xăng xe...), **cộng** vào
+ * thu nhập và **độc lập** với đơn giá của bất kỳ loại công nào (P2).
+ */
+export interface Allowance {
+  id: string
+  name: string
+  amount: number
+  frequency: AllowanceFrequency
+  sort_order: number
+}
+
 /** Tạm ứng (đã nhận trước) hoặc khoản trừ (phạt, tiền cơm...) — cùng bảng. */
 export type AdvanceDeductionType = 'advance' | 'deduction'
 

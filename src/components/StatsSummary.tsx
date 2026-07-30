@@ -91,6 +91,28 @@ export async function StatsSummary({
             tôi bao nhiêu").
           */}
           <div className={s.settlement}>
+            {/*
+              Bóc tách thu nhập gộp: nếu chỉ hiện một con số tổng thì phần phụ cấp
+              (month ÷ 30, hour × 8 — những phép đổi người dùng không đoán được)
+              trở thành "tiền từ đâu ra". Chỉ hiện khi có phụ cấp, để tài khoản
+              không dùng phụ cấp không phải đọc 2 dòng luôn bằng nhau.
+            */}
+            {stats.allowanceIncome > 0 ? (
+              <>
+                <div className={s.settleRow}>
+                  <span className={s.settleLabel}>{t('entriesIncome')}</span>
+                  <span className={s.settleValue}>
+                    {money.format(Math.round(stats.entriesIncome))}
+                  </span>
+                </div>
+                <div className={s.settleRow}>
+                  <span className={s.settleLabel}>{t('allowanceIncome')}</span>
+                  <span className={s.settleValue}>
+                    {money.format(Math.round(stats.allowanceIncome))}
+                  </span>
+                </div>
+              </>
+            ) : null}
             <div className={s.settleRow}>
               <span className={s.settleLabel}>{t('totalAdvances')}</span>
               <span className={s.settleValue}>

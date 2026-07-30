@@ -128,7 +128,8 @@
       "workTypes": "Loại công",
       "stats": "Thống kê",
       "contact": "Liên hệ",
-      "advanceDeductions": "Tạm ứng"
+      "advanceDeductions": "Tạm ứng",
+      "allowances": "Phụ cấp"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -734,7 +735,9 @@
     "breakdownEntries": "{count} lần",
     "totalAdvances": "Tạm ứng",
     "totalDeductions": "Khoản trừ",
-    "netIncome": "Thực nhận"
+    "netIncome": "Thực nhận",
+    "entriesIncome": "Tiền công",
+    "allowanceIncome": "Phụ cấp"
   },
   "contact": {
     "metaTitle": "Liên hệ & hỗ trợ — Sổ Chấm Công",
@@ -848,5 +851,30 @@
     "fieldType": "Phân loại",
     "fieldNote": "Ghi chú",
     "amountInvalid": "Số tiền phải lớn hơn 0."
+  },
+  "allowances": {
+    "metaTitle": "Phụ cấp — Sổ Chấm Công",
+    "title": "Phụ cấp định kỳ",
+    "lead": "Khoản cộng thêm theo định kỳ (ăn trưa, xăng xe…), độc lập với đơn giá loại công. Được phân bổ theo số ngày của kỳ ở Thống kê.",
+    "empty": "Chưa có phụ cấp nào.",
+    "addNew": "Thêm phụ cấp",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "deleteConfirm": "Xoá phụ cấp này?",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "fieldName": "Tên",
+    "fieldAmount": "Số tiền",
+    "fieldFrequency": "Tần suất",
+    "totalDaily": "Tổng quy đổi mỗi ngày",
+    "perDay": "≈ {value}/ngày",
+    "nameInvalid": "Nhập tên phụ cấp.",
+    "amountInvalid": "Số tiền không được âm.",
+    "frequency": {
+      "hour": "Mỗi giờ",
+      "day": "Mỗi ngày",
+      "week": "Mỗi tuần",
+      "month": "Mỗi tháng"
+    }
   }
 }

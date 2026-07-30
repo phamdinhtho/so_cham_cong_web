@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { StatsSummary } from '@/components/StatsSummary'
 import { apiFetch } from '@/lib/api'
-import type { AdvanceDeduction, Entry, UserSetting, WorkType } from '@/lib/models'
+import type { AdvanceDeduction, Allowance, Entry, UserSetting, WorkType } from '@/lib/models'
 import {
   computePeriodStats,
   parseAnchor,
@@ -33,16 +33,21 @@ export default async function StatsPage({
   const { anchor: rawAnchor } = await searchParams
   const t = await getTranslations({ locale, namespace: 'stats' })
 
-  const [entries, workTypes, settings, advanceDeductions] = await Promise.all([
+  const [entries, workTypes, settings, advanceDeductions, allowances] = await Promise.all([
     apiFetch<Entry[]>('/entries'),
     apiFetch<WorkType[]>('/work-types'),
     apiFetch<UserSetting[]>('/user-settings'),
     apiFetch<AdvanceDeduction[]>('/advance-deductions'),
+    // BẮT BUỘC, không phải tuỳ chọn: thiếu phụ cấp thì thu nhập ở trang này
+    // THẤP HƠN app cho cùng một tài khoản — app tính
+    // `entriesIncome + allowancesDailyRate × span.days`. Đây là lỗi lệch số đã
+    // tồn tại từ khi có `/stats`, sửa 2026-07-30.
+    apiFetch<Allowance[]>('/allowances'),
   ])
 
   const payPeriodEndDay = readPayPeriodEndDay(settings)
   const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)
-  const stats = computePeriodStats(entries, workTypes, span, advanceDeductions)
+  const stats = computePeriodStats(entries, workTypes, span, advanceDeductions, allowances)
 
   // Chuyển kỳ bằng URL search param (không state phía client): back/forward của
   // browser hoạt động đúng, và link chia sẻ được — xem `docs/state.md` bước 2
