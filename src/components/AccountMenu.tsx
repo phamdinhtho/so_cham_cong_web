@@ -83,10 +83,12 @@ export function AccountMenu({
           Không có avatar thì hiện chữ cái đầu, không hiện ảnh vỡ.
         */}
         {avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- `next/image` đòi
-          // khai trước `remotePatterns` cho mọi host; avatar là URL người dùng tự
-          // nhập nên host là bất kỳ, và khai `**` là mở cửa SSRF qua bộ tối ưu ảnh.
-          // Ảnh 28×28 nên lợi ích tối ưu gần bằng 0 — đánh đổi có ý thức.
+          /* `next/image` đòi khai trước `remotePatterns` cho mọi host; avatar là URL
+             người dùng tự nhập nên host là bất kỳ, và khai `**` là mở cửa SSRF qua
+             bộ tối ưu ảnh. Ảnh 28×28 nên lợi ích tối ưu gần bằng 0 — đánh đổi có ý
+             thức. Directive phải nằm SÁT dòng `<img>`: `eslint-disable-next-line`
+             chỉ áp cho đúng dòng kế tiếp, đặt trước một comment khác là vô hiệu. */
+          // eslint-disable-next-line @next/next/no-img-element
           <img className={s.avatar} src={avatarUrl} alt="" width={28} height={28} />
         ) : (
           <span className={s.avatarFallback} aria-hidden="true">
