@@ -49,15 +49,38 @@ function isNextControlFlowError(error: unknown): boolean {
 }
 
 /**
- * Chuyển tiếp cookie của request hiện tại sang backend.
+ * Header cần chuyển tiếp sang backend: `cookie` + **IP thật của người dùng**.
  *
- * Đọc header `cookie` gốc (nguyên chuỗi) — KHÔNG dùng `cookies().toString()`:
- * `cookies()` trả `ReadonlyRequestCookies`, `.toString()` của nó không ra
- * đúng format header `Cookie:` nên sẽ forward sai mà không báo lỗi (backend
- * trả 401 không rõ nguyên nhân).
+ * ⚠️ `cookie` đọc từ header gốc (nguyên chuỗi) — **KHÔNG** dùng
+ * `cookies().toString()`: `cookies()` trả `ReadonlyRequestCookies` và
+ * `.toString()` của nó không ra đúng format header `Cookie:`, nên sẽ forward sai
+ * **mà không báo lỗi** (backend trả 401 không rõ nguyên nhân).
+ *
+ * 🔴 **Thiếu IP là lỗi thật, không phải tinh chỉnh** (thêm 2026-07-30).
+ * `AuthenticationController` có `auth_rate_limiter` ở cấp class — 30 req/15 phút
+ * tính theo **`req.ip`** — và `GET /auth/me` nằm trong đó, được `(app)/layout.tsx`
+ * gọi ở **mọi** lần render. Không forward IP thì backend thấy mọi request đến từ
+ * **một** IP duy nhất (server Next), nên toàn bộ người dùng đã đăng nhập **dùng
+ * chung một hạn mức 30/15 phút**: đủ vài người xem app cùng lúc là tất cả nhận
+ * 429.
+ *
+ * `src/lib/auth-proxy.ts` đã forward đúng 2 header này từ trước — file này thì
+ * không, và đó là lệch chứ không phải chủ đích.
+ *
+ * ⚠️ Cần `TRUST_PROXY=true` phía backend để `req.ip` đọc từ `x-forwarded-for`;
+ * nếu không thì header được gửi nhưng backend vẫn đếm theo IP kết nối.
  */
-async function forwardedCookie(): Promise<string> {
-  return (await headers()).get('cookie') ?? ''
+async function forwardedHeaders(hasBody: boolean): Promise<Record<string, string>> {
+  const incoming = await headers()
+  const result: Record<string, string> = { cookie: incoming.get('cookie') ?? '' }
+
+  const forwardedFor = incoming.get('x-forwarded-for')
+  if (forwardedFor) result['x-forwarded-for'] = forwardedFor
+  const realIp = incoming.get('x-real-ip')
+  if (realIp) result['x-real-ip'] = realIp
+
+  if (hasBody) result['content-type'] = 'application/json'
+  return result
 }
 
 /**
@@ -84,10 +107,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     res = await fetch(url, {
       method,
       cache: 'no-store',
-      headers: {
-        cookie: await forwardedCookie(),
-        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-      },
+      headers: await forwardedHeaders(body !== undefined),
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     })
   } catch (cause) {
