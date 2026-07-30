@@ -43,7 +43,7 @@ function revalidateEntries() {
   revalidatePath('/[locale]/entries', 'page')
   // Thống kê tính từ chính danh sách entry — không revalidate là số liệu lệch
   // ngay sau khi thêm/sửa/xoá.
-  revalidatePath('/[locale]/stats', 'page')
+  revalidatePath('/[locale]/reconcile', 'page')
 }
 
 /**

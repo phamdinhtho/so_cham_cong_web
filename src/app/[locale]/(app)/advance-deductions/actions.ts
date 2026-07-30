@@ -36,10 +36,10 @@ function failed(error: unknown): ActionResult {
 }
 
 function revalidateAdvanceDeductions() {
-  revalidatePath('/[locale]/advance-deductions', 'page')
-  // Thống kê tính "Thực nhận" từ chính danh sách này — không revalidate là số
-  // liệu lệch ngay sau khi thêm/sửa/xoá. Đúng lỗi `entries/actions.ts` đã xử lý.
-  revalidatePath('/[locale]/stats', 'page')
+  // Chỉ MỘT route: từ 2026-07-30 danh sách tạm ứng **và** con số "Thực nhận" tính
+  // từ nó đều nằm trên `/reconcile` (gộp từ `/stats` + `/advance-deductions`).
+  // Trước đó là 2 lời gọi tới 2 trang khác nhau.
+  revalidatePath('/[locale]/reconcile', 'page')
 }
 
 /**

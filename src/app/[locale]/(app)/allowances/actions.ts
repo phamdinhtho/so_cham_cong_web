@@ -30,11 +30,11 @@ function failed(error: unknown): ActionResult {
 }
 
 function revalidateAllowances() {
-  revalidatePath('/[locale]/allowances', 'page')
+  revalidatePath('/[locale]/settings', 'page')
   // BẮT BUỘC: phụ cấp là một phần của thu nhập (`allowanceIncome` trong
   // `computePeriodStats`), nên đổi phụ cấp mà không revalidate Thống kê là để
   // người dùng nhìn một con số thu nhập đã cũ.
-  revalidatePath('/[locale]/stats', 'page')
+  revalidatePath('/[locale]/reconcile', 'page')
 }
 
 export async function createAllowance(input: AllowanceInput): Promise<ActionResult> {

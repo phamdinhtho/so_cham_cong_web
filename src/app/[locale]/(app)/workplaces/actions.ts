@@ -30,11 +30,11 @@ function failed(error: unknown): ActionResult {
 }
 
 function revalidateWorkplaces() {
-  revalidatePath('/[locale]/workplaces', 'page')
+  revalidatePath('/[locale]/settings', 'page')
   // Bộ chọn nơi làm việc khi chấm công đọc danh sách này (REQ-3).
   revalidatePath('/[locale]/entries', 'page')
   // Thu nhập phụ thuộc đơn giá theo cặp (nơi, loại công) — REQ-5.
-  revalidatePath('/[locale]/stats', 'page')
+  revalidatePath('/[locale]/reconcile', 'page')
 }
 
 export async function createWorkplace(input: WorkplaceInput): Promise<ActionResult> {

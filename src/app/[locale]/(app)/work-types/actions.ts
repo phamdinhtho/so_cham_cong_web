@@ -40,11 +40,11 @@ function failed(error: unknown): ActionResult {
  * người dùng đang ở locale nào.
  */
 function revalidateWorkTypes() {
-  revalidatePath('/[locale]/work-types', 'page')
+  revalidatePath('/[locale]/settings', 'page')
   // Trang chấm công hiển thị tên/màu loại công trong danh sách entry, và trang
   // thống kê tính theo hệ số + đơn giá — cả 2 lệch ngay khi loại công đổi.
   revalidatePath('/[locale]/entries', 'page')
-  revalidatePath('/[locale]/stats', 'page')
+  revalidatePath('/[locale]/reconcile', 'page')
 }
 
 export async function createWorkType(input: WorkTypeInput): Promise<ActionResult> {

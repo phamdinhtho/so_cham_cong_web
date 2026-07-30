@@ -49,10 +49,16 @@ export default async function AccountPage({
 
   let deletionDueAt: string | null = null
   try {
-    const status = await apiFetch<{ pending: boolean; due_at: string | null }>(
+    // 🔴 Field la `scheduled_at`, KHONG phai `due_at` (sua 2026-07-30).
+    // `account_deletion.service.ts:25` tra `{ pending, scheduled_at }`. Doc sai ten
+    // -> luon `undefined` -> trang hien form "yeu cau xoa" cho ca nguoi DA co yeu
+    // cau dang cho, roi POST /request tra 409 ACCOUNT_DELETION_ALREADY_PENDING.
+    // TypeScript khong bat duoc: `apiFetch<T>` chi la khai bao ky vong, khong
+    // validate shape that.
+    const status = await apiFetch<{ pending: boolean; scheduled_at: string | null }>(
       '/account-deletion/status',
     )
-    deletionDueAt = status.pending ? status.due_at : null
+    deletionDueAt = status.pending ? status.scheduled_at : null
   } catch {
     deletionDueAt = null
   }

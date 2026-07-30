@@ -30,11 +30,11 @@ function failed(error: unknown): ActionResult {
 }
 
 function revalidateDayOffs() {
-  revalidatePath('/[locale]/day-offs', 'page')
-  // Thống kê đếm số ngày nghỉ trong kỳ (REQ-4).
-  revalidatePath('/[locale]/stats', 'page')
-  // Danh sách chấm công hiện nhãn ngày nghỉ cạnh tiêu đề ngày (REQ-3 chuyển thể).
+  // Màn "Chấm công" — nơi đánh dấu nghỉ và xem bản ghi công cùng một dòng ngày
+  // (REQ-3 chuyển thể). Từ 2026-07-30 gộp `/day-offs` vào đây nên chỉ còn 1 route.
   revalidatePath('/[locale]/entries', 'page')
+  // Đối soát đếm số ngày nghỉ trong kỳ (REQ-4).
+  revalidatePath('/[locale]/reconcile', 'page')
 }
 
 /**
