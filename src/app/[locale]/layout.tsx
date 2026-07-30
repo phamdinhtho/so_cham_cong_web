@@ -106,6 +106,7 @@ export default async function LocaleLayout({
     // `DayOffManager` (Client) + nhan ngay nghi trong `EntryManager` (Client).
     dayOffs: messages.dayOffs,
     workplaces: messages.workplaces,
+    reconcile: messages.reconcile,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
     // ~49 key nên chi phí payload chấp nhận được — khác `home` (dài, cố ý để
     // ngoài và truyền chuỗi qua props, xem `NewsletterForm`).

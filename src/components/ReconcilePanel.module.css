@@ -1,0 +1,236 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.periodBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.periodLabel {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.sectionTitle {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ── Tiles: bối cảnh số công/giờ/ngày ───────────────────────────── */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+}
+
+.tileLabel {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.tileValue {
+  font-size: 21px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tileHint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* ── Ledger: chuỗi tiền ─────────────────────────────────────────── */
+
+.ledger {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+}
+
+.row,
+.rowSubtotal,
+.rowTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.row + .row,
+.row + .rowSubtotal,
+.rowSubtotal + .row {
+  border-top: 1px solid var(--border);
+}
+
+/* Tổng gộp: gạch trên đậm hơn để mắt thấy đây là một mốc, không phải một dòng nữa. */
+.rowSubtotal {
+  border-top: 2px solid var(--border);
+}
+
+.rowTotal {
+  border-top: 2px solid var(--brand-border, var(--border));
+  margin-top: 4px;
+  padding-top: 14px;
+}
+
+.rowLabel {
+  font-size: 14.5px;
+  color: var(--text-muted);
+}
+
+.rowLabelTotal {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.rowValue {
+  font-size: 15.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowValueStrong {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowValueTotal {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-dark);
+}
+
+.rowValueNegative {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #a3373d;
+}
+
+:global([data-theme='dark']) .rowValueNegative {
+  color: #f2b8bb;
+}
+
+/* ── Breakdown: 2 trục cạnh nhau ────────────────────────────────── */
+
+.breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+}
+
+.cardLead {
+  margin: -4px 0 14px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.cardEmpty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.bdList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bdRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.bdRow + .bdRow {
+  border-top: 1px solid var(--border);
+}
+
+.bdDot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.bdName {
+  font-size: 14.5px;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bdUnits {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bdMoney {
+  font-size: 14.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

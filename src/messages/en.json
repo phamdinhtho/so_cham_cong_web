@@ -126,12 +126,10 @@
       "deleteAccount": "Delete account",
       "entries": "Log work",
       "workTypes": "Work types",
-      "stats": "Stats",
       "contact": "Contact",
-      "advanceDeductions": "Advances",
-      "allowances": "Allowances",
       "dayOffs": "Days off",
-      "workplaces": "Workplaces"
+      "workplaces": "Workplaces",
+      "reconcile": "Reconcile"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. All rights reserved."
@@ -930,5 +928,19 @@
     "nameInvalid": "Enter a workplace name.",
     "nameDuplicate": "A workplace with this name already exists.",
     "archiveVsDeleteHint": "Archive: keeps history, only blocks new assignments. Delete: only possible while unused — if already assigned, archive instead so existing records keep their label."
+  },
+  "reconcile": {
+    "metaTitle": "Reconcile — Attendance",
+    "title": "Period reconciliation",
+    "ledgerTitle": "Income this period",
+    "byWorkplaceTitle": "By workplace",
+    "unassigned": "No workplace",
+    "noBreakdown": "No work logged in this period yet.",
+    "noWorkplaces": "No workplace assigned to any entry this period.",
+    "allowancesTitle": "Recurring allowances",
+    "allowancesHint": "Added to income, allocated across the days of the period. Editing here updates the figures above.",
+    "advancesTitle": "Advances & deductions",
+    "advancesHint": "Subtracted from gross income to give net pay. Only items in the current period are shown.",
+    "empty": "No data in this period yet."
   }
 }

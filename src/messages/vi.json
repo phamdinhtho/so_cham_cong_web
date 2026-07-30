@@ -126,12 +126,10 @@
       "deleteAccount": "Xoá tài khoản",
       "entries": "Chấm công",
       "workTypes": "Loại công",
-      "stats": "Thống kê",
       "contact": "Liên hệ",
-      "advanceDeductions": "Tạm ứng",
-      "allowances": "Phụ cấp",
       "dayOffs": "Ngày nghỉ",
-      "workplaces": "Nơi làm việc"
+      "workplaces": "Nơi làm việc",
+      "reconcile": "Đối soát"
     },
     "footer": {
       "copyright": "© 2026 Sổ Chấm Công. Đã đăng ký bản quyền."
@@ -930,5 +928,19 @@
     "nameInvalid": "Nhập tên nơi làm việc.",
     "nameDuplicate": "Đã có nơi làm việc trùng tên.",
     "archiveVsDeleteHint": "Lưu trữ: giữ lịch sử, chỉ không cho gán mới. Xoá: chỉ dùng được khi nơi chưa gán cho bản ghi nào — nếu đã gán, hãy lưu trữ để không mất nhãn của các bản ghi cũ."
+  },
+  "reconcile": {
+    "metaTitle": "Đối soát — Sổ Chấm Công",
+    "title": "Đối soát kỳ",
+    "ledgerTitle": "Thu nhập kỳ này",
+    "byWorkplaceTitle": "Theo nơi làm việc",
+    "unassigned": "Không gán nơi",
+    "noBreakdown": "Chưa có buổi chấm công nào trong kỳ.",
+    "noWorkplaces": "Chưa gán nơi làm việc cho buổi nào trong kỳ.",
+    "allowancesTitle": "Phụ cấp định kỳ",
+    "allowancesHint": "Cộng vào thu nhập, phân bổ theo số ngày của kỳ. Sửa ở đây là con số phía trên đổi theo.",
+    "advancesTitle": "Tạm ứng & khoản trừ",
+    "advancesHint": "Trừ khỏi thu nhập gộp để ra Thực nhận. Chỉ hiện các khoản thuộc kỳ đang xem.",
+    "empty": "Kỳ này chưa có dữ liệu nào."
   }
 }

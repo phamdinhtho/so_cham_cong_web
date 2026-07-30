@@ -146,6 +146,14 @@ export function monthSpanLabelParts(span: DateSpan): {
   }
 }
 
+export interface WorkplaceBreakdown {
+  /** `null` = nhóm "không gán nơi" — vẫn phải hiện, không được lặng lẽ bỏ. */
+  workplaceId: string | null
+  entryCount: number
+  workUnits: number
+  income: number
+}
+
 export interface WorkTypeBreakdown {
   workType: WorkType
   /** Số lần chấm công thuộc loại này trong kỳ. */
@@ -176,6 +184,14 @@ export interface PeriodStats {
   totalIncome: number
   /** Bóc tách theo loại công, giảm dần theo số công. */
   breakdown: WorkTypeBreakdown[]
+  /**
+   * Bóc tách theo **nơi làm việc** (P9 REQ-6), giảm dần theo thu nhập.
+   *
+   * Trả lời câu hỏi khác với `breakdown`: *"chủ nào trả tôi bao nhiêu"* thay vì
+   * *"loại công nào chiếm bao nhiêu"*. Rỗng khi người dùng không dùng nơi làm
+   * việc — UI dựa vào đó để không hiện bảng trống.
+   */
+  workplaceBreakdown: WorkplaceBreakdown[]
 
   /** Tổng các khoản `type = 'advance'` có ngày trong kỳ (số dương). */
   totalAdvances: number
@@ -342,6 +358,7 @@ export function computePeriodStats(
   let totalIncome = 0
   const days = new Set<string>()
   const perType = new Map<string, { entryCount: number; workUnits: number; income: number }>()
+  const perWorkplace = new Map<string, { entryCount: number; workUnits: number; income: number }>()
 
   for (const entry of inSpan) {
     days.add(entry.date)
@@ -360,6 +377,16 @@ export function computePeriodStats(
     totalWorkUnits += workUnits
     totalIncome += income
 
+    // Bóc tách theo nơi: khoá `''` đại diện "không gán nơi" (Map không phân biệt
+    // được `null` với chuỗi rỗng khi đọc lại, nên chuẩn hoá về `''` rồi map ngược
+    // thành `null` lúc build kết quả).
+    const wpKey = entry.workplace_id ?? ''
+    const wpBucket = perWorkplace.get(wpKey) ?? { entryCount: 0, workUnits: 0, income: 0 }
+    wpBucket.entryCount += 1
+    wpBucket.workUnits += workUnits
+    wpBucket.income += income
+    perWorkplace.set(wpKey, wpBucket)
+
     const bucket = perType.get(workType.id) ?? { entryCount: 0, workUnits: 0, income: 0 }
     bucket.entryCount += 1
     bucket.workUnits += workUnits
@@ -370,6 +397,16 @@ export function computePeriodStats(
   const breakdown: WorkTypeBreakdown[] = [...perType.entries()]
     .map(([id, bucket]) => ({ workType: workTypeById.get(id)!, ...bucket }))
     .sort((a, b) => b.workUnits - a.workUnits)
+
+  // Chỉ trả bảng này khi thật sự có ≥1 buổi gán nơi: người không dùng nơi làm
+  // việc sẽ có đúng 1 nhóm `null`, và một bảng một dòng "không gán: 100%" là
+  // nhiễu chứ không phải thông tin.
+  const hasAnyWorkplace = [...perWorkplace.keys()].some((k) => k !== '')
+  const workplaceBreakdown: WorkplaceBreakdown[] = hasAnyWorkplace
+    ? [...perWorkplace.entries()]
+        .map(([key, bucket]) => ({ workplaceId: key === '' ? null : key, ...bucket }))
+        .sort((a, b) => b.income - a.income)
+    : []
 
   // `Number(...)` phòng backend trả FLOAT dạng chuỗi — đã gặp ở API khác. Cộng
   // chuỗi mà không ép kiểu sẽ ra "1000500" thay vì 1500, im lặng và rất khó thấy.
@@ -405,6 +442,7 @@ export function computePeriodStats(
     allowanceIncome,
     totalIncome: totalIncome + allowanceIncome,
     breakdown,
+    workplaceBreakdown,
     totalAdvances,
     totalDeductions,
     dayOffCount: dayOffsInSpan.length,
