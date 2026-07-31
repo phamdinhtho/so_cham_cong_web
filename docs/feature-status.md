@@ -61,24 +61,45 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 | **O11** | Nhật ký & vòng đời bản ghi công | 📋 **cố ý chưa làm** | Nhật ký sẽ **rỗng** tới khi O3 gọi `record()` — một màn trống làm người dùng tưởng hệ thống không ghi gì |
 | **O15** | Nhập nhân sự hàng loạt | ✅ **phần "dán nhiều dòng"** | `OrgBulkImport.tsx` · `lib/org-import.ts` · `bulkAddManagedMembers` trong `(app)/org/actions.ts`. Phần "nhập từ CSV" của spec **chưa làm** (spec ghi là giai đoạn sau) |
 | **O16** | Web dashboard cho Owner/Manager | ⚠️ **phần khung** | `OrgOverview.tsx` — 2 bảng theo vai trò. Số liệu công/tiền chờ O2 có bản ghi (cần O3) |
-| **O3–O10, O12–O15, O17** | Chấm công lai → Lương tháng | 📋 | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới |
+| **O3** | Chấm công lai — **nền đọc/ghi** | ✅ **nền xong** | `OrgTimesheetMatrix.tsx` · `OrgMyEntriesList.tsx` · `lib/org-timesheet.ts` · `(app)/overview/page.tsx`. Backend: `?scope=org` trên cả 4 endpoint `/entries` (`../specs/org_entries/`, api 13/13). **Chưa có**: màn "Chấm công đội" (tick cả đội) · duyệt công theo lô (Phase 2) |
+| **O4–O10, O12–O15, O17** | Đồng bộ offline → Lương tháng | 📋 | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới |
 | **O18–O27** | Nhập file máy chấm công → Chi phí công trình | 📋 | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md) |
 
-🔴 **Ma trận bảng công tổ chức (người × ngày) — thứ Owner thực sự muốn nhìn — chưa có.**
-Chặn ở đúng một chỗ: `entries` đã có `organization_id` nhưng **chưa có nguồn sinh bản ghi**
-(thiếu loại công cấp tổ chức ở app/O3). Không phải bỏ sót.
+✅ ~~🔴 **Ma trận bảng công tổ chức chưa có**~~ → **ĐÃ CÓ 2026-07-31** (`org_entries`).
+Khối này từng nói *"chặn ở đúng một chỗ: chưa có nguồn sinh bản ghi"* — nguồn đó giờ tồn
+tại: `?scope=org` chạy trên cả 4 endpoint `/entries`, smoke thật **43 pass / 0 fail** trên
+UAT.
 
-### 🔴 Ba việc làm được NGAY trên web — backend đã xong, web chưa gọi
+⚠️ **Ba điều dễ sai khi sờ vào bảng công** (chi tiết ở `../specs/org_entries/design.web.md`):
+
+1. **Kỳ = tháng dương lịch**, KHÔNG phải `pay_period_end_day` — cái đó là cài đặt *của
+   từng người dùng*, nên hai Quản lý cùng tổ chức sẽ thấy **hai bảng khác nhau cho cùng
+   một tổ chức**. Kỳ lương cấp tổ chức là **O13**.
+2. **Ba** lời gọi API, không phải hai — thiếu `/workplace-rates?scope=org` (đơn giá riêng
+   theo người) là **sai số tiền**.
+3. **Đừng `?? 0` cho trường tiền** — với Quản lý key **biến mất khỏi object**, và `0` là
+   **đơn giá hợp lệ**. Dùng `canSeeMoney(role)`.
+
+📌 **Còn 1 task chưa xong**: `org_entries` **W6** = verify thủ công trên browser (4 vai ×
+vi/en × light/dark × 3 trạng thái rỗng). Web không có test runner nên bước này **chỉ chủ
+dự án làm được**.
+
+### 🔴 Hai việc làm được NGAY trên web — backend đã xong, web chưa gọi
 
 Khảo sát 2026-07-31 bằng cách đối chiếu endpoint backend với lời gọi thật trong
-`src/`. Dòng *"chặn ở backend"* ở bảng trên **đúng với phần lớn, nhưng sai với 3 mục
+`src/`. Dòng *"chặn ở backend"* ở bảng trên **đúng với phần lớn, nhưng sai với các mục
 này** — chúng không chặn ở đâu cả, chỉ là chưa ai làm:
 
 | Thiếu trên web | Endpoint đã có | Bằng chứng |
 |---|---|---|
 | **Nhật ký hoạt động (O11)** | `GET /entry-audit-logs`, `/export`, `/entry/:id` | `specs/entry_audit_log/tasks.md` **9/9 task api ✅**; grep `entry-audit` trong `src/` → **0 lời gọi** |
 | **Trang hồ sơ nhân sự (O1)** | `GET /organizations/members/:id` | `specs/organization_foundation/` T8 ✅; `(app)/org/actions.ts` gọi 5 route `members/:id/*` nhưng **không** gọi cái này |
-| **Nhập nhân sự hàng loạt (O15)** | `POST /organizations/members` (đã dùng cho từng người) | Chỉ cần dán nhiều dòng → lặp. **Đúng chỗ của web**: nhập 50 người bằng bàn phím máy tính, thao tác gần như bất khả thi trên mobile |
+| ~~Nhập nhân sự hàng loạt (O15)~~ | — | ✅ **XONG 2026-07-31** — `OrgBulkImport.tsx` + `lib/org-import.ts` + `bulkAddManagedMembers`. Danh sách này từng có **3** mục |
+
+⚠️ **Cả hai mục còn lại nằm sau cờ `ORG_V2_ENDPOINTS`** (xem `src/lib/org.ts`), mà cờ đó
+**hiện chưa được đặt** trong `.env.local`. Nên làm chúng bây giờ nghĩa là ship ra **vô
+hình** cho tới khi backend đang chạy có 6 endpoint `v2` — không sai, nhưng phải biết
+trước để không tưởng là mình vừa giao một tính năng người dùng thấy được.
 
 📌 Lý do đang ghi cho O11 (*"nhật ký sẽ rỗng tới khi O3 gọi `record()`"*) **đúng một
 nửa**: nhật ký *công* thì rỗng thật, nhưng **thao tác nhân sự** (đổi vai trò, gỡ

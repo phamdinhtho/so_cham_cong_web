@@ -36,9 +36,31 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   (vai trò Kế toán, sửa cài đặt tổ chức, chuyển quyền Owner, mốc vào làm/nghỉ
   việc, hồ sơ nhân sự, nhật ký hoạt động) nằm sau env `ORG_V2_ENDPOINTS`.
 
-  **Chưa có**: bảng công tổ chức (ma trận người × ngày). Không phải bỏ sót —
-  `entries` còn **chưa có `organization_id`**, nên chưa có bản ghi công cấp tổ
-  chức nào để hiển thị. Nó thuộc O2/O3.
+  🔴 ~~**Chưa có**: bảng công tổ chức~~ → **ĐÃ CÓ từ 2026-07-31**
+  (`../specs/org_entries/`, nhóm `[api]` 13/13 + `[web]` 5/6).
+
+  Bản trước ghi *"`entries` còn **chưa có `organization_id`**"* — **sai cả hai mệnh
+  đề**: cột đó có từ migration `20260730000004`, và `?scope=org` giờ chạy trên cả 4
+  endpoint `/entries` (smoke thật: 43 pass / 0 fail trên UAT).
+
+  Đã có thêm: **bảng công người × ngày** ở `/overview` (`OrgTimesheetMatrix`) ·
+  **danh sách công của chính nhân sự** (`OrgMyEntriesList`) · **nhập nhân sự hàng
+  loạt** ở `/org` (`OrgBulkImport`, O15) · logic ma trận ở `lib/org-timesheet.ts`.
+
+  ⚠️ **Ba điều dễ sai khi sờ vào bảng công** — đọc trước khi sửa:
+
+  1. **Kỳ hiển thị là THÁNG DƯƠNG LỊCH**, không phải `pay_period_end_day` (P10). Cái
+     đó là cài đặt **của từng người dùng** → hai Quản lý cùng tổ chức sẽ thấy **hai
+     bảng khác nhau cho cùng một tổ chức**. Kỳ lương cấp tổ chức là **O13**.
+  2. **Ba** lời gọi API, không phải hai: `/entries?scope=org` · `/work-types?scope=org`
+     · **`/workplace-rates?scope=org`** (đơn giá riêng theo người). Thiếu cái thứ ba là
+     **sai số tiền**.
+  3. **Đừng viết `?? 0` cho trường tiền** — với Quản lý thì key **biến mất khỏi
+     object**, và `0` là **đơn giá hợp lệ** (làm không lương). Dùng `canSeeMoney(role)`.
+
+  **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · khoá sổ (O5) · xuất
+  CSV/ảnh bảng công tổ chức (O5/O14) · nhật ký hoạt động (O11 — backend xong, web chưa
+  gọi).
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
 (xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở

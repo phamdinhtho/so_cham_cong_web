@@ -19,6 +19,8 @@ Component gọi backend (giai đoạn 2) sẽ có rule riêng, xem
 | `DocShell`                                                                                                                                                                | Khung trang dài: `TopBar` + mục lục dính/drawer + `card` bọc nội dung + `Footer` + `BackToTop`. Mục lục highlight mục đang xem bằng `IntersectionObserver`. `TocItem` là `{id, label}` — `label` đã resolve, không phải key | Có — state mở/đóng drawer + observer                                                                                                    |
 
 | `OrgBulkImport` | **O15** — nhập nhân sự hàng loạt: ô dán nhiều dòng → bảng xem trước (cảnh báo trùng tên) → tạo tuần tự. State mở/đóng do `OrgPanel` giữ; luật tách dòng ở `lib/org-import.ts` | Có — state ô dán + `useTransition` |
+| `OrgTimesheetMatrix` | **O3/REQ-9** — bảng công **người × ngày** của kỳ, ở `/overview`. Ẩn cột tiền với Quản lý qua `canSeeMoney` (⛔ **không** `?? 0`). Logic ở `lib/org-timesheet.ts`. Cuộn ngang **trong khối**, cột tên `sticky left` | Không — chỉ đọc |
+| `OrgMyEntriesList` | **O3/REQ-10** — bản ghi công của **chính nhân sự**, dạng danh sách theo ngày (không dùng ma trận: một người là một hàng thì trục "người" thành trang trí). Nhân sự **được** xem tiền của mình — `MEMBER` có trong `ROLES_THAT_SEE_MONEY` | Không — chỉ đọc |
 | `PersonalScopeNotice` | Dải băng cảnh báo *"đang xem dữ liệu cá nhân, không phải của tổ chức"* — dùng ở `/entries` + `/reconcile`. Tự đọc `resolveAppMode()`, **trả `null` ở chế độ Cá nhân** nên nơi gọi không cần điều kiện gì | Không — Server Component |
 
 \* `TopBar` tự nó không dùng state/effect, nhưng nhận `onMenuClick` (hàm) từ
