@@ -32,9 +32,19 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 
   🔴 **Đọc `src/lib/org.ts` `orgV2Enabled()` trước khi thêm lời gọi API tổ chức.**
   Backend có hai nhánh (`develop`, `v2`); repo này **không** — nên mọi thứ ship ở
-  đây là lên production ngay và chỉ gọi được endpoint đã có trên `develop`. 6 thứ
+  đây là lên production ngay và chỉ gọi được endpoint đã có trên `develop`. 5 thứ
   (vai trò Kế toán, sửa cài đặt tổ chức, chuyển quyền Owner, mốc vào làm/nghỉ
-  việc, hồ sơ nhân sự, nhật ký hoạt động) nằm sau env `ORG_V2_ENDPOINTS`.
+  việc, hồ sơ nhân sự) nằm sau env `ORG_V2_ENDPOINTS`.
+
+  ⚠️ **Bản trước ghi "6 thứ" và liệt cả "nhật ký hoạt động" vào đây — SAI, sửa
+  2026-07-31.** `entry_audit_log.controller.ts` nằm trên **`develop`** (commit
+  `ba0f91d`, `git branch --contains` xác nhận), và nó expose đủ **3** route đọc:
+  `GET /entry-audit-logs` · `/export` · `/entry/:entry_id`.
+
+  Hệ quả của chỗ sai này không nhỏ: nó làm màn đọc nhật ký trông như **bị chặn** bởi
+  nhánh backend, trong khi thật ra nó chỉ **chưa ai làm**. Và từ 2026-07-31 nhật ký
+  đã có **dữ liệu thật** (đường ghi tổ chức gọi `record()`), nên nó là việc **làm
+  được ngay**.
 
   🔴 ~~**Chưa có**: bảng công tổ chức~~ → **ĐÃ CÓ từ 2026-07-31**
   (`../specs/org_entries/`, nhóm `[api]` 13/13 + `[web]` 5/6).
@@ -84,7 +94,8 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 
   **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
   khoá sổ (O5) · xuất CSV/ảnh bảng công tổ chức (O5/O14) · **màn ĐỌC** nhật ký hoạt
-  động (O11 — dữ liệu giờ đã có, chỉ thiếu màn; nằm sau cờ `ORG_V2_ENDPOINTS`).
+  động (O11 — endpoint có trên `develop`, dữ liệu giờ đã có thật, **không** bị cờ nào
+  chặn; chỉ thiếu màn).
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
 (xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở
