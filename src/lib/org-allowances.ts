@@ -26,6 +26,7 @@
  */
 
 import type { AllowanceFrequency } from './models'
+import { allowanceDailyRate } from './stats'
 import { canSeeMoney, isOwner, type OrgMember, type OrgRole } from './org'
 
 /**
@@ -134,42 +135,45 @@ export function orgAllowanceAmount(allowance: Pick<OrgAllowance, 'amount'>): num
  * Quy phụ cấp về mức tương đương **theo ngày**, để so được các khoản khác tần suất
  * (10.000/giờ so với 2.000.000/tháng).
  *
- * ═══════════════════════════════════════════════════════════════════════════════
- * 🔴 CÔNG THỨC NÀY PHẢI KHỚP TUYỆT ĐỐI VỚI `allowanceDailyRate` Ở `src/lib/stats.ts`
- * ═══════════════════════════════════════════════════════════════════════════════
+ * ✅ **Không còn là bản copy** (sửa 2026-07-31). Hàm này **uỷ quyền** phép chia tần
+ * suất cho `allowanceDailyRate` ở `src/lib/stats.ts` — trong web chỉ còn **một** bản.
  *
- * Cả hai lại đều là bản copy 1:1 của `Allowance.dailyRate` bên app
- * (`so_cham_cong_app/lib/data/models/allowance.dart`) — kể cả những con số "kỳ lạ":
- * `hour` × **8** (một ngày công chuẩn), `week` ÷ **7**, `month` ÷ **30**.
+ * Bản trước tự lặp lại công thức, và agent Track C3 **nói thẳng là không đồng ý** với
+ * chỉ thị "tự tính, đừng import `stats.ts`" của tôi. Họ đúng: chỉ thị đó chỉ nhằm giữ
+ * tập file không giao nhau giữa 3 agent chạy song song, nhưng cái giá là công thức
+ * **tiền** có ba bản copy mà **không compiler nào bắt được chỗ lệch**.
  *
- * **Lệch một con số ở đây nghĩa là web nói hai con số khác nhau cho CÙNG một
- * khoản**: màn này hiện "≈ 66.667/ngày" trong khi bảng lương/Thống kê cộng vào thu
- * nhập một mức khác. Người dùng không có cách nào biết bên nào đúng, và họ đang
- * đối soát tiền.
+ * **Lệch một con số nghĩa là web nói hai con số khác nhau cho CÙNG một khoản**: màn
+ * này hiện "≈ 66.667/ngày" trong khi Đối soát cộng vào thu nhập một mức khác. Người
+ * dùng không có cách nào biết bên nào đúng, và họ đang đối soát tiền.
  *
- * ⚠️ Đây là bản copy **thứ ba** của cùng một công thức trong workspace (app, `stats.ts`,
- * và đây) — và không có compiler nào bắt được chỗ lệch. Đường sửa **đúng** là gọi
- * `allowanceDailyRate` từ `src/lib/stats.ts` (nó chỉ cần `{ amount, frequency }`,
- * nên tương thích ngay với `OrgAllowance`); tách ra ở đây là giới hạn phạm vi của
- * track này, không phải thiết kế. Đã báo ra khi giao việc.
+ * ⚠️ **Vẫn còn bản copy thứ hai, ngoài tầm compiler**: `Allowance.dailyRate` bên app
+ * (`so_cham_cong_app/lib/data/models/allowance.dart`) — kể cả những con số "kỳ lạ"
+ * `hour` × **8** (một ngày công chuẩn), `week` ÷ **7**, `month` ÷ **30**. Web và app là
+ * hai ngôn ngữ nên không thể dùng chung hàm; chỗ lệch đó chỉ test đối chiếu bắt được.
  */
 export function orgAllowanceDailyRate(
   allowance: Pick<OrgAllowance, 'amount' | 'frequency'>,
 ): number {
   const amount = orgAllowanceAmount(allowance)
+  // `null` = không đọc được số tiền (Manager bị strip, hoặc dữ liệu lạ). Trả `0` ở đây
+  // là đúng cho việc **hiển thị** — nơi gọi đã tự vẽ "—" thay vì "0 đ" khi cần.
   if (amount === null) return 0
-  switch (allowance.frequency) {
-    case 'hour':
-      return amount * 8
-    case 'day':
-      return amount
-    case 'week':
-      return amount / 7
-    case 'month':
-      return amount / 30
-    default:
-      return 0
-  }
+
+  /*
+   * 🔴 UỶ QUYỀN cho `allowanceDailyRate` ở `stats.ts` — sửa 2026-07-31.
+   *
+   * Bản trước tự lặp lại phép chia tần suất ở đây, và agent Track C3 **nói thẳng là
+   * không đồng ý** với chỉ thị "tự tính, đừng import stats.ts" của tôi. Họ đúng: chỉ thị
+   * đó nhằm giữ tập file không giao nhau giữa 3 agent song song, nhưng cái giá là công
+   * thức tiền có **ba** bản copy (app Flutter, `stats.ts`, file này) mà **không compiler
+   * nào bắt được chỗ lệch** — và lệch nghĩa là web nói **hai con số khác nhau cho cùng
+   * một khoản**.
+   *
+   * `allowanceDailyRate` đã được nới xuống `Pick<Allowance, 'amount' | 'frequency'>` nên
+   * nhận trực tiếp shape này, không cần cast.
+   */
+  return allowanceDailyRate({ amount, frequency: allowance.frequency })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

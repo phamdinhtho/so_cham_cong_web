@@ -313,7 +313,7 @@ export function spanDays(span: DateSpan): number {
  * (`hour` × 8 giờ của một ngày công chuẩn, `week` ÷ 7, `month` ÷ 30). Sửa bên nào
  * thì phải sửa cả bên kia, nếu không cùng một tài khoản sẽ ra 2 con số thu nhập.
  */
-export function allowanceDailyRate(allowance: Allowance): number {
+export function allowanceDailyRate(allowance: Pick<Allowance, 'amount' | 'frequency'>): number {
   const amount = Number(allowance.amount)
   if (!Number.isFinite(amount)) return 0
   switch (allowance.frequency) {
