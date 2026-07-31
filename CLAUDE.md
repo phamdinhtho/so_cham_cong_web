@@ -92,10 +92,23 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   đối xứng này **cố ý** (`entry_audit_log` REQ-2.1) — đừng "sửa cho đối xứng". Web phải
   chặn **trước** khi gửi, không để người dùng nhận 400.
 
+  🔴 **Nhật ký hoạt động (O11) ĐÃ XONG cả sinh và đọc (2026-07-31)**
+  (`../specs/org_activity_log/`, api 5/5 + web 9/10) — route `/activity` +
+  `OrgEntryHistory` ngay tại hàng bản ghi ở `/entries` + xuất CSV.
+
+  ⚠️ **`/activity` CỐ Ý không có trên nav** (`lib/nav.ts` giữ 5 mục): nhật ký là bề mặt
+  **tra cứu khi tranh chấp**, không phải việc hằng ngày. Đường vào là link ở `/overview`.
+  Nếu người dùng nói *"không biết xem ở đâu"* thì lời giải là **link nổi hơn**, không phải
+  mục nav thứ 6.
+
+  ⚠️ **Nhân sự CŨNG đọc được nhật ký** — phạm vi tự siết còn dòng về chính họ. Đối chiếu
+  đời thực: bảng chấm công dán tường cho thợ **quét mắt một cột** là thấy hết vết gạch xoá
+  của mình. Nhưng **đơn giá và lý do của người khác thì không** — `reason` là chữ tự do
+  nên nó **lộ nhiều hơn** tờ giấy (bảng tường chỉ có ô tick).
+
   **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
-  khoá sổ (O5) · xuất CSV/ảnh bảng công tổ chức (O5/O14) · **màn ĐỌC** nhật ký hoạt
-  động (O11 — endpoint có trên `develop`, dữ liệu giờ đã có thật, **không** bị cờ nào
-  chặn; chỉ thiếu màn).
+  khoá sổ (O5) · xuất CSV/ảnh **bảng công** tổ chức (O5/O14 — khác với xuất **nhật ký**,
+  cái đó đã có).
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
 (xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở

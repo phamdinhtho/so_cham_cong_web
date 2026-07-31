@@ -166,6 +166,18 @@ export async function OrgOverview({
                 {t('dashboardGoSettings')}
               </Link>
             )}
+            {/*
+              Đường vào **duy nhất** tới nhật ký hoạt động (O11) cho vai quản lý —
+              `/activity` **cố ý** không có trên nav (`lib/nav.ts` giữ 5 mục): nhật ký là
+              bề mặt **tra cứu khi tranh chấp**, không phải việc hằng ngày.
+
+              📌 Đánh đổi: route không có trên nav thì **chỉ tìm được qua link**. Nếu
+              người dùng nói *"không biết xem ở đâu"* thì lời giải là **link nổi hơn**,
+              không phải mục nav thứ 6.
+            */}
+            <Link className={s.actionGhost} href="/activity">
+              {t('dashboardGoActivity')}
+            </Link>
           </nav>
         </>
       ) : (
@@ -239,6 +251,14 @@ export async function OrgOverview({
             </Link>
             <Link className={s.actionGhost} href="/org">
               {t('dashboardGoTeamRead')}
+            </Link>
+            {/*
+              Nhân sự **cũng** vào được nhật ký (REQ-1.0) — server tự siết phạm vi còn
+              dòng về chính họ. Đây là chỗ trả lời *"tháng này có ai sửa gì của tôi
+              không"* mà không phải mở lần lượt từng bản ghi.
+            */}
+            <Link className={s.actionGhost} href="/activity">
+              {t('dashboardGoActivityMine')}
             </Link>
           </nav>
         </>

@@ -4,6 +4,7 @@ import type { OrgMember, OrgRole } from '@/lib/org'
 import { canWriteEntries } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntry } from '@/lib/org-timesheet'
+import { OrgEntryHistory } from './OrgEntryHistory'
 import { OrgEntryRowForm } from './OrgEntryRowForm'
 import s from './OrgDayEntries.module.css'
 
@@ -203,28 +204,35 @@ export async function OrgDayEntries({
               ) : (
                 mine.map((entry) =>
                   canWrite ? (
-                    <OrgEntryRowForm
-                      key={entry.id}
-                      memberId={member.id}
-                      date={date}
-                      workTypes={workTypes}
-                      entry={{
-                        id: entry.id,
-                        work_type_id: entry.work_type_id,
-                        hours: entry.hours,
-                        note: entry.note ?? null,
-                        status: entry.status,
-                      }}
-                      isOwner={isOwner}
-                    />
+                    <div key={entry.id}>
+                      <OrgEntryRowForm
+                        memberId={member.id}
+                        date={date}
+                        workTypes={workTypes}
+                        entry={{
+                          id: entry.id,
+                          work_type_id: entry.work_type_id,
+                          hours: entry.hours,
+                          note: entry.note ?? null,
+                          status: entry.status,
+                        }}
+                        isOwner={isOwner}
+                      />
+                      {/* Lịch sử ngay dưới hàng — câu hỏi "sao công này đổi" nảy ra
+                          đúng lúc đang nhìn con số đó (O11 REQ-4). */}
+                      <OrgEntryHistory locale={locale} entryId={entry.id} />
+                    </div>
                   ) : (
                     // Kế toán: chỉ đọc. Không có ô nhập nào để họ tưởng mình sửa được.
-                    <p className={s.readOnlyRow} key={entry.id}>
-                      {workTypes.find((wt) => wt.id === entry.work_type_id)?.name ??
-                        t('attendanceUnknownWorkType')}{' '}
-                      · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
-                      {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
-                    </p>
+                    <div key={entry.id}>
+                      <p className={s.readOnlyRow}>
+                        {workTypes.find((wt) => wt.id === entry.work_type_id)?.name ??
+                          t('attendanceUnknownWorkType')}{' '}
+                        · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
+                        {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
+                      </p>
+                      <OrgEntryHistory locale={locale} entryId={entry.id} />
+                    </div>
                   ),
                 )
               )}

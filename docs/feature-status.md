@@ -58,7 +58,7 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 |---|---|---|---|
 | **O1** | Tổ chức & thành viên | ✅ | `(app)/org/`, `OrgPanel.tsx`, `OrgOnboarding.tsx`, `lib/org.ts` |
 | **O2** | Loại công & phụ cấp cấp tổ chức | ✅ | `(app)/settings/` nhánh org · `OrgWorkTypeManager` · `OrgRateMatrix` · `OrgAllowanceManager` · `lib/org-{catalog,rates,allowances}.ts` |
-| **O11** | Nhật ký & vòng đời bản ghi công | ⚠️ **sinh dữ liệu xong, chưa có màn đọc** | **Sinh (2026-07-31)**: `create_org`/`update_org`/`delete_org` gọi `EntryAuditLogService.record()` **trong cùng transaction**, ghi cả giá trị **trước–sau** (`../specs/org_attendance_entry/` REQ-7). **Đọc**: chưa làm. ~~"Nhật ký sẽ **rỗng** tới khi O3 gọi `record()`"~~ → điều kiện đó **đã đạt**; giờ nó chưa làm **chỉ vì chưa ai làm** — 3 route (`GET /entry-audit-logs` · `/export` · `/entry/:entry_id`) có sẵn trên `develop`, **không** bị cờ nào chặn |
+| **O11** | Nhật ký & vòng đời bản ghi công | ✅ **sinh + đọc xong** | **Sinh**: `create_org`/`update_org`/`delete_org` gọi `record()` trong cùng transaction (`../specs/org_attendance_entry/` REQ-7). **Đọc (2026-07-31)**: `(app)/activity/` — `page.tsx` · `ActivityFilters.tsx` · `components/ActivityLogList.tsx` · `entries/OrgEntryHistory.tsx` · `lib/org-activity.ts` · `bff/export/activity-csv/` (`../specs/org_activity_log/`, api 5/5 + web 9/10). 🔴 **Nhân sự cũng đọc được**, phạm vi tự siết còn dòng về chính họ |
 | **O15** | Nhập nhân sự hàng loạt | ✅ **phần "dán nhiều dòng"** | `OrgBulkImport.tsx` · `lib/org-import.ts` · `bulkAddManagedMembers` trong `(app)/org/actions.ts`. Phần "nhập từ CSV" của spec **chưa làm** (spec ghi là giai đoạn sau) |
 | **O16** | Web dashboard cho Owner/Manager | ⚠️ **phần khung** | `OrgOverview.tsx` — 2 bảng theo vai trò. Số liệu công/tiền chờ O2 có bản ghi (cần O3) |
 | **O3** | Chấm công lai — **đọc + GHI** | ✅ **Phase 1 xong** | Đọc: `OrgTimesheetMatrix.tsx` · `OrgMyEntriesList.tsx` · `lib/org-timesheet.ts`. **Ghi (2026-07-31)**: `(app)/entries/` — `OrgDayEntries.tsx` · `OrgEntryRowForm.tsx` · `OrgReasonPrompt.tsx` · `org-entry-actions.ts` (`../specs/org_attendance_entry/`, api 9/9 + web 8/9). **Chưa có**: duyệt công theo lô (Phase 2) · tick cả đội một lượt |
@@ -93,7 +93,7 @@ này** — chúng không chặn ở đâu cả, chỉ là chưa ai làm:
 
 | Thiếu trên web | Endpoint đã có | Bằng chứng |
 |---|---|---|
-| **Nhật ký hoạt động (O11)** | `GET /entry-audit-logs`, `/export`, `/entry/:id` | `specs/entry_audit_log/tasks.md` **9/9 task api ✅**; grep `entry-audit` trong `src/` → **0 lời gọi** |
+| ~~Nhật ký hoạt động (O11)~~ | — | ✅ **XONG 2026-07-31** — `(app)/activity/` + `OrgEntryHistory`. Danh sách này từng có **3** mục, giờ còn **1** |
 | **Trang hồ sơ nhân sự (O1)** | `GET /organizations/members/:id` | `specs/organization_foundation/` T8 ✅; `(app)/org/actions.ts` gọi 5 route `members/:id/*` nhưng **không** gọi cái này |
 | ~~Nhập nhân sự hàng loạt (O15)~~ | — | ✅ **XONG 2026-07-31** — `OrgBulkImport.tsx` + `lib/org-import.ts` + `bulkAddManagedMembers`. Danh sách này từng có **3** mục |
 

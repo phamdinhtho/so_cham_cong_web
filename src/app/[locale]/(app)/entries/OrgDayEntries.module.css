@@ -297,3 +297,40 @@
   font-weight: 600;
   text-decoration: none;
 }
+
+/* ── Lịch sử một bản ghi (O11, REQ-4) ──────────────────────────────────── */
+
+/*
+ * `<details>` thuần HTML — mở/đóng không cần JS. Xem `OrgEntryHistory.tsx` để biết đánh
+ * đổi (nội dung tải sẵn cùng trang thay vì tải khi bấm mở).
+ */
+.history {
+  margin-top: 2px;
+}
+
+.historySummary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--brand);
+  /* Bỏ mũi tên mặc định của Safari/Chrome để nó không lệch khỏi phần còn lại. */
+  list-style: none;
+}
+
+.historySummary::-webkit-details-marker {
+  display: none;
+}
+
+.historySummary::before {
+  content: '▸ ';
+}
+
+.history[open] > .historySummary::before {
+  content: '▾ ';
+}
+
+.historyEmpty {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
