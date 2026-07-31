@@ -1126,7 +1126,14 @@
     "totalDeductions": "Khoản trừ",
     "netIncome": "Thực nhận",
     "signWorker": "Người làm ký",
-    "signEmployer": "Chủ ký"
+    "signEmployer": "Chủ ký",
+    "backToOverview": "Về Tổng quan",
+    "orgNoSelfMember": "Chưa xác định được bạn là nhân sự nào trong tổ chức, nên chưa in được phiếu công. Nhờ chủ hoặc quản lý kiểm tra lại hồ sơ nhân sự của bạn.",
+    "orgPickTitle": "In phiếu công cho ai?",
+    "orgPickLead": "Chọn một nhân sự để xem và in phiếu công tháng này. Phiếu in ra có chỗ ký của hai bên — hữu ích nhất với người không dùng app, vì đó là bản duy nhất họ giữ được.",
+    "orgPickEmpty": "Tổ chức chưa có nhân sự nào. Thêm nhân sự ở màn Tổ chức trước.",
+    "orgPickManaged": "không có tài khoản",
+    "orgPickAnother": "Chọn người khác"
   },
   "org": {
     "metaTitle": "Tổ chức",

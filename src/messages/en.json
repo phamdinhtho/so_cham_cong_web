@@ -1126,7 +1126,14 @@
     "totalDeductions": "Deductions",
     "netIncome": "Net pay",
     "signWorker": "Worker signature",
-    "signEmployer": "Employer signature"
+    "signEmployer": "Employer signature",
+    "backToOverview": "Back to Overview",
+    "orgNoSelfMember": "We could not identify which member you are in this organization, so the work slip cannot be generated. Ask the owner or a manager to check your member profile.",
+    "orgPickTitle": "Whose work slip?",
+    "orgPickLead": "Pick a member to view and print this month's work slip. The printed slip has a signature line for both sides — most useful for people who do not use the app, since it is the only copy they get to keep.",
+    "orgPickEmpty": "This organization has no members yet. Add members on the Organization screen first.",
+    "orgPickManaged": "no account",
+    "orgPickAnother": "Pick someone else"
   },
   "org": {
     "metaTitle": "Organization",

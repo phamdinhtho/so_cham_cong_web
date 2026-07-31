@@ -63,7 +63,8 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 | **O16** | Web dashboard cho Owner/Manager | ⚠️ **phần khung** | `OrgOverview.tsx` — 2 bảng theo vai trò. Số liệu công/tiền chờ O2 có bản ghi (cần O3) |
 | **O3** | Chấm công lai — **nền đọc/ghi** | ✅ **nền xong** | `OrgTimesheetMatrix.tsx` · `OrgMyEntriesList.tsx` · `lib/org-timesheet.ts` · `(app)/overview/page.tsx`. Backend: `?scope=org` trên cả 4 endpoint `/entries` (`../specs/org_entries/`, api 13/13). **Chưa có**: màn "Chấm công đội" (tick cả đội) · duyệt công theo lô (Phase 2) |
 | **O4–O10, O12–O15, O17** | Đồng bộ offline → Lương tháng | 📋 | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới |
-| **O18–O27** | Nhập file máy chấm công → Chi phí công trình | 📋 | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md) |
+| **O19** | Phiếu công cho nhân sự không tài khoản | ✅ **phần in được** | `(app)/slip/page.tsx` nhánh `OrgSlipSection` + `OrgSlipMemberPicker` · `slip.module.css` · dùng lại `components/WorkSlip.tsx` (nới kiểu `WorkSlipTotals`/`WorkSlipRow`). **Không API mới** — 5 endpoint đã có. **Chưa có**: `đã tạm ứng`/`thực nhận` (chặn ở **O9**) và ngày nghỉ cấp tổ chức |
+| **O18, O20–O27** | Nhập file máy chấm công → Chi phí công trình | 📋 | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md) |
 
 ✅ ~~🔴 **Ma trận bảng công tổ chức chưa có**~~ → **ĐÃ CÓ 2026-07-31** (`org_entries`).
 Khối này từng nói *"chặn ở đúng một chỗ: chưa có nguồn sinh bản ghi"* — nguồn đó giờ tồn

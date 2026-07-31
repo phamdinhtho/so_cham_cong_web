@@ -45,7 +45,15 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 
   Đã có thêm: **bảng công người × ngày** ở `/overview` (`OrgTimesheetMatrix`) ·
   **danh sách công của chính nhân sự** (`OrgMyEntriesList`) · **nhập nhân sự hàng
-  loạt** ở `/org` (`OrgBulkImport`, O15) · logic ma trận ở `lib/org-timesheet.ts`.
+  loạt** ở `/org` (`OrgBulkImport`, O15) · **phiếu công cấp tổ chức** ở `/slip`
+  (`OrgSlipSection`, O19) · logic ma trận ở `lib/org-timesheet.ts`.
+
+  📌 **`/slip` giờ rẽ theo chế độ**, giống `/overview` và `/settings` — không có route
+  `/org-slip` riêng. Với người dùng chỉ có **một** thứ gọi là "phiếu công". Nhánh tổ
+  chức dùng lại `components/WorkSlip.tsx`, nên **4 con số của phiếu Cá nhân cố ý vắng
+  mặt** ở đó (`ngày nghỉ` = P7 cá nhân; `đã ứng`/`khoản trừ`/`thực nhận` = **O9** chưa
+  có). Vắng field → `WorkSlip` **không render dòng**; đừng "sửa" bằng cách truyền `0`,
+  đó là in một con số sai lên chứng từ hai bên sắp ký.
 
   ⚠️ **Ba điều dễ sai khi sờ vào bảng công** — đọc trước khi sửa:
 

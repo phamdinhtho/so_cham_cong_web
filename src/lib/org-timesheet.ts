@@ -79,6 +79,18 @@ export interface OrgEntry {
    * mình còn đang chờ duyệt — REQ-8.
    */
   status: OrgEntryStatus
+  /**
+   * Ghi chú của bản ghi.
+   *
+   * Ma trận **không** dùng field này (một ô 40px không chứa được câu ghi chú), nhưng
+   * **phiếu công** (O19) thì có — "làm bù ngày 12", "nghỉ nửa ngày" là chỗ duy nhất
+   * giải thích được một con số lạ trên tờ giấy hai bên sắp ký.
+   *
+   * Khai `?` vì nó **không có** trong bản khai trước và ma trận đã chạy mà không cần
+   * — chứ không phải vì backend lúc có lúc không: `list_org` trả `e.toJSON()` (cả
+   * hàng), `strip_money` chỉ xoá field tiền, nên `note` luôn về.
+   */
+  note?: string | null
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -285,6 +297,8 @@ export interface OrgEntryRow {
   workUnits?: number
   /** `undefined` = không được xem tiền, hoặc không biết đơn giá. Xem `TimesheetTotals.income`. */
   income?: number
+  /** Ghi chú — chỉ **phiếu công** (O19) hiện; danh sách Nhân sự bỏ qua. */
+  note: string | null
 }
 
 function priceEntry(
@@ -453,6 +467,7 @@ export function buildEntryRows(
         hours: entry.hours,
         status: entry.status,
         workTypeName: workType?.name ?? null,
+        note: entry.note ?? null,
         ...priced,
       }
     })

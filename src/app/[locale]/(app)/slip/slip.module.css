@@ -1,0 +1,125 @@
+/*
+ * Chỉ dùng cho **hai màn phụ** của nhánh Tổ chức ở `/slip` (O19): khối thông báo
+ * (chưa vào tổ chức / không xác định được nhân sự) và màn **chọn in cho ai**.
+ *
+ * ⚪ Tờ phiếu thật KHÔNG dùng file này — nó dùng `components/WorkSlip.module.css`,
+ * nơi giữ toàn bộ `@media print`. Đừng thêm luật in vào đây: hai chỗ khai luật in cho
+ * cùng một tờ giấy là cách chắc chắn để chúng lệch nhau, và lệch luật in chỉ phát
+ * hiện được sau khi đã tốn một tờ giấy.
+ *
+ * Cả hai màn này đều là bước **trước** khi in, nên chúng không bao giờ lên giấy.
+ */
+
+.notice,
+.picker {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.notice h1,
+.pickerTitle {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.notice p,
+.pickerLead,
+.pickerEmpty {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.noticeCta {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.noticeCta:hover {
+  filter: brightness(1.08);
+}
+
+/* ── Màn chọn nhân sự ───────────────────────────────────────────────────── */
+
+.pickerList {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  /* Tự xếp 1 cột trên điện thoại, 2 cột từ ~520px — không cần media query riêng. */
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.pickerItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.pickerItem:hover {
+  border-color: var(--brand);
+  background: var(--surface-2);
+}
+
+.pickerName {
+  font-weight: 600;
+  /* Tên dài không được đẩy nhãn ra khỏi thẻ. */
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Nhãn "không có tài khoản" — nhóm mà O19 tồn tại vì họ.
+ *
+ * ⚪ **Trung tính**, cùng khuôn `OrgPanel.module.css`'s `.badge` — không màu cảnh báo,
+ * không màu lỗi. Không-có-tài-khoản là một **trạng thái bình thường** của nhân sự (thợ
+ * theo ngày, người lớn tuổi, người không dùng smartphone), không phải thứ chủ khai sai
+ * và cần sửa. Tô vàng/đỏ ở đây sẽ biến một thông tin hữu ích thành một lời buộc tội.
+ *
+ * (Bản đầu viết `var(--warn, …)` — token đó **không tồn tại** trong `globals.css`, nên
+ * nó âm thầm rơi về fallback. Ghi lại để không ai thêm lại.)
+ */
+.pickerBadge {
+  flex: none;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+/* Link "chọn người khác" trong thanh công cụ của tờ phiếu. Nằm trong `.toolbar` của
+   `WorkSlip.module.css` nên tự bị ẩn khi in — xem prop `toolbarExtra`. */
+.pickAnother {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pickAnother:hover {
+  text-decoration: underline;
+}

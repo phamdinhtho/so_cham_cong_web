@@ -1,8 +1,15 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { WorkSlip } from '@/components/WorkSlip'
+import { Link } from '@/i18n/navigation'
+import { WorkSlip, type WorkSlipRow } from '@/components/WorkSlip'
 import { apiFetch } from '@/lib/api'
+import { resolveAppMode } from '@/lib/mode-server'
+import { canSeeMoney, type OrgMember, type OrgMembership } from '@/lib/org'
+import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
 import { requireSession } from '@/lib/require-session'
+import s from './slip.module.css'
 import type {
   AdvanceDeduction,
   Allowance,
@@ -65,11 +72,28 @@ export default async function SlipPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ anchor?: string; hideMoney?: string }>
+  searchParams: Promise<{ anchor?: string; hideMoney?: string; member?: string }>
 }) {
   const { locale } = await params
   setRequestLocale(locale)
-  const { anchor: rawAnchor, hideMoney } = await searchParams
+  const { anchor: rawAnchor, hideMoney, member } = await searchParams
+
+  /*
+   * ── Rẽ theo chế độ TRƯỚC khi gọi API, cùng khuôn `/overview` và `/settings` ──
+   *
+   * Nhánh cá nhân dưới đây gọi **9** endpoint song song mà chế độ Tổ chức không dùng
+   * cái nào. Rẽ sau khi gọi là bắt người dùng chờ 9 lượt gọi để xem một tờ phiếu
+   * không liên quan.
+   *
+   * Vì sao **cùng một route** `/slip` chứ không phải `/org-slip`: với người dùng chỉ
+   * có **một** thứ gọi là "phiếu công", và họ không biết mình đang ở "nhánh" nào.
+   * `/overview` + `/settings` đã rẽ theo chế độ ngay trong route — thêm route thứ hai
+   * cho cùng một khái niệm là chỗ để hai bản trôi khỏi nhau.
+   */
+  if ((await resolveAppMode()) === 'org') {
+    return <OrgSlipSection locale={locale} memberId={member} hideMoney={hideMoney === '1'} />
+  }
+
   const t = await getTranslations({ locale, namespace: 'slip' })
 
   const [
@@ -166,5 +190,299 @@ export default async function SlipPage({
       hideMoney={hideMoney === '1'}
       showWorkplaceColumn={workplaces.length > 0}
     />
+  )
+}
+
+/**
+ * Nhánh **chế độ Tổ chức** của `/slip` — **O19: phiếu công cho nhân sự không có tài
+ * khoản**.
+ *
+ * ## Vấn đề O19 giải
+ *
+ * Với nhân sự **có** app, "bằng chứng công" chính là cái app: họ tự mở ra xem. Với
+ * nhân sự **không** có tài khoản (`is_managed`) — thợ theo ngày, người lớn tuổi, người
+ * không dùng smartphone — chủ chấm hộ, và **họ không có đường nào nhìn thấy dữ liệu
+ * của mình**. Đó là quan hệ một chiều: chủ giữ toàn bộ con số, thợ chỉ có niềm tin.
+ * Tờ giấy hai bên ký phá thế một chiều đó mà không cần thợ phải có smartphone.
+ *
+ * Nên **không** chặn phiếu này theo `is_managed`: nhân sự có tài khoản vẫn có thể muốn
+ * một bản giấy, và luật *"chỉ người không tài khoản mới in được"* là luật không ai
+ * đoán ra được.
+ *
+ * ## Không có API mới
+ *
+ * Dùng đúng 5 endpoint đã có (`../../specs/org_entries/`): `/organizations/me`,
+ * `/organizations/members`, `/entries?scope=org`, `/work-types?scope=org`,
+ * `/workplace-rates?scope=org`. Vì vậy đây là **thay đổi chỉ-web** — code thẳng theo
+ * `CLAUDE.md`, không mở spec mới.
+ *
+ * ## Bốn con số phiếu Cá nhân có mà phiếu này KHÔNG có
+ *
+ * `ngày nghỉ` · `đã ứng` · `khoản trừ` · `thực nhận`. Ngày nghỉ là khái niệm **cá
+ * nhân** (P7); ba cái còn lại là **tạm ứng cấp tổ chức = O9, chưa tồn tại**. Chúng
+ * **không được** in dưới dạng `0` — xem `WorkSlipTotals`. Chính spec O19 liệt "đã tạm
+ * ứng · thực nhận (O9)" là phần đến sau, nên thiếu ở đây là **đúng hạn, không phải lỗ**.
+ */
+async function OrgSlipSection({
+  locale,
+  memberId,
+  hideMoney,
+}: {
+  locale: string
+  memberId?: string
+  hideMoney: boolean
+}) {
+  /*
+   * `tSlip` + `tOrg`, KHÔNG phải `t`.
+   *
+   * `scripts/check-messages.mjs` (kiểm tra 5) dò biến ↔ namespace bằng regex, không có
+   * phạm vi: hai lần khai **cùng một tên biến** với hai namespace khác nhau trong một
+   * file làm nó **bỏ qua trọn file**. Nhánh cá nhân phía trên đã dùng `t` cho `slip`,
+   * nên ở đây phải tên khác — nếu không, mọi khoá của cả trang mất lớp kiểm tra đó
+   * (lớp đã bắt được lỗi runtime thật ở repo này).
+   */
+  const tSlip = await getTranslations({ locale, namespace: 'slip' })
+  const tOrg = await getTranslations({ locale, namespace: 'org' })
+
+  const membership = await requireSession(locale, () =>
+    apiFetch<OrgMembership | null>('/organizations/me'),
+  )
+
+  // Bật chế độ Tổ chức mà chưa thuộc tổ chức nào là trạng thái **hợp lệ**, không phải
+  // lỗi — cùng khuôn `/overview`. Không tự chuyển hướng: bị đẩy sang một URL khác thì
+  // người dùng không hiểu chuyện gì vừa xảy ra.
+  if (!membership) {
+    return (
+      <div className={s.notice}>
+        <h1>{tOrg('onboardTitle')}</h1>
+        <p>{tOrg('dashboardNoOrg')}</p>
+        <Link className={s.noticeCta} href="/org">
+          {tOrg('dashboardNoOrgCta')}
+        </Link>
+      </div>
+    )
+  }
+
+  const role = membership.role
+  const members = await requireSession(locale, () =>
+    apiFetch<OrgMember[]>('/organizations/members'),
+  )
+
+  /*
+   * 🔴 Kỳ = **THÁNG DƯƠNG LỊCH** (`resolveMonthSpan(anchor, 0)`), y hệt `/overview`.
+   *
+   * KHÔNG dùng `pay_period_end_day` (P10) dù nhánh cá nhân ngay phía trên có dùng và
+   * hàm đã sẵn ở đầu file: đó là cài đặt **của từng người dùng**, nên hai Quản lý cùng
+   * tổ chức đặt ngày chốt khác nhau sẽ in ra **hai tờ phiếu khác nhau cho cùng một
+   * người, cùng một tháng** — và cả hai đều mang đi ký. Kỳ lương cấp tổ chức là
+   * **O13**; khi O13 tới, chỗ phải sửa là đúng biến `span` này.
+   */
+  const span = resolveMonthSpan(parseAnchor(undefined), 0)
+
+  /*
+   * Ai in được phiếu của ai:
+   *
+   * - **Nhân sự** (`MEMBER`): chỉ chính mình, không có chỗ chọn. Backend đã lọc
+   *   `member_id` (REQ-2.1) nên đây là **bố cục**, không phải phân quyền.
+   * - **Owner / Quản lý / Kế toán**: chọn một người. Chưa chọn thì hiện **danh sách
+   *   chọn**, không phải phiếu rỗng — tờ phiếu không có tên người là tờ giấy vô dụng.
+   */
+  const selfMemberId = membership.member_id
+  const targetId = role === 'MEMBER' ? selfMemberId : memberId
+  const target = targetId ? members.find((m) => m.id === targetId) : undefined
+
+  /*
+   * Nhân sự mà backend không trả `member_id` — **lỗ hợp đồng đã ghi** trong
+   * `OrgMembership.member_id`, không phải bug ở đây.
+   *
+   * Vẫn **không** in phiếu mang tên "Không rõ": phiếu công là chứng từ, và chứng từ
+   * không có tên người thì vô giá trị đúng lúc cần nó nhất (tranh chấp công). Nói thật
+   * ra tốt hơn một tờ giấy trông như hợp lệ.
+   */
+  if (role === 'MEMBER' && !target) {
+    return (
+      <div className={s.notice}>
+        <h1>{tSlip('title')}</h1>
+        <p>{tSlip('orgNoSelfMember')}</p>
+        <Link className={s.noticeCta} href="/overview">
+          {tSlip('backToOverview')}
+        </Link>
+      </div>
+    )
+  }
+
+  if (!target) {
+    return <OrgSlipMemberPicker locale={locale} members={members} hideMoney={hideMoney} />
+  }
+
+  /*
+   * BA lời gọi trong MỘT `Promise.all`, đúng khuôn `/overview`.
+   *
+   * 🔴 Lời gọi thứ ba (`/workplace-rates?scope=org`) là **đơn giá riêng theo người** —
+   * tầng 3 của `resolve_rate`. Thiếu nó thì tiền tính bằng đơn giá **chung**, tức
+   * **con số sai** trên tờ giấy hai bên sắp ký, và lệch với `/overview` cho cùng kỳ.
+   */
+  const [entries, orgWorkTypes, memberRates] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
+      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+      // Quản lý KHÔNG đọc được endpoint này (403 — dữ liệu tiền). Trả mảng rỗng thay
+      // vì để 403 làm vỡ cả trang: cột tiền của Quản lý dù sao cũng bị ẩn.
+      canReadOrgRates(role)
+        ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
+        : Promise.resolve([] as OrgWorkplaceRate[]),
+    ]),
+  )
+
+  /*
+   * Lọc theo `member_id` ở web — và đây **không** phải tầng phân quyền thứ hai (thứ mà
+   * `buildEntryRows` ghi rõ là không dựng).
+   *
+   * Khác biệt: Owner gọi `?scope=org` thì backend trả **cả tổ chức**, vì Owner *được*
+   * xem cả tổ chức. Chọn ra một người là **lựa chọn của người dùng** ("in phiếu cho
+   * anh Tư"), không phải giới hạn quyền. Với `MEMBER` thì backend đã lọc sẵn nên phép
+   * lọc này vô hại — nó chỉ khớp đúng những hàng đã về.
+   */
+  const memberEntries = entries.filter((e) => e.member_id === target.id)
+
+  const withMoney = canSeeMoney(role) && !hideMoney
+  const { rows, totals } = buildEntryRows(memberEntries, orgWorkTypes, span, {
+    withMoney,
+    memberRates,
+  })
+
+  const slipRows: WorkSlipRow[] = rows.map((row) => ({
+    id: row.id,
+    date: row.date,
+    workTypeName: row.workTypeName ?? tSlip('unknownWorkType'),
+    hours: row.hours,
+    // ⚪ Truyền THẲNG `undefined` sang, không `?? 0`: `undefined` nghĩa là loại công đã
+    // bị xoá khỏi danh mục nên không quy đổi được, và `WorkSlipRow` in **dấu gạch** cho
+    // nó. Một cột "0 công" cho công đã làm là con số sai, không phải chỗ trống.
+    workUnits: row.workUnits,
+    income: row.income,
+    // Tổ chức chưa có "nơi làm việc" trên bản ghi (`create_org` luôn ghi
+    // `workplace_id: null` — đó là O5). Nên tắt hẳn cột, không phải để trống.
+    workplaceName: null,
+    note: row.note,
+  }))
+
+  /*
+   * Tổng **giờ** cộng tại chỗ vì `TimesheetTotals` không có field đó — ma trận công
+   * hiện *số công*, không hiện giờ, nên nó chưa từng cần.
+   *
+   * ⚪ Cộng ở đây **không** vi phạm luật "không nhân bản công thức tiền/công": `hours`
+   * là **cột thô** do người dùng nhập, phép cộng nó không có hệ số, không có
+   * `standard_hours`, không có đơn giá. Thứ bị cấm nhân bản là
+   * `coefficient × (hours / standard_hours)` — và số đó vẫn lấy từ
+   * `totals.workUnits` do `buildEntryRows` tính.
+   *
+   * Cộng trên `rows` (không phải `memberEntries`) để chắc chắn tổng giờ và tổng công
+   * đếm trên **cùng một tập bản ghi**.
+   */
+  const totalHours = rows.reduce((sum, row) => sum + row.hours, 0)
+
+  const label = monthSpanLabelParts(span)
+
+  return (
+    <WorkSlip
+      locale={locale}
+      personName={target.display_name}
+      periodLabel={tSlip('periodDefault', { month: label.month, year: label.year })}
+      spanStart={span.start}
+      rows={slipRows}
+      /*
+       * ⚪ CHỈ ba tổng — cố ý **không** truyền `dayOffCount`/`totalAdvances`/
+       * `totalDeductions`/`netIncome`. Xem docstring hàm này và `WorkSlipTotals`: vắng
+       * = không render dòng, khác hẳn render `0`.
+       *
+       * `?? 0` ở đây **là đúng**, khác với luật `?? 0` bị cấm cho trường tiền: `totals`
+       * chỉ trả `undefined` khi `withMoney: false`, mà lúc đó `hideMoney` cũng bật nên
+       * `WorkSlip` không render dòng tiền nào cả. Con số `0` này không bao giờ lên
+       * giấy. Với `workUnits` thì `undefined` chỉ xảy ra khi **mọi** bản ghi đều không
+       * quy đổi được, và `unconvertibleCount` mới là chỗ nói điều đó.
+       */
+      stats={{
+        totalWorkUnits: totals.workUnits ?? 0,
+        totalHours,
+        totalIncome: totals.income ?? 0,
+      }}
+      hideMoney={!withMoney}
+      showWorkplaceColumn={false}
+      /* Quản lý không thấy tiền ở bất kỳ trạng thái nào → không render nút bật/tắt. */
+      canToggleMoney={canSeeMoney(role)}
+      toggleMoneyHref={`/slip?member=${target.id}${hideMoney ? '' : '&hideMoney=1'}`}
+      backHref="/overview"
+      backLabel={tSlip('backToOverview')}
+      toolbarExtra={
+        role === 'MEMBER' ? null : (
+          <Link className={s.pickAnother} href="/slip">
+            {tSlip('orgPickAnother')}
+          </Link>
+        )
+      }
+    />
+  )
+}
+
+/**
+ * Chọn in phiếu cho ai — bước đứng trước tờ phiếu, dành cho Owner/Quản lý/Kế toán.
+ *
+ * Danh sách **link**, không phải `<select>`: giữ được Server Component (không gửi JS
+ * nào về máy), mỗi người là một URL chia sẻ/bookmark được, và ở quy mô thật của phân
+ * khúc này (PK1/PK2, dưới ~20 người) một lưới link đọc nhanh hơn dropdown phải bấm mở.
+ */
+async function OrgSlipMemberPicker({
+  locale,
+  members,
+  hideMoney,
+}: {
+  locale: string
+  members: OrgMember[]
+  hideMoney: boolean
+}) {
+  const tSlip = await getTranslations({ locale, namespace: 'slip' })
+
+  /*
+   * Sắp theo tên bằng `localeCompare` với đúng locale — `'Ẩn' < 'Ánh'` chỉ đúng khi
+   * so sánh có nhận thức tiếng Việt, còn so sánh mã ký tự thì đẩy mọi tên có dấu
+   * xuống cuối danh sách.
+   */
+  const sorted = [...members].sort((a, b) => a.display_name.localeCompare(b.display_name, locale))
+
+  return (
+    <div className={s.picker}>
+      <h1 className={s.pickerTitle}>{tSlip('orgPickTitle')}</h1>
+      <p className={s.pickerLead}>{tSlip('orgPickLead')}</p>
+
+      {sorted.length === 0 ? (
+        <p className={s.pickerEmpty}>{tSlip('orgPickEmpty')}</p>
+      ) : (
+        <ul className={s.pickerList}>
+          {sorted.map((m) => (
+            <li key={m.id}>
+              <Link
+                className={s.pickerItem}
+                href={`/slip?member=${m.id}${hideMoney ? '&hideMoney=1' : ''}`}
+              >
+                <span className={s.pickerName}>{m.display_name}</span>
+                {/*
+                  Nhãn "không có tài khoản" là thông tin CHÍNH ở màn này, không phải chi
+                  tiết phụ: đây đúng là nhóm mà O19 tồn tại vì họ — người không tự xem
+                  được dữ liệu của mình. Nó giúp chủ biết nên in cho ai trước.
+                */}
+                {m.is_managed ? (
+                  <span className={s.pickerBadge}>{tSlip('orgPickManaged')}</span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Link className={s.noticeCta} href="/overview">
+        {tSlip('backToOverview')}
+      </Link>
+    </div>
   )
 }
