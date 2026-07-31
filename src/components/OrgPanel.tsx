@@ -16,6 +16,7 @@ import {
   updateOrgSettings,
   type ActionResult,
 } from '@/app/[locale]/(app)/org/actions'
+import { OrgBulkImport } from './OrgBulkImport'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import {
   assignableRoles,
@@ -78,6 +79,7 @@ export function OrgPanel({
   const [pending, startTransition] = useTransition()
 
   const [addOpen, setAddOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPhone, setNewPhone] = useState('')
   const [newNote, setNewNote] = useState('')
@@ -211,11 +213,26 @@ export function OrgPanel({
         <div className={s.sectionHead}>
           <h2 id={`${uid}-team`}>{t('teamTitle')}</h2>
           {canManage && (
-            <button type="button" className={s.ghost} onClick={() => setAddOpen((v) => !v)}>
-              {t('addManaged')}
-            </button>
+            <div className={s.sectionActions}>
+              <button type="button" className={s.ghost} onClick={() => setAddOpen((v) => !v)}>
+                {t('addManaged')}
+              </button>
+              {/*
+                O15 — nhập hàng loạt. Nút đặt NGAY CẠNH nút thêm-từng-người có chủ
+                đích: người dùng gặp hai lựa chọn cùng lúc, thay vì phải biết trước
+                là có đường thứ hai. Với tổ chức "trên 50 người" (chính O1 cho chọn)
+                thì đây mới là đường đúng.
+              */}
+              <button type="button" className={s.ghost} onClick={() => setBulkOpen((v) => !v)}>
+                {t('bulkOpen')}
+              </button>
+            </div>
           )}
         </div>
+
+        {canManage && bulkOpen && (
+          <OrgBulkImport members={members} onClose={() => setBulkOpen(false)} />
+        )}
 
         {canManage && addOpen && (
           <div className={s.addRow}>

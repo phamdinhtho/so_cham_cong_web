@@ -111,6 +111,91 @@ export async function addManagedMember(input: {
   }
 }
 
+/** Một dòng thất bại khi nhập hàng loạt — đủ để UI giữ lại và nói vì sao. */
+export interface BulkAddFailure {
+  displayName: string
+  phoneNumber: string
+  errorCode?: string
+}
+
+export interface BulkAddResult {
+  createdCount: number
+  failures: BulkAddFailure[]
+}
+
+/**
+ * Nhập nhân sự **hàng loạt** — epic **O15**, phần "dán nhiều dòng".
+ *
+ * 🔴 **Không có endpoint bulk ở backend, và cố ý chưa xin.** Action này gọi lặp
+ * `POST /organizations/members` — endpoint **đã có từ O1**. Nhờ vậy O15 là thay đổi
+ * **chỉ-web**, không đổi contract, nên không phải đi qua `specs/` ở root (xem
+ * `CLAUDE.md`'s "Specs-Driven Workflow").
+ *
+ * Đánh đổi đã biết và chấp nhận: **không có transaction**. Dán 50 người mà dòng 23
+ * lỗi thì 22 người đầu **đã được tạo thật**. Vì vậy giá trị thật của action này nằm
+ * ở chỗ nó **báo cáo trung thực dòng nào trượt** — chứ không phải ở chỗ nó nhanh.
+ *
+ * ⚠️ **Chạy TUẦN TỰ, không `Promise.all`.** Ba lý do, không phải sự cẩn thận suông:
+ *
+ * 1. **Rate limit** — backend có giới hạn theo IP; 50 lời gọi đồng thời từ một
+ *    server action là cách chắc nhất để tự chặn mình.
+ * 2. **Quy được lỗi về đúng dòng** — song song thì thứ tự trả về không còn khớp
+ *    thứ tự dán, và thông báo *"dòng nào trượt"* mất chính xác.
+ * 3. **Tôn trọng thứ tự người dùng dán** — họ thường dán theo thứ tự có nghĩa
+ *    (theo tổ, theo thâm niên).
+ *
+ * `revalidateOrg()` gọi **một lần ở cuối**, không phải mỗi dòng: revalidate 50 lần
+ * là 50 lần dựng lại trang cho đúng một kết quả cuối cùng.
+ */
+export async function bulkAddManagedMembers(
+  rows: { display_name: string; phone_number?: string }[],
+): Promise<BulkAddResult> {
+  let createdCount = 0
+  const failures: BulkAddFailure[] = []
+
+  for (const row of rows) {
+    const display_name = row.display_name.trim()
+    const phone_number = row.phone_number?.trim() ?? ''
+
+    // Dòng không có tên: trượt tại đây, KHÔNG tốn một vòng mạng. Client đã lọc
+    // nhưng action là endpoint thật, gọi trực tiếp được — nên kiểm lại ở server.
+    if (!display_name) {
+      failures.push({
+        displayName: '',
+        phoneNumber: phone_number,
+        errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED,
+      })
+      continue
+    }
+
+    try {
+      await apiFetch('/organizations/members', {
+        method: 'POST',
+        body: {
+          display_name,
+          // Cùng lý do với `addManagedMember`: gửi `undefined` thay vì `''`, vì
+          // `@MaxLength` cho qua chuỗi rỗng và ta sẽ lưu một SĐT rỗng thật.
+          ...(phone_number ? { phone_number } : {}),
+        },
+      })
+      createdCount++
+    } catch (err) {
+      failures.push({
+        displayName: display_name,
+        phoneNumber: phone_number,
+        errorCode: apiErrorCode(err) ?? undefined,
+      })
+    }
+  }
+
+  // Revalidate kể cả khi mọi dòng đều trượt: rẻ, và nếu một phần đã tạo thì bảng
+  // phải hiện đúng — bỏ qua bước này là để người dùng nhìn danh sách cũ rồi tưởng
+  // không có gì được tạo, trong khi thực tế đã tạo một nửa.
+  revalidateOrg()
+
+  return { createdCount, failures }
+}
+
 export async function updateMemberRole(memberId: string, role: OrgRole): Promise<ActionResult> {
   // `OWNER` không đi qua đường này — backend `@IsIn` cũng từ chối. Chặn sớm để
   // thông báo nói đúng việc cần làm thay vì trả 400 chung.

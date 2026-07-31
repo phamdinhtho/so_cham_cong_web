@@ -59,6 +59,7 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 | **O1** | Tổ chức & thành viên | ✅ | `(app)/org/`, `OrgPanel.tsx`, `OrgOnboarding.tsx`, `lib/org.ts` |
 | **O2** | Loại công & phụ cấp cấp tổ chức | ✅ | `(app)/settings/` nhánh org · `OrgWorkTypeManager` · `OrgRateMatrix` · `OrgAllowanceManager` · `lib/org-{catalog,rates,allowances}.ts` |
 | **O11** | Nhật ký & vòng đời bản ghi công | 📋 **cố ý chưa làm** | Nhật ký sẽ **rỗng** tới khi O3 gọi `record()` — một màn trống làm người dùng tưởng hệ thống không ghi gì |
+| **O15** | Nhập nhân sự hàng loạt | ✅ **phần "dán nhiều dòng"** | `OrgBulkImport.tsx` · `lib/org-import.ts` · `bulkAddManagedMembers` trong `(app)/org/actions.ts`. Phần "nhập từ CSV" của spec **chưa làm** (spec ghi là giai đoạn sau) |
 | **O16** | Web dashboard cho Owner/Manager | ⚠️ **phần khung** | `OrgOverview.tsx` — 2 bảng theo vai trò. Số liệu công/tiền chờ O2 có bản ghi (cần O3) |
 | **O3–O10, O12–O15, O17** | Chấm công lai → Lương tháng | 📋 | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới |
 | **O18–O27** | Nhập file máy chấm công → Chi phí công trình | 📋 | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md) |

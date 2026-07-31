@@ -1,0 +1,170 @@
+/* Nhập nhân sự hàng loạt (O15) — dán nhiều dòng, xem trước, tạo. */
+
+.openBtn,
+.submitBtn,
+.closeBtn {
+  font: inherit;
+  cursor: pointer;
+  border-radius: calc(var(--radius) / 2);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.openBtn,
+.closeBtn {
+  padding: 0.45rem 0.8rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.openBtn:hover,
+.closeBtn:hover {
+  background: var(--brand-tint);
+}
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.hint,
+.summary {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.field {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+  /* Danh sách tên dán từ Excel đọc dễ hơn khi các dòng thẳng cột. */
+  font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+  resize: vertical;
+}
+
+/*
+ * Bảng xem trước phải cuộn ngang được TRONG khối của nó — danh sách 50 tên dài
+ * không được đẩy cả trang trượt ngang.
+ */
+.tableWrap {
+  max-height: 22rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.table th,
+.table td {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  font-size: 0.78rem;
+  background: var(--surface);
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.lineNo {
+  width: 3rem;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.ok {
+  color: var(--text-muted);
+}
+
+/* Cảnh báo: vàng, cùng ngôn ngữ hình ảnh với `.alerts` của OrgOverview. */
+.warn {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.78rem;
+  background: color-mix(in srgb, #f2b8105c 40%, transparent);
+  border-radius: calc(var(--radius) / 3);
+}
+
+/* Dòng không tạo được — mờ đi để mắt bỏ qua khi rà bảng dài. */
+.rowBad {
+  opacity: 0.55;
+}
+
+.submitBtn {
+  align-self: flex-start;
+  padding: 0.55rem 1rem;
+  font-weight: 600;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: 1px solid var(--brand-border);
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--brand-dark);
+}
+
+.submitBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.87rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.failList {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}

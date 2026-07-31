@@ -118,6 +118,13 @@
   justify-content: space-between;
 }
 
+/* Hai nút thêm nhân sự (từng người / hàng loạt — O15) đứng cạnh nhau. */
+.sectionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .section h2 {
   margin: 0;
   font-size: 1.05rem;
