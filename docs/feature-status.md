@@ -60,11 +60,49 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 | **O2** | Loại công & phụ cấp cấp tổ chức | ✅ | `(app)/settings/` nhánh org · `OrgWorkTypeManager` · `OrgRateMatrix` · `OrgAllowanceManager` · `lib/org-{catalog,rates,allowances}.ts` |
 | **O11** | Nhật ký & vòng đời bản ghi công | 📋 **cố ý chưa làm** | Nhật ký sẽ **rỗng** tới khi O3 gọi `record()` — một màn trống làm người dùng tưởng hệ thống không ghi gì |
 | **O16** | Web dashboard cho Owner/Manager | ⚠️ **phần khung** | `OrgOverview.tsx` — 2 bảng theo vai trò. Số liệu công/tiền chờ O2 có bản ghi (cần O3) |
-| **O3–O10, O12–O15, O17** | Chấm công lai → Lương tháng | 📋 | Chặn ở backend, không phải ở web |
+| **O3–O10, O12–O15, O17** | Chấm công lai → Lương tháng | 📋 | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới |
+| **O18–O27** | Nhập file máy chấm công → Chi phí công trình | 📋 | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md) |
 
 🔴 **Ma trận bảng công tổ chức (người × ngày) — thứ Owner thực sự muốn nhìn — chưa có.**
 Chặn ở đúng một chỗ: `entries` đã có `organization_id` nhưng **chưa có nguồn sinh bản ghi**
 (thiếu loại công cấp tổ chức ở app/O3). Không phải bỏ sót.
+
+### 🔴 Ba việc làm được NGAY trên web — backend đã xong, web chưa gọi
+
+Khảo sát 2026-07-31 bằng cách đối chiếu endpoint backend với lời gọi thật trong
+`src/`. Dòng *"chặn ở backend"* ở bảng trên **đúng với phần lớn, nhưng sai với 3 mục
+này** — chúng không chặn ở đâu cả, chỉ là chưa ai làm:
+
+| Thiếu trên web | Endpoint đã có | Bằng chứng |
+|---|---|---|
+| **Nhật ký hoạt động (O11)** | `GET /entry-audit-logs`, `/export`, `/entry/:id` | `specs/entry_audit_log/tasks.md` **9/9 task api ✅**; grep `entry-audit` trong `src/` → **0 lời gọi** |
+| **Trang hồ sơ nhân sự (O1)** | `GET /organizations/members/:id` | `specs/organization_foundation/` T8 ✅; `(app)/org/actions.ts` gọi 5 route `members/:id/*` nhưng **không** gọi cái này |
+| **Nhập nhân sự hàng loạt (O15)** | `POST /organizations/members` (đã dùng cho từng người) | Chỉ cần dán nhiều dòng → lặp. **Đúng chỗ của web**: nhập 50 người bằng bàn phím máy tính, thao tác gần như bất khả thi trên mobile |
+
+📌 Lý do đang ghi cho O11 (*"nhật ký sẽ rỗng tới khi O3 gọi `record()`"*) **đúng một
+nửa**: nhật ký *công* thì rỗng thật, nhưng **thao tác nhân sự** (đổi vai trò, gỡ
+người, chuyển quyền Owner) đang xảy ra **ngay bây giờ** qua `/org` mà không có chỗ
+nào tra lại được.
+
+### 🔴 `/entries` và `/reconcile` không biết chế độ Tổ chức tồn tại
+
+Grep `mode|org|scope` trong hai page đó → **0 dòng**. [`APP_NAV`](../src/lib/nav.ts) là
+mảng hằng, [`AppShell`](../src/components/AppShell.tsx) render thẳng, không lọc theo
+chế độ. Hệ quả cho người đang ở chế độ Tổ chức:
+
+| Mục nav | Hiển thị |
+|---|---|
+| Tổng quan · Tổ chức · Thiết lập | dữ liệu **tổ chức** ✅ |
+| **Chấm công · Đối soát** | dữ liệu **cá nhân** ⚠️ — và **không có gì báo cho người dùng biết** |
+
+Đây **không** phải "chưa làm O3" mà là hai màn hình đang nói sai ngữ cảnh. Backend
+cũng chưa đỡ được: [`entry.controller.ts`](../../so_cham_cong_backend/src/modules/attendance/entry/controllers/entry.controller.ts)
+**không có `@QueryParam` nào** (khác `work-types`/`allowances`/`workplace-rates` đã
+nhận `?scope=org`), và `entry.service.ts` hard-code `organization_id: null` ở **mọi**
+truy vấn.
+
+→ Việc rẻ nhất, làm được ngay mà không cần backend: một **dải băng cảnh báo ngữ
+cảnh** trên 2 màn đó (*"đang xem dữ liệu cá nhân của bạn, không phải của tổ chức"*).
 
 ## Dùng chung (S)
 
