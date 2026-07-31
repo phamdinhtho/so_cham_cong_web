@@ -1,0 +1,182 @@
+import { getTranslations } from 'next-intl/server'
+import { canSeeMoney, type OrgRole } from '@/lib/org'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import { buildEntryRows, formatIsoDate, type OrgEntry } from '@/lib/org-timesheet'
+import type { OrgWorkplaceRate } from '@/lib/org-rates'
+import type { DateSpan } from '@/lib/stats'
+import s from './OrgMyEntriesList.module.css'
+
+/**
+ * **Công của tôi trong tổ chức** — danh sách theo ngày (`specs/org_entries/` REQ-10).
+ *
+ * ## Vì sao đây là component thứ hai, không phải `OrgTimesheetMatrix` kèm một cờ
+ *
+ * Ma trận cho **một** người là **một hàng** — toàn bộ trục "người" biến thành trang
+ * trí, và 31 cột cho một hàng là cách khó nhất để đọc dữ liệu của chính mình. Hai
+ * hình dạng dữ liệu khác nhau thì hai component; nhét vào một cái kèm `if` là cách
+ * hai luồng cùng xấu.
+ *
+ * Đổi lại, ở đây có **đủ chỗ** nên hiện **từng bản ghi** kèm tên loại công (ma trận
+ * gộp cả ngày thành một ô). Cùng dữ liệu, hai mức chi tiết — vì hai chỗ có lượng chỗ
+ * trống khác nhau, không phải vì hai luật khác nhau.
+ *
+ * ## 🔴 Nhân sự **được** xem tiền của mình — đây KHÔNG phải ngoại lệ của REQ-9.2
+ *
+ * `ROLES_THAT_SEE_MONEY` ở `lib/org.ts` gồm **`MEMBER`**; `MANAGER` mới là vai **cố ý
+ * không có**. Nên `canSeeMoney(role)` **tự trả `true`** cho Nhân sự — không cần điều
+ * kiện riêng, không cần ngoại lệ. Ranh giới thật là *"`MANAGER` không xem tiền của
+ * **người khác**"*, chứ không phải *"chỉ Chủ mới xem tiền"* (§O2: *"Nhân viên xem đầy
+ * đủ: hệ số, đơn giá áp cho mình, thu nhập của mình"*).
+ *
+ * ⚠️ Nếu ai đó sửa file này thành `role === 'MEMBER' ? …` cho cột tiền thì đó là
+ * **dấu hiệu đọc sai luật** — `canSeeMoney` đã đủ.
+ *
+ * ## Trạng thái duyệt hiện ra, và không lọc
+ *
+ * `require_approval` bật thì công Nhân sự tự chấm là `pending` (REQ-8). Hiện trạng
+ * thái là **thông tin bắt buộc**: người chấm phải biết công của mình còn đang chờ,
+ * nếu không họ sẽ tưởng đã được tính. Nhưng **không lọc** theo nó — bản ghi `pending`
+ * vẫn cộng vào tổng của bản này, vì màn **duyệt công** là O3 Phase 2 và một bộ lọc
+ * chỉ tồn tại ở web sẽ làm số của web lệch số của app.
+ *
+ * ⚪ **Không lọc theo người.** Backend đã lọc (REQ-2.1, REQ-10.3) — lọc lại ở web là
+ * dựng tầng phân quyền thứ hai ở nơi người dùng sửa được.
+ */
+export async function OrgMyEntriesList({
+  locale,
+  role,
+  span,
+  entries,
+  workTypes,
+  memberRates,
+}: {
+  locale: string
+  /** Vai trò của **người đang xem**. Xem khối 🔴 ở trên trước khi thêm điều kiện nào. */
+  role: OrgRole
+  /** Kỳ đang xem = **tháng dương lịch** (không phải `pay_period_end_day` của người xem). */
+  span: DateSpan
+  /** `GET /entries?scope=org` — backend đã lọc còn bản ghi của chính người xem. */
+  entries: OrgEntry[]
+  workTypes: OrgWorkType[]
+  /**
+   * Đơn giá riêng theo người (`GET /workplace-rates?scope=org`) — xem
+   * `BuildTimesheetOptions.memberRates`. Thiếu nó thì thu nhập tính bằng **đơn giá
+   * chung**, tức sai với chính người đang có đơn giá riêng.
+   */
+  memberRates?: OrgWorkplaceRate[]
+}) {
+  const t = await getTranslations({ locale, namespace: 'org' })
+  const withMoney = canSeeMoney(role)
+  const { rows, totals } = buildEntryRows(entries, workTypes, span, { withMoney, memberRates })
+
+  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
+  const money = new Intl.NumberFormat(locale)
+  const period = t('timesheetPeriod', {
+    from: formatIsoDate(span.start, locale),
+    to: formatIsoDate(span.end, locale),
+  })
+
+  return (
+    <section className={s.wrap}>
+      <header className={s.head}>
+        <h2>{t('myEntriesTitle')}</h2>
+        <p className={s.period}>{period}</p>
+      </header>
+
+      {rows.length === 0 ? (
+        <p className={s.empty}>{t('myEntriesEmpty')}</p>
+      ) : (
+        <>
+          {/* Cuộn ngang TRONG khối của nó — 6 cột vẫn rộng hơn màn hình điện thoại. */}
+          <div className={s.tableWrap}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th scope="col">{t('myEntriesColDate')}</th>
+                  <th scope="col">{t('myEntriesColWorkType')}</th>
+                  <th scope="col" className={s.numHead}>
+                    {t('myEntriesColHours')}
+                  </th>
+                  <th scope="col" className={s.numHead}>
+                    {t('myEntriesColUnits')}
+                  </th>
+                  {withMoney && (
+                    <th scope="col" className={s.numHead}>
+                      {t('myEntriesColIncome')}
+                    </th>
+                  )}
+                  <th scope="col">{t('myEntriesColStatus')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row" className={s.dateCell}>
+                      {formatIsoDate(row.date, locale)}
+                    </th>
+                    <td>
+                      {/* Loại công đã bị xoá mềm: `GET /work-types?scope=org` không
+                          trả nó nữa, nhưng bản ghi công cũ vẫn trỏ tới. Ô trống ở đây
+                          đọc ra thành "không có loại công", mà sự thật là "không tra
+                          được tên". */}
+                      {row.workTypeName ?? (
+                        <span className={s.gone}>{t('myEntriesUnknownWorkType')}</span>
+                      )}
+                    </td>
+                    <td className={s.num}>{decimal.format(row.hours)}</td>
+                    <td className={s.num}>
+                      {/* `?` = có bản ghi nhưng không quy đổi được — không phải `0`. */}
+                      {row.workUnits === undefined ? '?' : decimal.format(row.workUnits)}
+                    </td>
+                    {withMoney && (
+                      <td className={s.num}>
+                        {row.income === undefined ? '?' : money.format(Math.round(row.income))}
+                      </td>
+                    )}
+                    <td>
+                      <span className={row.status === 'approved' ? s.statusOk : s.statusWarn}>
+                        {row.status === 'pending'
+                          ? t('myEntriesStatusPending')
+                          : row.status === 'rejected'
+                            ? t('myEntriesStatusRejected')
+                            : t('myEntriesStatusApproved')}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colSpan={2}>
+                    {t('myEntriesTotal')}
+                  </th>
+                  {/* Tổng số giờ không hiện: nó không phải con số người ta đối soát
+                      (công quy đổi và tiền mới là), và một cột tổng thừa làm hai cột
+                      tổng thật khó thấy hơn. */}
+                  <td />
+                  <td className={s.num}>
+                    {totals.workUnits === undefined ? '' : decimal.format(totals.workUnits)}
+                  </td>
+                  {withMoney && (
+                    <td className={s.num}>
+                      {totals.income === undefined
+                        ? totals.unpricedCount > 0
+                          ? '?'
+                          : ''
+                        : money.format(Math.round(totals.income))}
+                    </td>
+                  )}
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          {totals.unconvertibleCount + totals.unpricedCount > 0 && (
+            <p className={s.note}>{t('timesheetIncomplete')}</p>
+          )}
+        </>
+      )}
+    </section>
+  )
+}

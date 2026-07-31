@@ -1,0 +1,461 @@
+/**
+ * **Bảng công cấp tổ chức** (`specs/org_entries/`, REQ-9 + REQ-10) — gom bản ghi
+ * công của `GET /entries?scope=org` thành **ma trận người × ngày** (nhánh quản lý)
+ * và thành **danh sách theo ngày** (nhánh Nhân sự).
+ *
+ * Thuần TS: không import React, không gọi mạng — theo quy ước `src/lib/`.
+ *
+ * ## 🔴 Ba luật của file này, cả ba đều là luật SỐ, không phải luật hiển thị
+ *
+ * 1. **Công thức công quy đổi không có bản thứ hai.** Nó ở `stats.ts`
+ *    (`workUnitsFor`) và file này **gọi** nó. `stats.ts` tự ghi ràng buộc *"cùng 1
+ *    tài khoản xem trên web và trên app phải ra CÙNG một số"*; một bản copy ở đây
+ *    sẽ làm cùng một bản ghi ra hai con số tuỳ chỗ xem.
+ * 2. **`undefined` ≠ `0`.** Mọi field số ở đây là **tuỳ chọn**: vắng nghĩa là
+ *    *"không có dữ liệu"*, `0` nghĩa là *"đã đo và bằng không"*. `OrgOverview` đã
+ *    dựng nguyên tắc này: *"một ô 'Công tháng này: 0' trông như một sự thật đã đo
+ *    được, và Chủ sẽ tưởng nhân viên không chấm công."*
+ * 3. **Tiền: tuyệt đối không `?? 0`.** Với `MANAGER`, `strip_money` **xoá hẳn key**
+ *    `unit_rate` (không trả `null`, không trả `0`) — và `0` là **đơn giá hợp lệ**
+ *    (làm không lương / tình nguyện). Nên `income` vắng mặt khi không tính được, và
+ *    nơi gọi phải **không render cột**, chứ không render `0`.
+ *
+ * ⚪ **Không lọc lại theo vai trò ở đây.** Backend đã lọc (REQ-2.1: Nhân sự chỉ nhận
+ * bản ghi của mình) và `lib/org.ts` ghi rõ *"Backend mới là nơi chặn"*. `withMoney`
+ * chỉ quyết định **có tính** cột tiền hay không, không phải một tầng phân quyền.
+ */
+
+import type { OrgMember } from './org'
+import type { OrgWorkType } from './org-catalog'
+import type { OrgWorkplaceRate } from './org-rates'
+import { isWithinSpan, spanDays, workUnitsFor, type DateSpan } from './stats'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Kiểu dữ liệu — khớp response `GET /entries?scope=org`
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** 3 giá trị, khớp `EntryStatus` + CHECK `entries_status_chk` ở DB. Không có giá trị thứ tư. */
+export type OrgEntryStatus = 'pending' | 'approved' | 'rejected'
+
+/**
+ * Một dòng của `GET /entries?scope=org`.
+ *
+ * Nguồn sự thật: `so_cham_cong_backend/src/modules/attendance/entry/models/entry.model.ts`.
+ * Không có compiler nào bắt được chỗ lệch giữa hai repo — khi file đó đổi, phải đổi
+ * ở đây.
+ *
+ * 🔴 Khác `Entry` ở `./models.ts` (bản ghi **cá nhân**) ở đúng chỗ dễ làm sai nhất:
+ * `entry.model.ts` gọi đây là *"thay đổi ngữ nghĩa dễ làm sai nhất"* của migration
+ * `20260730000004` — **`user_id` một mình KHÔNG còn nghĩa là bản ghi cá nhân**, bản
+ * ghi cá nhân là `organization_id IS NULL`. Vì vậy hai đường có hai kiểu, không
+ * dùng chung một kiểu rồi thêm field tuỳ chọn.
+ *
+ * ⚪ Response còn `user_id`, `organization_id`, `note`, `workplace_id`,
+ * `created_at`… — **cố ý không khai** vì bảng công không dùng. Không khai KHÔNG có
+ * nghĩa là backend không trả (cùng khuôn ghi chú ở `models.ts`).
+ */
+export interface OrgEntry {
+  id: string
+  /** `yyyy-MM-dd`. */
+  date: string
+  hours: number
+  work_type_id: string
+  /**
+   * `organization_members.id` của người **bị chấm** — trục "người" của ma trận.
+   *
+   * `null` về mặt kiểu là có thể (cột cho phép NULL cho bản ghi cá nhân), nhưng một
+   * bản ghi trả về từ `?scope=org` thì luôn có. Khai `| null` để nơi gọi phải nghĩ
+   * tới trường hợp đó thay vì `!` cho qua — bản ghi không biết của ai **không được
+   * biến mất khỏi tổng**, xem `UNKNOWN_MEMBER_ROW_ID`.
+   */
+  member_id: string | null
+  /**
+   * ⚠️ **Không lọc theo field này ở web.** Cả `pending` và `rejected` đều được cộng
+   * vào tổng của bản này — màn **duyệt công** là O3 Phase 2, ngoài phạm vi
+   * `org_entries`. Lọc ở web sẽ tạo ra một luật nghiệp vụ **chỉ tồn tại trên web**,
+   * và làm số của web lệch số của app cho cùng một kỳ.
+   *
+   * Nhánh Nhân sự **hiện** trạng thái ra (không lọc) để người chấm biết công của
+   * mình còn đang chờ duyệt — REQ-8.
+   */
+  status: OrgEntryStatus
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Kết quả
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Một ô của ma trận. **Chỉ tồn tại khi ngày đó có bản ghi** — ngày không có bản ghi
+ * là `null` trong `TimesheetRow.cells`, tức **ô trống**, không phải `0` (REQ-9.1).
+ */
+export interface TimesheetCell {
+  entryCount: number
+  /**
+   * Σ công quy đổi của ngày đó — nhiều bản ghi cùng ngày là **hợp lệ** (O3 cho phép
+   * 2 loại công trong một ngày) và ô hiện **tổng**, chi tiết từng loại để cho O5.
+   *
+   * `undefined` = có bản ghi nhưng **không quy đổi được** (loại công đã bị xoá, hoặc
+   * `standard_hours` ≤ 0). Khác `0` — xem luật 2 ở đầu file.
+   */
+  workUnits?: number
+}
+
+/** Tổng của một hàng (hoặc của cả bảng). Mọi field số đều **tuỳ chọn** — xem luật 2. */
+export interface TimesheetTotals {
+  /** Số bản ghi trong kỳ. `0` ở đây là đếm thật, nên **không** tuỳ chọn. */
+  entryCount: number
+  /** Σ công quy đổi. `undefined` = không có bản ghi nào quy đổi được. */
+  workUnits?: number
+  /**
+   * Σ thu nhập.
+   *
+   * `undefined` khi **một trong hai**: người xem không được thấy tiền
+   * (`withMoney: false`), hoặc không có bản ghi nào định giá được. Hai tình huống đó
+   * cố ý **không** phân biệt ở đây: chỗ quyết định "có render cột tiền hay không" là
+   * `canSeeMoney(role)` ở tầng component, và trong cột đó `undefined` chỉ có một
+   * nghĩa — *"không có số để hiện"*.
+   */
+  income?: number
+  /** Số bản ghi không quy đổi được ra công (loại công đã xoá / `standard_hours` ≤ 0). */
+  unconvertibleCount: number
+  /**
+   * Số bản ghi quy đổi được công **nhưng thiếu đơn giá** → không cộng được vào
+   * `income`. Luôn `0` khi `withMoney: false` (không tính tiền thì không thiếu gì).
+   */
+  unpricedCount: number
+}
+
+/**
+ * `id` của hàng gom các bản ghi có `member_id` **không nằm trong danh sách nhân sự**
+ * (nhân sự đã bị gỡ khỏi tổ chức, hoặc ngoài phạm vi mà `GET /organizations/members`
+ * trả về).
+ *
+ * 🔴 Vì sao phải có hàng này thay vì bỏ qua: bỏ qua nghĩa là **tổng của bảng nhỏ hơn
+ * tổng thật** mà không có dấu hiệu nào — đúng loại lỗi mà `lib/org.ts` ghi lại khi
+ * gom `computeHeadcount` về một chỗ (*"đếm ở nhiều chỗ là cách chắc nhất để hai con
+ * số lệch nhau mà không ai thấy"*). Hàng này giữ **tổng cột = Σ hàng**.
+ */
+export const UNKNOWN_MEMBER_ROW_ID = '__unknown__'
+
+export interface TimesheetRow {
+  /** `organization_members.id`, hoặc `UNKNOWN_MEMBER_ROW_ID`. */
+  id: string
+  /** `null` với hàng `UNKNOWN_MEMBER_ROW_ID` — nơi gọi tự lấy chữ từ i18n. */
+  memberName: string | null
+  /** Song song `TimesheetMatrix.days`; `null` = **không có bản ghi** ngày đó. */
+  cells: (TimesheetCell | null)[]
+  total: TimesheetTotals
+}
+
+export interface TimesheetMatrix {
+  /** Mọi ngày của kỳ (`yyyy-MM-dd`), **kể cả ngày không ai chấm** — trục ngang. */
+  days: string[]
+  /** Một hàng mỗi nhân sự, **kể cả người không có bản ghi nào** (hàng toàn ô trống). */
+  rows: TimesheetRow[]
+  totals: TimesheetTotals
+}
+
+export interface BuildTimesheetOptions {
+  /**
+   * `canSeeMoney(role)` — **truyền vào, đừng suy lại ở đây**. `lib/org.ts` giữ danh
+   * sách vai trò; file này không được có bản thứ hai của luật đó.
+   */
+  withMoney: boolean
+  /**
+   * 🔴 **Đơn giá riêng theo người** (O2, `GET /workplace-rates?scope=org`) — tầng 3
+   * của `resolve_rate`, **đè lên** `OrgWorkType.unit_rate` (tầng 4).
+   *
+   * ⚠️ Mặc định `[]` là một **thoả hiệp có ghi chú, không phải mặc định vô hại**:
+   * `design.web.md` chỉ kê **2** lời gọi API (`/entries` + `/work-types`), nên chừng
+   * nào nơi gọi chưa truyền mảng này thì cột thu nhập được tính bằng **đơn giá chung**
+   * — và với tổ chức đã khai đơn giá riêng theo người thì đó là **số sai**, sai đúng
+   * kiểu mà cả spec này cố tránh. Đã báo ra ở lượt implement W1.
+   *
+   * → Khi nơi gọi thêm lời gọi thứ ba, truyền vào đây; **không** cần sửa gì khác.
+   */
+  memberRates?: OrgWorkplaceRate[]
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Ngày của kỳ
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Số cột tối đa. Kỳ của bản này là **tháng dương lịch** (≤ 31 ngày); giới hạn tồn
+ * tại để một `span` sai (do `?anchor=` bịa) không dựng ra bảng 10.000 cột rồi làm
+ * treo trình duyệt — hỏng phải thấy được, không phải làm chậm dần.
+ */
+const MAX_DAYS = 62
+
+function parseIso(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number)
+  // Giờ LOCAL, không `new Date(iso)` — chuỗi `yyyy-MM-dd` bị parse như UTC và lệch
+  // một ngày ở múi giờ VN. Cùng lý do đã ghi ở `stats.ts`.
+  return new Date(year, month - 1, day)
+}
+
+function toIso(date: Date): string {
+  const month = `${date.getMonth() + 1}`.padStart(2, '0')
+  const day = `${date.getDate()}`.padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+/** Mọi ngày của kỳ, **tính cả 2 đầu**. Kỳ rỗng/ngược đầu → `[]`. */
+export function enumerateSpanDays(span: DateSpan): string[] {
+  const count = spanDays(span)
+  if (!Number.isFinite(count) || count <= 0) return []
+  const start = parseIso(span.start)
+  const days: string[] = []
+  for (let i = 0; i < Math.min(count, MAX_DAYS); i++) {
+    days.push(toIso(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)))
+  }
+  return days
+}
+
+/** `yyyy-MM-dd` → số ngày trong tháng, để làm đầu cột. Cắt chuỗi, không dựng `Date`. */
+export function dayOfMonth(iso: string): number {
+  return Number(iso.slice(8, 10))
+}
+
+/** `yyyy-MM-dd` → ngày đọc được theo locale (dùng cho `title` của đầu cột, nhãn dòng). */
+export function formatIsoDate(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(parseIso(iso))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Đơn giá
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Bảng tra đơn giá riêng theo cặp (nhân sự, loại công) — O(1) cho từng bản ghi.
+ * Cùng khuôn `buildRateLookup` của `stats.ts`, nhưng trục là **người** chứ không
+ * phải **nơi làm việc**: đó là tầng 3 của `resolve_rate`, không phải tầng 2.
+ */
+function buildMemberRateLookup(rates: OrgWorkplaceRate[]): Map<string, number> {
+  const map = new Map<string, number>()
+  for (const rate of rates) {
+    // `workplace_id` phải là `null` mới là tầng 3. Hàng có cả hai trục không tồn
+    // tại (CHECK `wr_scope_chk` ở DB chặn), nhưng đọc theo đúng định nghĩa thì
+    // không phụ thuộc vào việc nhớ điều đó.
+    if (rate.workplace_id != null) continue
+    map.set(`${rate.member_id}|${rate.work_type_id}`, Number(rate.unit_rate))
+  }
+  return map
+}
+
+/**
+ * Đơn giá áp cho một bản ghi công cấp tổ chức: **tầng 3 (theo người) → tầng 4 (chung)**.
+ *
+ * `undefined` = **không biết đơn giá**, khác `0`:
+ * - người xem là `MANAGER` → `unit_rate` đã bị `strip_money` xoá khỏi object;
+ * - hoặc loại công của bản ghi không còn trong danh mục.
+ *
+ * 🔴 So sánh với `undefined`, **không** dùng `||`/truthiness: đơn giá `0` là khai
+ * thật (làm không lương / tình nguyện) và phải **thắng** đơn giá chung. Đúng cái bẫy
+ * mà `resolveUnitRate` ở `stats.ts` đã ghi chú để tránh.
+ */
+function resolveOrgUnitRate(
+  workType: OrgWorkType,
+  memberId: string | null,
+  ratesByPair: Map<string, number>,
+): number | undefined {
+  if (memberId != null) {
+    const override = ratesByPair.get(`${memberId}|${workType.id}`)
+    if (override !== undefined && Number.isFinite(override)) return override
+  }
+  if (workType.unit_rate === undefined) return undefined
+  const rate = Number(workType.unit_rate)
+  return Number.isFinite(rate) ? rate : undefined
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Một bản ghi → công + tiền
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Một bản ghi công đã quy đổi — hàng của danh sách Nhân sự (REQ-10.1). */
+export interface OrgEntryRow {
+  id: string
+  date: string
+  hours: number
+  status: OrgEntryStatus
+  /** `null` = loại công không còn trong danh mục (đã xoá) — nơi gọi tự lấy chữ i18n. */
+  workTypeName: string | null
+  /** `undefined` = không quy đổi được. Xem `TimesheetCell.workUnits`. */
+  workUnits?: number
+  /** `undefined` = không được xem tiền, hoặc không biết đơn giá. Xem `TimesheetTotals.income`. */
+  income?: number
+}
+
+function priceEntry(
+  entry: OrgEntry,
+  workType: OrgWorkType | undefined,
+  ratesByPair: Map<string, number>,
+  withMoney: boolean,
+): { workUnits?: number; income?: number } {
+  if (!workType) return {}
+  const workUnits = workUnitsFor(workType, entry.hours)
+  if (workUnits === null) return {}
+  if (!withMoney) return { workUnits }
+  const rate = resolveOrgUnitRate(workType, entry.member_id, ratesByPair)
+  // Thu nhập = công quy đổi × đơn giá (khớp `incomeFor` bên app, xem `stats.ts`).
+  return rate === undefined ? { workUnits } : { workUnits, income: workUnits * rate }
+}
+
+/**
+ * Cộng một bản ghi vào một bộ tổng, giữ đúng ngữ nghĩa `undefined` ≠ `0`.
+ *
+ * 🔴 `withMoney` phải truyền vào chứ không suy từ `priced.income === undefined`:
+ * suy như vậy thì **mọi** bản ghi của người xem không được thấy tiền (`MANAGER`) đều
+ * bị đếm là *"thiếu đơn giá"*, và bảng của Quản lý sẽ hiện lời cảnh báo *"một số bản
+ * ghi không cộng được vào tổng"* trong khi tổng công của họ hoàn toàn đầy đủ.
+ * "Không tính tiền" và "tính tiền nhưng thiếu đơn giá" là hai chuyện khác nhau.
+ */
+function addToTotals(
+  totals: TimesheetTotals,
+  priced: { workUnits?: number; income?: number },
+  withMoney: boolean,
+) {
+  totals.entryCount += 1
+  if (priced.workUnits === undefined) {
+    totals.unconvertibleCount += 1
+    return
+  }
+  totals.workUnits = (totals.workUnits ?? 0) + priced.workUnits
+  if (!withMoney) return
+  if (priced.income === undefined) {
+    totals.unpricedCount += 1
+    return
+  }
+  totals.income = (totals.income ?? 0) + priced.income
+}
+
+function emptyTotals(): TimesheetTotals {
+  return { entryCount: 0, unconvertibleCount: 0, unpricedCount: 0 }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Ma trận người × ngày — REQ-9
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Gom bản ghi công của cả tổ chức thành ma trận **người × ngày**.
+ *
+ * - Hàng: **mọi** nhân sự trong `members`, theo đúng thứ tự truyền vào (không tự
+ *   sắp lại — thứ tự là quyết định của endpoint, và bảng nhân sự ở `/org` dùng cùng
+ *   thứ tự đó; sắp khác ở đây là làm hai màn nói hai chuyện). Người không có bản ghi
+ *   nào vẫn có hàng, **toàn ô trống** (REQ-9.1: ô trống ≠ `0`).
+ * - Cột: mọi ngày của `span`, kể cả ngày không ai chấm.
+ * - Bản ghi ngoài `span` bị **bỏ qua** (`isWithinSpan`) — không tin rằng server đã
+ *   lọc đúng khoảng ngày, vì `from`/`to` là **tuỳ chọn** ở API.
+ */
+export function buildTimesheetMatrix(
+  entries: OrgEntry[],
+  workTypes: OrgWorkType[],
+  members: OrgMember[],
+  span: DateSpan,
+  opts: BuildTimesheetOptions,
+): TimesheetMatrix {
+  const days = enumerateSpanDays(span)
+  const dayIndex = new Map(days.map((day, index) => [day, index]))
+  const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
+  const ratesByPair = buildMemberRateLookup(opts.memberRates ?? [])
+
+  const rowById = new Map<string, TimesheetRow>()
+  const newRow = (id: string, memberName: string | null): TimesheetRow => ({
+    id,
+    memberName,
+    cells: days.map(() => null),
+    total: emptyTotals(),
+  })
+  const rows = members.map((member) => {
+    const row = newRow(member.id, member.display_name)
+    rowById.set(member.id, row)
+    return row
+  })
+
+  const totals = emptyTotals()
+  let unknownRow: TimesheetRow | undefined
+
+  for (const entry of entries) {
+    if (!isWithinSpan(entry.date, span)) continue
+    const index = dayIndex.get(entry.date)
+    // Ngày nằm trong `span` nhưng không có cột: chỉ xảy ra khi `span` dài hơn
+    // `MAX_DAYS`. Bỏ qua **cả** khỏi tổng, chứ không cộng vào một ô không hiện —
+    // tổng phải luôn bằng những gì bảng cho thấy.
+    if (index === undefined) continue
+
+    let row = entry.member_id === null ? undefined : rowById.get(entry.member_id)
+    if (!row) {
+      unknownRow ??= newRow(UNKNOWN_MEMBER_ROW_ID, null)
+      row = unknownRow
+    }
+
+    const priced = priceEntry(
+      entry,
+      workTypeById.get(entry.work_type_id),
+      ratesByPair,
+      opts.withMoney,
+    )
+
+    const cell = row.cells[index] ?? { entryCount: 0 }
+    cell.entryCount += 1
+    if (priced.workUnits !== undefined) cell.workUnits = (cell.workUnits ?? 0) + priced.workUnits
+    row.cells[index] = cell
+
+    addToTotals(row.total, priced, opts.withMoney)
+    addToTotals(totals, priced, opts.withMoney)
+  }
+
+  // Hàng "không rõ nhân sự" xuống cuối: nó là ngoại lệ, không phải một người.
+  return { days, rows: unknownRow ? [...rows, unknownRow] : rows, totals }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Danh sách theo ngày của MỘT người — REQ-10
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Bản ghi công của **một** người trong kỳ, dạng danh sách theo ngày (REQ-10.1).
+ *
+ * Vì sao không dùng lại ma trận: ma trận cho một người là **một hàng** — 31 cột cho
+ * một hàng là cách khó nhất để đọc dữ liệu của chính mình. Cùng dữ liệu, **hai mức
+ * chi tiết**: ma trận gộp cả ngày thành một ô, danh sách này hiện **từng bản ghi**
+ * kèm tên loại công — vì hai chỗ có lượng chỗ trống khác nhau, không phải vì hai
+ * luật khác nhau.
+ *
+ * ⚪ **Không lọc theo `member_id`.** Backend đã lọc (REQ-2.1, REQ-10.3); lọc lại ở
+ * đây là dựng tầng phân quyền thứ hai ở nơi người dùng sửa được.
+ */
+export function buildEntryRows(
+  entries: OrgEntry[],
+  workTypes: OrgWorkType[],
+  span: DateSpan,
+  opts: BuildTimesheetOptions,
+): { rows: OrgEntryRow[]; totals: TimesheetTotals } {
+  const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
+  const ratesByPair = buildMemberRateLookup(opts.memberRates ?? [])
+  const totals = emptyTotals()
+
+  const rows = entries
+    .filter((entry) => isWithinSpan(entry.date, span))
+    // Tăng dần theo ngày, rồi theo `id` cho ổn định: đây là **bảng kê một kỳ**, đọc
+    // xuôi từ đầu kỳ. (Khác `/entries` Cá nhân — màn đó là chỗ *chấm công hôm nay*
+    // nên mới nhất lên đầu.)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    .map((entry) => {
+      const workType = workTypeById.get(entry.work_type_id)
+      const priced = priceEntry(entry, workType, ratesByPair, opts.withMoney)
+      addToTotals(totals, priced, opts.withMoney)
+      return {
+        id: entry.id,
+        date: entry.date,
+        hours: entry.hours,
+        status: entry.status,
+        workTypeName: workType?.name ?? null,
+        ...priced,
+      }
+    })
+
+  return { rows, totals }
+}

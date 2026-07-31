@@ -331,13 +331,40 @@ export function allowanceDailyRate(allowance: Pick<Allowance, 'amount' | 'freque
 }
 
 /**
- * Công thức (khớp `congFor`/`incomeFor` bên app):
- * - công quy đổi = `coefficient × (hours / standard_hours)`
- * - thu nhập     = công quy đổi × `unit_rate`
+ * **Công quy đổi của MỘT bản ghi** — `coefficient × (hours / standard_hours)`.
  *
- * `standard_hours` = 0 thì bỏ qua entry đó thay vì chia cho 0 → `Infinity`/`NaN`
+ * 🔴 Đây là **chỗ duy nhất** giữ công thức này ở web. Trích ra khỏi thân
+ * `computePeriodStats` ngày 2026-07-31 khi `org_entries` (bảng công tổ chức) cần
+ * đúng công thức đó: chép thân hàm sẽ làm **cùng một bản ghi ra hai con số khác
+ * nhau tuỳ chỗ xem**, đi ngược ràng buộc ghi ở đầu file này (*"cùng 1 tài khoản xem
+ * trên web và trên app phải ra CÙNG một số"*).
+ *
+ * `null` = **không quy đổi được**, không phải `0`:
+ * `standard_hours` = 0 thì bỏ qua bản ghi đó thay vì chia cho 0 → `Infinity`/`NaN`
  * lan ra toàn bộ tổng. Backend cho phép `standard_hours` ≥ 0 nên trường hợp này
- * có thể xảy ra thật.
+ * có thể xảy ra thật. Nơi gọi phải phân biệt `null` với `0` — `0` nghĩa là *"đã quy
+ * đổi và bằng không"*.
+ *
+ * Nhận `Pick<...>` (structural) thay vì `WorkType`: loại công **cấp tổ chức**
+ * (`OrgWorkType` ở `org-catalog.ts`) là một shape khác thật — nó không có
+ * `unit_rate` khi người xem là Quản lý — nhưng hai field của công thức thì giống
+ * nhau, và đó là tất cả những gì hàm này được biết.
+ */
+export function workUnitsFor(
+  workType: Pick<WorkType, 'coefficient' | 'standard_hours'>,
+  hours: number,
+): number | null {
+  // `<= 0` chứ không `!(> 0)`: giữ **đúng** hành vi cũ với `standard_hours = NaN`
+  // (lọt qua, tổng thành NaN). Đổi thành chặt hơn ở đây là đổi số của đường Cá
+  // nhân đang chạy — nếu muốn chặn NaN thì làm ở một thay đổi riêng, có chủ đích.
+  if (workType.standard_hours <= 0) return null
+  return workType.coefficient * (hours / workType.standard_hours)
+}
+
+/**
+ * Công thức (khớp `congFor`/`incomeFor` bên app):
+ * - công quy đổi = `coefficient × (hours / standard_hours)` — xem `workUnitsFor`
+ * - thu nhập     = công quy đổi × `unit_rate`
  */
 export function computePeriodStats(
   entries: Entry[],
@@ -396,9 +423,10 @@ export function computePeriodStats(
     const workType = workTypeById.get(entry.work_type_id)
     // Loại công đã xoá mềm: entry vẫn tính vào số giờ/số ngày (nó có thật), nhưng
     // không quy đổi được ra công/tiền vì thiếu hệ số + đơn giá.
-    if (!workType || workType.standard_hours <= 0) continue
+    if (!workType) continue
 
-    const workUnits = workType.coefficient * (entry.hours / workType.standard_hours)
+    const workUnits = workUnitsFor(workType, entry.hours)
+    if (workUnits === null) continue
     // 🔴 Đơn giá qua `resolveUnitRate`, KHÔNG dùng thẳng `workType.unit_rate`:
     // cặp (nơi làm việc, loại công) có thể có đơn giá riêng đè lên (P9 REQ-5).
     // Dùng thẳng `unit_rate` là tính sai tiền cho mọi buổi có gán nơi làm việc.
