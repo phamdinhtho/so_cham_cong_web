@@ -1313,7 +1313,8 @@
     "attendancePending": "Chờ duyệt",
     "attendanceManaged": "không có tài khoản",
     "attendanceArchived": "đã lưu trữ",
-    "attendanceUnknownWorkType": "Loại công không còn trong danh mục"
+    "attendanceUnknownWorkType": "Loại công không còn trong danh mục",
+    "attendanceNoSelfMember": "Chưa xác định được bạn là nhân sự nào trong tổ chức, nên chưa hiện được bản ghi công của bạn. Nhờ chủ hoặc quản lý kiểm tra lại hồ sơ nhân sự của bạn."
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",

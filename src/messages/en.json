@@ -1313,7 +1313,8 @@
     "attendancePending": "Awaiting approval",
     "attendanceManaged": "no account",
     "attendanceArchived": "archived",
-    "attendanceUnknownWorkType": "Work type no longer in the catalog"
+    "attendanceUnknownWorkType": "Work type no longer in the catalog",
+    "attendanceNoSelfMember": "We could not identify which member you are in this organization, so your work records cannot be shown. Ask the owner or a manager to check your member profile."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

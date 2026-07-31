@@ -36,6 +36,7 @@ export async function OrgDayEntries({
   workTypes,
   entries,
   futureBlocked,
+  selfMemberId,
 }: {
   locale: string
   role: OrgRole
@@ -43,6 +44,13 @@ export async function OrgDayEntries({
   date: string
   todayIso: string
   members: OrgMember[]
+  /**
+   * `organization_members.id` của **chính người đang xem** (`membership.member_id`).
+   *
+   * 🔴 Bắt buộc cho đường **Nhân sự** — xem `visible` bên dưới. `null` là **có thể**
+   * (lỗ hợp đồng đã ghi trong `OrgMembership.member_id`), và nơi này phải xử lý được.
+   */
+  selfMemberId: string | null
   workTypes: OrgWorkType[]
   /** Bản ghi của **đúng** ngày `date` (`?from=date&to=date`). */
   entries: OrgEntry[]
@@ -63,6 +71,23 @@ export async function OrgDayEntries({
   const active = members
     .filter((m) => m.status === 'ACTIVE')
     .sort((a, b) => a.display_name.localeCompare(b.display_name, locale))
+
+  /*
+   * 🔴 **Nhân sự chỉ thấy hàng của CHÍNH MÌNH** — sửa 2026-07-31, lỗi của bản đầu.
+   *
+   * Backend chỉ trả bản ghi của họ (`resolve_visible_member_ids`: `MEMBER` →
+   * `[chính mình]`). Bản đầu vẫn render **mọi** nhân sự, nên một Nhân sự thấy danh
+   * sách đồng nghiệp mà **mỗi người kèm dòng "Chưa chấm công ngày này"** — một khẳng
+   * định **SAI**: sự thật là *"bạn không được xem"*, không phải *"chưa có"*.
+   *
+   * Đó đúng là cái bẫy `0`-vs-không-có-dữ-liệu, chỉ đổi hình dạng: ở đây nó là
+   * "trống" vs "bị che". Và nó tệ hơn một con số sai vì nó nói về **người khác** —
+   * một Nhân sự có thể kết luận đồng nghiệp bị chấm thiếu công.
+   *
+   * ⚪ Đây là **bố cục**, không phải tầng phân quyền thứ hai: server vẫn là nơi lọc
+   * thật. Ta chỉ thôi vẽ những hàng mà dữ liệu của chúng chắc chắn không về.
+   */
+  const visible = role === 'MEMBER' ? active.filter((m) => m.id === selfMemberId) : active
 
   const byMember = new Map<string, OrgEntry[]>()
   for (const entry of entries) {
@@ -87,6 +112,23 @@ export async function OrgDayEntries({
         <Link className={s.cta} href="/settings">
           {t('attendanceNoWorkTypesCta')}
         </Link>
+      </div>
+    )
+  }
+
+  /*
+   * Nhân sự mà ta **không xác định được là hàng nào** (`membership.member_id` là
+   * `null` — lỗ hợp đồng đã ghi trong `OrgMembership.member_id`).
+   *
+   * Phải là khối RIÊNG, không dùng lại khối "chưa có nhân sự nào" bên dưới: khối đó
+   * dẫn tới `/org` với chữ *"Thêm nhân sự"*, mà Nhân sự **không có quyền** đó. Đưa họ
+   * một nút chắc chắn dẫn tới ngõ cụt còn tệ hơn nói thật là chưa xác định được.
+   */
+  if (role === 'MEMBER' && visible.length === 0) {
+    return (
+      <div className={s.empty}>
+        <h1 className={s.title}>{t('attendanceTitle')}</h1>
+        <p>{t('attendanceNoSelfMember')}</p>
       </div>
     )
   }
@@ -138,7 +180,7 @@ export async function OrgDayEntries({
       {futureBlocked ? <p className={s.futureNote}>{t('attendanceFutureBlocked')}</p> : null}
 
       <ul className={s.memberList}>
-        {active.map((member) => {
+        {visible.map((member) => {
           const mine = byMember.get(member.id) ?? []
           return (
             <li className={s.memberRow} key={member.id}>

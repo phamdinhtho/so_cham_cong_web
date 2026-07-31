@@ -251,6 +251,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
       workTypes={workTypes}
       entries={entries}
       futureBlocked={futureBlocked}
+      selfMemberId={membership.member_id}
     />
   )
 }
