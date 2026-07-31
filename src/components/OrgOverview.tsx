@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import {
-  canSeeMoney,
+  // `canSeeMoney` KHÔNG còn import ở đây (2026-07-31, W4): quyết định cột tiền nằm
+  // TRONG `OrgTimesheetMatrix`/`OrgMyEntriesList`. Một điều kiện tiền ở hai chỗ là
+  // cách chắc nhất để hai chỗ lệch nhau — và bên lệch sẽ là bên lộ tiền.
   canManageMembers,
   computeHeadcount,
   computeOrgAlerts,
@@ -10,6 +12,12 @@ import {
   type OrgRole,
   type Organization,
 } from '@/lib/org'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgWorkplaceRate } from '@/lib/org-rates'
+import type { OrgEntry } from '@/lib/org-timesheet'
+import type { DateSpan } from '@/lib/stats'
+import { OrgMyEntriesList } from './OrgMyEntriesList'
+import { OrgTimesheetMatrix } from './OrgTimesheetMatrix'
 import s from './OrgOverview.module.css'
 
 /**
@@ -39,6 +47,10 @@ export async function OrgOverview({
   members,
   todayIso,
   v2,
+  span,
+  entries,
+  orgWorkTypes,
+  memberRates,
 }: {
   locale: string
   organization: Organization
@@ -47,6 +59,16 @@ export async function OrgOverview({
   members: OrgMember[]
   todayIso: string
   v2: boolean
+  /** Kỳ đang xem = **tháng dương lịch**, tính ở `overview/page.tsx`. */
+  span: DateSpan
+  entries: OrgEntry[]
+  orgWorkTypes: OrgWorkType[]
+  /**
+   * Đơn giá riêng theo người. **Rỗng với Quản lý** — backend trả 403 cho họ ở
+   * `/workplace-rates?scope=org` (dữ liệu tiền), và cột tiền của họ dù sao cũng bị
+   * ẩn nên thiếu nó không ảnh hưởng gì họ thấy.
+   */
+  memberRates: OrgWorkplaceRate[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   const counts = computeHeadcount(members, todayIso)
@@ -116,17 +138,24 @@ export async function OrgOverview({
             này: 0" trông như một sự thật đã đo được, và Chủ sẽ tưởng nhân viên
             không chấm công.
           */}
-          <section className={s.notYet}>
-            <h2>{t('dashboardTimesheetTitle')}</h2>
-            <p>{t('dashboardTimesheetNotYet')}</p>
-            {canSeeMoney(role) ? (
-              <p className={s.sub}>{t('dashboardMoneyNotYet')}</p>
-            ) : (
-              // Manager cố ý KHÔNG thấy tiền ở bất kỳ đâu (O11 REQ-8). Nói ra để họ
-              // không đi tìm một khối không tồn tại.
-              <p className={s.sub}>{t('dashboardManagerNoMoney')}</p>
-            )}
-          </section>
+          {/*
+            🔓 Khối "chưa có" đã được thay bằng bảng công thật ngày 2026-07-31
+            (spec `org_entries` W4, REQ-9). Trước đó nó nói *"chưa có"* vì `entries`
+            chưa nhận `?scope=org` — giờ đã nhận.
+
+            `canSeeMoney(role)` vẫn là thứ quyết định cột tiền, nhưng nó nằm TRONG
+            `OrgTimesheetMatrix` chứ không ở đây: một điều kiện tiền ở hai chỗ là
+            cách chắc nhất để hai chỗ lệch nhau.
+          */}
+          <OrgTimesheetMatrix
+            locale={locale}
+            role={role}
+            span={span}
+            entries={entries}
+            workTypes={orgWorkTypes}
+            members={members}
+            memberRates={memberRates}
+          />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>
             <Link className={s.action} href="/org">
@@ -184,6 +213,25 @@ export async function OrgOverview({
             <p className={s.warn}>{t('dashboardMemberNotShared')}</p>
             <p>{t('dashboardMemberUsePersonal')}</p>
           </section>
+
+          {/*
+            🔓 REQ-10 — bản ghi công của CHÍNH nhân sự, thay khối "chưa có" thứ hai.
+
+            Dùng `OrgMyEntriesList` (danh sách theo ngày), KHÔNG dùng ma trận: ma trận
+            cho **một** người là **một hàng**, nên toàn bộ trục "người" thành trang trí
+            và 31 cột cho một hàng là cách khó nhất để đọc dữ liệu của chính mình.
+
+            Backend đã lọc còn bản ghi của họ (REQ-2.1) — web KHÔNG lọc lại, vì lọc
+            lại là dựng tầng phân quyền thứ hai ở client.
+          */}
+          <OrgMyEntriesList
+            locale={locale}
+            role={role}
+            span={span}
+            entries={entries}
+            workTypes={orgWorkTypes}
+            memberRates={memberRates}
+          />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>
             <Link className={s.action} href="/entries">

@@ -6,6 +6,9 @@ import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
+import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgEntry } from '@/lib/org-timesheet'
 import { requireSession } from '@/lib/require-session'
 import type {
   AdvanceDeduction,
@@ -254,12 +257,67 @@ async function OrgOverviewSection({ locale }: { locale: string }) {
     apiFetch<OrgMember[]>('/organizations/members'),
   )
 
+  /*
+   * Kỳ hiển thị của bảng công = **THÁNG DƯƠNG LỊCH**, tính ở server.
+   *
+   * 🔴 KHÔNG dùng `pay_period_end_day` / `resolveMonthSpan` của P10, dù chúng đã có
+   * sẵn và tái dùng trông như tiết kiệm. `pay_period_end_day` là cài đặt **của từng
+   * người dùng** — hai Quản lý cùng một tổ chức đặt ngày chốt khác nhau sẽ thấy **hai
+   * bảng công khác nhau cho cùng một tổ chức**, và cả hai đều tin bảng của mình đúng.
+   *
+   * Kỳ lương **cấp tổ chức** là O13, ngoài phạm vi `org_entries`. Khi O13 tới, chỗ
+   * phải đổi là **đúng biến `span` này**, không phải các component.
+   *
+   * 📌 Dùng lại `resolveMonthSpan(anchor, 0)`, **không** viết helper tính cuối tháng
+   * mới. Với `payPeriodEndDay` không hợp lệ (`0`), `hasCustomPayPeriod` trả `false` và
+   * hàm trả đúng **tháng dương lịch**; nó cũng đã tự xử lý tràn tháng
+   * (`new Date(y, m + 1, 0)`). Viết bản thứ hai là nhân đôi phép tính ranh giới kỳ —
+   * đúng thứ mà chính `shiftMonthSpan` ghi lý do để tránh.
+   *
+   * ⚠️ Trên Vercel `new Date()` phía server là **UTC**, nên từ 00:00–07:00 giờ Việt
+   * Nam nó trả ngày hôm trước. Hệ quả ở đây có giới hạn: sáng sớm ngày 1 của tháng có
+   * thể còn thấy kỳ tháng trước. Sửa đúng cần múi giờ của tổ chức (chưa có trường đó)
+   * — đây là lệch **đã biết**, cùng loại với `todayIso` mà `/org` đang dùng.
+   */
+  const span = resolveMonthSpan(parseAnchor(undefined), 0)
+
+  /*
+   * BA lời gọi trong MỘT `Promise.all`, đúng khuôn `OrgSettingsSection`.
+   *
+   * 🔴 Lời gọi thứ ba (`/workplace-rates?scope=org`) là **đơn giá riêng theo người** —
+   * tầng 3 của `resolve_rate`. Thiếu nó thì thu nhập tính bằng đơn giá **chung**, tức
+   * **con số sai** với tổ chức đã khai đơn giá riêng, và mâu thuẫn thấy được bằng mắt
+   * với ma trận đơn giá ở `/settings`. Bản đầu của `design.web.md` bỏ sót nó.
+   *
+   * `apiFetch` trực tiếp — **không qua BFF**: BFF chỉ dành cho auth + endpoint tổng
+   * hợp, còn Server Component đọc thì gọi thẳng (`docs/api-integration.md`).
+   */
+  const [entries, orgWorkTypes, memberRates] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
+      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+      /*
+       * Manager KHÔNG đọc được `/workplace-rates?scope=org` (403 — đây là dữ liệu
+       * tiền). Trả mảng rỗng thay vì để 403 làm vỡ cả trang: cột tiền của Manager
+       * dù sao cũng bị ẩn, nên thiếu đơn giá riêng không ảnh hưởng gì họ thấy.
+       * Cùng khuôn `OrgSettingsSection` đã dùng với `canReadOrgRates`.
+       */
+      canReadOrgRates(membership.role)
+        ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
+        : Promise.resolve([] as OrgWorkplaceRate[]),
+    ]),
+  )
+
   return (
     <OrgOverview
       locale={locale}
       organization={membership.organization}
       role={membership.role}
       members={members}
+      span={span}
+      entries={entries}
+      orgWorkTypes={orgWorkTypes}
+      memberRates={memberRates}
       todayIso={todayLocalIso()}
       v2={orgV2Enabled()}
     />
