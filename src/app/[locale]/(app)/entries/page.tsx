@@ -1,8 +1,12 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { PersonalScopeNotice } from '@/components/PersonalScopeNotice'
+import { Link } from '@/i18n/navigation'
 import { TimesheetPanel } from '@/components/TimesheetPanel'
 import { apiFetch } from '@/lib/api'
+import { resolveAppMode } from '@/lib/mode-server'
+import type { OrgMember, OrgMembership } from '@/lib/org'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgEntry } from '@/lib/org-timesheet'
 import { requireSession } from '@/lib/require-session'
 import type { DayOff, Entry, UserSetting, WorkType, Workplace } from '@/lib/models'
 import {
@@ -13,7 +17,10 @@ import {
   readPayPeriodEndDay,
   resolveMonthSpan,
   shiftMonthSpan,
+  todayLocalIso,
 } from '@/lib/stats'
+import { OrgDayEntries } from './OrgDayEntries'
+import s from './OrgDayEntries.module.css'
 
 export async function generateMetadata({
   params,
@@ -40,11 +47,26 @@ export default async function TimesheetPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ anchor?: string }>
+  searchParams: Promise<{ anchor?: string; date?: string }>
 }) {
   const { locale } = await params
   setRequestLocale(locale)
-  const { anchor: rawAnchor } = await searchParams
+  const { anchor: rawAnchor, date: rawDate } = await searchParams
+
+  /*
+   * ── Rẽ theo chế độ TRƯỚC khi gọi API, cùng khuôn `/overview`, `/settings`, `/slip` ──
+   *
+   * Nhánh cá nhân dưới đây gọi **5** endpoint mà chế độ Tổ chức không dùng cái nào.
+   *
+   * Vì sao **cùng route** `/entries` chứ không phải `/team-attendance`: với người dùng
+   * chỉ có **một** việc gọi là "chấm công", và `lib/nav.ts` đã có khoá `entries` cho
+   * **mọi** chế độ. Route thứ hai sẽ buộc thêm một mục nav chỉ hiện ở một chế độ, hoặc
+   * một mục nav dẫn tới trang trống.
+   */
+  if ((await resolveAppMode()) === 'org') {
+    return <OrgDayEntriesSection locale={locale} rawDate={rawDate} />
+  }
+
   const t = await getTranslations({ locale, namespace: 'timesheet' })
   const tStats = await getTranslations({ locale, namespace: 'stats' })
 
@@ -116,7 +138,17 @@ export default async function TimesheetPage({
   return (
     <>
       <h1>{t('title')}</h1>
-      <PersonalScopeNotice locale={locale} />
+      {/*
+        📌 `<PersonalScopeNotice />` ĐÃ RÚT khỏi route này 2026-07-31
+        (`org_attendance_entry` W6).
+
+        Dải băng *"đang xem dữ liệu cá nhân, không phải của tổ chức"* tồn tại **chỉ vì**
+        `/entries` chưa có bản tổ chức. Giờ nó có (xem `OrgDayEntriesSection` cuối file)
+        — nên hiện dải băng đó ở đây sẽ **nói sai**: người ở chế độ Tổ chức không bao
+        giờ tới được nhánh này.
+
+        Component vẫn còn và vẫn dùng ở `/reconcile` (đối soát chưa có bản tổ chức).
+      */}
       <TimesheetPanel
         locale={locale}
         days={days}
@@ -128,5 +160,97 @@ export default async function TimesheetPage({
         lastUsedWorkplaceId={lastUsedWorkplaceId}
       />
     </>
+  )
+}
+
+/**
+ * Nhánh **chế độ Tổ chức** của `/entries` — **chấm công đội**
+ * (`../../../../../../specs/org_attendance_entry/`).
+ *
+ * Là hàm riêng trong cùng file, không phải file mới: nó chỉ lấy dữ liệu rồi giao cho
+ * `OrgDayEntries` render — cùng khuôn `OrgOverviewSection` ở `/overview` và
+ * `OrgSlipSection` ở `/slip`.
+ */
+async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDate?: string }) {
+  /*
+   * `tOrg`, KHÔNG phải `t` — nhánh cá nhân phía trên đã dùng `t` cho namespace
+   * `timesheet`.
+   *
+   * `scripts/check-messages.mjs` (kiểm tra 5) dò biến ↔ namespace bằng regex **không
+   * có phạm vi**: hai lần khai `const t` với hai namespace khác nhau trong cùng một
+   * file làm nó **bỏ qua trọn file**, tức mọi khoá của cả trang mất lớp kiểm tra đó.
+   */
+  const tOrg = await getTranslations({ locale, namespace: 'org' })
+
+  const membership = await requireSession(locale, () =>
+    apiFetch<OrgMembership | null>('/organizations/me'),
+  )
+
+  // Bật chế độ Tổ chức mà chưa thuộc tổ chức nào là trạng thái **hợp lệ**, không phải
+  // lỗi — cùng khuôn `/overview`. Không tự chuyển hướng: bị đẩy sang URL khác thì người
+  // dùng không hiểu chuyện gì vừa xảy ra.
+  if (!membership) {
+    return (
+      <div className={s.empty}>
+        <h1 className={s.title}>{tOrg('onboardTitle')}</h1>
+        <p>{tOrg('dashboardNoOrg')}</p>
+        <Link className={s.cta} href="/org">
+          {tOrg('dashboardNoOrgCta')}
+        </Link>
+      </div>
+    )
+  }
+
+  /*
+   * 🔴 Kẹp ngày về **≤ hôm nay** ở server (Open Question 3, đã chốt: chặn ngày tương lai).
+   *
+   * `max` trên `<input type="date">` chỉ là gợi ý — gõ tay `?date=2027-01-01` vẫn vào
+   * được. Nên phải kẹp ở đây, và **nói ra** bằng `futureBlocked` chứ không im lặng đổi
+   * ngày: người dùng yêu cầu một ngày rồi thấy ngày khác mà không có lời giải thích sẽ
+   * tưởng trang bị lỗi.
+   *
+   * ⚠️ `todayLocalIso()`, **không** `new Date()`: trên Vercel server chạy **UTC**, nên
+   * 00:00-07:00 giờ Việt Nam sẽ trả ngày **hôm trước** — và ta sẽ chặn oan chính hôm
+   * nay. Đây là lệch **đã biết** của repo, dùng lại helper thay vì phát minh cách thứ hai.
+   *
+   * ⚪ Bảng công là **chứng từ** hai bên ký khi tranh chấp; đánh dấu một người "có mặt"
+   * ở ngày chưa xảy ra là ghi một sự việc chưa có thật. Lập kế hoạch ca là **O23**.
+   * Server **không** chặn — đây là luật *toàn vẹn tài liệu*, không phải *bảo mật*.
+   */
+  const todayIso = todayLocalIso()
+  const requested = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayIso
+  const futureBlocked = requested > todayIso
+  const date = futureBlocked ? todayIso : requested
+
+  /*
+   * BA lời gọi trong MỘT `Promise.all`, đúng khuôn `/overview` và `/slip`.
+   *
+   * 🔴 `from` = `to` = **đúng một ngày**. Màn này không cần cả tháng; tải cả tháng để
+   * hiện một ngày là kéo về ~30× dữ liệu không dùng.
+   *
+   * ⚪ **KHÔNG** gọi `/workplace-rates?scope=org` — khác `/overview` và `/slip`. Màn này
+   * nhập giờ và loại công, **không hiện tiền**, nên rủi ro lộ tiền với Quản lý bằng 0.
+   * (Nếu sau này thêm "tiền xem trước" thì **phải** thêm lời gọi đó, nếu không số sẽ
+   * tính bằng đơn giá **chung** → sai với tổ chức đã khai đơn giá riêng.)
+   */
+  const [members, workTypes, entries] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<OrgMember[]>('/organizations/members'),
+      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+      apiFetch<OrgEntry[]>(`/entries?scope=org&from=${date}&to=${date}`),
+    ]),
+  )
+
+  return (
+    <OrgDayEntries
+      locale={locale}
+      role={membership.role}
+      date={date}
+      todayIso={todayIso}
+      members={members}
+      workTypes={workTypes}
+      entries={entries}
+      futureBlocked={futureBlocked}
+    />
   )
 }

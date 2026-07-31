@@ -1,0 +1,208 @@
+import { getTranslations } from 'next-intl/server'
+import { Link } from '@/i18n/navigation'
+import type { OrgMember, OrgRole } from '@/lib/org'
+import { canWriteEntries } from '@/lib/org'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgEntry } from '@/lib/org-timesheet'
+import { OrgEntryRowForm } from './OrgEntryRowForm'
+import s from './OrgDayEntries.module.css'
+
+/**
+ * **Chấm công đội** — một **ngày** × nhiều người. REQ-1, REQ-5, REQ-8.
+ *
+ * ## Một ngày, không một tháng
+ *
+ * `/overview` đã có **một tháng × nhiều người** (`OrgTimesheetMatrix`). Màn này không
+ * dùng lại ma trận đó vì một ô của nó rộng ~40px và mang **tổng của cả ngày** (O3 cho
+ * phép nhiều bản ghi trong một ngày): không nhập được loại công + giờ + ghi chú vào
+ * đó, và sửa "tổng" thì không biết đang sửa bản ghi nào.
+ *
+ * Cùng dữ liệu, **hai mức chi tiết** — đúng lý do `OrgMyEntriesList` cũng không dùng
+ * lại ma trận.
+ *
+ * ## Kế toán
+ *
+ * `canWriteEntries(role)` sai → **không render** ô nhập/nút nào (REQ-5). Không phải
+ * render-rồi-disable: một nút mờ vẫn nói *"bạn thiếu cái gì đó"*, còn không có nút thì
+ * đúng — Kế toán **đọc và đối soát**, đó là vai trò của họ, không phải phiên bản thiếu
+ * quyền của Quản lý.
+ */
+export async function OrgDayEntries({
+  locale,
+  role,
+  date,
+  todayIso,
+  members,
+  workTypes,
+  entries,
+  futureBlocked,
+}: {
+  locale: string
+  role: OrgRole
+  /** Ngày đang chấm, `yyyy-MM-dd`. Đã được trang kẹp về ≤ hôm nay. */
+  date: string
+  todayIso: string
+  members: OrgMember[]
+  workTypes: OrgWorkType[]
+  /** Bản ghi của **đúng** ngày `date` (`?from=date&to=date`). */
+  entries: OrgEntry[]
+  /** `true` khi người dùng đã yêu cầu một ngày **tương lai** và ta đã kẹp lại. */
+  futureBlocked: boolean
+}) {
+  const t = await getTranslations({ locale, namespace: 'org' })
+
+  const canWrite = canWriteEntries(role)
+  const isOwner = role === 'OWNER'
+
+  /*
+   * Chỉ nhân sự **đang làm việc**: đã bị gỡ khỏi tổ chức (`status !== 'ACTIVE'`) thì
+   * không chấm công mới được — server cũng chặn bằng `assert_within_membership_dates`
+   * và bộ lọc `deleted_at`. Lọc ở đây là **bố cục**, để không hiện một hàng mà mọi
+   * lần Lưu đều lỗi.
+   */
+  const active = members
+    .filter((m) => m.status === 'ACTIVE')
+    .sort((a, b) => a.display_name.localeCompare(b.display_name, locale))
+
+  const byMember = new Map<string, OrgEntry[]>()
+  for (const entry of entries) {
+    if (!entry.member_id) continue
+    const list = byMember.get(entry.member_id) ?? []
+    list.push(entry)
+    byMember.set(entry.member_id, list)
+  }
+
+  /*
+   * 🔴 HAI trạng thái rỗng **khác nhau** (REQ-8, REQ-8.1), không gộp.
+   *
+   * Gộp thành *"chưa thiết lập xong"* sẽ dẫn người dùng đi **sai màn**: hai lỗi này
+   * sửa ở hai nơi khác nhau (`/settings` vs `/org`). Đây là loại nhầm khiến người dùng
+   * kết luận "phần mềm hỏng" trong khi họ chỉ thiếu một bước.
+   */
+  if (workTypes.length === 0) {
+    return (
+      <div className={s.empty}>
+        <h1 className={s.title}>{t('attendanceTitle')}</h1>
+        <p>{t('attendanceNoWorkTypes')}</p>
+        <Link className={s.cta} href="/settings">
+          {t('attendanceNoWorkTypesCta')}
+        </Link>
+      </div>
+    )
+  }
+
+  if (active.length === 0) {
+    return (
+      <div className={s.empty}>
+        <h1 className={s.title}>{t('attendanceTitle')}</h1>
+        <p>{t('attendanceNoMembers')}</p>
+        <Link className={s.cta} href="/org">
+          {t('attendanceNoMembersCta')}
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <section className={s.wrap}>
+      <header className={s.header}>
+        <h1 className={s.title}>{t('attendanceTitle')}</h1>
+        <p className={s.lead}>{t('attendanceLead')}</p>
+      </header>
+
+      {/*
+        Bộ chọn ngày là một `<form method="GET">` không có `action` → submit về **chính
+        URL hiện tại**, nên nó giữ nguyên prefix locale và **chạy không cần JS**.
+
+        `max={todayIso}` chặn ngày tương lai ở bộ chọn của browser. Nhưng nó KHÔNG đủ:
+        gõ tay `?date=2027-01-01` vẫn vào được → trang phải kẹp lại ở server (xem
+        `futureBlocked`). Chặn hai lớp vì lớp thứ nhất là gợi ý, không phải rào.
+      */}
+      <form className={s.dayPicker}>
+        <label className={s.dayLabel} htmlFor="attendance-date">
+          {t('attendanceDate')}
+        </label>
+        <input
+          id="attendance-date"
+          className={s.dayInput}
+          type="date"
+          name="date"
+          defaultValue={date}
+          max={todayIso}
+        />
+        <button className={s.dayBtn} type="submit">
+          {t('attendanceDateGo')}
+        </button>
+      </form>
+
+      {futureBlocked ? <p className={s.futureNote}>{t('attendanceFutureBlocked')}</p> : null}
+
+      <ul className={s.memberList}>
+        {active.map((member) => {
+          const mine = byMember.get(member.id) ?? []
+          return (
+            <li className={s.memberRow} key={member.id}>
+              <div className={s.memberHead}>
+                <span className={s.memberName}>{member.display_name}</span>
+                {/* Nhãn trung tính: không-có-tài-khoản là trạng thái **bình thường**
+                    của nhân sự (thợ theo ngày), không phải lỗi cần sửa. */}
+                {member.is_managed ? (
+                  <span className={s.managedChip}>{t('attendanceManaged')}</span>
+                ) : null}
+              </div>
+
+              {/*
+                Bản ghi **đã có** của ngày đó hiện ra, không phải ô trống (REQ-1.2):
+                một ô trống ở người đã được chấm sẽ khiến người dùng chấm lần thứ hai,
+                và O3 **cho phép** nhiều bản ghi/ngày nên nó sẽ không bị chặn.
+              */}
+              {mine.length === 0 ? (
+                <p className={s.noEntry}>{t('attendanceNoEntryYet')}</p>
+              ) : (
+                mine.map((entry) =>
+                  canWrite ? (
+                    <OrgEntryRowForm
+                      key={entry.id}
+                      memberId={member.id}
+                      date={date}
+                      workTypes={workTypes}
+                      entry={{
+                        id: entry.id,
+                        work_type_id: entry.work_type_id,
+                        hours: entry.hours,
+                        note: entry.note ?? null,
+                        status: entry.status,
+                      }}
+                      isOwner={isOwner}
+                    />
+                  ) : (
+                    // Kế toán: chỉ đọc. Không có ô nhập nào để họ tưởng mình sửa được.
+                    <p className={s.readOnlyRow} key={entry.id}>
+                      {workTypes.find((wt) => wt.id === entry.work_type_id)?.name ??
+                        t('attendanceUnknownWorkType')}{' '}
+                      · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
+                      {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
+                    </p>
+                  ),
+                )
+              )}
+
+              {/* Ô chấm MỚI — luôn có kể cả khi đã có bản ghi, vì O3 cho phép
+                  nhiều loại công trong một ngày (công thường + tăng ca). */}
+              {canWrite ? (
+                <OrgEntryRowForm
+                  memberId={member.id}
+                  date={date}
+                  workTypes={workTypes}
+                  // Truyền kể cả ở chế độ tạo mới (nơi lý do không dùng tới): prop
+                  // bắt buộc nên TS bắt được nếu ai đó thêm luồng sửa mà quên nó.
+                  isOwner={isOwner}
+                />
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

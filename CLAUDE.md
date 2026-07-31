@@ -66,9 +66,25 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   3. **Đừng viết `?? 0` cho trường tiền** — với Quản lý thì key **biến mất khỏi
      object**, và `0` là **đơn giá hợp lệ** (làm không lương). Dùng `canSeeMoney(role)`.
 
-  **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · khoá sổ (O5) · xuất
-  CSV/ảnh bảng công tổ chức (O5/O14) · nhật ký hoạt động (O11 — backend xong, web chưa
-  gọi).
+  🔴 **`/entries` giờ RẼ THEO CHẾ ĐỘ — chấm công đội đã có (2026-07-31)**
+  (`../specs/org_attendance_entry/`, api 9/9 + web 8/9). Trước đó web **chỉ đọc** được
+  bản ghi công tổ chức: chủ doanh nghiệp xem được bảng công, in được phiếu công, mà
+  **không nhập được công**.
+
+  Kéo theo hai thứ:
+  - `PersonalScopeNotice` **đã rút khỏi `/entries`** — dải băng đó tồn tại chỉ vì route
+    này chưa có bản tổ chức. Còn dùng ở `/reconcile`.
+  - **Nhật ký O11 không còn rỗng**: `create_org`/`update_org`/`delete_org` ghi nhật ký
+    **trong cùng transaction**. Nhật ký lỗi ⇒ chấm công **rollback theo** — cố ý, theo
+    contract của `record()` (*"nhật ký âm thầm có lỗ còn tệ hơn không ghi"*).
+
+  ⚠️ **Chủ tổ chức sửa/xoá bản ghi công BẮT BUỘC nhập lý do**; Quản lý thì không. Bất
+  đối xứng này **cố ý** (`entry_audit_log` REQ-2.1) — đừng "sửa cho đối xứng". Web phải
+  chặn **trước** khi gửi, không để người dùng nhận 400.
+
+  **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
+  khoá sổ (O5) · xuất CSV/ảnh bảng công tổ chức (O5/O14) · **màn ĐỌC** nhật ký hoạt
+  động (O11 — dữ liệu giờ đã có, chỉ thiếu màn; nằm sau cờ `ORG_V2_ENDPOINTS`).
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
 (xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở
