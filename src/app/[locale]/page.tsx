@@ -92,7 +92,7 @@ const STATS = ['free', 'ads', 'types', 'platforms'] as const
 const STEPS = ['declare', 'log', 'review'] as const
 
 /** Chỉ liệt kê thứ ĐÃ code thật trong app (O1 của
- *  `so_cham_cong_app/docs/business_specs/organization_mode.spec.md`). Chấm công
+ *  workspace root: `docs/business_specs/organization_mode.spec.md`). Chấm công
  *  cho cả đội / thống kê toàn tổ chức chưa có → nằm ở ô "Đang phát triển". */
 const BIZ_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'createOrg', icon: <IconUsers /> },

@@ -166,6 +166,9 @@ spec.
 
 ## Docs
 
+- [docs/feature-status.md](docs/feature-status.md) — **bản đồ code theo mã Px/Ox/Sx**:
+  tính năng nào xong trên web và code của nó ở file nào. Mỗi repo một bản (cạnh code),
+  KHÔNG gộp ở root — xem lý do trong file đó.
 - [docs/architecture.md](docs/architecture.md) — route tree, rendering
   strategy, data-flow (khi có gọi API)
 - [docs/conventions.md](docs/conventions.md) — pattern component/CSS
