@@ -35,7 +35,33 @@ export const DEFAULT_ENTITY_COLOR = ENTITY_COLOR_PALETTE[0]
  *
  * Bỏ byte alpha vì toàn bộ palette đều đục; nếu sau này có màu trong suốt thì
  * phải đổi sang `rgba()` chứ không cắt alpha như đây.
+ *
+ * 🔴 **Nhận `number | string` vì backend thật sự trả cả hai** (sửa 2026-07-31).
+ *
+ * `work_types.color_value` / `workplaces.color_value` là **`BIGINT`** ở Postgres, và
+ * driver `pg` trả BIGINT thành **string** để không mất chính xác ở số > 2^53. Màu ARGB
+ * của Flutter luôn có alpha đầy (`0xFF......`) nên luôn > 2^31 — đó là lý do cột phải
+ * là BIGINT chứ không INTEGER.
+ *
+ * Đã xác minh bằng truy vấn thật, không suy từ kiểu:
+ * ```
+ * DB type: bigint
+ * pg tra ve: "4279739750"   typeof = string
+ * ```
+ *
+ * ⚠️ **Vì sao lỗi này ẩn được suốt** — và vì sao vẫn phải sửa: `argb & 0xffffff` hoạt
+ * động **đúng** với chuỗi số, vì toán tử `&` của JavaScript tự ép sang số trước khi
+ * tính. Nhưng nó chỉ đúng với `&`. Người sau viết `color_value + 1` sẽ nhận
+ * `"42797397501"` (nối chuỗi), so sánh `color_value > x` sẽ so theo thứ tự chữ, và
+ * `.toString(16)` trên string thì không tồn tại. Khai `number` rồi nhận `string` là để
+ * một cái bẫy nằm chờ đúng những chỗ đó.
+ *
+ * `Number()` ngay dòng đầu: chuẩn hoá **một chỗ**, để mọi nơi gọi khỏi phải nhớ.
+ *
+ * 📌 Đường **tổ chức** của backend (O2) đã trả `number` đúng kiểu; đường **cá nhân** thì
+ * **không đổi** — nó là hợp đồng đang chạy với app v1.x trên máy người dùng thật, đổi
+ * kiểu JSON của một field phải đi cùng một bản app.
  */
-export function cssColor(argb: number): string {
-  return `#${(argb & 0xffffff).toString(16).padStart(6, '0')}`
+export function cssColor(argb: number | string): string {
+  return `#${(Number(argb) & 0xffffff).toString(16).padStart(6, '0')}`
 }

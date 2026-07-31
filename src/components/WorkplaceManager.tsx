@@ -42,7 +42,10 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
 
   function openForm(item?: Workplace) {
     setName(item?.name ?? '')
-    setColorValue(item?.color_value ?? DEFAULT_ENTITY_COLOR)
+    // `Number()`: cùng bug với `WorkTypeForm` — `color_value` từ API là string (cột
+    // BIGINT), không ép thì `argb === colorValue` ở bộ chọn màu luôn false và ô màu
+    // đang dùng không được đánh dấu khi sửa.
+    setColorValue(Number(item?.color_value ?? DEFAULT_ENTITY_COLOR))
     setNote(item?.note ?? '')
     setLocalError(null)
     setError(null)

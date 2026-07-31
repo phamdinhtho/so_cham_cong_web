@@ -34,7 +34,18 @@ export function WorkTypeForm({
   submitting: boolean
 }) {
   const t = useTranslations('workTypes.form')
-  const [colorValue, setColorValue] = useState(existing?.color_value ?? DEFAULT_ENTITY_COLOR)
+  /*
+   * 🔴 `Number()` ở đây SỬA MỘT BUG THẤY ĐƯỢC (2026-07-31), không phải cho vừa kiểu.
+   *
+   * `color_value` từ API là **string** (cột BIGINT, driver `pg` trả string — xem
+   * `entity-colors.ts`). Không ép thì state là string, và phép so ở dưới
+   * (`argb === colorValue`, dòng ~153) thành `4279739750 === "4279739750"` → **false**.
+   * Hệ quả: mở form **sửa** một loại công thì ô màu đang dùng **không được đánh dấu**,
+   * người dùng tưởng chưa chọn màu nào.
+   *
+   * State phải là số vì nó được **so sánh**, không chỉ render — khác `WorkTypeBadge`.
+   */
+  const [colorValue, setColorValue] = useState(Number(existing?.color_value ?? DEFAULT_ENTITY_COLOR))
   const [iconCodePoint, setIconCodePoint] = useState(
     existing?.icon_code_point ?? WORK_TYPE_ICONS[0].codePoint,
   )

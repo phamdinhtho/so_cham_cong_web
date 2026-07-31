@@ -29,8 +29,19 @@ export interface AuthUser {
 export interface WorkType {
   id: string
   name: string
-  /** ARGB int — dùng `cssColor()` ở `src/lib/entity-colors.ts` để render. */
-  color_value: number
+  /**
+   * ARGB int — dùng `cssColor()` ở `src/lib/entity-colors.ts` để render.
+   *
+   * 🔴 `number | string`, không phải `number` (sửa 2026-07-31). Cột là **BIGINT** ở
+   * Postgres và driver `pg` trả BIGINT thành **string**. Đã xác minh bằng truy vấn
+   * thật: `typeof = string`.
+   *
+   * Khai `number` là một **type lie** — nó chạy được suốt chỉ vì `cssColor` dùng
+   * `argb & 0xffffff` và `&` tự ép chuỗi số. Bất kỳ `+`, so sánh, hay
+   * `.toString(16)` nào sẽ sai. `cssColor` giờ tự `Number()` nên nơi gọi không phải
+   * nhớ.
+   */
+  color_value: number | string
   coefficient: number
   /** Codepoint Flutter — dùng `iconNameForCodePoint()`, KHÔNG render trực tiếp. */
   icon_code_point: number
@@ -77,8 +88,19 @@ export interface Entry {
 export interface Workplace {
   id: string
   name: string
-  /** ARGB int — dùng `cssColor()` ở `src/lib/entity-colors.ts`. */
-  color_value: number
+  /**
+   * ARGB int — dùng `cssColor()` ở `src/lib/entity-colors.ts` để render.
+   *
+   * 🔴 `number | string`, không phải `number` (sửa 2026-07-31). Cột là **BIGINT** ở
+   * Postgres và driver `pg` trả BIGINT thành **string**. Đã xác minh bằng truy vấn
+   * thật: `typeof = string`.
+   *
+   * Khai `number` là một **type lie** — nó chạy được suốt chỉ vì `cssColor` dùng
+   * `argb & 0xffffff` và `&` tự ép chuỗi số. Bất kỳ `+`, so sánh, hay
+   * `.toString(16)` nào sẽ sai. `cssColor` giờ tự `Number()` nên nơi gọi không phải
+   * nhớ.
+   */
+  color_value: number | string
   note: string | null
   /** Đã lưu trữ: không cho gán mới, nhưng lịch sử vẫn giữ (REQ-2.2). */
   is_archived: boolean
