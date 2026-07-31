@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { PersonalScopeNotice } from '@/components/PersonalScopeNotice'
 import { ReconcilePanel } from '@/components/ReconcilePanel'
 import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
@@ -105,6 +106,7 @@ export default async function ReconcilePage({
   return (
     <>
       <h1>{t('title')}</h1>
+      <PersonalScopeNotice locale={locale} />
       <ReconcilePanel
         locale={locale}
         stats={stats}

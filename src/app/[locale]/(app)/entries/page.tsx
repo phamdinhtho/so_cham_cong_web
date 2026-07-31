@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { PersonalScopeNotice } from '@/components/PersonalScopeNotice'
 import { TimesheetPanel } from '@/components/TimesheetPanel'
 import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
@@ -115,6 +116,7 @@ export default async function TimesheetPage({
   return (
     <>
       <h1>{t('title')}</h1>
+      <PersonalScopeNotice locale={locale} />
       <TimesheetPanel
         locale={locale}
         days={days}

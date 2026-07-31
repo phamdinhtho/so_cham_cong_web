@@ -158,7 +158,9 @@
     "themeToggleLabel": "Toggle light/dark theme",
     "backToTopLabel": "Back to top",
     "readMore": "Read more",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "personalScopeTitle": "You are viewing your personal data",
+    "personalScopeHint": "This page does not show your organization’s records yet. To view and manage the organization, open <org>Organization</org>."
   },
   "notFound": {
     "code": "ERROR 404",

@@ -158,7 +158,9 @@
     "themeToggleLabel": "Đổi giao diện sáng/tối",
     "backToTopLabel": "Lên đầu trang",
     "readMore": "Xem chi tiết",
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "personalScopeTitle": "Đang xem dữ liệu cá nhân của bạn",
+    "personalScopeHint": "Trang này chưa hiển thị công của tổ chức. Để xem và quản lý tổ chức, mở <org>mục Tổ chức</org>."
   },
   "notFound": {
     "code": "LỖI 404",

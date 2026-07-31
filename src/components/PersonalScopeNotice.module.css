@@ -1,0 +1,36 @@
+/*
+ * Dải băng cảnh báo ngữ cảnh — mượn ngôn ngữ hình ảnh của `.alerts` trong
+ * `OrgOverview.module.css` (nền vàng + gạch trái) để người dùng nhận ra ngay đây
+ * là "có việc cần biết", không phải một khối nội dung bình thường.
+ *
+ * KHÔNG tái dùng chính `.alerts` đó: nó là danh sách cảnh báo **quản lý** của một
+ * màn khác, dựng theo `<ul>`. Chép 6 dòng CSS rẻ hơn là ép hai thứ khác ngữ cảnh
+ * vào chung một class rồi sau này sửa một bên làm vỡ bên kia.
+ */
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.87rem;
+  background: color-mix(in srgb, #f2b8105c 35%, transparent);
+  border-left: 3px solid #f2b810;
+  border-radius: calc(var(--radius) / 3);
+}
+
+.notice strong {
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Đưa link về màu chữ thường + gạch chân: nền vàng làm màu brand khó đọc. */
+.hint a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

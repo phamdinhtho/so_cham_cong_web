@@ -101,8 +101,14 @@ cũng chưa đỡ được: [`entry.controller.ts`](../../so_cham_cong_backend/s
 nhận `?scope=org`), và `entry.service.ts` hard-code `organization_id: null` ở **mọi**
 truy vấn.
 
-→ Việc rẻ nhất, làm được ngay mà không cần backend: một **dải băng cảnh báo ngữ
-cảnh** trên 2 màn đó (*"đang xem dữ liệu cá nhân của bạn, không phải của tổ chức"*).
+✅ **ĐÃ VÁ TẠM 2026-07-31** — [`PersonalScopeNotice.tsx`](../src/components/PersonalScopeNotice.tsx),
+hiện ở `/entries` + `/reconcile` khi cookie chế độ là `org`. Người dùng không còn bị
+nói sai ngữ cảnh.
+
+⚠️ **Đây là VÁ, không phải sửa.** Nguyên nhân gốc vẫn còn nguyên: hai trang đó vẫn
+chỉ đọc được dữ liệu cá nhân, vì backend chưa nhận `?scope=org` cho `/entries`. Khi
+O3 xong, dải băng này phải được **thay bằng dữ liệu tổ chức** — đừng để nó ở lại
+thành lời giải thích vĩnh viễn cho một thứ lẽ ra phải hoạt động.
 
 ## Dùng chung (S)
 

@@ -18,6 +18,8 @@ Component gọi backend (giai đoạn 2) sẽ có rule riêng, xem
 | `Hero`                                                                                                                                                                    | Khối đầu trang: badge + title + lead + meta (ngày hiệu lực...) — nhận `ReactNode` đã resolve (page gọi `t()`/`t.rich()` trước khi truyền vào, Hero không tự dịch)                                                           | Không                                                                                                                                   |
 | `DocShell`                                                                                                                                                                | Khung trang dài: `TopBar` + mục lục dính/drawer + `card` bọc nội dung + `Footer` + `BackToTop`. Mục lục highlight mục đang xem bằng `IntersectionObserver`. `TocItem` là `{id, label}` — `label` đã resolve, không phải key | Có — state mở/đóng drawer + observer                                                                                                    |
 
+| `PersonalScopeNotice` | Dải băng cảnh báo *"đang xem dữ liệu cá nhân, không phải của tổ chức"* — dùng ở `/entries` + `/reconcile`. Tự đọc `resolveAppMode()`, **trả `null` ở chế độ Cá nhân** nên nơi gọi không cần điều kiện gì | Không — Server Component |
+
 \* `TopBar` tự nó không dùng state/effect, nhưng nhận `onMenuClick` (hàm) từ
 `DocShell` — Next.js cho phép Server Component nhận callback prop từ Client
 Component cha, nhưng không ngược lại; ở đây `TopBar` được đánh dấu
