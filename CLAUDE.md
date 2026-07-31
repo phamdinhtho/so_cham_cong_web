@@ -18,7 +18,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   (`../specs/advance_deduction/` nhóm `[web]`, T20-T27). Trước đó `/stats`
   chỉ hiện **thu nhập gộp** — tức web trả lời được "tôi làm bao nhiêu công"
   nhưng không trả lời được "chủ còn nợ tôi bao nhiêu", đúng cái gap mà
-  v1.1.0 của app tồn tại để lấp. Backend **không đổi gì**, endpoint
+  v2.0.0 của app tồn tại để lấp. Backend **không đổi gì**, endpoint
   `/advance-deductions` đã có từ 27/07.
 - **Giai đoạn 3 — đã bắt đầu 2026-07-30**: chế độ **Doanh nghiệp**. Chủ dự án:
   *"mode Doanh Nghiệp là phần quan trọng nhất, đa số user trên web là ở mode này
