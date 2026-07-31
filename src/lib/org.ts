@@ -1,0 +1,283 @@
+/**
+ * Chế độ **Doanh nghiệp** (epic O1 + `specs/organization_foundation/`) — kiểu dữ
+ * liệu, luật vai trò, và **một** chỗ duy nhất quyết định endpoint nào gọi được.
+ *
+ * Chủ dự án (2026-07-30): *"mode Doanh Nghiệp là phần quan trọng nhất, đa số user
+ * trên web là ở mode này vì mode cá nhân thì user thích bản mobile hơn."*
+ */
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 🔴 Cờ v2 — đọc mục này TRƯỚC khi thêm bất kỳ lời gọi API tổ chức nào
+// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * 🔴 **Ý nghĩa của cờ này ĐÃ ĐỔI ngày 2026-07-31 — đọc lại nếu bạn nhớ bản cũ.**
+ *
+ * Bản cũ chia *"có trên `develop`"* vs *"chỉ có trên `v2`"*, vì web không có nhánh
+ * v1/v2 nên chỉ gọi được thứ đã ở `develop`. **Ranh giới đó không còn tồn tại**: chủ dự
+ * án đã chốt merge `v2` → `develop`, nên **mọi** endpoint tổ chức giờ đều ở `develop`.
+ *
+ * Nhưng cờ **vẫn cần**, và câu hỏi nó trả lời đã hẹp lại thành một câu chính xác hơn:
+ *
+ * > **Backend ĐANG CHẠY (đã deploy) có những endpoint đó chưa?**
+ *
+ * Lý do nó vẫn chưa vô nghĩa: `.gitlab-ci.yml` chỉ deploy từ **`main`**
+ * (`rules: if $CI_COMMIT_BRANCH == 'main'`), mà `main` nghĩa là *"đã lên production"*
+ * và ta **chưa** chạm tới nó. Nên code đã ở `develop` **không** đồng nghĩa với đang
+ * chạy trên server mà web gọi tới.
+ *
+ * 6 thứ nằm sau cờ: vai trò `ACCOUNTANT` · `PATCH /organizations` ·
+ * `POST /organizations/transfer-ownership` · `PATCH /members/:id/dates` ·
+ * `GET /members/:id` · `GET /entry-audit-logs`.
+ *
+ * ⚠️ **Không phải cờ bật/tắt tính năng cho người dùng.** Bật khi backend đang chạy thật
+ * sự đã có chúng; bật sớm là hiện nút mà bấm vào **404 thật**.
+ *
+ * Vì sao **một** cờ chứ không phải sáu: cả 6 tới **cùng lúc** (cùng một lần deploy), nên
+ * nhiều cờ chỉ tạo ra các tổ hợp trạng thái **không tồn tại trên thực tế** mà vẫn phải
+ * test.
+ *
+ * 📌 Ba thứ của **O2** (loại công / đơn giá theo người / phụ cấp cấp tổ chức) **KHÔNG**
+ * nằm sau cờ này — chúng dùng route đã có (`?scope=org`), nên nếu backend đang chạy
+ * chưa có chúng thì lỗi là **400/404 của một route tồn tại**, không phải route thiếu.
+ * Nếu về sau cần gate cả O2 thì phải là một cờ **thứ hai**, đừng mở rộng cờ này.
+ *
+ * Đọc `process.env` **phía server** (không `NEXT_PUBLIC_`): giá trị đi vào client qua
+ * **prop**, để không có hai nguồn sự thật.
+ */
+export function orgV2Enabled(): boolean {
+  return process.env.ORG_V2_ENDPOINTS === '1'
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Kiểu dữ liệu — khớp response của backend
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type OrgSize = 'SMALL' | 'MEDIUM' | 'LARGE'
+
+/**
+ * `ACCOUNTANT` (Kế toán) **chỉ có trên backend `v2`** — xem `orgV2Enabled()`.
+ * Vẫn khai ở đây để bảng đọc được dữ liệu cũ/mới bằng cùng một kiểu; chỗ **chọn**
+ * vai trò mới là chỗ phải hỏi cờ.
+ */
+export type OrgRole = 'OWNER' | 'MANAGER' | 'ACCOUNTANT' | 'MEMBER'
+
+export type MemberStatus = 'ACTIVE' | 'INACTIVE'
+
+export interface Organization {
+  id: string
+  name: string
+  size: OrgSize
+  require_approval: boolean
+  /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
+  invite_code?: string
+  invite_enabled?: boolean
+}
+
+export interface OrgMembership {
+  organization: Organization
+  role: OrgRole
+  /**
+   * `organization_members.id` của **chính người đang gọi**.
+   *
+   * 🔴 Thêm vào backend ngày 2026-07-31 vì màn Thiết lập tổ chức cần nó. Trước đó
+   * `/organizations/me` chỉ trả `{organization, role}` và `to_member_response` không
+   * trả `user_id` — nên web **không có đường nào** biết hàng nào trong danh sách nhân
+   * sự là của mình.
+   *
+   * Hệ quả cụ thể của việc thiếu nó: yêu cầu *"Nhân sự chỉ thấy hàng của mình"* trên ma
+   * trận đơn giá **không thực hiện đúng được** — một Nhân sự chưa có đơn giá riêng sẽ
+   * thấy 0 hàng và không có chỗ nào nói *"bạn đang dùng đơn giá chung"*.
+   *
+   * `null` khi backend chưa xác định được. Đây là **lỗ hợp đồng** do agent Track C2
+   * phát hiện, không phải bug: không có gì chạy sai, chỉ thiếu dữ liệu để làm đúng.
+   */
+  member_id: string | null
+}
+
+export interface PendingInvite {
+  id: string
+  expires_at: string
+  /** ⚠️ Chỉ Owner/Manager thấy mã thật. Member thấy "đang chờ" mà không thấy mã. */
+  code?: string
+}
+
+export interface OrgMember {
+  id: string
+  display_name: string
+  phone_number: string | null
+  note: string | null
+  role: OrgRole
+  status: MemberStatus
+  /** Nhân sự không tài khoản (Owner/Manager chấm hộ). */
+  is_managed: boolean
+  has_account: boolean
+  /**
+   * Hai mốc này **chỉ có trên `v2`** → trên `develop` chúng là `undefined`, không
+   * phải `null`. Phân biệt quan trọng: `null` = *"tổ chức không quản lý mốc"*,
+   * `undefined` = *"backend chưa biết khái niệm mốc"*. Hiện ô trống cho cái thứ
+   * hai là nói sai — nên UI đọc cờ, không đọc giá trị.
+   */
+  joined_at?: string | null
+  left_at?: string | null
+  pending_invite: PendingInvite | null
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Luật vai trò — GƯƠNG của backend, KHÔNG phải nguồn sự thật
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * 🔴 **Backend mới là nơi chặn.** Ba danh sách dưới đây chỉ dùng để **bố cục** —
+ * ẩn một cột tiền luôn rỗng, ẩn một nút chắc chắn 403. Không được dùng chúng như
+ * biện pháp bảo mật: người dùng sửa được mọi thứ chạy trên máy họ.
+ *
+ * Nguồn thật: `so_cham_cong_backend/src/modules/identity/organization/organization.permission.ts`.
+ * Khi file đó đổi, **phải đổi ở đây** — không có compiler nào bắt được chỗ lệch,
+ * và bản web lệch chỉ gây UI sai (ẩn oan / hiện nút 403), không gây lộ dữ liệu.
+ */
+
+/** Manager **cố ý không có** ở đây: chấm hộ được nhưng không thấy tiền (O11 REQ-8). */
+export const ROLES_THAT_SEE_MONEY: readonly OrgRole[] = ['OWNER', 'ACCOUNTANT', 'MEMBER']
+
+/** Xuất file là mang dữ liệu **ra ngoài** — chặt hơn "xem trên màn hình". */
+export const ROLES_THAT_CAN_EXPORT: readonly OrgRole[] = ['OWNER', 'ACCOUNTANT']
+
+/** Kế toán **không** ở đây: kế toán đọc tiền, không chấm công. */
+export const ROLES_THAT_CAN_WRITE_ENTRIES: readonly OrgRole[] = ['OWNER', 'MANAGER']
+
+export const canSeeMoney = (role: OrgRole) => ROLES_THAT_SEE_MONEY.includes(role)
+export const canExport = (role: OrgRole) => ROLES_THAT_CAN_EXPORT.includes(role)
+export const canWriteEntries = (role: OrgRole) => ROLES_THAT_CAN_WRITE_ENTRIES.includes(role)
+
+/** Quản lý nhân sự: thêm/mời/ngưng/gỡ. Đổi vai trò và mốc ngày thì **chỉ Owner**. */
+export const canManageMembers = (role: OrgRole) => role === 'OWNER' || role === 'MANAGER'
+export const isOwner = (role: OrgRole) => role === 'OWNER'
+
+/**
+ * Vai trò được phép **chọn** khi đổi vai trò một nhân sự.
+ *
+ * `OWNER` **không** có trong danh sách một cách cố ý — nâng người lên Owner phải
+ * qua `POST /organizations/transfer-ownership` vì nó đổi **hai** hàng trong **một**
+ * giao dịch. Cho chọn ở đây là mời gọi trạng thái *2 Owner hoặc 0 Owner*.
+ */
+export function assignableRoles(v2: boolean): OrgRole[] {
+  return v2 ? ['MEMBER', 'MANAGER', 'ACCOUNTANT'] : ['MEMBER', 'MANAGER']
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Thống kê tổ chức — dùng cho dải số ở đầu màn hình
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface OrgHeadcount {
+  total: number
+  active: number
+  inactive: number
+  /** Nhân sự không tài khoản — Owner/Manager chấm hộ. */
+  managed: number
+  /** Đã có tài khoản, tự chấm được. */
+  withAccount: number
+  /** Đang chờ nhận lời mời (mã còn hiệu lực, chưa dùng). */
+  pendingInvites: number
+  byRole: Record<OrgRole, number>
+  /** Có `left_at` trong quá khứ — chỉ đếm được khi backend `v2` (xem `OrgMember`). */
+  leftCount: number
+}
+
+/**
+ * Gộp một lượt, thay vì `.filter().length` rải rác trong JSX.
+ *
+ * Lý do không phải gọn code: dải số ở đầu màn phải **cộng lại đúng** với bảng
+ * ngay dưới nó. Đếm ở nhiều chỗ là cách chắc nhất để hai con số lệch nhau mà
+ * không ai thấy.
+ */
+export function computeHeadcount(members: OrgMember[], todayIso: string): OrgHeadcount {
+  const byRole: Record<OrgRole, number> = { OWNER: 0, MANAGER: 0, ACCOUNTANT: 0, MEMBER: 0 }
+  let active = 0
+  let managed = 0
+  let withAccount = 0
+  let pendingInvites = 0
+  let leftCount = 0
+
+  for (const m of members) {
+    byRole[m.role] = (byRole[m.role] ?? 0) + 1
+    if (m.status === 'ACTIVE') active++
+    if (m.is_managed) managed++
+    if (m.has_account) withAccount++
+    if (m.pending_invite) pendingInvites++
+    // So sánh chuỗi `yyyy-MM-dd` là đủ: cùng định dạng, cùng độ dài. Không dựng
+    // `Date` để tránh lệch múi giờ một ngày ở hai đầu tháng.
+    if (m.left_at && m.left_at <= todayIso) leftCount++
+  }
+
+  return {
+    total: members.length,
+    active,
+    inactive: members.length - active,
+    managed,
+    withAccount,
+    pendingInvites,
+    byRole,
+    leftCount,
+  }
+}
+
+/** `true` khi mã mời đã hết hạn — backend vẫn trả nó ra, hạn nằm ở `expires_at`. */
+export function inviteExpired(invite: PendingInvite, now = new Date()): boolean {
+  return new Date(invite.expires_at).getTime() < now.getTime()
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cảnh báo — MỘT bản duy nhất, dùng ở cả `/org` và bảng điều khiển tổ chức
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface OrgAlert {
+  /** Khoá i18n trong namespace `org`. */
+  key: string
+  /** Có thì truyền vào `t(key, values)` — hiện chỉ dùng `count`. */
+  count?: number
+}
+
+/**
+ * 🔴 Gom về đây (2026-07-30) khi thêm bảng điều khiển tổ chức vào `/overview`.
+ *
+ * Trước đó danh sách này nằm **trong** `OrgPanel`. Nếu để nguyên rồi viết bản thứ
+ * hai cho dashboard, hai bên sẽ trôi lệch: dashboard cảnh báo "3 người chưa được
+ * mời" mà mở `/org` ra lại thấy con số khác, hoặc tệ hơn là dashboard **im lặng**
+ * về một việc `/org` đang báo. Một danh sách cảnh báo mà người dùng không tin được
+ * thì tệ hơn không có cảnh báo nào.
+ *
+ * Nguyên tắc chọn: **chỉ những thứ CÓ VIỆC PHẢI LÀM.** Không đưa vào đây thứ chỉ
+ * mang tính thông tin — một danh sách mà dòng nào cũng bỏ qua được thì lần có cảnh
+ * báo thật cũng bị bỏ qua.
+ */
+export function computeOrgAlerts(
+  members: OrgMember[],
+  organization: Organization,
+  /** Vai trò của **người đang xem** — Member không thấy cảnh báo quản lý nào. */
+  role: OrgRole,
+  v2: boolean,
+): OrgAlert[] {
+  const alerts: OrgAlert[] = []
+  if (!canManageMembers(role)) return alerts
+
+  if (organization.invite_enabled === false) alerts.push({ key: 'alertInviteOff' })
+
+  // Nhân sự chấm hộ mà chưa từng được mời: họ **không bao giờ** tự chấm được, và
+  // đây là lý do #1 khiến Owner tưởng đã "thêm người xong".
+  const managedNoInvite = members.filter((m) => m.is_managed && !m.has_account && !m.pending_invite)
+  if (managedNoInvite.length > 0) {
+    alerts.push({ key: 'alertManagedNoInvite', count: managedNoInvite.length })
+  }
+
+  const expired = members.filter((m) => m.pending_invite && inviteExpired(m.pending_invite))
+  if (expired.length > 0) alerts.push({ key: 'alertInviteExpired', count: expired.length })
+
+  // Không ai đủ điều kiện nhận quyền Owner → tổ chức không có đường chuyển quyền
+  // nếu Owner rời đi. Chỉ đúng khi đã có `v2` (endpoint chuyển quyền ở đó).
+  const successors = members.filter(
+    (m) => m.role !== 'OWNER' && m.has_account && m.status === 'ACTIVE',
+  )
+  if (isOwner(role) && v2 && successors.length === 0) alerts.push({ key: 'alertNoSuccessor' })
+
+  return alerts
+}

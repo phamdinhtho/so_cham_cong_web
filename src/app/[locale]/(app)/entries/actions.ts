@@ -24,6 +24,15 @@ export interface EntryInput {
   work_type_id: string
   hours: number
   note?: string
+  /**
+   * Nơi làm việc (P9 REQ-3). `null` = bỏ gán — **là giá trị hợp lệ**, không phải
+   * "không đổi": bản ghi không có nơi vẫn hợp lệ (REQ-3.2).
+   *
+   * ⚠️ Phân biệt `null` với `undefined`: backend update dùng
+   * spread-nếu-`!== undefined`, nên **không gửi** field = giữ nguyên, còn gửi
+   * `null` = xoá nhãn nơi. Hai thứ khác nhau, đừng gộp.
+   */
+  workplace_id?: string | null
 }
 
 function failed(error: unknown): ActionResult {
@@ -34,13 +43,18 @@ function revalidateEntries() {
   revalidatePath('/[locale]/entries', 'page')
   // Thống kê tính từ chính danh sách entry — không revalidate là số liệu lệch
   // ngay sau khi thêm/sửa/xoá.
-  revalidatePath('/[locale]/stats', 'page')
+  revalidatePath('/[locale]/reconcile', 'page')
 }
 
 /**
- * `workplace_id` cố ý KHÔNG gửi: thuộc feature `workplace`, ngoài phạm vi MVP
- * (xem `design.api.md` "Data Model"). Backend nhận thiếu field optional này thì
- * ghi NULL, đúng ý muốn.
+ * 🔴 **Sửa 2026-07-30.** Comment cũ ở đây ghi *"`workplace_id` cố ý KHÔNG gửi:
+ * thuộc feature `workplace`, ngoài phạm vi MVP"*. **Không còn đúng** — nơi làm
+ * việc (P9) đã được đưa lên web, nên `workplace_id` giờ **được gửi** khi người
+ * dùng chọn.
+ *
+ * Bỏ nó không chỉ là thiếu tính năng mà còn **sai tiền**: đơn giá riêng của cặp
+ * (nơi, loại công) đè lên `work_types.unit_rate` (REQ-5), nên một buổi chấm mất
+ * nhãn nơi sẽ được tính bằng đơn giá mặc định thay vì đơn giá của chủ đó.
  */
 export async function createEntry(input: EntryInput): Promise<ActionResult> {
   try {

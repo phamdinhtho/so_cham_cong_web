@@ -1,4 +1,13 @@
-import type { Entry, WorkType } from './models'
+import type {
+  AdvanceDeduction,
+  Allowance,
+  DayOff,
+  DayOffReason,
+  Entry,
+  UserSetting,
+  WorkType,
+  WorkplaceRate,
+} from './models'
 
 /**
  * Tính kỳ "Tháng" và các con số thống kê (REQ-6, REQ-6.1).
@@ -16,6 +25,71 @@ export interface DateSpan {
   start: string
   /** `yyyy-MM-dd`, bao gồm cả ngày này. */
   end: string
+}
+
+/** Key trong `/user-settings` do app di động ghi (feature `pay_period`). */
+export const PAY_PERIOD_SETTING_KEY = 'pay_period_end_day'
+
+/**
+ * Đọc ngày chốt công từ `/user-settings`.
+ *
+ * 🆕 Chuyển vào đây 2026-07-30 (trước đó là helper cục bộ trong
+ * `(app)/stats/page.tsx`): trang `/advance-deductions` phải chia kỳ **giống hệt**
+ * `/stats`, nếu không thì tổng tạm ứng của "kỳ tháng 7" ở 2 trang ra 2 con số
+ * khác nhau. Nhân bản helper là cách chắc chắn nhất để chúng lệch nhau về sau.
+ */
+export function readPayPeriodEndDay(settings: UserSetting[]): number {
+  const row = settings.find((s) => s.key === PAY_PERIOD_SETTING_KEY)
+  const parsed = Number.parseInt(row?.value ?? '', 10)
+  // Không set / không parse được → 0 = tháng dương lịch (mặc định, giữ đúng
+  // hành vi app khi người dùng chưa bật kỳ tuỳ chỉnh).
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+/** Key trong `/user-settings` do app ghi (mục tiêu công hàng tháng, P6). */
+export const MONTHLY_GOAL_SETTING_KEY = 'monthly_goal'
+
+/**
+ * Mục tiêu công của **một kỳ**. Mặc định **26** — đúng `AppSettings.monthlyGoal`
+ * bên app (`app_settings.dart:4`).
+ *
+ * ⚠️ Hai điều dễ làm sai:
+ *
+ * 1. **KHÔNG chia theo tỷ lệ số ngày của kỳ.** App dùng
+ *    `StatsRange.month => monthlyGoal` — **phẳng**
+ *    (`stats_calculations.dart:265`). Nhánh `* span.days / 30` là của
+ *    `StatsRange.custom`, không phải kỳ Tháng. "Cải tiến" bằng cách chia tỷ lệ ở
+ *    web là làm web lệch app mọi khi kỳ công ≠ 30 ngày.
+ * 2. **Giá trị có thể VẮNG hoặc CŨ.** App chỉ đẩy key này lên trong `pushNow()`
+ *    — tức khi người dùng bấm "Sao lưu lên máy chủ" thủ công, **không** auto-push
+ *    theo từng thay đổi. Vắng → dùng 26; và web không có cách nào biết giá trị
+ *    trên server có còn khớp máy hay không.
+ *
+ * Vì (2), web hiện **chỉ đọc** key này. Cho sửa từ web sẽ là last-writer-wins với
+ * `pushNow`/`pullNow` của app (không merge) — việc đó thuộc một spec riêng của
+ * `personal_sync`, không làm ké ở đây.
+ */
+export function readMonthlyGoal(settings: UserSetting[]): number {
+  const row = settings.find((s) => s.key === MONTHLY_GOAL_SETTING_KEY)
+  const parsed = Number.parseFloat(row?.value ?? '')
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 26
+}
+
+/** `yyyy-MM-dd` (local) — dùng cho query `?anchor=`. */
+export function todayLocalIso(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`
+}
+
+/** `?anchor=yyyy-MM-dd` → `Date`; giá trị thiếu/sai định dạng → hôm nay. */
+export function parseAnchor(raw: string | undefined): Date {
+  if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [year, month, day] = raw.split('-').map(Number)
+    const date = new Date(year, month - 1, day)
+    if (!Number.isNaN(date.getTime())) return date
+  }
+  const [year, month, day] = todayLocalIso().split('-').map(Number)
+  return new Date(year, month - 1, day)
 }
 
 /** `pay_period_end_day` hợp lệ (1..28) mới coi là kỳ tuỳ chỉnh — xem REQ-1.2 của `pay_period`. */
@@ -101,6 +175,14 @@ export function monthSpanLabelParts(span: DateSpan): {
   }
 }
 
+export interface WorkplaceBreakdown {
+  /** `null` = nhóm "không gán nơi" — vẫn phải hiện, không được lặng lẽ bỏ. */
+  workplaceId: string | null
+  entryCount: number
+  workUnits: number
+  income: number
+}
+
 export interface WorkTypeBreakdown {
   workType: WorkType
   /** Số lần chấm công thuộc loại này trong kỳ. */
@@ -118,15 +200,134 @@ export interface PeriodStats {
   totalHours: number
   /** Tổng công quy đổi = Σ coefficient × (hours / standard_hours). */
   totalWorkUnits: number
-  /** Tổng thu nhập ước tính = Σ công quy đổi × unit_rate của loại công. */
+  /**
+   * Thu nhập từ **các buổi chấm công** = Σ công quy đổi × unit_rate.
+   *
+   * 🔴 Đây KHÔNG phải tổng thu nhập — xem `totalIncome`. Trước 2026-07-30 field
+   * `totalIncome` mang đúng con số này và đó là **lỗi lệch số với app**.
+   */
+  entriesIncome: number
+  /** Phụ cấp phân bổ cho kỳ = Σ `allowanceDailyRate` × số ngày của kỳ. */
+  allowanceIncome: number
+  /** Tổng thu nhập = `entriesIncome + allowanceIncome` — khớp công thức app. */
   totalIncome: number
   /** Bóc tách theo loại công, giảm dần theo số công. */
   breakdown: WorkTypeBreakdown[]
+  /**
+   * Bóc tách theo **nơi làm việc** (P9 REQ-6), giảm dần theo thu nhập.
+   *
+   * Trả lời câu hỏi khác với `breakdown`: *"chủ nào trả tôi bao nhiêu"* thay vì
+   * *"loại công nào chiếm bao nhiêu"*. Rỗng khi người dùng không dùng nơi làm
+   * việc — UI dựa vào đó để không hiện bảng trống.
+   */
+  workplaceBreakdown: WorkplaceBreakdown[]
+
+  /** Tổng các khoản `type = 'advance'` có ngày trong kỳ (số dương). */
+  totalAdvances: number
+  /** Tổng các khoản `type = 'deduction'` có ngày trong kỳ (số dương). */
+  totalDeductions: number
+  /**
+   * `totalIncome − totalAdvances − totalDeductions`.
+   *
+   * **Có thể âm** (ứng quá tay) và đó là giá trị hợp lệ — REQ-3.1 nói rõ phải
+   * hiển thị số âm, không kẹp về 0. Đừng `Math.max(0, ...)` ở đây.
+   */
+  netIncome: number
+
+  /** Số ngày được đánh dấu nghỉ trong kỳ (REQ-4). */
+  dayOffCount: number
+  /**
+   * Số ngày nghỉ tách theo lý do — chỉ chứa lý do THỰC SỰ có trong kỳ, để UI
+   * không phải hiện 5 dòng trong đó 4 dòng bằng 0.
+   */
+  dayOffByReason: Partial<Record<DayOffReason, number>>
 }
 
 /** `start`/`end` bao gồm cả 2 đầu; so sánh chuỗi `yyyy-MM-dd` là đủ (cùng định dạng, cùng độ dài). */
 export function isWithinSpan(date: string, span: DateSpan): boolean {
   return date >= span.start && date <= span.end
+}
+
+/**
+ * Bảng tra đơn giá riêng theo cặp (nơi làm việc, loại công) — O(1) thay vì quét
+ * lại danh sách cho từng bản ghi công. Gọi MỘT lần rồi tái dùng cho cả kỳ.
+ *
+ * Key `"<workplace_id>|<work_type_id>"`: JS không có tuple làm key như Dart
+ * `(int, int)`, nên nối chuỗi. Dùng `|` vì UUID không chứa ký tự này.
+ *
+ * ⚠️ Bỏ qua dòng có `member_id` — đó là tầng của chế độ **Doanh nghiệp** (đơn giá
+ * riêng theo người). Trộn vào đây sẽ làm đơn giá của một thành viên đè lên đơn
+ * giá Cá nhân của chính người đang xem.
+ */
+export function buildRateLookup(rates: WorkplaceRate[]): Map<string, number> {
+  const map = new Map<string, number>()
+  for (const rate of rates) {
+    if (rate.member_id != null) continue
+    map.set(`${rate.workplace_id}|${rate.work_type_id}`, Number(rate.unit_rate))
+  }
+  return map
+}
+
+/**
+ * Đơn giá áp dụng cho một bản ghi công — **chỗ DUY NHẤT** quyết định việc này.
+ *
+ * ⚠️ COPY 1:1 luật của `so_cham_cong_app/lib/utils/rate_resolver.dart`. Hai tầng:
+ *   1. đơn giá riêng của cặp (nơi làm việc, loại công)
+ *   2. `workType.unit_rate` mặc định
+ *
+ * 🔴 So sánh với `undefined`, **KHÔNG** dùng `||`/truthiness: đơn giá **0** là
+ * khai thật (làm không lương / tình nguyện) và phải **thắng** đơn giá mặc định.
+ * `override || workType.unit_rate` sẽ âm thầm bỏ qua số 0 — đúng cái bẫy mà bản
+ * app đã ghi chú để tránh.
+ */
+export function resolveUnitRate(
+  workType: WorkType,
+  workplaceId: string | null,
+  ratesByPair: Map<string, number>,
+): number {
+  if (workplaceId != null) {
+    const override = ratesByPair.get(`${workplaceId}|${workType.id}`)
+    if (override !== undefined && Number.isFinite(override)) return override
+  }
+  return Number(workType.unit_rate)
+}
+
+/** Số ngày của kỳ, **tính cả 2 đầu** — khớp `DateSpan.days` bên app. */
+export function spanDays(span: DateSpan): number {
+  const [ys, ms, ds] = span.start.split('-').map(Number)
+  const [ye, me, de] = span.end.split('-').map(Number)
+  const start = Date.UTC(ys, ms - 1, ds)
+  const end = Date.UTC(ye, me - 1, de)
+  // `Date.UTC` chứ không `new Date(y, m, d)`: giờ địa phương có DST sẽ làm phép
+  // trừ ra 23h/25h và chia 86400000 bị lệch 1 ngày ở đúng những kỳ chứa mốc đổi
+  // giờ. Việt Nam không có DST, nhưng công thức không nên phụ thuộc điều đó.
+  return Math.round((end - start) / 86_400_000) + 1
+}
+
+/**
+ * Quy đổi phụ cấp về mức tương đương **theo ngày**, để phân bổ theo tỷ lệ trên
+ * một khoảng thời gian bất kỳ.
+ *
+ * ⚠️ COPY 1:1 từ `Allowance.dailyRate` bên app
+ * (`so_cham_cong_app/lib/data/models/allowance.dart`) — kể cả các con số "kỳ lạ"
+ * (`hour` × 8 giờ của một ngày công chuẩn, `week` ÷ 7, `month` ÷ 30). Sửa bên nào
+ * thì phải sửa cả bên kia, nếu không cùng một tài khoản sẽ ra 2 con số thu nhập.
+ */
+export function allowanceDailyRate(allowance: Pick<Allowance, 'amount' | 'frequency'>): number {
+  const amount = Number(allowance.amount)
+  if (!Number.isFinite(amount)) return 0
+  switch (allowance.frequency) {
+    case 'hour':
+      return amount * 8
+    case 'day':
+      return amount
+    case 'week':
+      return amount / 7
+    case 'month':
+      return amount / 30
+    default:
+      return 0
+  }
 }
 
 /**
@@ -142,8 +343,43 @@ export function computePeriodStats(
   entries: Entry[],
   workTypes: WorkType[],
   span: DateSpan,
+  /**
+   * Tạm ứng / khoản trừ của cùng kỳ (feature `advance_deduction`, REQ-3).
+   *
+   * Mặc định `[]` có chủ đích: tham số này thêm vào sau khi hàm đã có nơi gọi,
+   * nên mặc định giữ mọi lời gọi cũ chạy đúng như trước thay vì buộc sửa hết.
+   */
+  advanceDeductions: AdvanceDeduction[] = [],
+  /**
+   * Phụ cấp định kỳ (P2). Mặc định `[]` cùng lý do như `advanceDeductions`.
+   *
+   * 🔴 Bỏ tham số này = **lệch số với app**: app tính
+   * `entriesIncome + allowancesDailyRate × span.days`
+   * (`stats_calculations.dart`), nên thiếu phụ cấp thì web hiện thu nhập **thấp
+   * hơn** app cho cùng một tài khoản — trái với chính lời hứa ở đầu file này.
+   */
+  allowances: Allowance[] = [],
+  /**
+   * Ngày nghỉ (P7). Mặc định `[]`.
+   *
+   * ⚠️ CHỈ dùng để ĐẾM (REQ-4). Ngày nghỉ **không** sinh công và **không** sinh
+   * thu nhập (REQ-2) — đừng đưa nó vào `totalWorkUnits`, `totalIncome` hay
+   * `breakdown` dưới bất kỳ hình thức nào. Nếu một ngày vừa có ngày nghỉ vừa có
+   * bản ghi công (đi làm bù nửa buổi, REQ-5) thì bản ghi công đó vẫn tính bình
+   * thường — hai thứ cùng tồn tại được, không loại trừ nhau.
+   */
+  dayOffs: DayOff[] = [],
+  /**
+   * Đơn giá riêng theo cặp (nơi làm việc, loại công) — P9 REQ-5. Mặc định `[]`.
+   *
+   * 🔴 Bỏ tham số này = **tính sai tiền** cho mọi buổi chấm có gán nơi làm việc,
+   * vì đơn giá riêng của cặp (nơi, loại công) **đè lên** `work_types.unit_rate`.
+   * Xem `resolveUnitRate`.
+   */
+  workplaceRates: WorkplaceRate[] = [],
 ): PeriodStats {
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
+  const ratesByPair = buildRateLookup(workplaceRates)
   const inSpan = entries.filter((entry) => isWithinSpan(entry.date, span))
 
   let totalHours = 0
@@ -151,6 +387,7 @@ export function computePeriodStats(
   let totalIncome = 0
   const days = new Set<string>()
   const perType = new Map<string, { entryCount: number; workUnits: number; income: number }>()
+  const perWorkplace = new Map<string, { entryCount: number; workUnits: number; income: number }>()
 
   for (const entry of inSpan) {
     days.add(entry.date)
@@ -162,9 +399,22 @@ export function computePeriodStats(
     if (!workType || workType.standard_hours <= 0) continue
 
     const workUnits = workType.coefficient * (entry.hours / workType.standard_hours)
-    const income = workUnits * workType.unit_rate
+    // 🔴 Đơn giá qua `resolveUnitRate`, KHÔNG dùng thẳng `workType.unit_rate`:
+    // cặp (nơi làm việc, loại công) có thể có đơn giá riêng đè lên (P9 REQ-5).
+    // Dùng thẳng `unit_rate` là tính sai tiền cho mọi buổi có gán nơi làm việc.
+    const income = workUnits * resolveUnitRate(workType, entry.workplace_id, ratesByPair)
     totalWorkUnits += workUnits
     totalIncome += income
+
+    // Bóc tách theo nơi: khoá `''` đại diện "không gán nơi" (Map không phân biệt
+    // được `null` với chuỗi rỗng khi đọc lại, nên chuẩn hoá về `''` rồi map ngược
+    // thành `null` lúc build kết quả).
+    const wpKey = entry.workplace_id ?? ''
+    const wpBucket = perWorkplace.get(wpKey) ?? { entryCount: 0, workUnits: 0, income: 0 }
+    wpBucket.entryCount += 1
+    wpBucket.workUnits += workUnits
+    wpBucket.income += income
+    perWorkplace.set(wpKey, wpBucket)
 
     const bucket = perType.get(workType.id) ?? { entryCount: 0, workUnits: 0, income: 0 }
     bucket.entryCount += 1
@@ -177,13 +427,58 @@ export function computePeriodStats(
     .map(([id, bucket]) => ({ workType: workTypeById.get(id)!, ...bucket }))
     .sort((a, b) => b.workUnits - a.workUnits)
 
+  // Chỉ trả bảng này khi thật sự có ≥1 buổi gán nơi: người không dùng nơi làm
+  // việc sẽ có đúng 1 nhóm `null`, và một bảng một dòng "không gán: 100%" là
+  // nhiễu chứ không phải thông tin.
+  const hasAnyWorkplace = [...perWorkplace.keys()].some((k) => k !== '')
+  const workplaceBreakdown: WorkplaceBreakdown[] = hasAnyWorkplace
+    ? [...perWorkplace.entries()]
+        .map(([key, bucket]) => ({ workplaceId: key === '' ? null : key, ...bucket }))
+        .sort((a, b) => b.income - a.income)
+    : []
+
+  // `Number(...)` phòng backend trả FLOAT dạng chuỗi — đã gặp ở API khác. Cộng
+  // chuỗi mà không ép kiểu sẽ ra "1000500" thay vì 1500, im lặng và rất khó thấy.
+  let totalAdvances = 0
+  let totalDeductions = 0
+  for (const item of advanceDeductions) {
+    if (!isWithinSpan(item.date, span)) continue
+    const amount = Number(item.amount)
+    if (!Number.isFinite(amount)) continue
+    if (item.type === 'advance') totalAdvances += amount
+    else totalDeductions += amount
+  }
+
+  // Phụ cấp phân bổ theo SỐ NGÀY CỦA KỲ, không theo số ngày có chấm công: đó là
+  // khoản định kỳ (ăn trưa, xăng xe) chứ không gắn với buổi làm nào. Khớp app.
+  const allowanceIncome =
+    allowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
+
+  // REQ-4 — chỉ ĐẾM, không tính tiền/công. Xem cảnh báo ở tham số .
+  const dayOffsInSpan = dayOffs.filter((d) => isWithinSpan(d.date, span))
+  const dayOffByReason: Partial<Record<DayOffReason, number>> = {}
+  for (const d of dayOffsInSpan) {
+    dayOffByReason[d.reason] = (dayOffByReason[d.reason] ?? 0) + 1
+  }
+
   return {
     span,
     entryCount: inSpan.length,
     dayCount: days.size,
     totalHours,
     totalWorkUnits,
-    totalIncome,
+    entriesIncome: totalIncome,
+    allowanceIncome,
+    totalIncome: totalIncome + allowanceIncome,
     breakdown,
+    workplaceBreakdown,
+    totalAdvances,
+    totalDeductions,
+    dayOffCount: dayOffsInSpan.length,
+    dayOffByReason,
+    // Trừ từ tổng thu nhập ĐÃ GỒM phụ cấp — không phải từ `totalIncome` cục bộ
+    // (chỉ có phần entry). Dùng biến cục bộ ở đây là lệch số lần thứ hai.
+    // KHÔNG kẹp về 0 — xem chú thích của `netIncome` ở `PeriodStats`.
+    netIncome: totalIncome + allowanceIncome - totalAdvances - totalDeductions,
   }
 }

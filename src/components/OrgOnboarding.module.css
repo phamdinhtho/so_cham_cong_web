@@ -1,0 +1,177 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 60rem;
+}
+
+.head h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.5rem;
+}
+
+.head p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/*
+ * Hai lối đi ngang hàng nhau, không phải tab. Dưới 720px chúng xếp dọc — thứ tự
+ * DOM đặt "Tạo tổ chức" trước "Tham gia" có chủ đích: người đi tạo là người
+ * không có mã, nên họ không có gì để dán và cần thấy form đầu tiên.
+ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+}
+
+/*
+ * Mã mời: chữ đơn cách + giãn ký tự. Người dùng đọc mã từ tin nhắn/ảnh chụp rồi
+ * gõ tay, nên phân biệt được từng ký tự quan trọng hơn thẩm mỹ. (Bộ ký tự sinh mã
+ * đã bỏ I/O/0/1 — đây là lớp phòng thứ hai cho cùng vấn đề.)
+ */
+.codeInput {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 1.15rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sizes legend {
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.radio {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+  cursor: pointer;
+}
+
+.radio:has(input:checked) {
+  border-color: var(--brand-solid);
+  background: color-mix(in srgb, var(--brand-solid) 8%, transparent);
+}
+
+.radio span {
+  display: flex;
+  flex-direction: column;
+}
+
+.radio em {
+  font-size: 0.8rem;
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+/* Hệ quả của lựa chọn quy mô — đọc mục `.consequence` trong OrgOnboarding.tsx. */
+.consequence {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--brand-solid) 6%, transparent);
+  border-left: 3px solid var(--brand-solid);
+  border-radius: calc(var(--radius) / 3);
+}
+
+.primary {
+  align-self: flex-start;
+  padding: 0.6rem 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: 0;
+  border-radius: calc(var(--radius) / 2);
+  cursor: pointer;
+}
+
+.primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.error {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  color: #b3261e;
+  background: color-mix(in srgb, #b3261e 10%, transparent);
+  border-radius: calc(var(--radius) / 2);
+}
+
+@media (prefers-color-scheme: dark) {
+  .error {
+    color: #ffb4ab;
+  }
+}
+
+:global([data-theme='dark']) .error {
+  color: #ffb4ab;
+}
+
+:global([data-theme='light']) .error {
+  color: #b3261e;
+}
+
+.foot {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}

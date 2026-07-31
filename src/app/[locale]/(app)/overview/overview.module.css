@@ -1,0 +1,37 @@
+/*
+ * Chỉ dùng cho **một** trạng thái: bật chế độ Tổ chức mà chưa thuộc tổ chức nào.
+ *
+ * Không đưa vào `OrgOverview.module.css`: đó là style của bảng điều khiển, còn đây
+ * là màn hướng người dùng đi tạo/tham gia — hai thứ không bao giờ hiện cùng lúc.
+ */
+.emptyOrg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  align-items: flex-start;
+  max-width: 34rem;
+  padding: 1.5rem 1.6rem;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.emptyOrg h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.emptyOrg p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.emptyOrgCta {
+  padding: 0.6rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-on-brand);
+  text-decoration: none;
+  background: var(--brand-solid);
+  border-radius: calc(var(--radius) / 2);
+}

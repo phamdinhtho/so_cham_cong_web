@@ -96,6 +96,48 @@ export default async function LocaleLayout({
     auth: messages.auth,
     entries: messages.entries,
     workTypes: messages.workTypes,
+    // `AdvanceDeductionManager`/`...Form` là Client Component (state form +
+    // `useTransition` gọi Server Action) và dùng
+    // `useTranslations('advanceDeductions')`. 22 key — dưới ngưỡng ~40 đã ghi ở
+    // `newsletter` bên dưới, nên vào đây thay vì truyền chuỗi qua props.
+    advanceDeductions: messages.advanceDeductions,
+    // `AllowanceManager` la Client Component (form + useTransition). 16 key.
+    allowances: messages.allowances,
+    // `TimesheetPanel` (Client) dung nhan ly do nghi tren tung dong ngay.
+    dayOffs: messages.dayOffs,
+    workplaces: messages.workplaces,
+    reconcile: messages.reconcile,
+    // `TimesheetPanel` (Client) dung useTranslations('timesheet'). 6 key.
+    timesheet: messages.timesheet,
+    // `RateMatrix` (Client) dung useTranslations('settings').
+    settings: messages.settings,
+    // `AccountMenu` + `AccountPanel` (ca 2 Client) dung namespace nay.
+    account: messages.account,
+    /*
+     * `OrgPanel` + `OrgOnboarding` (cả 2 Client — form + `useTransition` gọi Server
+     * Action) dùng `useTranslations('org')`. 83 key, namespace lớn nhất gửi sang
+     * client, nhưng không có cách nào tránh: toàn bộ màn `/org` là tương tác
+     * (đổi vai trò, ngưng/mở, mốc ngày, mã mời, chuyển quyền) nên gần như mọi key
+     * đều dùng từ phía client.
+     *
+     * 🔴 Bỏ sót dòng này chính là lỗi đã xảy ra thật lúc thêm màn `/org`
+     * (2026-07-30): `MISSING_MESSAGE: Could not resolve 'org'`. Cảnh báo ngay phía
+     * trên đã nói đúng điều đó, và `npm run build` + `check:messages` **đều pass** —
+     * nên `check:messages` giờ có kiểm tra 4 tự đối chiếu danh sách này với các
+     * Client Component, thay vì trông vào việc người sửa đọc được cảnh báo.
+     */
+    org: messages.org,
+    /*
+     * O2 — 3 Client Component dùng chung namespace này: `OrgWorkTypeManager`,
+     * `OrgRateMatrix`, `OrgAllowanceManager`. 75 khoá.
+     *
+     * 🔴 Ba agent làm 3 panel đó **đều** tự báo rằng dòng này là việc phải làm ở đây —
+     * họ bị cấm sửa file này, và `check:messages` (kiểm tra 4) báo đúng cả 3. Thiếu nó
+     * thì `MISSING_MESSAGE` lúc chạy trong khi `build` vẫn xanh.
+     */
+    orgCatalog: messages.orgCatalog,
+    overview: messages.overview,
+    slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
     // ~49 key nên chi phí payload chấp nhận được — khác `home` (dài, cố ý để
     // ngoài và truyền chuỗi qua props, xem `NewsletterForm`).

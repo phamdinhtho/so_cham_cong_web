@@ -1,0 +1,200 @@
+/*
+ * Ma trận đơn giá theo người (O2). Cùng ngôn ngữ hình với `RateMatrix.module.css`
+ * (bản Cá nhân) — cố ý: hai bảng nằm trên **cùng một màn** `/settings` tuỳ chế độ,
+ * nên trông khác nhau sẽ đọc ra thành "hai loại bảng khác nhau".
+ *
+ * Không import lại file kia: CSS Modules không có `composes` xuyên file mà không
+ * tạo phụ thuộc cứng, và bản Cá nhân là file của track khác — sửa nó để dùng chung
+ * là chạm ngoài phạm vi.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lead,
+.empty,
+.readOnly {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 13.5px;
+  color: #a3373d;
+}
+
+:global([data-theme='dark']) .error {
+  color: #f2b8bb;
+}
+
+/* Bảng rộng hơn màn hình khi nhiều loại công → cuộn NGANG trong khung riêng.
+   Không để cả trang cuộn ngang: trục dọc là danh sách nhân sự, người dùng vẫn phải
+   cuộn dọc bình thường trong lúc đối chiếu. */
+.tableScroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 480px;
+}
+
+.thCorner,
+.th,
+.thRow,
+.td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.thCorner {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.th {
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.th span {
+  display: block;
+}
+
+.thDefault {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Cột tên nhân sự dính bên trái khi cuộn ngang — không thì cuộn tới cột thứ 4 là
+   không còn biết đang xem đơn giá của ai, tức con số mất hết ý nghĩa. */
+.thRow {
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: table-cell;
+}
+
+/* Nhân sự đã bị gỡ: hàng vẫn phải thấy được (để xoá), nhưng phải đọc ra ngay là
+   "không còn trong tổ chức" — nếu không Owner sẽ tưởng mình đang thiếu tên. */
+.removed {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.td {
+  background: var(--surface);
+}
+
+.cellInput {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  width: 116px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cellInput::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+.cellInput:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cellInput:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* Chế độ chỉ đọc (Kế toán / Nhân sự): số thật đậm, số kế thừa từ đơn giá chung mờ
+   — cùng cách phân biệt mà người ghi có được nhờ value vs placeholder. */
+.roValue {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.roDefault {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.submit {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: none;
+  border-radius: 999px;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.savedNote {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Tiêu đề bảng cho trình đọc màn hình: `<caption>` là nơi chuẩn để nói bảng này là
+   bảng gì, nhưng tiêu đề đã hiện bằng `<h2>` của section nên không vẽ lại. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -20,9 +20,18 @@ import { ApiError, WEB_ERROR_CODE } from './api-types'
  * `unknown` (vẫn hiện được gì đó cho người dùng, thay vì key rỗng).
  *
  * Nguồn: `so_cham_cong_backend/src/shared/exceptions/error_codes.ts` (nhóm
- * Auth/User/OTP/Validation/Generic — bỏ các nhóm ngoài phạm vi MVP:
- * ORG_*, ACC_DEL_*, PAYMENT_*, WORKPLACE_*, AGENT_*, PRODUCT_*) + 3 code
- * `WEB_*` do `src/lib/api.ts` tự sinh.
+ * Auth/User/OTP/Validation/Generic **+ ORG_\*** **+ 2 mã `WORKPLACE_*` của ma trận
+ * đơn giá** — còn bỏ các nhóm web chưa gọi tới: ACC_DEL_*, PAYMENT_*, AGENT_*,
+ * PRODUCT_*) + các code `WEB_*` do `src/lib/api.ts` và Server Action tự sinh.
+ *
+ * 📌 Câu "bỏ nhóm `WORKPLACE_*`" đúng cho tới 2026-07-31. O2 là feature **đầu tiên**
+ * web chạm nhóm đó — nên nếu bạn đang thêm mã và thấy một nhóm bị liệt là "chưa gọi
+ * tới", hãy kiểm lại thay vì tin: danh sách này mục theo đúng nhịp feature mới.
+ *
+ * 📌 `ORG_*` vào đây ngày 2026-07-30 cùng màn `/org`. Trước đó chúng bị xếp là
+ * "ngoài phạm vi MVP" — không còn đúng: chế độ Doanh nghiệp là phần **quan trọng
+ * nhất** của bản web (chủ dự án), nên 8 mã đó là lỗi người dùng gặp thường xuyên
+ * nhất ở đây, không phải lỗi hiếm.
  */
 const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // Auth
@@ -75,6 +84,38 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   WEB_ERROR_CODE.NETWORK,
   WEB_ERROR_CODE.MALFORMED,
   WEB_ERROR_CODE.MISCONFIGURED,
+  // Do Server Action tự kiểm (P10) — phải đăng ký ở đây, nếu không
+  // `errorMessageKeyForCode` sẽ trả `unknown` và người dùng thấy "lỗi không rõ"
+  // cho một lỗi hoàn toàn rõ.
+  WEB_ERROR_CODE.INVALID_PAY_PERIOD,
+  WEB_ERROR_CODE.INVALID_GOAL,
+  // Tổ chức (O1 + specs/organization_foundation) — 8 mã của backend.
+  // ⚠️ `ORG_004`/`ORG_005` là 403 phân quyền, KHÔNG phải lỗi người dùng gõ sai:
+  // copy của chúng phải nói "cần quyền Chủ tổ chức", không phải "thử lại".
+  'ORG_001', // tài khoản đã thuộc một tổ chức
+  'ORG_002', // mã mời không hợp lệ
+  'ORG_003', // mời đang bị tắt
+  'ORG_004', // không phải Chủ tổ chức
+  'ORG_005', // không phải Quản lý trở lên
+  'ORG_006', // không tìm thấy nhân sự / lời mời
+  'ORG_007', // không được sửa Chủ tổ chức
+  'ORG_008', // lời mời hết hạn
+  // 🔴 ORG_009 KHÁC HẲN ORG_004: "vai trò này không bao giờ được xem tiền", không phải
+  // "bạn thiếu quyền Owner". Dùng chung một mã sẽ bảo Quản lý đi xin một quyền mà theo
+  // thiết kế họ sẽ không bao giờ được cấp (chốt 2026-07-30). Agent Track C3 chỉ ra.
+  'ORG_009',
+  // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
+  // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
+  // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".
+  'WORKPLACE_004', // đơn giá riêng không còn (người kia vừa xoá)
+  'WORKPLACE_005', // cặp này đã có đơn giá (người kia vừa tạo)
+  // Do Server Action của `/org` tự kiểm — cùng lý do như 2 mã P10 ở trên.
+  WEB_ERROR_CODE.ORG_V2_REQUIRED,
+  WEB_ERROR_CODE.ORG_NAME_REQUIRED,
+  WEB_ERROR_CODE.ORG_CODE_TOO_SHORT,
+  WEB_ERROR_CODE.ORG_USE_TRANSFER,
+  WEB_ERROR_CODE.ORG_LEFT_BEFORE_JOINED,
+  WEB_ERROR_CODE.CLIPBOARD_BLOCKED,
 ])
 
 /** Key dùng khi code không nhận diện được — phải tồn tại trong messages. */

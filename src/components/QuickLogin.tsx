@@ -116,7 +116,7 @@ export function QuickLogin() {
    * → đẩy ngược về `/login` dù vừa đăng nhập thành công. Lỗi này đã gặp, xem `LoginForm`.
    */
   const goToApp = useCallback(() => {
-    router.push('/entries')
+    router.push('/overview')
     router.refresh()
   }, [router])
 

@@ -15,7 +15,12 @@ import s from './WorkTypeBadge.module.css'
 
 interface WorkTypeBadgeProps {
   /** `work_types.color_value` — ARGB int. */
-  colorValue: number
+  /**
+   * ARGB. `number | string` vì backend trả BIGINT thành **string** (xem
+   * `entity-colors.ts`). Ở đây chỉ **render** qua `cssColor` — hàm đó tự `Number()` —
+   * nên nới rộng kiểu là nói đúng sự thật, không cần ép ở nơi gọi.
+   */
+  colorValue: number | string
   /** `work_types.icon_code_point` — codepoint Flutter. */
   iconCodePoint: number
   /** Đường kính huy hiệu (px). */

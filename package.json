@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:messages": "node scripts/check-messages.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
