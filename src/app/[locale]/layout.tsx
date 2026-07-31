@@ -127,6 +127,15 @@ export default async function LocaleLayout({
      * Client Component, thay vì trông vào việc người sửa đọc được cảnh báo.
      */
     org: messages.org,
+    /*
+     * O2 — 3 Client Component dùng chung namespace này: `OrgWorkTypeManager`,
+     * `OrgRateMatrix`, `OrgAllowanceManager`. 75 khoá.
+     *
+     * 🔴 Ba agent làm 3 panel đó **đều** tự báo rằng dòng này là việc phải làm ở đây —
+     * họ bị cấm sửa file này, và `check:messages` (kiểm tra 4) báo đúng cả 3. Thiếu nó
+     * thì `MISSING_MESSAGE` lúc chạy trong khi `build` vẫn xanh.
+     */
+    orgCatalog: messages.orgCatalog,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.

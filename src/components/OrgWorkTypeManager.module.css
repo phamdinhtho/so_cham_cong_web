@@ -1,0 +1,363 @@
+/*
+ * Danh mục loại công của tổ chức (O2). Bám khuôn `OrgPanel.module.css`: cùng bảng
+ * dày, cùng thao tác trên dòng, cùng bộ nút — hai màn này là **một** loại giao diện,
+ * nên trông khác nhau chỉ làm người dùng tưởng đang ở hai chỗ khác nhau.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lead {
+  margin: 0;
+  font-size: 0.87rem;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.empty {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--text-muted);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* ── Bảng ───────────────────────────────────────────────────────────────────── */
+
+/*
+ * Bảng phải cuộn **trong khung của nó**, không đẩy cả trang cuộn ngang: nó có tới 6
+ * cột và một dòng form chiếm hết chiều rộng.
+ */
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.table thead th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.nameCell {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 400;
+}
+
+.name {
+  font-weight: 600;
+}
+
+/* Số phải thẳng cột để so sánh được bằng mắt — đó là việc chính của bảng này. */
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/*
+ * Hàng đã lưu trữ: mờ nhưng **vẫn đọc được**. Chúng không phải rác — bản ghi công
+ * của kỳ trước còn trỏ tới chúng, nên người dùng vẫn cần tra tên/hệ số/đơn giá.
+ */
+.archivedRow {
+  opacity: 0.62;
+}
+
+.actionsCell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+/* ── Nhãn trạng thái ────────────────────────────────────────────────────────── */
+
+.tagActive,
+.tagArchived {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tagActive {
+  color: #0f6b3d;
+  background: color-mix(in srgb, #23a45f 18%, transparent);
+  border: 1px solid color-mix(in srgb, #23a45f 45%, transparent);
+}
+
+/*
+ * Nhãn "đã lưu trữ" mang màu cảnh báo, không phải màu trung tính: nó nói *"không
+ * chấm mới được nữa"*, một thay đổi về hành vi — không phải một thuộc tính trang trí.
+ */
+.tagArchived {
+  color: #8a5a00;
+  background: color-mix(in srgb, #f2b810 22%, transparent);
+  border: 1px solid color-mix(in srgb, #f2b810 45%, transparent);
+}
+
+:global([data-theme='dark']) .tagActive {
+  color: #7ee2a8;
+}
+
+:global([data-theme='dark']) .tagArchived {
+  color: #f2c94c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tagActive {
+    color: #7ee2a8;
+  }
+
+  .tagArchived {
+    color: #f2c94c;
+  }
+}
+
+:global([data-theme='light']) .tagActive {
+  color: #0f6b3d;
+}
+
+:global([data-theme='light']) .tagArchived {
+  color: #8a5a00;
+}
+
+/* ── Dòng form (thêm mới / sửa) ─────────────────────────────────────────────── */
+
+/* Viền nét đứt: dòng này chưa phải dữ liệu, nó là một dòng **đang được khai**. */
+.formRow > td {
+  background: var(--bg);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0.8rem;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: calc(var(--radius) / 1.5);
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.formFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.6rem;
+}
+
+.formFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.formFields input {
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 3);
+}
+
+.picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picker legend {
+  padding: 0 0 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.swatch {
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* Viền đậm + quầng sáng: ô đang chọn phải đọc được **không cần** dựa vào màu nền,
+   vì bản thân nội dung của ô chính là một màu. */
+.swatchSelected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg) inset;
+}
+
+.iconOption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 3);
+  cursor: pointer;
+}
+
+.iconSelected {
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border-color: var(--brand-solid);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ── Nút ────────────────────────────────────────────────────────────────────── */
+
+.primary {
+  padding: 0.5rem 0.95rem;
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: 0;
+  border-radius: calc(var(--radius) / 2);
+  cursor: pointer;
+}
+
+.ghost {
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+  cursor: pointer;
+}
+
+.danger {
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: #b3261e;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, #b3261e 45%, transparent);
+  border-radius: calc(var(--radius) / 2);
+  cursor: pointer;
+}
+
+:global([data-theme='dark']) .danger {
+  color: #ffb4ab;
+}
+
+@media (prefers-color-scheme: dark) {
+  .danger {
+    color: #ffb4ab;
+  }
+}
+
+:global([data-theme='light']) .danger {
+  color: #b3261e;
+}
+
+.primary:disabled,
+.ghost:disabled,
+.danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── Thông báo ──────────────────────────────────────────────────────────────── */
+
+.error,
+.formError {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  color: #b3261e;
+  background: color-mix(in srgb, #b3261e 10%, transparent);
+  border-radius: calc(var(--radius) / 2);
+}
+
+:global([data-theme='dark']) .error,
+:global([data-theme='dark']) .formError {
+  color: #ffb4ab;
+}
+
+@media (prefers-color-scheme: dark) {
+  .error,
+  .formError {
+    color: #ffb4ab;
+  }
+}
+
+:global([data-theme='light']) .error,
+:global([data-theme='light']) .formError {
+  color: #b3261e;
+}
+
+/*
+ * Thông báo kết quả — **không** dùng màu lỗi. Câu ở đây nói "đã lưu trữ, thống kê cũ
+ * giữ nguyên" hoặc "đã xoá"; tô đỏ câu đầu là nói sai rằng có gì đó sai.
+ */
+.notice {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  background: var(--surface);
+  border-left: 3px solid var(--brand-solid);
+  border-radius: calc(var(--radius) / 3);
+}

@@ -10,30 +10,39 @@
 // 🔴 Cờ v2 — đọc mục này TRƯỚC khi thêm bất kỳ lời gọi API tổ chức nào
 // ─────────────────────────────────────────────────────────────────────────────
 /**
- * Backend tách **hai** nhánh; web thì **không** (quy tắc của chủ dự án:
- * *"so_cham_cong_web không phân biệt v1 hay v2"*). Hệ quả trực tiếp: mọi thứ web
- * ship là **lên production ngay**, nên web chỉ gọi được endpoint đã có trên
- * backend `develop`.
+ * 🔴 **Ý nghĩa của cờ này ĐÃ ĐỔI ngày 2026-07-31 — đọc lại nếu bạn nhớ bản cũ.**
  *
- * | Có trên `develop` (gọi được ngay) | Chỉ có trên `v2` (gọi bây giờ = **404 thật trên prod**) |
- * |---|---|
- * | `GET /organizations/me`, `POST /organizations`, `POST /organizations/join` | `PATCH /organizations` (sửa tên/quy mô/duyệt công) |
- * | `PUT /organizations/invite-code` | `POST /organizations/transfer-ownership` |
- * | `GET`/`POST /organizations/members` | `GET /organizations/members/:id` |
- * | `PATCH /members/:id/role`, `PATCH /members/:id/status`, `DELETE /members/:id` | `PATCH /members/:id/dates` |
- * | `POST /members/:id/invite`, `POST /invites`, `POST /invites/:id/revoke` | vai trò `ACCOUNTANT`, `GET /entry-audit-logs` |
+ * Bản cũ chia *"có trên `develop`"* vs *"chỉ có trên `v2`"*, vì web không có nhánh
+ * v1/v2 nên chỉ gọi được thứ đã ở `develop`. **Ranh giới đó không còn tồn tại**: chủ dự
+ * án đã chốt merge `v2` → `develop`, nên **mọi** endpoint tổ chức giờ đều ở `develop`.
  *
- * ⚠️ **Đây không phải cờ bật/tắt tính năng cho người dùng.** Nó là câu trả lời cho
- * *"backend đang chạy có nhánh v2 chưa?"*. Bật khi backend production đã merge
- * `v2`; **không** bật để "xem thử giao diện" — nó sẽ hiện nút mà bấm vào là 404.
+ * Nhưng cờ **vẫn cần**, và câu hỏi nó trả lời đã hẹp lại thành một câu chính xác hơn:
  *
- * Vì sao **một** cờ chứ không phải mỗi tính năng một cờ: cả 6 thứ ở cột phải đến
- * **cùng lúc** (một lần merge `v2` → `develop`), nên nhiều cờ chỉ tạo ra các tổ
- * hợp trạng thái **không tồn tại trên thực tế** mà vẫn phải test.
+ * > **Backend ĐANG CHẠY (đã deploy) có những endpoint đó chưa?**
  *
- * Đọc `process.env` **phía server** (không dùng `NEXT_PUBLIC_`): giá trị đi vào
- * client qua **prop**, để component client không đọc env trực tiếp và không có
- * hai nguồn sự thật.
+ * Lý do nó vẫn chưa vô nghĩa: `.gitlab-ci.yml` chỉ deploy từ **`main`**
+ * (`rules: if $CI_COMMIT_BRANCH == 'main'`), mà `main` nghĩa là *"đã lên production"*
+ * và ta **chưa** chạm tới nó. Nên code đã ở `develop` **không** đồng nghĩa với đang
+ * chạy trên server mà web gọi tới.
+ *
+ * 6 thứ nằm sau cờ: vai trò `ACCOUNTANT` · `PATCH /organizations` ·
+ * `POST /organizations/transfer-ownership` · `PATCH /members/:id/dates` ·
+ * `GET /members/:id` · `GET /entry-audit-logs`.
+ *
+ * ⚠️ **Không phải cờ bật/tắt tính năng cho người dùng.** Bật khi backend đang chạy thật
+ * sự đã có chúng; bật sớm là hiện nút mà bấm vào **404 thật**.
+ *
+ * Vì sao **một** cờ chứ không phải sáu: cả 6 tới **cùng lúc** (cùng một lần deploy), nên
+ * nhiều cờ chỉ tạo ra các tổ hợp trạng thái **không tồn tại trên thực tế** mà vẫn phải
+ * test.
+ *
+ * 📌 Ba thứ của **O2** (loại công / đơn giá theo người / phụ cấp cấp tổ chức) **KHÔNG**
+ * nằm sau cờ này — chúng dùng route đã có (`?scope=org`), nên nếu backend đang chạy
+ * chưa có chúng thì lỗi là **400/404 của một route tồn tại**, không phải route thiếu.
+ * Nếu về sau cần gate cả O2 thì phải là một cờ **thứ hai**, đừng mở rộng cờ này.
+ *
+ * Đọc `process.env` **phía server** (không `NEXT_PUBLIC_`): giá trị đi vào client qua
+ * **prop**, để không có hai nguồn sự thật.
  */
 export function orgV2Enabled(): boolean {
   return process.env.ORG_V2_ENDPOINTS === '1'
@@ -67,6 +76,22 @@ export interface Organization {
 export interface OrgMembership {
   organization: Organization
   role: OrgRole
+  /**
+   * `organization_members.id` của **chính người đang gọi**.
+   *
+   * 🔴 Thêm vào backend ngày 2026-07-31 vì màn Thiết lập tổ chức cần nó. Trước đó
+   * `/organizations/me` chỉ trả `{organization, role}` và `to_member_response` không
+   * trả `user_id` — nên web **không có đường nào** biết hàng nào trong danh sách nhân
+   * sự là của mình.
+   *
+   * Hệ quả cụ thể của việc thiếu nó: yêu cầu *"Nhân sự chỉ thấy hàng của mình"* trên ma
+   * trận đơn giá **không thực hiện đúng được** — một Nhân sự chưa có đơn giá riêng sẽ
+   * thấy 0 hàng và không có chỗ nào nói *"bạn đang dùng đơn giá chung"*.
+   *
+   * `null` khi backend chưa xác định được. Đây là **lỗ hợp đồng** do agent Track C2
+   * phát hiện, không phải bug: không có gì chạy sai, chỉ thiếu dữ liệu để làm đúng.
+   */
+  member_id: string | null
 }
 
 export interface PendingInvite {
