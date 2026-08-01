@@ -57,6 +57,7 @@ const { create_access_token } = require('../so_cham_cong_backend/src/utils/helpe
 const { Client } = require('pg')
 
 const WEB = process.env.SMOKE_WEB_BASE ?? 'http://localhost:3000'
+const API = process.env.SMOKE_BASE ?? 'http://localhost:3002/api'
 
 let pass = 0
 let fail = 0
@@ -69,6 +70,28 @@ function ok(name, cond, detail = '') {
     console.log(`  ✗ ${name}${detail ? ` — ${detail}` : ''}`)
     fail++
   }
+}
+
+/**
+ * Gọi **backend** trực tiếp (`:3002`), không qua web.
+ *
+ * Dùng để **tự tạo dữ liệu** cho ca kiểm thay vì phụ thuộc vào thứ tình cờ có sẵn trong
+ * DB. Một ca kiểm dựa vào dữ liệu người khác gieo là ca **lúc xanh lúc đỏ**, và nó sẽ đỏ
+ * đúng hôm ai đó dọn DB.
+ */
+async function api(path, token, method = 'GET', body) {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  })
+  let json = null
+  try {
+    json = await res.json()
+  } catch {
+    /* body không phải JSON — status là đủ */
+  }
+  return { status: res.status, json }
 }
 
 /** Tải một trang với vai hiện tại. Trả `{ status, html }`. */
@@ -123,8 +146,28 @@ async function main() {
   const set_role = (role) =>
     db.query(`UPDATE organization_members SET role = $1 WHERE id = $2`, [role, owner.member_id])
 
+  /*
+   * 🔴 **Neo kỳ vào DỮ LIỆU, không vào hôm nay** — sửa 2026-08-01.
+   *
+   * `/slip` và `/reconcile` mặc định lấy kỳ chứa **ngày hôm nay**. Dữ liệu demo nằm ở
+   * tháng 7/2026; sang 1/8 mọi ca của hai màn đó bắt đầu chạy trên **trang rỗng** —
+   * và chúng **vẫn xanh**, vì phần lớn là assert *phủ định* (`!includes('3.037.500')`).
+   *
+   * Đó đúng là kiểu hỏng file này sinh ra để chống: không đỏ, không cảnh báo, chỉ là
+   * thôi kiểm gì nữa. Một ca kiểm hết hạn theo lịch còn tệ hơn không có ca kiểm, vì nó
+   * vẫn báo "xanh".
+   */
+  const anchor = (
+    await db.query(
+      `SELECT max(date) AS d FROM entries WHERE organization_id IS NOT NULL AND deleted_at IS NULL`,
+    )
+  ).rows[0]?.d
+  if (!anchor)
+    throw new Error('Không có bản ghi công cấp tổ chức nào — hãy chạy seed-o19-demo.js trước')
+
   console.log(`Web:     ${WEB}`)
-  console.log(`Owner:   ${owner.user_id}\n`)
+  console.log(`Owner:   ${owner.user_id}`)
+  console.log(`Kỳ kiểm: tháng của ${anchor} (neo theo dữ liệu, không theo hôm nay)\n`)
 
   try {
     // ── /activity — vai CHỦ ──────────────────────────────────────────────────
@@ -236,7 +279,26 @@ async function main() {
       )
     ).rows[0]
     if (tu) {
-      const slip = await page(`/slip?member=${tu.id}`, token)
+      /*
+       * 🔴 **Tự tạo dữ liệu** thay vì hy vọng DB có sẵn.
+       *
+       * Ba dòng tiền của phiếu công chỉ hiện khi **có số** — `WorkSlip` cố ý ẩn dòng khi
+       * giá trị là `0` (không in "Tạm ứng: 0 đ"). Nên nếu không có khoản nào, ca kiểm
+       * "có dòng Tạm ứng" sẽ đỏ **mà sản phẩm vẫn đúng**.
+       *
+       * Tạo qua **API thật** (`POST /advance-deductions?scope=org`) chứ không `INSERT`
+       * thẳng: nhờ vậy ca này cũng chứng minh luôn đường ghi chạy được end-to-end.
+       */
+      const made = await api('/advance-deductions?scope=org', token, 'POST', {
+        member_id: tu.id,
+        date: anchor, // phải nằm TRONG kỳ đang xem, nếu không phiếu ẩn dòng
+        amount: 300000,
+        type: 'advance',
+        note: '_smoke-pages',
+      })
+      ok('tạo khoản tạm ứng qua API → 2xx', made.status < 300, `status=${made.status}`)
+
+      const slip = await page(`/slip?member=${tu.id}&anchor=${anchor}`, token)
       const st = textOf(slip.html)
       ok('phiếu của Trần Văn Tư → 200', slip.status === 200, `status=${slip.status}`)
       /*
@@ -244,17 +306,46 @@ async function main() {
        * `resolve_rate`). Nếu web quên gọi `/workplace-rates?scope=org` thì số ra
        * 3.037.500 thay vì 4.117.500 — và con số sai đó **trông hoàn toàn bình thường**.
        */
+      /*
+       * ⚠️ Assert **khẳng định** đi kèm — một mình vế phủ định là ca kiểm rỗng: trang
+       * trắng cũng "không chứa 3.037.500". Chính chỗ này đã xanh giả suốt ngày 1/8.
+       */
+      ok(
+        'phiếu CÓ số tiền (không phải trang rỗng)',
+        /\d\.\d{3}\.\d{3}/.test(st),
+        'không thấy số tiền nào — kỳ đang xem rỗng, mọi ca dưới đây là vô nghĩa',
+      )
       ok(
         'áp ĐƠN GIÁ RIÊNG (không phải đơn giá chung)',
         !st.includes('3.037.500'),
         'thấy 3.037.500 — web đã quên /workplace-rates?scope=org',
       )
       /*
-       * 4 con số của phiếu Cá nhân KHÔNG được xuất hiện: tạm ứng cấp tổ chức là O9, chưa
-       * có. In "Thực nhận" ở đây là hàm ý "đã trừ tạm ứng và không có" — sai về ý nghĩa.
+       * 🔴 **HAI ca này ĐẢO CHIỀU 2026-07-31 (O9)** — hợp đồng đổi **có chủ đích**.
+       *
+       * Bản trước assert **KHÔNG** có "Thực nhận"/"Đã ứng", và đó là **đúng lúc đó**:
+       * tạm ứng cấp tổ chức chưa tồn tại, nên in `0` lên tờ giấy thợ mang về đối soát nợ
+       * là nói *"đã trừ tạm ứng và không có"*.
+       *
+       * `org_advance_deduction` đã làm nó tồn tại → giờ ba dòng đó **phải có mặt**.
+       *
+       * ⚠️ Ghi rõ để lần sau ai đọc git log không tưởng là "nới test cho xanh": việc đảo
+       * chiều đã được **ghi trước** trong `specs/org_advance_deduction/tasks.md` W9.
        */
-      ok('KHÔNG có dòng "Thực nhận" (O9 chưa có)', !st.includes('Thực nhận'))
-      ok('KHÔNG có dòng "Đã ứng"', !st.includes('Đã ứng'))
+      ok('CÓ dòng "Thực nhận" (O9 đã mở khoá)', st.includes('Thực nhận'))
+      // ⚠️ Nhãn ở phiếu công là **"Tạm ứng"** (`slip.totalAdvances`), không phải
+      // "Đã ứng" (`org.advanceTotalAdvances`, dùng ở `/reconcile`). Hai màn, hai
+      // namespace — assertion đầu tiên của tôi dùng nhầm chuỗi của màn kia.
+      ok('CÓ dòng "Tạm ứng"', st.includes('Tạm ứng'))
+      ok('số tạm ứng lên phiếu đúng', st.includes('300.000'), 'không thấy 300.000')
+
+      /*
+       * ⛔ `dayOffCount` **vẫn** không được truyền — ngày nghỉ là khái niệm **cá nhân**
+       * (P7), không có tương đương ở tổ chức. Vắng field ⇒ không render dòng.
+       *
+       * Ca này giữ ranh giới: O9 mở 3 dòng, **không phải 4**.
+       */
+      ok('vẫn KHÔNG có dòng "Ngày nghỉ" (P7 là khái niệm cá nhân)', !st.includes('Ngày nghỉ'))
     }
 
     const nam = (
@@ -263,11 +354,61 @@ async function main() {
       )
     ).rows[0]
     if (nam) {
-      const slip = await page(`/slip?member=${nam.id}`, token)
+      const slip = await page(`/slip?member=${nam.id}&anchor=${anchor}`, token)
       const st = textOf(slip.html)
       // Chị này có 2 bản ghi `standard_hours = 0` → phải hiện DẤU GẠCH, không phải `0`.
+      ok('phiếu của Lê Thị Năm có bản ghi', !st.includes('Chưa có bản ghi'), 'kỳ rỗng')
       ok('bản ghi không quy đổi được → hiện dấu gạch', st.includes('—'), 'thiếu dấu gạch')
     }
+
+    // ── /reconcile — đối soát cấp tổ chức (O9) ───────────────────────────────
+    console.log('\n── /reconcile · Chủ ──')
+    await set_role('OWNER')
+    const rec = await page(`/reconcile?anchor=${anchor}`, token)
+    const rect = textOf(rec.html)
+    ok('200, không lỗi runtime', rec.status === 200, `status=${rec.status}`)
+    ok('có khối tạm ứng', rect.includes('Tạm ứng & khoản trừ'))
+    ok('có ô "Thực nhận"', rect.includes('Thực nhận'))
+    ok('có ô "Thu nhập gộp"', rect.includes('Thu nhập gộp'))
+    /*
+     * Chủ ghi được → phải có ô nhập. `type="number"` là ô Số tiền của `OrgAdvanceForm`,
+     * thứ chỉ tồn tại khi form được render.
+     */
+    ok('Chủ có ô nhập (ghi được)', rec.html.includes('type="number"'))
+
+    console.log('\n── /reconcile · Quản lý ──')
+    await set_role('MANAGER')
+    const recM = await page(`/reconcile?anchor=${anchor}`, token)
+    const recMt = textOf(recM.html)
+    ok('200', recM.status === 200, `status=${recM.status}`)
+    /*
+     * 🔴 Ca quan trọng nhất của khối này.
+     *
+     * Quản lý **không thấy tiền**, và khối tạm ứng **không được tồn tại trên DOM** —
+     * không phải ẩn bằng CSS, không phải một câu "bạn không có quyền" (nói ra là tiết lộ
+     * *"ở đây có tiền"*).
+     */
+    ok('KHÔNG có "Thực nhận"', !recMt.includes('Thực nhận'))
+    ok('KHÔNG có "Đã ứng"', !recMt.includes('Đã ứng'))
+    ok('KHÔNG có khối tạm ứng', !recMt.includes('Tạm ứng & khoản trừ'))
+    ok('KHÔNG có ô nhập nào', !recM.html.includes('type="number"'))
+    /*
+     * …nhưng **vẫn đọc được** phần không phải tiền. Quản lý bị cắt tiền, không bị cắt
+     * khỏi trang.
+     */
+    ok('VẪN thấy số giờ (không bị cắt khỏi trang)', recMt.includes('Số giờ'))
+
+    console.log('\n── /reconcile · Nhân sự ──')
+    await set_role('MEMBER')
+    const recU = await page(`/reconcile?anchor=${anchor}`, token)
+    const recUt = textOf(recU.html)
+    ok('200', recU.status === 200, `status=${recU.status}`)
+    // Nhân sự CÓ trong `ROLES_THAT_SEE_MONEY` — họ xem được tiền **của mình**.
+    ok('CÓ "Thực nhận" (Nhân sự xem được tiền của mình)', recUt.includes('Thực nhận'))
+    // …nhưng không ghi được: `ROLES_THAT_MANAGE_MONEY` chỉ có Chủ + Kế toán.
+    ok('KHÔNG có ô nhập (chỉ xem, không tự ghi cho mình)', !recU.html.includes('type="number"'))
+
+    await set_role('OWNER')
 
     // ── Tiếng Anh ────────────────────────────────────────────────────────────
     console.log('\n── /en · bản tiếng Anh ──')
@@ -282,6 +423,10 @@ async function main() {
   } finally {
     // 🔴 LUÔN trả vai gốc, kể cả khi một assert ném.
     await set_role('OWNER')
+
+    // Dọn khoản tạm ứng do chính ca kiểm tạo — xoá CỨNG bằng SQL vì đường API là xoá
+    // mềm, và một hàng `deleted_at` để lại vẫn là rác trong UAT.
+    await db.query(`DELETE FROM advance_deductions WHERE note = '_smoke-pages'`)
     const [{ role }] = (
       await db.query(`SELECT role FROM organization_members WHERE id = $1`, [owner.member_id])
     ).rows

@@ -96,7 +96,14 @@ export default async function SlipPage({
    * cho cùng một khái niệm là chỗ để hai bản trôi khỏi nhau.
    */
   if ((await resolveAppMode()) === 'org') {
-    return <OrgSlipSection locale={locale} memberId={member} hideMoney={hideMoney === '1'} />
+    return (
+      <OrgSlipSection
+        locale={locale}
+        memberId={member}
+        hideMoney={hideMoney === '1'}
+        rawAnchor={rawAnchor}
+      />
+    )
   }
 
   const t = await getTranslations({ locale, namespace: 'slip' })
@@ -232,10 +239,12 @@ async function OrgSlipSection({
   locale,
   memberId,
   hideMoney,
+  rawAnchor,
 }: {
   locale: string
   memberId?: string
   hideMoney: boolean
+  rawAnchor?: string
 }) {
   /*
    * `tSlip` + `tOrg`, KHÔNG phải `t`.
@@ -282,7 +291,26 @@ async function OrgSlipSection({
    * người, cùng một tháng** — và cả hai đều mang đi ký. Kỳ lương cấp tổ chức là
    * **O13**; khi O13 tới, chỗ phải sửa là đúng biến `span` này.
    */
-  const span = resolveMonthSpan(parseAnchor(undefined), 0)
+  /*
+   * ⚠️ `rawAnchor`, KHÔNG phải `undefined` — sửa 2026-08-01.
+   *
+   * Bản O19 viết `parseAnchor(undefined)`, tức nhánh tổ chức **khoá cứng vào tháng
+   * đang chạy**. Hai hệ quả, cái sau nặng hơn cái trước:
+   *
+   * 1. Sang mùng 1 là **không in được phiếu của tháng vừa xong** — đúng lúc người ta
+   *    cần nó nhất, vì đối soát bao giờ cũng diễn ra **sau** khi kỳ đã đóng.
+   * 2. `/reconcile` (cùng chế độ Tổ chức) **có** tôn trọng `?anchor=`. Nên hai màn có
+   *    thể đứng ở hai kỳ khác nhau cho cùng một người và ra hai con số khác nhau —
+   *    đúng loại lệch mà cả epic tiền nong này tồn tại để chống.
+   */
+  const span = resolveMonthSpan(parseAnchor(rawAnchor), 0)
+
+  /*
+   * Mọi link phát ra từ tờ phiếu phải **mang kỳ theo**. Thiếu một chỗ là người dùng
+   * đang xem tháng 7 bấm một nút rồi âm thầm nhảy về tháng 8, không có gì báo.
+   */
+  const anchorQuery = rawAnchor ? `anchor=${rawAnchor}` : ''
+  const anchorParam = anchorQuery ? `&${anchorQuery}` : ''
 
   /*
    * Ai in được phiếu của ai:
@@ -317,7 +345,14 @@ async function OrgSlipSection({
   }
 
   if (!target) {
-    return <OrgSlipMemberPicker locale={locale} members={members} hideMoney={hideMoney} />
+    return (
+      <OrgSlipMemberPicker
+        locale={locale}
+        members={members}
+        hideMoney={hideMoney}
+        anchorParam={anchorParam}
+      />
+    )
   }
 
   /*
@@ -490,12 +525,12 @@ async function OrgSlipSection({
       showWorkplaceColumn={false}
       /* Quản lý không thấy tiền ở bất kỳ trạng thái nào → không render nút bật/tắt. */
       canToggleMoney={canSeeMoney(role)}
-      toggleMoneyHref={`/slip?member=${target.id}${hideMoney ? '' : '&hideMoney=1'}`}
+      toggleMoneyHref={`/slip?member=${target.id}${hideMoney ? '' : '&hideMoney=1'}${anchorParam}`}
       backHref="/overview"
       backLabel={tSlip('backToOverview')}
       toolbarExtra={
         role === 'MEMBER' ? null : (
-          <Link className={s.pickAnother} href="/slip">
+          <Link className={s.pickAnother} href={anchorQuery ? `/slip?${anchorQuery}` : '/slip'}>
             {tSlip('orgPickAnother')}
           </Link>
         )
@@ -515,10 +550,12 @@ async function OrgSlipMemberPicker({
   locale,
   members,
   hideMoney,
+  anchorParam,
 }: {
   locale: string
   members: OrgMember[]
   hideMoney: boolean
+  anchorParam: string
 }) {
   const tSlip = await getTranslations({ locale, namespace: 'slip' })
 
@@ -542,7 +579,7 @@ async function OrgSlipMemberPicker({
             <li key={m.id}>
               <Link
                 className={s.pickerItem}
-                href={`/slip?member=${m.id}${hideMoney ? '&hideMoney=1' : ''}`}
+                href={`/slip?member=${m.id}${hideMoney ? '&hideMoney=1' : ''}${anchorParam}`}
               >
                 <span className={s.pickerName}>{m.display_name}</span>
                 {/*

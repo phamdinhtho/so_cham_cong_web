@@ -60,10 +60,31 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 
   📌 **`/slip` giờ rẽ theo chế độ**, giống `/overview` và `/settings` — không có route
   `/org-slip` riêng. Với người dùng chỉ có **một** thứ gọi là "phiếu công". Nhánh tổ
-  chức dùng lại `components/WorkSlip.tsx`, nên **4 con số của phiếu Cá nhân cố ý vắng
-  mặt** ở đó (`ngày nghỉ` = P7 cá nhân; `đã ứng`/`khoản trừ`/`thực nhận` = **O9** chưa
-  có). Vắng field → `WorkSlip` **không render dòng**; đừng "sửa" bằng cách truyền `0`,
-  đó là in một con số sai lên chứng từ hai bên sắp ký.
+  chức dùng lại `components/WorkSlip.tsx`.
+
+  ⚠️ **Bản trước ghi "4 con số cố ý vắng mặt" — nay chỉ còn 1.** `đã ứng`/`khoản trừ`/
+  `thực nhận` **đã lên phiếu từ 2026-08-01** (O9). Chỉ `ngày nghỉ` còn vắng, vì P7 là
+  khái niệm **cá nhân** và chưa có bản tổ chức. Nguyên tắc thì không đổi: vắng field →
+  `WorkSlip` **không render dòng**; đừng "sửa" bằng cách truyền `0`, đó là in một con số
+  sai lên chứng từ hai bên sắp ký.
+
+  🔴 **Tạm ứng & khoản trừ cấp tổ chức (O9) — XONG 2026-08-01**
+  (`../specs/org_advance_deduction/`, api 11/11 + web 10/11): `/reconcile` rẽ theo chế
+  độ (`OrgReconcile` + `OrgAdvanceForm`), và `netIncomeFrom()` trong `lib/stats.ts` là
+  **nguồn duy nhất** của phép thực nhận — `/reconcile` và `/slip` gọi cùng một hàm, nếu
+  không thì hai màn ra hai con số cho cùng một người.
+
+  ⚠️ **Ghi tiền: Chủ + Kế toán. Quản lý KHÔNG thấy tiền ở bất kỳ trạng thái nào** —
+  `ROLES_THAT_SEE_MONEY` phía backend cố ý vắng `MANAGER`. Web phải dùng
+  `canSeeMoney(role)`, **không** `?? 0`: với Quản lý key **biến mất khỏi object**, và
+  `0` là một giá trị tiền hợp lệ.
+
+  🔴 **Kỳ của `/slip` và `/reconcile` phải khớp nhau — cả hai nhận `?anchor=`.**
+  Bản O19 viết `parseAnchor(undefined)` cho nhánh tổ chức của `/slip`, tức **khoá cứng
+  vào tháng đang chạy**: sang mùng 1 là không in được phiếu của tháng vừa xong, đúng lúc
+  cần nhất vì đối soát luôn diễn ra **sau** khi kỳ đã đóng. Sửa 2026-08-01. Thêm link
+  nào phát ra từ tờ phiếu thì **phải mang `anchor` theo**, nếu không người dùng đang xem
+  tháng 7 bấm một nút rồi âm thầm nhảy về tháng 8 mà không có gì báo.
 
   ⚠️ **Ba điều dễ sai khi sờ vào bảng công** — đọc trước khi sửa:
 

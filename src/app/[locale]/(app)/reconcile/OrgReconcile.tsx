@@ -141,9 +141,18 @@ export async function OrgReconcile({
 
   return (
     <section className={s.wrap}>
+      {/*
+        🔴 Tiêu đề trang là **"Đối soát"**, KHÔNG phải "Tạm ứng & khoản trừ".
+        (Sửa 2026-07-31, bắt được bằng `smoke:org-pages`.)
+
+        Bản đầu dùng `advanceTitle` cho cả `<h1>` của trang lẫn `<h2>` của mục — nên
+        toàn bộ `/reconcile` mang tên "Tạm ứng & khoản trừ". Sai với mọi vai (tạm ứng
+        chỉ là **một mục** của màn đối soát), và sai nặng nhất với **Quản lý**: họ không
+        thấy mục đó, nhưng tiêu đề vẫn nói trang này là về nó.
+      */}
       <header className={s.header}>
-        <h1 className={s.title}>{t('advanceTitle')}</h1>
-        <p className={s.lead}>{t('advanceLead')}</p>
+        <h1 className={s.title}>{t('reconcileOrgTitle')}</h1>
+        <p className={s.lead}>{t('reconcileOrgLead')}</p>
       </header>
 
       <section className={s.tiles}>

@@ -51,7 +51,11 @@ ESLint đã cấu hình (`eslint.config.mjs`, `eslint-config-next/core-web-vital
 ## 🔴 Có một lớp kiểm TỰ ĐỘNG cho trang — thêm 2026-07-31
 
 `npm run smoke:org-pages` (`scripts/smoke-org-pages.mjs`) — **tải HTML thật** của các
-trang chế độ Tổ chức rồi kiểm nội dung. **33 ca**, chạy trong ~5 giây.
+trang chế độ Tổ chức rồi kiểm nội dung. **52 ca**, chạy trong ~5 giây.
+
+⚠️ **Đừng pipe output qua `head`/`sed`** — SIGPIPE giết tiến trình giữa chừng, `finally`
+không chạy, và tổ chức bị **kẹt ở vai vừa đổi** (đã xảy ra 2026-08-01: Owner bị bỏ lại
+ở `MANAGER`). Ghi ra file rồi đọc file.
 
 ### Vì sao nó tồn tại
 
@@ -72,6 +76,19 @@ trang thật mới bắt được.
 Lỗi 500 · con số sai (đơn giá riêng 420k, dấu gạch vs `0`) · chữ sai · **nút/ô hiện sai
 vai** (Kế toán không có ô nhập, Quản lý không có nút Xuất, Nhân sự không có ô lọc) ·
 hai câu rỗng có bị gộp không · bản `en` có lẫn tiếng Việt không.
+
+### 🔴 Hai bẫy đã tự sập vào mặt mình — đọc trước khi thêm ca mới
+
+1. **Ca kiểm hết hạn theo lịch.** Khối `/slip` + `/reconcile` lúc đầu neo vào **hôm
+   nay**, trong khi dữ liệu demo nằm ở tháng 7. Sang 1/8 chúng bắt đầu chạy trên trang
+   **rỗng** — và **vẫn xanh**, vì phần lớn là assert *phủ định* (`!includes('3.037.500')`);
+   trang trắng cũng thoả. Bây giờ kỳ được neo theo `max(date)` của bản ghi công tổ chức.
+   → **Mỗi assert phủ định phải đi kèm một assert khẳng định** ("trang có số tiền"), nếu
+   không nó chỉ là một dòng chữ xanh.
+2. **Đừng phụ thuộc vào dữ liệu người khác gieo.** Ca "phiếu có dòng Tạm ứng" đỏ vì bảng
+   `advance_deductions` trống, chứ không phải vì sản phẩm sai. Giờ script **tự tạo** khoản
+   đó qua API thật rồi xoá trong `finally` — và nhờ gọi API thật, nó chứng minh luôn đường
+   ghi chạy được end-to-end.
 
 ### Nó KHÔNG kiểm được — vẫn cần mắt người
 
