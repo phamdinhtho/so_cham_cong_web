@@ -68,6 +68,25 @@ export interface Organization {
   name: string
   size: OrgSize
   require_approval: boolean
+  /**
+   * Ngày chốt công của **cả tổ chức** — O13 (`../../../specs/org_pay_period/`).
+   *
+   * `0` = theo tháng dương lịch · `1..28` = ngày chốt công.
+   *
+   * Backend trả field này cho **mọi vai**, kể cả Nhân sự (REQ-1.4) — nó không phải thông
+   * tin nhạy cảm, nó nằm ngay trên tờ phiếu công họ cầm. Khác hẳn `invite_code`/
+   * `invite_enabled` ngay dưới, những thứ backend cố ý giấu Member.
+   *
+   * ⚠️ **`?` không phải vì phân quyền — vì DEPLOY.** `design.web.md` bản đầu khai nó
+   * bắt buộc; sai. CI chỉ deploy từ `main` (xem `orgV2Enabled()`), nên backend **đang
+   * chạy** có thể là bản chưa có cột này. Khai bắt buộc là nói dối trình biên dịch về
+   * một thứ thật sự vắng mặt trong production hôm nay.
+   *
+   * Vắng → `hasCustomPayPeriod(undefined)` trả `false` → tháng dương lịch, tức **đúng
+   * bằng hành vi hiện tại**. Đó là cách suy giảm đúng, không phải lỗi.
+   */
+  pay_period_end_day?: number
+
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
   invite_enabled?: boolean
@@ -301,4 +320,32 @@ export function computeOrgAlerts(
   if (isOwner(role) && v2 && successors.length === 0) alerts.push({ key: 'alertNoSuccessor' })
 
   return alerts
+}
+
+/**
+ * Ngày chốt công của tổ chức, để truyền vào `resolveMonthSpan`/`shiftMonthSpan` — O13.
+ *
+ * ## Vì sao cần một hàm ba dòng
+ *
+ * Trước O13, ba màn tổ chức (`/overview`, `/reconcile`, `/slip`) đều viết
+ * `resolveMonthSpan(anchor, 0)` — hằng `0` nằm rải ở **ba** file. Hàm này tồn tại để nó
+ * không mọc lại lần thứ tư, và để chỗ sửa khi O5 (khoá sổ) tới chỉ có **một**.
+ *
+ * ## `?? 0` ở đây là ĐÚNG — và đó là đảo ngược so với `design.web.md`
+ *
+ * Bản design viết *"⛔ không viết `?? 0`, nó sẽ giấu lỗi đặt nhầm nhánh
+ * `can_see_invite_settings` phía backend"*. Lập luận đó **hỏng ở một mắt xích**: lỗi
+ * đặt nhầm nhánh đã có người canh rồi — ca `Nhan su CUNG doc duoc pay_period_end_day`
+ * trong `so_cham_cong_backend/scripts/smoke-org-scope.js` (A5), chạy trên HTTP thật với
+ * đúng vai Nhân sự. Nó **đỏ ngay tại backend**, không cần dòng này để lộ ra.
+ *
+ * Và có một nguyên nhân vắng mặt **hợp lệ** mà bản design bỏ sót: backend **đang chạy**
+ * chưa được deploy (CI chỉ deploy từ `main`). Khi đó `undefined` không phải lỗi, nó là
+ * trạng thái bình thường — và `0` (tháng dương lịch) là câu trả lời đúng.
+ *
+ * Nên `?? 0` ở đây không giấu gì cả: nó nói *"chưa biết thì dùng tháng dương lịch"*,
+ * đúng bằng hành vi trước O13.
+ */
+export function orgPayPeriodEndDay(membership: OrgMembership): number {
+  return membership.organization.pay_period_end_day ?? 0
 }

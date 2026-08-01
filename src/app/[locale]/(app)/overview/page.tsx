@@ -5,7 +5,12 @@ import { OrgOverview } from '@/components/OrgOverview'
 import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import { orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
+import {
+  orgPayPeriodEndDay,
+  orgV2Enabled,
+  type OrgMember,
+  type OrgMembership,
+} from '@/lib/org'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -27,6 +32,7 @@ import {
   readMonthlyGoal,
   readPayPeriodEndDay,
   resolveMonthSpan,
+  shiftMonthSpan,
   spanDays,
   todayLocalIso,
 } from '@/lib/stats'
@@ -59,8 +65,16 @@ export async function generateMetadata({
  *    cho cùng chữ "tháng này".
  * 3. Mục tiêu công **phẳng**, không chia tỷ lệ ngày — xem `readMonthlyGoal`.
  */
-export default async function OverviewPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function OverviewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  /* `anchor` chỉ dùng ở nhánh Tổ chức (O13 REQ-4). Nhánh Cá nhân cố ý vẫn neo hôm nay. */
+  searchParams: Promise<{ anchor?: string }>
+}) {
   const { locale } = await params
+  const { anchor: rawAnchor } = await searchParams
   setRequestLocale(locale)
 
   /*
@@ -75,7 +89,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
    * bảng cá nhân.
    */
   if ((await resolveAppMode()) === 'org') {
-    return <OrgOverviewSection locale={locale} />
+    return <OrgOverviewSection locale={locale} rawAnchor={rawAnchor} />
   }
 
   const t = await getTranslations({ locale, namespace: 'overview' })
@@ -213,7 +227,13 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
  * cho `OrgOverview` render — tách ra một file nữa là thêm một chỗ phải mở khi đọc
  * một nhánh của cùng một trang.
  */
-async function OrgOverviewSection({ locale }: { locale: string }) {
+async function OrgOverviewSection({
+  locale,
+  rawAnchor,
+}: {
+  locale: string
+  rawAnchor?: string
+}) {
   /*
    * Tên `tOrg`, KHÔNG phải `t` — dù `t` ngắn hơn và đây là scope riêng.
    *
@@ -258,28 +278,35 @@ async function OrgOverviewSection({ locale }: { locale: string }) {
   )
 
   /*
-   * Kỳ hiển thị của bảng công = **THÁNG DƯƠNG LỊCH**, tính ở server.
+   * ✅ **O13 ĐÃ TỚI (2026-08-01)** — kỳ giờ theo **ngày chốt của TỔ CHỨC**.
    *
-   * 🔴 KHÔNG dùng `pay_period_end_day` / `resolveMonthSpan` của P10, dù chúng đã có
-   * sẵn và tái dùng trông như tiết kiệm. `pay_period_end_day` là cài đặt **của từng
-   * người dùng** — hai Quản lý cùng một tổ chức đặt ngày chốt khác nhau sẽ thấy **hai
-   * bảng công khác nhau cho cùng một tổ chức**, và cả hai đều tin bảng của mình đúng.
+   * Bản trước ghi *"kỳ = THÁNG DƯƠNG LỊCH"* và giải thích rằng **không** được dùng
+   * `pay_period_end_day` của P10 vì đó là cài đặt **của từng người dùng** — hai Quản lý
+   * cùng một tổ chức đặt ngày chốt khác nhau sẽ thấy hai bảng công khác nhau cho cùng
+   * một tổ chức. Lý lẽ đó **vẫn đúng nguyên vẹn**; thứ đã đổi là giờ có một ngày chốt
+   * **cấp tổ chức** để dùng thay, nên không còn phải chọn giữa "sai đều" và "sai khác
+   * nhau". Bản cũ tự ghi: *"khi O13 tới, chỗ phải đổi là đúng biến `span` này"* — đây
+   * chính là chỗ đó.
    *
-   * Kỳ lương **cấp tổ chức** là O13, ngoài phạm vi `org_entries`. Khi O13 tới, chỗ
-   * phải đổi là **đúng biến `span` này**, không phải các component.
+   * 📌 Vẫn dùng `resolveMonthSpan`, **không** viết helper tính cuối tháng mới: với
+   * `0` (theo tháng dương lịch) `hasCustomPayPeriod` trả `false` và hàm ra đúng tháng
+   * dương lịch. Một hàm, hai chế độ.
    *
-   * 📌 Dùng lại `resolveMonthSpan(anchor, 0)`, **không** viết helper tính cuối tháng
-   * mới. Với `payPeriodEndDay` không hợp lệ (`0`), `hasCustomPayPeriod` trả `false` và
-   * hàm trả đúng **tháng dương lịch**; nó cũng đã tự xử lý tràn tháng
-   * (`new Date(y, m + 1, 0)`). Viết bản thứ hai là nhân đôi phép tính ranh giới kỳ —
-   * đúng thứ mà chính `shiftMonthSpan` ghi lý do để tránh.
+   * 🔴 **Đảo quyết định "không nhận `?anchor=`".** Comment cũ nói *"màn này neo hôm
+   * nay, không có bộ chuyển kỳ"* — đúng khi `/overview` chỉ là bảng điều khiển của hôm
+   * nay, **hết đúng** từ khi bảng công người × ngày nằm ở đây và đây là màn **duy nhất**
+   * xem được cả đội trong một kỳ. Không lùi kỳ được nghĩa là bảng công của kỳ vừa đóng
+   * không ai mở lại được, đúng lúc người ta cần nó.
    *
    * ⚠️ Trên Vercel `new Date()` phía server là **UTC**, nên từ 00:00–07:00 giờ Việt
-   * Nam nó trả ngày hôm trước. Hệ quả ở đây có giới hạn: sáng sớm ngày 1 của tháng có
-   * thể còn thấy kỳ tháng trước. Sửa đúng cần múi giờ của tổ chức (chưa có trường đó)
-   * — đây là lệch **đã biết**, cùng loại với `todayIso` mà `/org` đang dùng.
+   * Nam nó trả ngày hôm trước. Hệ quả có giới hạn: sáng sớm ngày đầu kỳ có thể còn thấy
+   * kỳ trước. Sửa đúng cần múi giờ của tổ chức (chưa có trường đó) — lệch **đã biết**,
+   * cùng loại với `todayIso` mà `/org` đang dùng.
    */
-  const span = resolveMonthSpan(parseAnchor(undefined), 0)
+  const payPeriodEndDay = orgPayPeriodEndDay(membership)
+  const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)
+  const prevSpan = shiftMonthSpan(span, payPeriodEndDay, -1)
+  const nextSpan = shiftMonthSpan(span, payPeriodEndDay, 1)
 
   /*
    * BA lời gọi trong MỘT `Promise.all`, đúng khuôn `OrgSettingsSection`.
@@ -315,6 +342,9 @@ async function OrgOverviewSection({ locale }: { locale: string }) {
       role={membership.role}
       members={members}
       span={span}
+      payPeriodEndDay={payPeriodEndDay}
+      prevHref={`/overview?anchor=${prevSpan.start}`}
+      nextHref={`/overview?anchor=${nextSpan.start}`}
       entries={entries}
       orgWorkTypes={orgWorkTypes}
       memberRates={memberRates}

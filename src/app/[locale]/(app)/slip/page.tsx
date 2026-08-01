@@ -1,10 +1,16 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
+import { OrgPeriodNav } from '@/components/OrgPeriodNav'
 import { WorkSlip, type WorkSlipRow } from '@/components/WorkSlip'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import { canSeeMoney, type OrgMember, type OrgMembership } from '@/lib/org'
+import {
+  canSeeMoney,
+  orgPayPeriodEndDay,
+  type OrgMember,
+  type OrgMembership,
+} from '@/lib/org'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
@@ -35,6 +41,7 @@ import {
   readPayPeriodEndDay,
   resolveMonthSpan,
   resolveUnitRate,
+  shiftMonthSpan,
   spanDays,
 } from '@/lib/stats'
 
@@ -283,13 +290,13 @@ async function OrgSlipSection({
   )
 
   /*
-   * 🔴 Kỳ = **THÁNG DƯƠNG LỊCH** (`resolveMonthSpan(anchor, 0)`), y hệt `/overview`.
+   * ✅ **O13 ĐÃ TỚI (2026-08-01)** — kỳ theo ngày chốt của **tổ chức**.
    *
-   * KHÔNG dùng `pay_period_end_day` (P10) dù nhánh cá nhân ngay phía trên có dùng và
-   * hàm đã sẵn ở đầu file: đó là cài đặt **của từng người dùng**, nên hai Quản lý cùng
-   * tổ chức đặt ngày chốt khác nhau sẽ in ra **hai tờ phiếu khác nhau cho cùng một
-   * người, cùng một tháng** — và cả hai đều mang đi ký. Kỳ lương cấp tổ chức là
-   * **O13**; khi O13 tới, chỗ phải sửa là đúng biến `span` này.
+   * Bản trước khoá cứng tháng dương lịch, với lý do: **không** dùng `pay_period_end_day`
+   * của P10 vì đó là cài đặt của **từng người dùng**, nên hai Quản lý cùng tổ chức đặt
+   * ngày chốt khác nhau sẽ in ra *"hai tờ phiếu khác nhau cho cùng một người, cùng một
+   * tháng — và cả hai đều mang đi ký"*. Lý lẽ đó vẫn đúng nguyên; thứ đã đổi là giờ có
+   * một ngày chốt **cấp tổ chức** để dùng thay.
    */
   /*
    * ⚠️ `rawAnchor`, KHÔNG phải `undefined` — sửa 2026-08-01.
@@ -303,7 +310,10 @@ async function OrgSlipSection({
    *    thể đứng ở hai kỳ khác nhau cho cùng một người và ra hai con số khác nhau —
    *    đúng loại lệch mà cả epic tiền nong này tồn tại để chống.
    */
-  const span = resolveMonthSpan(parseAnchor(rawAnchor), 0)
+  const payPeriodEndDay = orgPayPeriodEndDay(membership)
+  const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)
+  const prevSpan = shiftMonthSpan(span, payPeriodEndDay, -1)
+  const nextSpan = shiftMonthSpan(span, payPeriodEndDay, 1)
 
   /*
    * Mọi link phát ra từ tờ phiếu phải **mang kỳ theo**. Thiếu một chỗ là người dùng
@@ -480,12 +490,27 @@ async function OrgSlipSection({
   const totalHours = rows.reduce((sum, row) => sum + row.hours, 0)
 
   const label = monthSpanLabelParts(span)
+  /*
+   * 🔴 **REQ-3.1 — tờ phiếu PHẢI ghi khoảng ngày khi kỳ khác tháng dương lịch.**
+   *
+   * Bản trước dùng cứng `periodDefault` (*"Tháng 7/2026"*). Với kỳ 26/06–25/07 thì dòng
+   * đó **đúng tên nhưng thiếu nghĩa**: đây là chứng từ hai bên ký, và *"Tháng 7"* hiểu
+   * được theo hai cách — 01–31/07 hay 26/06–25/07. Hai cách đó lệch nhau 6 ngày công.
+   */
+  const periodLabel = hasCustomPayPeriod(payPeriodEndDay)
+    ? tSlip('periodCustom', {
+        month: label.month,
+        year: label.year,
+        start: label.startShort,
+        end: label.endShort,
+      })
+    : tSlip('periodDefault', { month: label.month, year: label.year })
 
   return (
     <WorkSlip
       locale={locale}
       personName={target.display_name}
-      periodLabel={tSlip('periodDefault', { month: label.month, year: label.year })}
+      periodLabel={periodLabel}
       spanStart={span.start}
       rows={slipRows}
       /*
@@ -529,11 +554,29 @@ async function OrgSlipSection({
       backHref="/overview"
       backLabel={tSlip('backToOverview')}
       toolbarExtra={
-        role === 'MEMBER' ? null : (
-          <Link className={s.pickAnother} href={anchorQuery ? `/slip?${anchorQuery}` : '/slip'}>
-            {tSlip('orgPickAnother')}
-          </Link>
-        )
+        <>
+          {/*
+            🔴 **REQ-4.1 — link chuyển kỳ mang theo `member` VÀ `hideMoney`.**
+
+            Đây đúng là lỗi đã sửa một lần rồi ở chính file này (2026-08-01: nhánh tổ
+            chức bỏ qua `anchor`). Mất `member` thì bấm "kỳ trước" rơi về màn chọn người
+            và phải làm lại từ đầu; mất `hideMoney` thì một tờ phiếu đang cố ý **ẩn cột
+            tiền** bỗng hiện đơn giá — đúng lúc người dùng đang đưa màn hình cho người
+            khác xem.
+          */}
+          <OrgPeriodNav
+            locale={locale}
+            span={span}
+            payPeriodEndDay={payPeriodEndDay}
+            prevHref={`/slip?member=${target.id}${hideMoney ? '&hideMoney=1' : ''}&anchor=${prevSpan.start}`}
+            nextHref={`/slip?member=${target.id}${hideMoney ? '&hideMoney=1' : ''}&anchor=${nextSpan.start}`}
+          />
+          {role === 'MEMBER' ? null : (
+            <Link className={s.pickAnother} href={anchorQuery ? `/slip?${anchorQuery}` : '/slip'}>
+              {tSlip('orgPickAnother')}
+            </Link>
+          )}
+        </>
       }
     />
   )

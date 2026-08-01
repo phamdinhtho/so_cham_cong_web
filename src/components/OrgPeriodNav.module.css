@@ -1,0 +1,29 @@
+/* Cùng hình dạng với `.periodBar` của `ReconcilePanel` (chế độ Cá nhân) — người dùng
+   chuyển giữa hai chế độ không nên phải học lại cách chuyển kỳ.
+
+   Khác một chỗ: `justify-content: flex-start` thay vì `space-between`. Ở
+   `ReconcilePanel` thanh này còn chứa hai link xuất file nên cần dàn hai đầu; ở đây chỉ
+   có ‹ nhãn › nên dàn hai đầu sẽ đẩy hai nút ra sát mép màn hình rộng, xa cái nhãn mà
+   chúng đang điều khiển. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 16px;
+  font-weight: 800;
+  /* Nhãn kỳ tuỳ chỉnh dài hơn hẳn ("Tháng 7/2026 (26/06 – 25/07)") — không cho nó
+     xuống dòng giữa chừng làm hai nút nhảy lệch hàng. */
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .label {
+    font-size: 15px;
+    white-space: normal;
+  }
+}

@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { OrgPeriodNav } from '@/components/OrgPeriodNav'
 import { canManageMoney, canSeeMoney, type OrgMember, type OrgRole } from '@/lib/org'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
@@ -31,6 +32,9 @@ export async function OrgReconcile({
   locale,
   role,
   span,
+  payPeriodEndDay,
+  prevHref,
+  nextHref,
   members,
   selfMemberId,
   entries,
@@ -43,6 +47,10 @@ export async function OrgReconcile({
   locale: string
   role: OrgRole
   span: DateSpan
+  /** Ngày chốt công của tổ chức (`0` = tháng dương lịch) — O13, chỉ để dựng nhãn kỳ. */
+  payPeriodEndDay: number
+  prevHref: string
+  nextHref: string
   members: OrgMember[]
   selfMemberId: string | null
   entries: OrgEntry[]
@@ -154,6 +162,20 @@ export async function OrgReconcile({
         <h1 className={s.title}>{t('reconcileOrgTitle')}</h1>
         <p className={s.lead}>{t('reconcileOrgLead')}</p>
       </header>
+
+      {/*
+        🔴 Trước O13, màn này **không hiện kỳ đang xem ở bất cứ đâu** — mọi con số bên
+        dưới đều thuộc một kỳ mà người đọc phải tự đoán. Với một màn đối soát tiền thì
+        đó là thiếu sót nghiêm trọng: hai bên ngồi cãi nhau về "tháng này" mà không ai
+        nói tháng này là từ ngày nào.
+      */}
+      <OrgPeriodNav
+        locale={locale}
+        span={span}
+        payPeriodEndDay={payPeriodEndDay}
+        prevHref={prevHref}
+        nextHref={nextHref}
+      />
 
       <section className={s.tiles}>
         <div className={s.tile}>

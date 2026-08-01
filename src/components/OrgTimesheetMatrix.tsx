@@ -4,7 +4,7 @@ import { canSeeMoney, type OrgMember, type OrgRole } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import {
   buildTimesheetMatrix,
-  dayOfMonth,
+  dayHeadLabel,
   formatIsoDate,
   UNKNOWN_MEMBER_ROW_ID,
   type OrgEntry,
@@ -135,15 +135,15 @@ export async function OrgTimesheetMatrix({
                     {t('timesheetColMember')}
                   </th>
                   {matrix.days.map((day) => (
-                    // `title` = ngày đầy đủ: đầu cột chỉ có số ngày, nên tháng/năm
-                    // phải tra được ở đâu đó mà không phải đếm cột.
+                    // `title` = ngày đầy đủ. Vẫn giữ dù đầu cột đã có `dd/MM` khi kỳ
+                    // vắt hai tháng (O13 REQ-3.2): tooltip là chỗ duy nhất có NĂM.
                     <th
                       scope="col"
                       key={day}
                       className={s.dayHead}
                       title={formatIsoDate(day, locale)}
                     >
-                      {dayOfMonth(day)}
+                      {dayHeadLabel(day, span)}
                     </th>
                   ))}
                   <th scope="col" className={s.totalHead}>

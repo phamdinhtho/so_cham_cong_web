@@ -474,3 +474,28 @@ export function buildEntryRows(
 
   return { rows, totals }
 }
+
+/**
+ * Nhãn đầu cột của bảng công — O13 REQ-3.2.
+ *
+ * `dd` khi kỳ nằm gọn trong **một** tháng dương lịch, `dd/MM` khi kỳ **vắt qua hai**
+ * tháng (ngày chốt công ≠ tháng dương lịch, ví dụ 26/06–25/07).
+ *
+ * ## Vì sao không luôn hiện `dd/MM`
+ *
+ * 31 cột `dd/MM` làm bảng rộng gần gấp đôi mà **không thêm thông tin nào** khi mọi cột
+ * cùng một tháng — và bảng công đã là thứ dễ tràn ngang nhất trên màn hình điện thoại.
+ *
+ * ## Vì sao không để nguyên tooltip như trước
+ *
+ * Tháng vốn nằm trong `title` của `<th>`. Nhưng tooltip **không tồn tại khi in ra giấy**
+ * — mà in ra giấy chính là cách tờ bảng công này được dùng — và trên điện thoại thì
+ * không có con trỏ để rê. Với kỳ 26/06–25/07 các cột chạy 26…31 rồi 1…25, và người đọc
+ * phải tự suy ra chỗ nào là tháng nào.
+ */
+export function dayHeadLabel(iso: string, span: DateSpan): string {
+  // Kỳ vắt hai tháng ⇔ `yyyy-MM` của ngày đầu khác ngày cuối. Chỉ cần so hai đầu kỳ,
+  // không cần xét từng ngày: kỳ luôn là một khoảng liên tục.
+  const crossesMonths = span.start.slice(0, 7) !== span.end.slice(0, 7)
+  return crossesMonths ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : String(dayOfMonth(iso))
+}

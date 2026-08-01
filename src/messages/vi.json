@@ -48,7 +48,8 @@
     "WEB_CLIPBOARD_BLOCKED": "Trình duyệt không cho tự sao chép. Bạn chọn mã rồi copy tay nhé.",
     "ORG_009": "Vai trò của bạn không xem được số tiền ở đây. Đây là giới hạn theo thiết kế, không phải thiếu quyền — Chủ tổ chức và Kế toán mới xem được.",
     "WORKPLACE_004": "Đơn giá riêng này không còn nữa — có thể ai đó vừa xoá. Tải lại trang rồi thử lại.",
-    "WORKPLACE_005": "Cặp nhân sự và loại công này đã có đơn giá riêng — có thể ai đó vừa tạo. Tải lại trang rồi sửa giá trị đang có."
+    "WORKPLACE_005": "Cặp nhân sự và loại công này đã có đơn giá riêng — có thể ai đó vừa tạo. Tải lại trang rồi sửa giá trị đang có.",
+    "WEB_ORG_PERIOD_INVALID": "Ngày chốt phải từ 1 đến 28, hoặc chọn \"Theo tháng dương lịch\". Không nhận 29/30/31 vì tháng 2 không có những ngày đó."
   },
   "auth": {
     "shared": {
@@ -1375,7 +1376,25 @@
     "advanceEmpty": "Chưa ghi khoản tạm ứng hay khoản trừ nào trong kỳ này.",
     "advancePickMember": "Nhân sự",
     "reconcileOrgTitle": "Đối soát",
-    "reconcileOrgLead": "Số công, thu nhập và thực nhận của kỳ này. Con số ở đây phải khớp với phiếu công in ra — nếu lệch, đừng ký."
+    "reconcileOrgLead": "Số công, thu nhập và thực nhận của kỳ này. Con số ở đây phải khớp với phiếu công in ra — nếu lệch, đừng ký.",
+    "periodTitle": "Kỳ chốt công",
+    "periodOrgLabel": "Của tổ chức",
+    "periodOrgHint": "Áp dụng cho bảng công, phiếu công và đối soát của CẢ tổ chức.",
+    "periodSelfLabel": "Của riêng bạn",
+    "periodSelfHint": "Chỉ áp dụng cho chế độ Cá nhân của bạn. Không ảnh hưởng tổ chức.",
+    "periodCalendarMonth": "Theo tháng dương lịch",
+    "periodEndDayLabel": "Ngày chốt công",
+    "periodDayOption": "Ngày {day} hằng tháng",
+    "periodSave": "Lưu ngày chốt",
+    "periodSaving": "Đang lưu…",
+    "periodSaved": "Đã lưu ngày chốt công",
+    "periodInvalid": "Ngày chốt phải từ 1 đến 28, hoặc chọn \"Theo tháng dương lịch\". Không nhận 29/30/31 vì tháng 2 không có những ngày đó.",
+    "periodRecomputeWarning": "Đổi ngày chốt sẽ chia lại số liệu của cả những kỳ đã qua. Phiếu công đã in trước đó sẽ không còn khớp với màn hình.",
+    "periodReadOnlyHint": "Chỉ Chủ tổ chức đổi được ngày chốt công.",
+    "periodDefault": "Tháng {month}/{year}",
+    "periodCustom": "Tháng {month}/{year} ({start} – {end})",
+    "periodPrev": "Kỳ trước",
+    "periodNext": "Kỳ sau"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",

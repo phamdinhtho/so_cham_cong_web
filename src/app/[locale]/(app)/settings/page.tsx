@@ -5,6 +5,7 @@ import { RateMatrix } from '@/components/RateMatrix'
 import { WorkTypeManager } from '@/components/WorkTypeManager'
 import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { OrgAllowanceManager } from '@/components/OrgAllowanceManager'
+import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
 import { apiFetch } from '@/lib/api'
@@ -12,7 +13,7 @@ import { resolveAppMode } from '@/lib/mode-server'
 import { canReadOrgAllowances, type OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
-import type { OrgMember, OrgMembership } from '@/lib/org'
+import { isOwner, orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
 import { requireSession } from '@/lib/require-session'
 import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
 import {
@@ -129,6 +130,20 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
  */
 async function OrgSettingsSection({ locale }: { locale: string }) {
   const tOrg = await getTranslations({ locale, namespace: 'orgCatalog' })
+  /*
+   * ⚠️ Biến **thứ hai**, gắn namespace `org` — khoá kỳ chốt công (O13) nằm ở đó, dùng
+   * chung với `OrgPeriodNav` và `OrgPeriodSettingsForm`.
+   *
+   * ⛔ KHÔNG nhân bản 12 khoá sang `orgCatalog` cho tiện: hai bản của cùng một chuỗi sẽ
+   * lệch nhau ở lần sửa copy tiếp theo, và bản lệch nằm ở màn nào thì không ai đoán được.
+   *
+   * 🔴 Tên **khác** `tOrg` là bắt buộc: `check-messages` dò biến ↔ namespace bằng regex
+   * không có phạm vi, nên khai **cùng một tên biến** với hai namespace làm nó bỏ qua
+   * trọn file — tức mọi khoá của trang này mất lớp kiểm tra. Chính lớp đó vừa bắt được
+   * lỗi thật ở đây: bản đầu của tôi gọi `tOrg('periodTitle')`, mà `tOrg` là `orgCatalog`
+   * chứ không phải `org` — next-intl sẽ nổ **lúc chạy**, `build` vẫn xanh.
+   */
+  const tPeriod = await getTranslations({ locale, namespace: 'org' })
 
   const membership = await requireSession(locale, () =>
     apiFetch<OrgMembership | null>('/organizations/me'),
@@ -155,13 +170,30 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
   const readRates = canReadOrgRates(role)
   const readAllowances = canReadOrgAllowances(role)
 
-  const [orgWorkTypes, members, rates, allowances] = await requireSession(locale, () =>
-    Promise.all([
-      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
-      apiFetch<OrgMember[]>('/organizations/members'),
-      readRates ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org') : Promise.resolve([]),
-      readAllowances ? apiFetch<OrgAllowance[]>('/allowances?scope=org') : Promise.resolve([]),
-    ]),
+  /*
+   * `/user-settings` là lời gọi **thứ năm, mới thêm cho O13** — trước đây nhánh tổ chức
+   * chưa bao giờ đọc nó.
+   *
+   * Nó phục vụ ô kỳ **cá nhân** đứng cạnh ô kỳ tổ chức (REQ-7). Không phải "tiện thì
+   * thêm": ẩn ô cá nhân đi thì người **chỉ** dùng chế độ Tổ chức không còn đường nào tìm
+   * ra cài đặt cá nhân của chính mình — họ sẽ phải đoán rằng phải bật sang chế độ Cá
+   * nhân trước, mà chẳng có gì nói cho họ biết điều đó.
+   *
+   * Endpoint này không phân quyền theo vai tổ chức (nó là dữ liệu của **tài khoản**), nên
+   * không cần `readX ? ... : Promise.resolve([])` như hai lời gọi tiền.
+   */
+  const [orgWorkTypes, members, rates, allowances, userSettings] = await requireSession(
+    locale,
+    () =>
+      Promise.all([
+        apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+        apiFetch<OrgMember[]>('/organizations/members'),
+        readRates
+          ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
+          : Promise.resolve([]),
+        readAllowances ? apiFetch<OrgAllowance[]>('/allowances?scope=org') : Promise.resolve([]),
+        apiFetch<UserSetting[]>('/user-settings'),
+      ]),
   )
 
   return (
@@ -169,6 +201,43 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
       <h1>{tOrg('workTypeTitle')}</h1>
 
       <div className={s.sections}>
+        {/*
+          Kỳ chốt công đứng **ĐẦU** — cùng lý do với nhánh Cá nhân: nó đổi ranh giới kỳ
+          nên đổi **mọi con số** ở ba màn còn lại, quan trọng hơn cấu hình loại công.
+        */}
+        <section className={s.card}>
+          <h2 className={s.sectionTitle}>{tPeriod('periodTitle')}</h2>
+          {/*
+            Hai khối **cạnh nhau**, mỗi khối nói rõ nó ảnh hưởng chế độ nào (REQ-7).
+            Chốt 2026-08-01 sau khi cân ba phương án (ẩn ô cá nhân · hiện kèm ghi chú ·
+            hiện cạnh nhau): đặt cạnh nhau là cách duy nhất làm sự khác biệt giữa hai ô
+            **nhìn thấy được** thay vì phải đọc mới biết.
+          */}
+          <div className={s.periodPair}>
+            <div className={s.periodCol}>
+              <h3 className={s.periodColTitle}>{tPeriod('periodOrgLabel')}</h3>
+              <OrgPeriodSettingsForm
+                initialEndDay={membership.organization.pay_period_end_day ?? 0}
+                canEdit={isOwner(role)}
+                v2={orgV2Enabled()}
+              />
+            </div>
+
+            <div className={s.periodCol}>
+              <h3 className={s.periodColTitle}>{tPeriod('periodSelfLabel')}</h3>
+              <p className={s.periodColHint}>{tPeriod('periodSelfHint')}</p>
+              <PeriodSettingsForm
+                initialPayPeriodEndDay={readPayPeriodEndDay(userSettings)}
+                initialMonthlyGoal={readMonthlyGoal(userSettings)}
+                hasServerValues={userSettings.some(
+                  (row) =>
+                    row.key === PAY_PERIOD_SETTING_KEY || row.key === MONTHLY_GOAL_SETTING_KEY,
+                )}
+              />
+            </div>
+          </div>
+        </section>
+
         <section className={s.card}>
           <OrgWorkTypeManager locale={locale} role={role} items={orgWorkTypes} />
         </section>

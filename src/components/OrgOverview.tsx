@@ -17,6 +17,7 @@ import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import type { DateSpan } from '@/lib/stats'
 import { OrgMyEntriesList } from './OrgMyEntriesList'
+import { OrgPeriodNav } from './OrgPeriodNav'
 import { OrgTimesheetMatrix } from './OrgTimesheetMatrix'
 import s from './OrgOverview.module.css'
 
@@ -48,6 +49,9 @@ export async function OrgOverview({
   todayIso,
   v2,
   span,
+  payPeriodEndDay,
+  prevHref,
+  nextHref,
   entries,
   orgWorkTypes,
   memberRates,
@@ -59,8 +63,15 @@ export async function OrgOverview({
   members: OrgMember[]
   todayIso: string
   v2: boolean
-  /** Kỳ đang xem = **tháng dương lịch**, tính ở `overview/page.tsx`. */
+  /**
+   * Kỳ đang xem — từ 2026-08-01 (O13) là **kỳ chốt công của tổ chức**, không còn cứng
+   * là tháng dương lịch. Tính ở `overview/page.tsx`.
+   */
   span: DateSpan
+  /** Ngày chốt công của tổ chức (`0` = tháng dương lịch) — chỉ để dựng nhãn kỳ. */
+  payPeriodEndDay: number
+  prevHref: string
+  nextHref: string
   entries: OrgEntry[]
   orgWorkTypes: OrgWorkType[]
   /**
@@ -132,13 +143,6 @@ export async function OrgOverview({
           )}
 
           {/*
-            🔴 Khối này nói RÕ thứ chưa có, thay vì hiện "0" cho nó.
-            Bảng công tổ chức cần bản ghi công cấp tổ chức, mà `entries` chưa có
-            nguồn sinh chúng (thiếu loại công cấp tổ chức — O2). Một ô "Công tháng
-            này: 0" trông như một sự thật đã đo được, và Chủ sẽ tưởng nhân viên
-            không chấm công.
-          */}
-          {/*
             🔓 Khối "chưa có" đã được thay bằng bảng công thật ngày 2026-07-31
             (spec `org_entries` W4, REQ-9). Trước đó nó nói *"chưa có"* vì `entries`
             chưa nhận `?scope=org` — giờ đã nhận.
@@ -147,6 +151,19 @@ export async function OrgOverview({
             `OrgTimesheetMatrix` chứ không ở đây: một điều kiện tiền ở hai chỗ là
             cách chắc nhất để hai chỗ lệch nhau.
           */}
+          {/*
+            Bộ chuyển kỳ đứng **ngay trên** bảng công, không ở đầu trang: nó đổi đúng
+            cái bảng này, và đặt xa thứ nó điều khiển là mời gọi hiểu nhầm rằng nó đổi
+            cả dải số nhân sự phía trên (dải đó là **hiện trạng hôm nay**, không theo kỳ).
+          */}
+          <OrgPeriodNav
+            locale={locale}
+            span={span}
+            payPeriodEndDay={payPeriodEndDay}
+            prevHref={prevHref}
+            nextHref={nextHref}
+          />
+
           <OrgTimesheetMatrix
             locale={locale}
             role={role}

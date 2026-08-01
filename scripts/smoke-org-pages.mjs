@@ -165,6 +165,16 @@ async function main() {
   if (!anchor)
     throw new Error('Không có bản ghi công cấp tổ chức nào — hãy chạy seed-o19-demo.js trước')
 
+  /*
+   * O13 — ngày chốt công GỐC. Phải trả lại trong `finally`, cùng khuôn với việc trả
+   * vai Owner: bỏ lại `25` trong UAT sẽ làm **mọi** ca kiểm khác của file này lệch kỳ,
+   * và chúng sẽ đỏ ở những chỗ không liên quan gì tới O13.
+   */
+  const originalPeriod = (
+    await db.query(`SELECT pay_period_end_day FROM organizations LIMIT 1`)
+  ).rows[0]?.pay_period_end_day
+  const setPeriod = (day) => db.query(`UPDATE organizations SET pay_period_end_day = $1`, [day])
+
   console.log(`Web:     ${WEB}`)
   console.log(`Owner:   ${owner.user_id}`)
   console.log(`Kỳ kiểm: tháng của ${anchor} (neo theo dữ liệu, không theo hôm nay)\n`)
@@ -410,6 +420,83 @@ async function main() {
 
     await set_role('OWNER')
 
+    // ══════════════════════════════════════════════════════════════════════
+    // O13 — kỳ chốt công cấp tổ chức
+    //
+    // Hai trong ba ca dưới đây bắt **lỗi hỏng im lặng**: chúng không kêu gì khi
+    // hỏng, chỉ âm thầm đưa mọi màn về tháng dương lịch.
+    // ══════════════════════════════════════════════════════════════════════
+    console.log('\n── O13 · kỳ chốt công ──')
+    {
+      /*
+       * 🔴 CA BẮT LỖI IM LẶNG SỐ 1 — `pay_period_end_day` phải tới được vai **Nhân sự**.
+       *
+       * Backend gói `invite_code`/`invite_enabled` trong nhánh `can_see_invite_settings`
+       * (Owner/Manager). Nếu ai đó xếp nhầm `pay_period_end_day` vào đó thì **không có
+       * lỗi nào xảy ra**: web nhận `undefined`, `orgPayPeriodEndDay` trả `0`, và Nhân sự
+       * thấy **kỳ khác Chủ** cho cùng một tổ chức.
+       *
+       * Ca này kiểm qua HTML thật thay vì qua API: đường web mới là đường người dùng đi,
+       * và nó có thêm một tầng (`lib/org.ts`) có thể tự làm hỏng.
+       */
+      await setPeriod(25)
+      await set_role('MEMBER')
+      const memSlip = await page('/reconcile', token)
+      const memText = textOf(memSlip.html)
+      ok(
+        'Nhân sự thấy kỳ TUỲ CHỈNH (25), không phải tháng dương lịch',
+        /\(\d{2}\/\d{2} – \d{2}\/\d{2}\)/.test(memText),
+        'không thấy khoảng ngày — field có thể đang nằm nhầm trong nhánh can_see_invite_settings',
+      )
+
+      await set_role('OWNER')
+
+      /*
+       * 🔴 REQ-2.1 + REQ-5.1 — hai màn, cùng người, cùng kỳ, **cùng một khoảng ngày**.
+       *
+       * Đây là ràng buộc đã bị vi phạm một lần thật (phiếu công khoá cứng tháng đang
+       * chạy trong khi đối soát nhận kỳ từ URL). Ca này so **chuỗi khoảng ngày** lấy ra
+       * từ chính HTML của hai màn, không so hai biến trong cùng một tiến trình.
+       */
+      const rangeOf = (html) => textOf(html).match(/\((\d{2}\/\d{2} – \d{2}\/\d{2})\)/)?.[1]
+      const recRange = rangeOf((await page('/reconcile', token)).html)
+      ok('/reconcile ghi rõ khoảng ngày của kỳ', !!recRange, 'không tìm thấy khoảng ngày')
+
+      if (tu && recRange) {
+        const slipRange = rangeOf((await page(`/slip?member=${tu.id}`, token)).html)
+        ok(
+          '/slip và /reconcile CÙNG một khoảng ngày (REQ-5.1)',
+          slipRange === recRange,
+          `slip="${slipRange}" vs reconcile="${recRange}"`,
+        )
+        /*
+         * Khoảng ngày phải **thật sự** là kỳ tuỳ chỉnh, không phải mùng 1 → cuối tháng.
+         * Thiếu ca này thì một bản cài đặt bị bỏ qua vẫn đi qua ca trên (hai màn cùng
+         * sai giống nhau vẫn là "cùng nhau").
+         */
+        ok(
+          '…và đó KHÔNG phải mùng 1 → cuối tháng',
+          !!recRange && !recRange.startsWith('01/'),
+          `khoảng = ${recRange} — cài đặt 25 không có tác dụng`,
+        )
+      }
+
+      /*
+       * 🔴 CA BẮT LỖI IM LẶNG SỐ 2 — đổi từ 25 **về 0** phải có tác dụng.
+       *
+       * Nếu service viết `dto.pay_period_end_day && {...}` (truthy) thay vì
+       * `!== undefined` thì `0` bị nuốt: người dùng bấm lưu, nhận 200 OK, và kỳ vẫn là
+       * 26→25 mãi mãi. Không có dòng log nào.
+       */
+      await setPeriod(0)
+      const back = textOf((await page('/reconcile', token)).html)
+      ok(
+        'về 0 thì KHÔNG còn khoảng ngày (kỳ = tháng dương lịch)',
+        !/\(\d{2}\/\d{2} – \d{2}\/\d{2}\)/.test(back),
+        'vẫn thấy khoảng ngày — giá trị 0 đang bị nuốt',
+      )
+    }
+
     // ── Tiếng Anh ────────────────────────────────────────────────────────────
     console.log('\n── /en · bản tiếng Anh ──')
     const en = await page('/en/activity', token)
@@ -423,6 +510,10 @@ async function main() {
   } finally {
     // 🔴 LUÔN trả vai gốc, kể cả khi một assert ném.
     await set_role('OWNER')
+
+    // …và trả cả ngày chốt công. Cùng lý do: script không được để lại một thay đổi
+    // CÀI ĐẶT nào trong DB dùng chung.
+    if (originalPeriod !== undefined) await setPeriod(originalPeriod)
 
     // Dọn khoản tạm ứng do chính ca kiểm tạo — xoá CỨNG bằng SQL vì đường API là xoá
     // mềm, và một hàng `deleted_at` để lại vẫn là rác trong UAT.

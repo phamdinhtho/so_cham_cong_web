@@ -88,9 +88,14 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 
   ⚠️ **Ba điều dễ sai khi sờ vào bảng công** — đọc trước khi sửa:
 
-  1. **Kỳ hiển thị là THÁNG DƯƠNG LỊCH**, không phải `pay_period_end_day` (P10). Cái
-     đó là cài đặt **của từng người dùng** → hai Quản lý cùng tổ chức sẽ thấy **hai
-     bảng khác nhau cho cùng một tổ chức**. Kỳ lương cấp tổ chức là **O13**.
+  1. ✅ ~~**Kỳ hiển thị là THÁNG DƯƠNG LỊCH**~~ → **ĐÃ ĐỔI 2026-08-01, O13 xong**
+     (`../specs/org_pay_period/`, api 6/6 + web 11/12). Kỳ giờ theo
+     **`organization.pay_period_end_day`** — `0` = tháng dương lịch, `1..28` = ngày chốt.
+     Đọc qua `orgPayPeriodEndDay(membership)`, **không** viết lại hằng `0`.
+
+     Lý do cũ vẫn đúng và vẫn phải nhớ: **đừng** dùng `pay_period_end_day` của P10 cho
+     màn tổ chức — đó là cài đặt **của từng người dùng**, hai Quản lý cùng tổ chức sẽ
+     thấy hai bảng khác nhau. Thứ đã đổi là giờ có một giá trị **cấp tổ chức** để dùng thay.
   2. **Ba** lời gọi API, không phải hai: `/entries?scope=org` · `/work-types?scope=org`
      · **`/workplace-rates?scope=org`** (đơn giá riêng theo người). Thiếu cái thứ ba là
      **sai số tiền**.

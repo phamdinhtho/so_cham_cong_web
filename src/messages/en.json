@@ -48,7 +48,8 @@
     "WEB_CLIPBOARD_BLOCKED": "Your browser blocked automatic copying. Select the code and copy it.",
     "ORG_009": "Your role cannot see amounts here. That is by design, not a missing permission — only Owners and Accountants can.",
     "WORKPLACE_004": "That rate no longer exists — someone may have just removed it. Reload and try again.",
-    "WORKPLACE_005": "This person and work type already have a rate — someone may have just created it. Reload and edit the existing value."
+    "WORKPLACE_005": "This person and work type already have a rate — someone may have just created it. Reload and edit the existing value.",
+    "WEB_ORG_PERIOD_INVALID": "The cut-off day must be 1–28, or choose \"Calendar month\". 29/30/31 are rejected because February has no such dates."
   },
   "auth": {
     "shared": {
@@ -1375,7 +1376,25 @@
     "advanceEmpty": "No advances or deductions recorded for this period yet.",
     "advancePickMember": "Member",
     "reconcileOrgTitle": "Reconcile",
-    "reconcileOrgLead": "Work units, income and net pay for this period. These figures must match the printed work slip — if they differ, do not sign."
+    "reconcileOrgLead": "Work units, income and net pay for this period. These figures must match the printed work slip — if they differ, do not sign.",
+    "periodTitle": "Pay period",
+    "periodOrgLabel": "Organisation",
+    "periodOrgHint": "Applies to the timesheet, work slips and reconciliation of the WHOLE organisation.",
+    "periodSelfLabel": "Just for you",
+    "periodSelfHint": "Applies only to your Personal mode. Does not affect the organisation.",
+    "periodCalendarMonth": "Calendar month",
+    "periodEndDayLabel": "Cut-off day",
+    "periodDayOption": "Day {day} of each month",
+    "periodSave": "Save cut-off day",
+    "periodSaving": "Saving…",
+    "periodSaved": "Cut-off day saved",
+    "periodInvalid": "The cut-off day must be 1–28, or choose \"Calendar month\". 29/30/31 are rejected because February has no such dates.",
+    "periodRecomputeWarning": "Changing the cut-off day re-slices past periods too. Work slips printed earlier will no longer match the screen.",
+    "periodReadOnlyHint": "Only the organisation owner can change the cut-off day.",
+    "periodDefault": "{month}/{year}",
+    "periodCustom": "{month}/{year} ({start} – {end})",
+    "periodPrev": "Previous period",
+    "periodNext": "Next period"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

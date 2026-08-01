@@ -3,7 +3,12 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ReconcilePanel } from '@/components/ReconcilePanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import { canSeeMoney, type OrgMember, type OrgMembership } from '@/lib/org'
+import {
+  canSeeMoney,
+  orgPayPeriodEndDay,
+  type OrgMember,
+  type OrgMembership,
+} from '@/lib/org'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
@@ -186,15 +191,19 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
   const withMoney = canSeeMoney(role)
 
   /*
-   * 🔴 Kỳ = **THÁNG DƯƠNG LỊCH** (`resolveMonthSpan(anchor, 0)`), y hệt `/overview`,
-   * `/slip`, `/entries`.
+   * ✅ **O13 ĐÃ TỚI (2026-08-01)** — kỳ theo ngày chốt của **tổ chức**.
    *
-   * KHÔNG dùng `pay_period_end_day` (P10) dù nhánh cá nhân ngay phía trên có dùng: đó
-   * là cài đặt **của từng người dùng**, nên hai Kế toán cùng tổ chức đặt ngày chốt khác
-   * nhau sẽ thấy **hai con số "thực nhận" khác nhau cho cùng một người**. Kỳ lương cấp
-   * tổ chức là **O13**; khi O13 tới, chỗ phải sửa là đúng biến `span` này.
+   * Bản trước khoá cứng ở tháng dương lịch và ghi lý do: **không** được dùng
+   * `pay_period_end_day` của P10 vì đó là cài đặt của **từng người dùng**, nên hai Kế
+   * toán cùng tổ chức đặt ngày chốt khác nhau sẽ thấy *"hai con số thực nhận khác nhau
+   * cho cùng một người"*. Lý lẽ đó vẫn đúng; thứ đã đổi là giờ có một ngày chốt **cấp
+   * tổ chức**. Bản cũ tự ghi *"khi O13 tới, chỗ phải sửa là đúng biến `span` này"* —
+   * đây là chỗ đó.
    */
-  const span = resolveMonthSpan(parseAnchor(rawAnchor), 0)
+  const payPeriodEndDay = orgPayPeriodEndDay(membership)
+  const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)
+  const prevSpan = shiftMonthSpan(span, payPeriodEndDay, -1)
+  const nextSpan = shiftMonthSpan(span, payPeriodEndDay, 1)
 
   /*
    * ⚠️ **7 lời gọi** cho vai thấy tiền — và cả ba lời gọi tiền đều bắt buộc:
@@ -242,6 +251,9 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
       locale={locale}
       role={role}
       span={span}
+      payPeriodEndDay={payPeriodEndDay}
+      prevHref={`/reconcile?anchor=${prevSpan.start}`}
+      nextHref={`/reconcile?anchor=${nextSpan.start}`}
       members={members}
       selfMemberId={membership.member_id}
       entries={entries}

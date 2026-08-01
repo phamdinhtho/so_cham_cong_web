@@ -69,6 +69,15 @@ export const WEB_ERROR_CODE = {
   /** `left_at` < `joined_at`. */
   ORG_LEFT_BEFORE_JOINED: 'WEB_ORG_LEFT_BEFORE_JOINED',
   /**
+   * Ngày chốt công tổ chức ngoài `0..28` (O13).
+   *
+   * ⚠️ Không phải "phòng thủ thừa" dù `<select>` không cho chọn sai: Server Action là
+   * một endpoint HTTP thật, gọi trực tiếp được. Nhưng cũng **không thay thế** validate
+   * phía server — backend có `@Min/@Max` và CHECK constraint. Mã này tồn tại để câu trả
+   * lời cho người dùng là tiếng Việt giải thích được, không phải một mã lỗi thô.
+   */
+  ORG_PERIOD_INVALID: 'WEB_ORG_PERIOD_INVALID',
+  /**
    * `navigator.clipboard` không dùng được — nó là **secure-context only**, nên trên
    * HTTP thuần (vd. mở bằng IP trong mạng nội bộ) nó không tồn tại.
    *
