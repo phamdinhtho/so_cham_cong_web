@@ -6,8 +6,10 @@ import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canSeeMoney, type OrgMember, type OrgMembership } from '@/lib/org'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
+import type { OrgAdvance } from '../reconcile/org-advance-types'
 import { requireSession } from '@/lib/require-session'
 import s from './slip.module.css'
 import type {
@@ -22,15 +24,18 @@ import type {
   WorkplaceRate,
 } from '@/lib/models'
 import {
+  allowanceDailyRate,
   buildRateLookup,
   computePeriodStats,
   hasCustomPayPeriod,
   isWithinSpan,
   monthSpanLabelParts,
+  netIncomeFrom,
   parseAnchor,
   readPayPeriodEndDay,
   resolveMonthSpan,
   resolveUnitRate,
+  spanDays,
 } from '@/lib/stats'
 
 export async function generateMetadata({
@@ -322,17 +327,74 @@ async function OrgSlipSection({
    * tầng 3 của `resolve_rate`. Thiếu nó thì tiền tính bằng đơn giá **chung**, tức
    * **con số sai** trên tờ giấy hai bên sắp ký, và lệch với `/overview` cho cùng kỳ.
    */
-  const [entries, orgWorkTypes, memberRates] = await requireSession(locale, () =>
-    Promise.all([
-      apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
-      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
-      // Quản lý KHÔNG đọc được endpoint này (403 — dữ liệu tiền). Trả mảng rỗng thay
-      // vì để 403 làm vỡ cả trang: cột tiền của Quản lý dù sao cũng bị ẩn.
-      canReadOrgRates(role)
-        ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
-        : Promise.resolve([] as OrgWorkplaceRate[]),
-    ]),
+  const [entries, orgWorkTypes, memberRates, advances, orgAllowances] = await requireSession(
+    locale,
+    () =>
+      Promise.all([
+        apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
+        apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+        // Quản lý KHÔNG đọc được endpoint này (403 — dữ liệu tiền). Trả mảng rỗng thay
+        // vì để 403 làm vỡ cả trang: cột tiền của Quản lý dù sao cũng bị ẩn.
+        canReadOrgRates(role)
+          ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
+          : Promise.resolve([] as OrgWorkplaceRate[]),
+        /*
+         * 🔴 Tạm ứng & khoản trừ — **O9**, thêm 2026-07-31. Đây là thứ mở khoá 3 ô trống
+         * mà O19 cố ý để lại trên tờ phiếu.
+         *
+         * ⚠️ Quản lý: **không gọi** (403 — dữ liệu tiền). Với họ `hideMoney` đã bật nên
+         * cả 3 dòng biến mất; gọi rồi bắt lỗi chỉ để ném đi là ghi nhiễu vào log.
+         */
+        canSeeMoney(role)
+          ? apiFetch<OrgAdvance[]>(
+              `/advance-deductions?scope=org&from=${span.start}&to=${span.end}`,
+            )
+          : Promise.resolve([] as OrgAdvance[]),
+        /*
+         * 🔴 Phụ cấp — **BẮT BUỘC**, không phải tuỳ chọn.
+         *
+         * Bản nháp đầu của task này truyền `allowanceIncome: 0` kèm một comment *"phụ cấp
+         * chưa lên phiếu công"*. **Comment không sửa được lỗi.** Hệ quả thật: tờ phiếu in
+         * ra hiện *"thực nhận"* **khác** `/reconcile` cho **cùng một người, cùng một kỳ**
+         * — đúng loại lệch số mà cả epic này tồn tại để chống, và nó lộ ra đúng lúc hai
+         * bên ngồi đối soát với tờ giấy trên tay.
+         *
+         * Một con số trên **chứng từ** mà không khớp con số trên màn hình thì tờ chứng từ
+         * đó vô giá trị.
+         */
+        canSeeMoney(role)
+          ? apiFetch<OrgAllowance[]>('/allowances?scope=org')
+          : Promise.resolve([] as OrgAllowance[]),
+      ]),
   )
+
+  /*
+   * Cộng tạm ứng/khoản trừ của **riêng người này** — `list_org` trả cả tổ chức với
+   * Chủ/Kế toán, nên phải lọc theo `member_id` ở đây.
+   *
+   * ⚪ Cùng lý do đã ghi ở `memberEntries`: đây là **lựa chọn của người dùng** ("in
+   * phiếu cho anh Tư"), không phải giới hạn quyền — nên lọc ở web là đúng chỗ.
+   */
+  /*
+   * Phụ cấp phân bổ cho kỳ — **cùng công thức** `/reconcile` dùng:
+   * `Σ allowanceDailyRate(a) × số ngày của kỳ`.
+   *
+   * ⛔ Không cộng thẳng `a.amount`: `allowanceDailyRate` quy đổi theo `frequency`, nên
+   * một phụ cấp theo GIỜ cộng thẳng sẽ ra 1/8 giá trị thật. (Đã mắc đúng lỗi đó ở bản
+   * nháp của `OrgReconcile` cùng ngày.)
+   */
+  const slipAllowanceIncome =
+    orgAllowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
+
+  let slipAdvances = 0
+  let slipDeductions = 0
+  for (const a of advances) {
+    if (a.member_id !== target.id) continue
+    const amount = Number(a.amount)
+    if (!Number.isFinite(amount)) continue
+    if (a.type === 'advance') slipAdvances += amount
+    else slipDeductions += amount
+  }
 
   /*
    * Lọc theo `member_id` ở web — và đây **không** phải tầng phân quyền thứ hai (thứ mà
@@ -392,20 +454,37 @@ async function OrgSlipSection({
       spanStart={span.start}
       rows={slipRows}
       /*
-       * ⚪ CHỈ ba tổng — cố ý **không** truyền `dayOffCount`/`totalAdvances`/
-       * `totalDeductions`/`netIncome`. Xem docstring hàm này và `WorkSlipTotals`: vắng
-       * = không render dòng, khác hẳn render `0`.
+       * 🔴 **Ba ô trống của O19 đã được lấp** (O9, 2026-07-31).
        *
-       * `?? 0` ở đây **là đúng**, khác với luật `?? 0` bị cấm cho trường tiền: `totals`
-       * chỉ trả `undefined` khi `withMoney: false`, mà lúc đó `hideMoney` cũng bật nên
-       * `WorkSlip` không render dòng tiền nào cả. Con số `0` này không bao giờ lên
-       * giấy. Với `workUnits` thì `undefined` chỉ xảy ra khi **mọi** bản ghi đều không
-       * quy đổi được, và `unconvertibleCount` mới là chỗ nói điều đó.
+       * Khi làm phiếu công cấp tổ chức, tôi cố ý **không** in `đã ứng` / `khoản trừ` /
+       * `thực nhận` — vì in `0` lên tờ giấy thợ mang về đối soát nợ là nói *"đã trừ tạm
+       * ứng và không có"*, trong khi sản phẩm **chưa theo dõi tạm ứng cấp tổ chức**.
+       * Giờ nó theo dõi, nên ba dòng đó xuất hiện.
+       *
+       * ⛔ `dayOffCount` **vẫn không** truyền: ngày nghỉ là khái niệm **cá nhân** (P7),
+       * không có tương đương ở tổ chức. Vắng field ⇒ không render dòng.
+       *
+       * `?? 0` cho `workUnits`/`income` **là đúng**, khác luật `?? 0` bị cấm cho trường
+       * tiền: `totals` chỉ trả `undefined` khi `withMoney: false`, mà lúc đó
+       * `hideMoney` cũng bật nên `WorkSlip` không render dòng tiền nào. Con số `0` này
+       * không bao giờ lên giấy.
        */
       stats={{
         totalWorkUnits: totals.workUnits ?? 0,
         totalHours,
         totalIncome: totals.income ?? 0,
+        ...(withMoney
+          ? {
+              totalAdvances: slipAdvances,
+              totalDeductions: slipDeductions,
+              netIncome: netIncomeFrom({
+                entriesIncome: totals.income ?? 0,
+                allowanceIncome: slipAllowanceIncome,
+                totalAdvances: slipAdvances,
+                totalDeductions: slipDeductions,
+              }),
+            }
+          : {}),
       }}
       hideMoney={!withMoney}
       showWorkplaceColumn={false}
