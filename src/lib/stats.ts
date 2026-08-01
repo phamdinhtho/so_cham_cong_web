@@ -366,6 +366,40 @@ export function workUnitsFor(
  * - công quy đổi = `coefficient × (hours / standard_hours)` — xem `workUnitsFor`
  * - thu nhập     = công quy đổi × `unit_rate`
  */
+/**
+ * **Thực nhận** = (thu nhập từ bản ghi công + phụ cấp) − tạm ứng − khoản trừ.
+ *
+ * 🔴 **Nguồn DUY NHẤT của phép tính này.** Trích ra 2026-07-31 để chế độ **Tổ chức**
+ * (O9, `specs/org_advance_deduction/` REQ-4.1) dùng lại thay vì cộng lại lần thứ hai.
+ * Dự án đã có **3 lỗi lệch số thật** vì tính lại ở chỗ thứ hai (bỏ phụ cấp, bỏ
+ * `workplace_id`, `workplace_id` không khai ở model) — và người dùng phát hiện đúng lúc
+ * mang số đi đối soát với chủ.
+ *
+ * 🔴 **Nhận HAI phần rời, không nhận một "tổng"** — và đó không phải chuyện thẩm mỹ.
+ *
+ * Trong `computePeriodStats` có **hai** thứ cùng tên `totalIncome`: biến **cục bộ** chỉ
+ * chứa phần bản ghi công, còn field **trả về** đã cộng phụ cấp. Truyền nhầm cái cục bộ
+ * là **bỏ mất phụ cấp khỏi thực nhận** — sai âm thầm, không lỗi biên dịch.
+ *
+ * Nhận `entriesIncome` + `allowanceIncome` **riêng** làm chỗ nhầm đó biến mất: tên tham
+ * số nói rõ nó là phần nào, và hàm tự cộng.
+ *
+ * ⚠️ **KHÔNG kẹp về 0.** Ứng nhiều hơn công đã làm là tình huống **có thật**, và số âm
+ * chính là *"thợ đang nợ lại chủ"* — thông tin quan trọng nhất của kỳ đó. Đừng
+ * `Math.max(0, …)`.
+ */
+export function netIncomeFrom(input: {
+  /** Thu nhập từ **bản ghi công**, CHƯA gồm phụ cấp. */
+  entriesIncome: number
+  allowanceIncome: number
+  /** Số **dương** — hàm tự trừ. */
+  totalAdvances: number
+  /** Số **dương** — hàm tự trừ. */
+  totalDeductions: number
+}): number {
+  return input.entriesIncome + input.allowanceIncome - input.totalAdvances - input.totalDeductions
+}
+
 export function computePeriodStats(
   entries: Entry[],
   workTypes: WorkType[],
@@ -504,9 +538,12 @@ export function computePeriodStats(
     totalDeductions,
     dayOffCount: dayOffsInSpan.length,
     dayOffByReason,
-    // Trừ từ tổng thu nhập ĐÃ GỒM phụ cấp — không phải từ `totalIncome` cục bộ
-    // (chỉ có phần entry). Dùng biến cục bộ ở đây là lệch số lần thứ hai.
-    // KHÔNG kẹp về 0 — xem chú thích của `netIncome` ở `PeriodStats`.
-    netIncome: totalIncome + allowanceIncome - totalAdvances - totalDeductions,
+    // 🔴 Gọi `netIncomeFrom` — KHÔNG viết lại phép trừ ở đây. Xem docstring của nó.
+    netIncome: netIncomeFrom({
+      entriesIncome: totalIncome,
+      allowanceIncome,
+      totalAdvances,
+      totalDeductions,
+    }),
   }
 }
