@@ -90,6 +90,16 @@ export async function OrgDayEntries({
    */
   const visible = role === 'MEMBER' ? active.filter((m) => m.id === selfMemberId) : active
 
+  /*
+   * Bảng tra `work_type_id` → tên, cho nhật ký (O11).
+   *
+   * ⚪ Dựng từ `workTypes` **đã có sẵn** ở trang này (nó tải danh mục cho ô chọn) — không
+   * gọi thêm API. Trang `/activity` thì phải gọi thêm một lượt vì nó không có sẵn.
+   *
+   * Không có bảng này thì dòng nhật ký đổi loại công hiện nguyên **UUID**.
+   */
+  const workTypeNames = new Map(workTypes.map((w) => [w.id, w.name]))
+
   const byMember = new Map<string, OrgEntry[]>()
   for (const entry of entries) {
     if (!entry.member_id) continue
@@ -220,7 +230,11 @@ export async function OrgDayEntries({
                       />
                       {/* Lịch sử ngay dưới hàng — câu hỏi "sao công này đổi" nảy ra
                           đúng lúc đang nhìn con số đó (O11 REQ-4). */}
-                      <OrgEntryHistory locale={locale} entryId={entry.id} />
+                      <OrgEntryHistory
+                        locale={locale}
+                        entryId={entry.id}
+                        workTypeNames={workTypeNames}
+                      />
                     </div>
                   ) : (
                     // Kế toán: chỉ đọc. Không có ô nhập nào để họ tưởng mình sửa được.
@@ -231,7 +245,11 @@ export async function OrgDayEntries({
                         · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
                         {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
                       </p>
-                      <OrgEntryHistory locale={locale} entryId={entry.id} />
+                      <OrgEntryHistory
+                        locale={locale}
+                        entryId={entry.id}
+                        workTypeNames={workTypeNames}
+                      />
                     </div>
                   ),
                 )

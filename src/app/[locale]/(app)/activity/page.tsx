@@ -5,6 +5,7 @@ import { ActivityLogList } from '@/components/ActivityLogList'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canExport, type OrgMember, type OrgMembership } from '@/lib/org'
+import type { OrgWorkType } from '@/lib/org-catalog'
 import {
   activityHref,
   buildActivityQuery,
@@ -113,14 +114,29 @@ export default async function ActivityPage({
    * đều 403). Gọi rồi không dùng là kéo về danh sách toàn bộ đồng nghiệp cho một người
    * không cần nó.
    */
-  const [page, members] = await requireSession(locale, () =>
+  /*
+   * 🔴 Lời gọi thứ ba (`/work-types?scope=org`) **thêm 2026-07-31 sau khi xem dữ liệu
+   * thật** — `design.web.md` chỉ liệt 2 lời gọi.
+   *
+   * Lý do: `changes.work_type_id` chứa **UUID**. Không có bảng tra tên, một dòng nhật ký
+   * đổi loại công hiện nguyên `adbceb41-524c-…` — vô nghĩa trên một tài liệu đối soát.
+   * Và dòng `delete` **luôn** có `work_type_id` trong ảnh chụp trước, nên nó không phải
+   * ca hiếm.
+   *
+   * ⚪ Rẻ: danh mục loại công của một tổ chức là danh sách ngắn, và `/entries` +
+   * `/overview` đã gọi nó sẵn.
+   */
+  const [page, members, workTypes] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<AuditLogPage>(`/entry-audit-logs?${buildActivityQuery(filters)}`),
       isMember
         ? Promise.resolve([] as OrgMember[])
         : apiFetch<OrgMember[]>('/organizations/members'),
+      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
     ]),
   )
+
+  const workTypeNames = new Map(workTypes.map((w) => [w.id, w.name]))
 
   const filtering = hasActiveFilters(filters)
   const pages = totalPages(page.total_items)
@@ -180,7 +196,7 @@ export default async function ActivityPage({
         </div>
       ) : (
         <>
-          <ActivityLogList locale={locale} rows={page.data} />
+          <ActivityLogList locale={locale} rows={page.data} workTypeNames={workTypeNames} />
 
           {pages > 1 ? (
             <nav className={s.pager}>

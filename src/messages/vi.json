@@ -1349,7 +1349,11 @@
     "historyEmpty": "Chưa có thay đổi nào được ghi cho bản ghi này.",
     "historyForbidden": "Bản ghi này không phải của bạn, nên bạn không xem được lịch sử của nó.",
     "dashboardGoActivity": "Nhật ký hoạt động",
-    "dashboardGoActivityMine": "Ai sửa công của tôi?"
+    "dashboardGoActivityMine": "Ai sửa công của tôi?",
+    "activityFieldHours": "Số giờ",
+    "activityFieldNote": "Ghi chú",
+    "activityFieldDate": "Ngày công",
+    "activityFieldWorkType": "Loại công"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",

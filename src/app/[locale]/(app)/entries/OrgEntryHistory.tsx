@@ -26,7 +26,21 @@ import s from './OrgDayEntries.module.css'
  * bản ghi vài dòng nhật ký. Nếu về sau một bản ghi có hàng chục lần sửa thì lúc đó mới
  * đổi sang tải-khi-mở — dựa trên số thật, không phỏng đoán bây giờ.
  */
-export async function OrgEntryHistory({ locale, entryId }: { locale: string; entryId: string }) {
+export async function OrgEntryHistory({
+  locale,
+  entryId,
+  workTypeNames,
+}: {
+  locale: string
+  entryId: string
+  /**
+   * `work_type_id` → tên loại công.
+   *
+   * Ở đây **không** phải gọi thêm API: `/entries` đã tải danh mục loại công cho ô chọn,
+   * nên chỉ truyền xuống. (Khác `/activity` — trang đó phải gọi thêm một lượt.)
+   */
+  workTypeNames: Map<string, string>
+}) {
   const t = await getTranslations({ locale, namespace: 'org' })
 
   /*
@@ -63,7 +77,7 @@ export async function OrgEntryHistory({ locale, entryId }: { locale: string; ent
          * từng dòng là nhiễu. Ở `/activity` thì ngược lại — tên chủ thể là thứ phân biệt
          * các dòng với nhau.
          */
-        <ActivityLogList locale={locale} rows={rows} hideSubject />
+        <ActivityLogList locale={locale} rows={rows} hideSubject workTypeNames={workTypeNames} />
       )}
     </details>
   )

@@ -1349,7 +1349,11 @@
     "historyEmpty": "No changes have been logged for this record yet.",
     "historyForbidden": "This record is not yours, so you cannot view its history.",
     "dashboardGoActivity": "Activity log",
-    "dashboardGoActivityMine": "Who changed my hours?"
+    "dashboardGoActivityMine": "Who changed my hours?",
+    "activityFieldHours": "Hours",
+    "activityFieldNote": "Note",
+    "activityFieldDate": "Work date",
+    "activityFieldWorkType": "Work type"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

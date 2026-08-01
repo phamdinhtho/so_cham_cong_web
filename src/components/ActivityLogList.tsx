@@ -27,6 +27,32 @@ type LabelT = (key: string) => string
  * tác. Nếu ô lọc ghi "Sửa" mà danh sách ghi "Cập nhật" thì người dùng không biết mình
  * đang lọc cái gì.
  */
+/**
+ * Nhãn cho **tên trường** trong `changes`.
+ *
+ * 🔴 Server trả **tên cột DB** (`hours`, `note`, `date`, `work_type_id`). Hiện thẳng thì
+ * người dùng đọc được `work_type_id` trên một tài liệu đối soát — phát hiện khi xem dữ
+ * liệu thật 2026-07-31, `design.web.md` không lường trước.
+ *
+ * ⚪ Trường **không biết** thì trả về chính tên cột, **không** ẩn dòng: khi O9 thêm
+ * trường tiền mới, thà hiện một tên xấu còn hơn **giấu mất một thay đổi** khỏi nhật ký.
+ * Nhật ký thiếu dòng là thứ tệ hơn nhật ký xấu.
+ */
+function fieldLabel(t: LabelT, field: string): string {
+  switch (field) {
+    case 'hours':
+      return t('activityFieldHours')
+    case 'note':
+      return t('activityFieldNote')
+    case 'date':
+      return t('activityFieldDate')
+    case 'work_type_id':
+      return t('activityFieldWorkType')
+    default:
+      return field
+  }
+}
+
 export function actionLabel(t: LabelT, action: AuditAction): string {
   switch (action) {
     case 'create':
@@ -64,10 +90,19 @@ export async function ActivityLogList({
   rows,
   /** `true` ở `/entries` — dòng nào cũng cùng một người nên bỏ tên chủ thể cho gọn. */
   hideSubject = false,
+  workTypeNames,
 }: {
   locale: string
   rows: AuditLogRow[]
   hideSubject?: boolean
+  /**
+   * `work_type_id` → tên loại công.
+   *
+   * 🔴 Không có nó thì dòng đổi loại công hiện nguyên **UUID** — vô nghĩa với người đọc.
+   * Bỏ trống thì rơi về UUID (thà xấu còn hơn giấu mất thay đổi), nhưng cả hai nơi gọi
+   * đều truyền vào.
+   */
+  workTypeNames?: Map<string, string>
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
 
@@ -81,6 +116,22 @@ export async function ActivityLogList({
     timeStyle: 'short',
   })
   const ddMM = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+
+  /*
+   * Giá trị hiển thị của một đầu `trước`/`sau`.
+   *
+   * `null` → **dấu gạch**, không phải chuỗi rỗng: ô trống đọc như *"quên điền"*, dấu
+   * gạch đọc như *"không có giá trị"*. Cùng luật với phiếu công (O19).
+   *
+   * 🔴 `work_type_id` là **UUID** — tự nó vô nghĩa. Đổi sang tên loại công khi tra được;
+   * tra không ra (loại công đã bị xoá cứng) thì **vẫn hiện UUID** chứ không ẩn: một dòng
+   * nhật ký xấu vẫn hơn một thay đổi bị giấu.
+   */
+  const showValue = (field: string, value: string | null): string => {
+    if (value === null) return '—'
+    if (field === 'work_type_id') return workTypeNames?.get(value) ?? value
+    return value
+  }
 
   return (
     <ol className={s.list}>
@@ -121,15 +172,15 @@ export async function ActivityLogList({
               <ul className={s.changes}>
                 {changed.map(([field, change]) => (
                   <li className={s.change} key={field}>
-                    <span className={s.field}>{field}</span>
+                    <span className={s.field}>{fieldLabel(t, field)}</span>
                     {/* `trước → sau` trên cùng một dòng: đó là toàn bộ giá trị của
                         REQ-1.2 — một dòng "đã sửa" không nói giá trị cũ thì không trả
                         lời được câu hỏi mà nhật ký tồn tại để trả lời. */}
-                    <span className={s.before}>{change.before ?? '—'}</span>
+                    <span className={s.before}>{showValue(field, change.before)}</span>
                     <span className={s.arrow} aria-hidden="true">
                       →
                     </span>
-                    <span className={s.after}>{change.after ?? '—'}</span>
+                    <span className={s.after}>{showValue(field, change.after)}</span>
                   </li>
                 ))}
               </ul>
