@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:messages": "node scripts/check-messages.mjs"
+    "check:messages": "node scripts/check-messages.mjs",
+    "smoke:org-pages": "node scripts/smoke-org-pages.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",

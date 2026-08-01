@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import { ActivityLogList } from '@/components/ActivityLogList'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, apiFetchPaged } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canExport, type OrgMember, type OrgMembership } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
@@ -11,8 +11,7 @@ import {
   buildActivityQuery,
   hasActiveFilters,
   parseActivityFilters,
-  totalPages,
-  type AuditLogPage,
+  type AuditLogRow,
 } from '@/lib/org-activity'
 import { requireSession } from '@/lib/require-session'
 import { ActivityFilters } from './ActivityFilters'
@@ -126,9 +125,9 @@ export default async function ActivityPage({
    * ⚪ Rẻ: danh mục loại công của một tổ chức là danh sách ngắn, và `/entries` +
    * `/overview` đã gọi nó sẵn.
    */
-  const [page, members, workTypes] = await requireSession(locale, () =>
+  const [log, members, workTypes] = await requireSession(locale, () =>
     Promise.all([
-      apiFetch<AuditLogPage>(`/entry-audit-logs?${buildActivityQuery(filters)}`),
+      apiFetchPaged<AuditLogRow>(`/entry-audit-logs?${buildActivityQuery(filters)}`),
       isMember
         ? Promise.resolve([] as OrgMember[])
         : apiFetch<OrgMember[]>('/organizations/members'),
@@ -139,7 +138,8 @@ export default async function ActivityPage({
   const workTypeNames = new Map(workTypes.map((w) => [w.id, w.name]))
 
   const filtering = hasActiveFilters(filters)
-  const pages = totalPages(page.total_items)
+  // `total_pages` do SERVER tính — không tự chia lại (xem ghi chú ở `lib/org-activity.ts`).
+  const pages = log.meta.total_pages
 
   return (
     <section className={s.wrap}>
@@ -177,7 +177,7 @@ export default async function ActivityPage({
         )
       ) : null}
 
-      {page.data.length === 0 ? (
+      {log.data.length === 0 ? (
         /*
          * 🔴 HAI câu rỗng khác nhau (REQ-3), phân biệt bằng **có bộ lọc hay không** —
          * KHÔNG bằng `total_items`.
@@ -196,7 +196,7 @@ export default async function ActivityPage({
         </div>
       ) : (
         <>
-          <ActivityLogList locale={locale} rows={page.data} workTypeNames={workTypeNames} />
+          <ActivityLogList locale={locale} rows={log.data} workTypeNames={workTypeNames} />
 
           {pages > 1 ? (
             <nav className={s.pager}>

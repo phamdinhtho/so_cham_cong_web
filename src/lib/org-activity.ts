@@ -72,13 +72,22 @@ export interface AuditLogRow {
   created_at: string
 }
 
-/** Shape của `paginated()` — khác `ok()` của hai route còn lại. */
-export interface AuditLogPage {
-  data: AuditLogRow[]
-  total_items: number
-  page: number
-  page_size: number
-}
+/*
+ * 🔴 **KHÔNG khai `AuditLogPage` ở đây nữa** (bỏ 2026-07-31).
+ *
+ * Bản đầu khai `{ data, total_items, page, page_size }` — **sai cả tên lẫn tầng**:
+ *
+ * - Shape thật của `paginated()` là `{ success, data: T[], meta: { page, page_size,
+ *   total, total_pages } }`. Tên là **`total`**, không phải `total_items`, và nó nằm
+ *   trong `meta`.
+ * - `apiFetch` **vứt `meta` đi** và chỉ trả `data`, nên `apiFetch<AuditLogPage>()` trả
+ *   về một **mảng** — `page.data.length` ném `TypeError`, trang **500**.
+ *
+ * `tsc` không bắt được: kiểu TypeScript là **lời khai**, không phải sự thật về JSON
+ * chạy tới. Bắt được nhờ tải HTML thật (`scripts/smoke-org-pages.mjs`).
+ *
+ * Dùng `apiFetchPaged()` + `PaginationMeta` sẵn có ở `lib/api-types.ts`.
+ */
 
 /**
  * Số dòng mỗi trang — **hằng, không đọc từ URL**.
@@ -179,6 +188,10 @@ export function activityHref(f: Partial<ActivityFilters>): string {
   return s ? `/activity?${s}` : '/activity'
 }
 
-export function totalPages(total_items: number): number {
-  return Math.max(1, Math.ceil(total_items / ACTIVITY_PAGE_SIZE))
-}
+/*
+ * ⛔ **`totalPages()` đã bỏ** (2026-07-31). Server trả sẵn `meta.total_pages` — tự tính
+ * lại là nhân đôi một phép chia, và hai bản sẽ lệch nhau ngay lần đầu ai đó đổi
+ * `page_size` ở một chỗ mà quên chỗ kia.
+ *
+ * Dùng `meta.total_pages`.
+ */

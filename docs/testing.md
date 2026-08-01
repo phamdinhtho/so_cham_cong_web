@@ -47,3 +47,53 @@ ESLint đã cấu hình (`eslint.config.mjs`, `eslint-config-next/core-web-vital
   `eslint-plugin-jsx-a11y` (không cần cài/khai báo riêng), chạy qua
   `npm run lint`. Checklist a11y thủ công bổ sung (không tự động hoá được)
   vẫn ở `.claude/commands/review.md`.
+
+## 🔴 Có một lớp kiểm TỰ ĐỘNG cho trang — thêm 2026-07-31
+
+`npm run smoke:org-pages` (`scripts/smoke-org-pages.mjs`) — **tải HTML thật** của các
+trang chế độ Tổ chức rồi kiểm nội dung. **33 ca**, chạy trong ~5 giây.
+
+### Vì sao nó tồn tại
+
+Ba feature (`org_entries` → `org_attendance_entry` → `org_activity_log`) đã ship với
+bước verify cuối ghi *"web không có test runner nên chỉ chủ dự án kiểm được"*. Câu đó
+**đúng một nửa**, và nửa sai của nó tốn một lỗi thật:
+
+> `/activity` **trả 500** ngay lần tải đầu tiên. `typecheck` ✅ `build` ✅ `lint` ✅
+> `check:messages` ✅ — **cả bốn đều xanh**. Nguyên nhân: shape của `paginated()` bị
+> **đoán** từ chữ ký hàm thay vì đọc thân hàm, nên `apiFetch` trả về một mảng còn code
+> đọc `.data.length`.
+
+Một kiểu TypeScript là **lời khai**, không phải sự thật về JSON chạy tới. Chỉ có tải
+trang thật mới bắt được.
+
+### Nó kiểm được gì
+
+Lỗi 500 · con số sai (đơn giá riêng 420k, dấu gạch vs `0`) · chữ sai · **nút/ô hiện sai
+vai** (Kế toán không có ô nhập, Quản lý không có nút Xuất, Nhân sự không có ô lọc) ·
+hai câu rỗng có bị gộp không · bản `en` có lẫn tiếng Việt không.
+
+### Nó KHÔNG kiểm được — vẫn cần mắt người
+
+Bố cục · tràn chữ · `@media print` (phiếu công in ra giấy) · chế độ sáng/tối · Excel mở
+CSV có lỗi font tiếng Việt không.
+
+### Đăng nhập bằng cách nào
+
+**Không dùng mật khẩu.** Tài khoản Owner trên UAT là tài khoản thật của chủ dự án. Script
+**ký một access token** bằng đúng `create_access_token` của backend (khuôn
+`so_cham_cong_backend/scripts/smoke-org-scope.js`) rồi gắn vào cookie `access_token`;
+`scc_mode=org` để ép chế độ Tổ chức.
+
+Đổi vai bằng SQL — vai tổ chức đọc **live** từ DB mỗi request, không nằm trong JWT, nên
+một token dùng được cho cả 4 vai. `finally` **luôn** trả vai gốc.
+
+### Cần gì để chạy
+
+**Cả hai server**: web `:3000` và backend `:3002`. Và dữ liệu:
+
+```bash
+cd ../so_cham_cong_backend
+node scripts/seed-o19-demo.js             # 3 loại công · 4 nhân sự · 35 bản ghi
+node scripts/seed-o19-demo.js --activity  # sinh dòng nhật ký bằng API thật
+```

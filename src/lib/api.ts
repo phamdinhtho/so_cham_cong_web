@@ -1,5 +1,5 @@
 import { headers } from 'next/headers'
-import { ApiError, WEB_ERROR_CODE, type ApiResponse } from './api-types'
+import { ApiError, WEB_ERROR_CODE, type ApiResponse, type PaginationMeta } from './api-types'
 
 /**
  * Gọi `so_cham_cong_backend` từ Server Component / Server Action.
@@ -99,6 +99,61 @@ async function forwardedHeaders(hasBody: boolean): Promise<Record<string, string
  * "Refresh token cho Server Component/Action".
  */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return (await apiRequest<T>(path, options)).data
+}
+
+/**
+ * Như `apiFetch`, nhưng **giữ lại `meta`** của endpoint phân trang.
+ *
+ * 🔴 Vì sao cần hàm riêng: `apiFetch` trả `payload.data` và **vứt `meta` đi**. Với
+ * endpoint dùng `paginated()` ở backend, `data` là **mảng** còn số trang nằm ở `meta` —
+ * nên `apiFetch<SomePage>()` trả về **mảng**, và mọi lời đọc `.total`/`.page` trên nó là
+ * `undefined`.
+ *
+ * 📌 Thêm 2026-07-31 sau khi `/activity` **trả 500 thật** vì đúng lỗi đó: shape của
+ * `paginated()` bị **đoán** từ chữ ký hàm thay vì đọc thân hàm. `tsc` không bắt được —
+ * một kiểu TypeScript là **lời khai**, không phải sự thật về JSON chạy tới. Bắt được nhờ
+ * tải HTML thật (`scripts/smoke-org-pages.mjs`).
+ *
+ * Shape thật:
+ * ```
+ * { success: true, data: T[], meta: { page, page_size, total, total_pages } }
+ * ```
+ *
+ * ⚠️ `meta` **tuỳ chọn** trong `ApiResponse`. Endpoint dùng `ok()` (không phân trang)
+ * không có nó → ném lỗi rõ ràng, vì gọi hàm này lên một endpoint không phân trang là
+ * **lỗi lập trình**, không phải trạng thái dữ liệu.
+ */
+export async function apiFetchPaged<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<{ data: T[]; meta: PaginationMeta }> {
+  const payload = await apiRequest<T[]>(path, options)
+  if (!payload.meta) {
+    throw new ApiError(
+      WEB_ERROR_CODE.MALFORMED,
+      `Endpoint không trả \`meta\` phân trang: ${path}`,
+      0,
+    )
+  }
+  return { data: payload.data, meta: payload.meta }
+}
+
+/**
+ * Một lượt gọi backend, trả về **nguyên payload thành công** (`data` + `meta`).
+ *
+ * ⚪ Tách ra để `apiFetch` và `apiFetchPaged` dùng **chung một** đường request — không
+ * nhân bản phần chuyển tiếp cookie, bắt lỗi mạng, và kiểm shape.
+ *
+ * ⛔ **Không** cache `meta` vào biến ở tầng module để `apiFetch` "trả kèm": biến tầng
+ * module dùng chung giữa các request **đồng thời của những người dùng khác nhau** — đó
+ * là đường rò dữ liệu người này sang người kia. (Bản nháp đầu của `apiFetchPaged` đã
+ * suýt làm vậy.)
+ */
+async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<{ data: T; meta?: PaginationMeta }> {
   const { method = 'GET', body } = options
   const url = `${baseUrl()}${path.startsWith('/') ? path : `/${path}`}`
 
@@ -141,5 +196,5 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     throw new ApiError(payload.error.code, payload.error.message, res.status, payload.error.details)
   }
 
-  return payload.data
+  return { data: payload.data, meta: payload.meta }
 }
