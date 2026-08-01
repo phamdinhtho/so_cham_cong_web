@@ -147,6 +147,27 @@ export const ROLES_THAT_CAN_WRITE_ENTRIES: readonly OrgRole[] = ['OWNER', 'MANAG
 
 export const canSeeMoney = (role: OrgRole) => ROLES_THAT_SEE_MONEY.includes(role)
 export const canExport = (role: OrgRole) => ROLES_THAT_CAN_EXPORT.includes(role)
+
+/**
+ * Vai được **GHI** tạm ứng & khoản trừ cấp tổ chức (**O9**).
+ *
+ * 🔴 **Danh sách RIÊNG, cố ý không dùng lại `ROLES_THAT_SEE_MONEY`.** Danh sách đó có
+ * `MEMBER` vì Nhân sự được **xem** khoản của chính mình — nhưng họ không được **tự
+ * ghi** cho mình. Nếu được, *"tôi đã ứng 5 triệu"* trở thành điều thợ tự khai, và số
+ * "thực nhận" trên phiếu công không còn là chứng từ.
+ *
+ * Xem và ghi là hai danh sách khác nhau — cùng lý do `ROLES_THAT_CAN_EXPORT` tách rời.
+ *
+ * ⚠️ **Quản lý không có mặt.** Business spec O9 viết *"Owner/Manager nhập"*, nhưng câu
+ * đó viết **trước** khi có vai Kế toán và trước khi luật tiền được chốt. Ứng tiền là
+ * **đưa tiền mặt** — việc của người giữ két, không phải người có mặt ở công trường.
+ *
+ * 🔴 Gương của `ROLES_THAT_MANAGE_MONEY` ở backend
+ * (`organization.permission.ts`). Backend mới là nơi chặn; đây chỉ để **bố cục**.
+ */
+export const ROLES_THAT_MANAGE_MONEY: readonly OrgRole[] = ['OWNER', 'ACCOUNTANT']
+
+export const canManageMoney = (role: OrgRole) => ROLES_THAT_MANAGE_MONEY.includes(role)
 export const canWriteEntries = (role: OrgRole) => ROLES_THAT_CAN_WRITE_ENTRIES.includes(role)
 
 /** Quản lý nhân sự: thêm/mời/ngưng/gỡ. Đổi vai trò và mốc ngày thì **chỉ Owner**. */

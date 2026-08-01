@@ -1,0 +1,231 @@
+/*
+ * Đối soát cấp tổ chức (O9) — `OrgReconcile` + `OrgAdvanceForm`.
+ *
+ * ⛔ Token KHÔNG tồn tại trong `globals.css`: `--fg`, `--fg-muted`, `--warn`,
+ * `--danger`. Viết `var(--warn, …)` sẽ **âm thầm** rơi về fallback.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ── Ô số liệu ──────────────────────────────────────────────────────────── */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.tileLabel {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.tileValue {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  /* Cột số thẳng hàng khi đối soát — đây là bảng người ta dò bằng ngón tay. */
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * **Thực nhận** — con số cả epic tồn tại vì nó, nên nó phải nổi hơn 4 ô kia.
+ *
+ * ⚠️ Dùng màu **thương hiệu**, không phải màu cảnh báo — kể cả khi số âm. Ứng quá tay
+ * ("thợ đang nợ lại chủ") là trạng thái **bình thường** của quan hệ công việc, không
+ * phải sự cố. Tô đỏ sẽ khiến chủ tưởng hệ thống báo lỗi.
+ */
+.tileNet {
+  border-color: var(--brand-border);
+  background: var(--brand-tint);
+}
+
+.tileNet .tileValue {
+  color: var(--text);
+  font-size: 1.3rem;
+}
+
+/* ── Sổ tạm ứng ─────────────────────────────────────────────────────────── */
+
+.ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.memberList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.memberRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.memberName {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.readOnlyRow {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Một dòng nhập ──────────────────────────────────────────────────────── */
+
+.advRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.field,
+.fieldDate,
+.fieldNarrow,
+.fieldAmount {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  /* Bộ chọn ngày NATIVE đổi theo sáng/tối — thiếu là lịch trắng lốp ở chế độ tối. */
+  color-scheme: light dark;
+  min-width: 0;
+}
+
+.field {
+  flex: 1 1 140px;
+}
+
+.fieldDate {
+  flex: 0 0 auto;
+}
+
+.fieldNarrow {
+  flex: 0 0 auto;
+}
+
+.fieldAmount {
+  flex: 0 0 130px;
+  width: 130px;
+  font-variant-numeric: tabular-nums;
+}
+
+.advActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.saveBtn,
+.deleteBtn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+}
+
+.saveBtn {
+  border-color: var(--brand-solid);
+  background: var(--brand-solid);
+  color: var(--text-on-brand);
+}
+
+.deleteBtn {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.saveBtn:disabled,
+.deleteBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Đây LÀ lỗi thật — khác `.tileNet` ở trên. `globals.css` không có token lỗi nào nên
+   đặt màu trực tiếp và khai cho cả 2 theme. */
+.rowError {
+  flex: 1 1 100%;
+  margin: 0;
+  color: #b4232a;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rowError {
+    color: #ff9b9b;
+  }
+}
+
+:root[data-theme='dark'] .rowError {
+  color: #ff9b9b;
+}
+
+:root[data-theme='light'] .rowError {
+  color: #b4232a;
+}
