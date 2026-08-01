@@ -1,9 +1,17 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { PersonalScopeNotice } from '@/components/PersonalScopeNotice'
 import { ReconcilePanel } from '@/components/ReconcilePanel'
 import { apiFetch } from '@/lib/api'
+import { resolveAppMode } from '@/lib/mode-server'
+import { canSeeMoney, type OrgMember, type OrgMembership } from '@/lib/org'
+import type { OrgAllowance } from '@/lib/org-allowances'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+import type { OrgEntry } from '@/lib/org-timesheet'
 import { requireSession } from '@/lib/require-session'
+import { OrgReconcile } from './OrgReconcile'
+import type { OrgAdvance } from './org-advance-types'
+import s from './OrgReconcile.module.css'
 import type {
   AdvanceDeduction,
   Allowance,
@@ -55,6 +63,19 @@ export default async function ReconcilePage({
   const { locale } = await params
   setRequestLocale(locale)
   const { anchor: rawAnchor } = await searchParams
+
+  /*
+   * ── Rẽ theo chế độ TRƯỚC khi gọi API — route thứ **tư và cuối cùng** ──
+   *
+   * `/overview`, `/settings`, `/entries`, `/slip` đã rẽ. `/reconcile` là route
+   * **duy nhất còn lại** hiện dữ liệu cá nhân ở chế độ Tổ chức (O9 REQ-6).
+   *
+   * Nhánh cá nhân dưới đây gọi **8** endpoint mà chế độ Tổ chức không dùng cái nào.
+   */
+  if ((await resolveAppMode()) === 'org') {
+    return <OrgReconcileSection locale={locale} rawAnchor={rawAnchor} />
+  }
+
   const t = await getTranslations({ locale, namespace: 'reconcile' })
 
   const [
@@ -106,7 +127,17 @@ export default async function ReconcilePage({
   return (
     <>
       <h1>{t('title')}</h1>
-      <PersonalScopeNotice locale={locale} />
+      {/*
+        📌 `<PersonalScopeNotice />` ĐÃ XOÁ KHỎI REPO 2026-07-31
+        (`org_advance_deduction` W6).
+
+        Dải băng *"đang xem dữ liệu cá nhân, không phải của tổ chức"* tồn tại **chỉ vì**
+        một số route chưa có bản tổ chức. `/reconcile` là **route cuối cùng** — sau
+        `OrgReconcileSection` bên dưới thì không còn tình huống nào để cảnh báo.
+
+        Giữ lại một component cảnh báo về một tình huống **không còn xảy ra** là để một
+        lời nói dối nằm trong repo, chờ ai đó dùng lại.
+      */}
       <ReconcilePanel
         locale={locale}
         stats={stats}
@@ -119,5 +150,106 @@ export default async function ReconcilePage({
         defaultDate={defaultDate}
       />
     </>
+  )
+}
+
+/**
+ * Nhánh **chế độ Tổ chức** của `/reconcile` — **O9** (tạm ứng & thực nhận).
+ * Spec `../../../../../../specs/org_advance_deduction/`.
+ *
+ * Cùng khuôn `OrgOverviewSection` / `OrgSlipSection` / `OrgDayEntriesSection`: hàm
+ * riêng trong cùng file, chỉ lấy dữ liệu rồi giao cho component render.
+ */
+async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawAnchor?: string }) {
+  /*
+   * `tOrg`, KHÔNG phải `t` — nhánh cá nhân phía trên đã dùng `t` cho namespace
+   * `reconcile`. `scripts/check-messages.mjs` dò biến ↔ namespace bằng regex **không
+   * có phạm vi**: hai lần khai `const t` khác namespace trong một file làm nó **bỏ qua
+   * trọn file**, tức mọi khoá của cả trang mất lớp kiểm tra đó.
+   */
+  const tOrg = await getTranslations({ locale, namespace: 'org' })
+
+  const membership = await requireSession(locale, () =>
+    apiFetch<OrgMembership | null>('/organizations/me'),
+  )
+
+  if (!membership) {
+    return (
+      <div className={s.wrap}>
+        <h1 className={s.title}>{tOrg('onboardTitle')}</h1>
+        <p className={s.lead}>{tOrg('dashboardNoOrg')}</p>
+      </div>
+    )
+  }
+
+  const role = membership.role
+  const withMoney = canSeeMoney(role)
+
+  /*
+   * 🔴 Kỳ = **THÁNG DƯƠNG LỊCH** (`resolveMonthSpan(anchor, 0)`), y hệt `/overview`,
+   * `/slip`, `/entries`.
+   *
+   * KHÔNG dùng `pay_period_end_day` (P10) dù nhánh cá nhân ngay phía trên có dùng: đó
+   * là cài đặt **của từng người dùng**, nên hai Kế toán cùng tổ chức đặt ngày chốt khác
+   * nhau sẽ thấy **hai con số "thực nhận" khác nhau cho cùng một người**. Kỳ lương cấp
+   * tổ chức là **O13**; khi O13 tới, chỗ phải sửa là đúng biến `span` này.
+   */
+  const span = resolveMonthSpan(parseAnchor(rawAnchor), 0)
+
+  /*
+   * ⚠️ **7 lời gọi** cho vai thấy tiền — và cả ba lời gọi tiền đều bắt buộc:
+   *
+   * - thiếu `/workplace-rates?scope=org` → **sai số tiền** (đơn giá riêng theo người,
+   *   tầng 3 của `resolve_rate`)
+   * - thiếu `/allowances?scope=org` → **thiếu phụ cấp** trong thực nhận
+   * - thiếu `/advance-deductions?scope=org` → **thực nhận = thu nhập gộp**, tức nói
+   *   dối rằng chủ chưa ứng đồng nào
+   *
+   * Cả ba đều là lỗi đã xảy ra thật trong repo này (hoặc suýt xảy ra ở chính spec này).
+   *
+   * 🔴 Quản lý: **không gọi** ba endpoint tiền. Server trả 403 cho chúng, nên gọi rồi
+   * bắt lỗi là ba bước để đạt cùng kết quả — và bước giữa ghi một dòng lỗi vào log mỗi
+   * lần Quản lý mở trang, làm nhiễu đúng chỗ ta cần đọc khi có sự cố thật.
+   */
+  const [members, entries, workTypes, memberRates, allowances, advances] = await requireSession(
+    locale,
+    () =>
+      Promise.all([
+        apiFetch<OrgMember[]>('/organizations/members'),
+        apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
+        apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+        canReadOrgRates(role)
+          ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
+          : Promise.resolve([] as OrgWorkplaceRate[]),
+        withMoney
+          ? apiFetch<OrgAllowance[]>('/allowances?scope=org')
+          : Promise.resolve([] as OrgAllowance[]),
+        withMoney
+          ? apiFetch<OrgAdvance[]>(
+              `/advance-deductions?scope=org&from=${span.start}&to=${span.end}`,
+            )
+          : Promise.resolve([] as OrgAdvance[]),
+      ]),
+  )
+
+  // Ngày mặc định của ô nhập: hôm nay nếu còn trong kỳ, ngược lại là ngày cuối kỳ —
+  // cùng cách nhánh cá nhân làm, để ghi bù cho kỳ trước không phải sửa ngày mỗi lần.
+  const today = todayLocalIso()
+  const defaultDate = isWithinSpan(today, span) ? today : span.end
+
+  return (
+    <OrgReconcile
+      locale={locale}
+      role={role}
+      span={span}
+      members={members}
+      selfMemberId={membership.member_id}
+      entries={entries}
+      workTypes={workTypes}
+      memberRates={memberRates}
+      allowances={allowances}
+      advances={advances}
+      defaultDate={defaultDate}
+    />
   )
 }
