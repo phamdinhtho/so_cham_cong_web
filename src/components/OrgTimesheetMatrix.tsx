@@ -9,6 +9,7 @@ import {
   UNKNOWN_MEMBER_ROW_ID,
   type OrgEntry,
 } from '@/lib/org-timesheet'
+import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { DateSpan } from '@/lib/stats'
 import s from './OrgTimesheetMatrix.module.css'
@@ -57,6 +58,7 @@ export async function OrgTimesheetMatrix({
   workTypes,
   members,
   memberRates,
+  absences = [],
 }: {
   locale: string
   /** Vai trò của **người đang xem** — chỉ dùng để quyết định có cột tiền hay không. */
@@ -72,9 +74,26 @@ export async function OrgTimesheetMatrix({
    * giá chung**, tức sai với tổ chức đã khai đơn giá riêng.
    */
   memberRates?: OrgWorkplaceRate[]
+  /**
+   * Ngày vắng bị trừ lương của kỳ — O17. Mặc định rỗng để mọi chỗ gọi cũ vẫn chạy.
+   */
+  absences?: OrgAbsence[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   const withMoney = canSeeMoney(role)
+  /*
+   * O17 — hai bang tra cho hang cua nhom luong thang.
+   *
+   * `Set` chu khong `.find()` trong vong lap render: bang nay co the co ~50 hang x 31
+   * ngay, nen mot phep tim tuyen tinh trong o se thanh O(n x m).
+   */
+  const monthlyIds = new Set(
+    members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id),
+  )
+  const absentDaysByMember = new Map(
+    [...groupAbsencesByMember(absences)].map(([id, list]) => [id, new Set(list.map((a) => a.date))]),
+  )
+
   const matrix = buildTimesheetMatrix(entries, workTypes, members, span, {
     withMoney,
     memberRates,
@@ -157,35 +176,74 @@ export async function OrgTimesheetMatrix({
                 </tr>
               </thead>
               <tbody>
-                {matrix.rows.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row" className={s.rowHead}>
-                      {row.id === UNKNOWN_MEMBER_ROW_ID ? (
-                        <span className={s.unknown}>{t('timesheetUnknownMember')}</span>
-                      ) : (
-                        row.memberName
-                      )}
-                    </th>
-                    {row.cells.map((cell, index) => (
-                      <td key={matrix.days[index]} className={s.cell}>
-                        {cellText(cell?.workUnits, cell !== null)}
-                      </td>
-                    ))}
-                    <td className={s.total}>
-                      {/* Người không có bản ghi nào: ô TRỐNG, không `0`. */}
-                      {row.total.workUnits === undefined ? '' : decimal.format(row.total.workUnits)}
-                    </td>
-                    {withMoney && (
+                {matrix.rows.map((row) => {
+                  /*
+                   * 🔴 O17 REQ-4.1 — hàng của nhân sự **lương tháng** đọc khác hẳn.
+                   *
+                   * Cột "Tổng công" của họ là **`—`**, không phải `0`. Đây không phải
+                   * chuyện thẩm mỹ: `0` ở ô đó **gợi ý người này không làm gì**, trong
+                   * khi họ hưởng **đủ lương**. Dấu gạch nói *"số này không áp dụng"* —
+                   * cùng nguyên tắc bảng này đã dùng cho bản ghi không quy đổi được.
+                   *
+                   * Ô ngày: hiện dấu vắng thay vì số công. Với nhóm này, thông tin của
+                   * một ngày không phải *"làm bao nhiêu"* mà là *"có vắng không"*.
+                   */
+                  const monthly = monthlyIds.has(row.id)
+                  const absentDays = monthly ? absentDaysByMember.get(row.id) : undefined
+                  return (
+                    <tr key={row.id}>
+                      <th scope="row" className={s.rowHead}>
+                        {row.id === UNKNOWN_MEMBER_ROW_ID ? (
+                          <span className={s.unknown}>{t('timesheetUnknownMember')}</span>
+                        ) : (
+                          row.memberName
+                        )}
+                        {/* Không nói ra thì một hàng toàn dấu gạch trông như hàng hỏng. */}
+                        {monthly ? (
+                          <span className={s.monthlyChip}>{t('salaryModelMonthly')}</span>
+                        ) : null}
+                      </th>
+                      {row.cells.map((cell, index) => (
+                        <td key={matrix.days[index]} className={s.cell}>
+                          {monthly
+                            ? absentDays?.has(matrix.days[index])
+                              ? 'V'
+                              : ''
+                            : cellText(cell?.workUnits, cell !== null)}
+                        </td>
+                      ))}
                       <td className={s.total}>
-                        {row.total.income === undefined
-                          ? row.total.unpricedCount > 0
-                            ? '?'
-                            : ''
-                          : money.format(Math.round(row.total.income))}
+                        {monthly ? (
+                          <span className={s.unknown}>—</span>
+                        ) : row.total.workUnits === undefined ? (
+                          /* Người không có bản ghi nào: ô TRỐNG, không `0`. */
+                          ''
+                        ) : (
+                          decimal.format(row.total.workUnits)
+                        )}
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      {withMoney && (
+                        <td className={s.total}>
+                          {monthly ? (
+                            /* Thu nhập của họ **không** đến từ bảng này — nó là
+                               `lương cơ bản − ngày vắng`, và chỗ hiện nó là
+                               `/reconcile` và phiếu công. Hiện một con số ở đây sẽ là
+                               con số thứ hai cho cùng một người, cùng một kỳ. */
+                            <span className={s.unknown}>—</span>
+                          ) : row.total.income === undefined ? (
+                            row.total.unpricedCount > 0 ? (
+                              '?'
+                            ) : (
+                              ''
+                            )
+                          ) : (
+                            money.format(Math.round(row.total.income))
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  )
+                })}
               </tbody>
               <tfoot>
                 <tr>

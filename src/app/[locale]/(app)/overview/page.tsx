@@ -13,6 +13,7 @@ import {
 } from '@/lib/org'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import { requireSession } from '@/lib/require-session'
 import type {
@@ -319,7 +320,7 @@ async function OrgOverviewSection({
    * `apiFetch` trực tiếp — **không qua BFF**: BFF chỉ dành cho auth + endpoint tổng
    * hợp, còn Server Component đọc thì gọi thẳng (`docs/api-integration.md`).
    */
-  const [entries, orgWorkTypes, memberRates] = await requireSession(locale, () =>
+  const [entries, orgWorkTypes, memberRates, absences] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -332,6 +333,11 @@ async function OrgOverviewSection({
       canReadOrgRates(membership.role)
         ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
         : Promise.resolve([] as OrgWorkplaceRate[]),
+      /*
+       * O17 — ngay vang bi tru luong. KHONG gate theo vai: day la du lieu cham cong,
+       * va Quan ly can thay de doc dung hang cua nhom luong thang.
+       */
+      apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
     ]),
   )
 
@@ -348,6 +354,7 @@ async function OrgOverviewSection({
       entries={entries}
       orgWorkTypes={orgWorkTypes}
       memberRates={memberRates}
+      absences={absences}
       todayIso={todayLocalIso()}
       v2={orgV2Enabled()}
     />

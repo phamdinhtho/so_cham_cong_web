@@ -14,6 +14,7 @@ import {
 } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
+import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import type { DateSpan } from '@/lib/stats'
 import { OrgMyEntriesList } from './OrgMyEntriesList'
@@ -55,6 +56,7 @@ export async function OrgOverview({
   entries,
   orgWorkTypes,
   memberRates,
+  absences,
 }: {
   locale: string
   organization: Organization
@@ -80,6 +82,8 @@ export async function OrgOverview({
    * ẩn nên thiếu nó không ảnh hưởng gì họ thấy.
    */
   memberRates: OrgWorkplaceRate[]
+  /** Ngày vắng bị trừ lương của kỳ — O17. Truyền xuống ma trận bảng công. */
+  absences: OrgAbsence[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   const counts = computeHeadcount(members, todayIso)
@@ -172,6 +176,7 @@ export async function OrgOverview({
             workTypes={orgWorkTypes}
             members={members}
             memberRates={memberRates}
+            absences={absences}
           />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>
