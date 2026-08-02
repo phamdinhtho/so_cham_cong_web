@@ -1,0 +1,122 @@
+/* Mượn khuôn `OrgRateMatrix.module.css` — cùng loại nội dung (bảng nhân sự × cấu hình
+   tiền), nên không dựng ngôn ngữ hình ảnh thứ hai cho cùng một khái niệm. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lead,
+.hint,
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Bảng phải cuộn NGANG trong khung của nó, không đẩy cả trang trôi ngang —
+   với tổ chức "trên 50 người" thì đây là bảng dài nhất màn Thiết lập. */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.select,
+.input {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  width: 100%;
+  min-width: 120px;
+}
+
+.input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.select:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.select:disabled,
+.input:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* Dấu gạch = "số này không áp dụng", khác hẳn `0`. Làm mờ để nó không bị đọc nhầm
+   thành một giá trị. */
+.dash {
+  color: var(--text-muted);
+}
+
+.daysForm {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 320px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.submit {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-on-brand);
+  background: var(--brand-solid);
+  border: none;
+  border-radius: 999px;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -7,6 +7,7 @@ import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { OrgAllowanceManager } from '@/components/OrgAllowanceManager'
 import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
+import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
@@ -236,6 +237,24 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
               />
             </div>
           </div>
+        </section>
+
+        {/*
+          Mô hình lương đứng **ngay sau** kỳ chốt công và **trước** loại công: hai khối
+          trên cùng trả lời *"kỳ này tính từ ngày nào, và mỗi người tính theo cách nào"*
+          — cả hai đổi **mọi con số** ở ba màn còn lại. Loại công và đơn giá chỉ đổi số
+          của nhóm khoán.
+        */}
+        <section className={s.card}>
+          <h2 className={s.sectionTitle}>{tPeriod('salaryModelTitle')}</h2>
+          <OrgSalaryModelPanel
+            locale={locale}
+            members={members}
+            role={role}
+            standardWorkDays={membership.organization.standard_work_days ?? 26}
+            canEdit={isOwner(role)}
+            v2={orgV2Enabled()}
+          />
         </section>
 
         <section className={s.card}>
