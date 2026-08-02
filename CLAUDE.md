@@ -219,7 +219,7 @@ npm run build        # next build — chạy trước khi coi 1 thay đổi là 
 npm run start         # next start, serve bản build production
 npm run typecheck     # tsc --noEmit
 npm run lint          # eslint .
-npm test              # vitest run — 62 ca hàm thuần src/lib/, ~0,4s, KHÔNG cần server
+npm test              # vitest run — 126 ca hàm thuần src/lib/, ~0,6s, KHÔNG cần server
 npm run test:watch    # vitest
 npm run format        # prettier --write . — ⚠️ TOÀN REPO, xem Rule 5
 npm run format:check  # prettier --check . (dùng ở CI nếu có sau này)
@@ -229,6 +229,11 @@ npm run format:check  # prettier --check . (dùng ở CI nếu có sau này)
 `src/lib/`** ([docs/adr/005-vitest-unit-tests.md](docs/adr/005-vitest-unit-tests.md)).
 Không test được component: phần lớn là **React Server Component**, RTL không
 render được async RSC.
+
+📌 **4 danh sách vai trò trong `src/lib/org.ts` giờ được test khoá lại**
+(`org.test.ts`) — đối chiếu tay với `organization.permission.ts` của backend, khớp
+100% ngày 02/08. Sửa một danh sách mà không sửa test là **đỏ ngay**, nhưng test
+**không** biết backend đổi — chỗ hở đó chỉ smoke HTTP thật lấp được.
 
 ⚠️ **`npm test` KHÔNG đóng được task verify thủ công nào** (`W6`, `W9`–`W12`,
 `W15`, `T20`) — chúng kiểm bố cục · tràn chữ · `@media print` · sáng/tối, cần

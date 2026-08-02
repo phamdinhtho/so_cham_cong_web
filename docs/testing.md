@@ -5,7 +5,7 @@
 | Lớp           | Lệnh                           | Cần gì để chạy                       | Bắt được                                      |
 | ------------- | ------------------------------ | ------------------------------------ | --------------------------------------------- |
 | Kiểu + render | `typecheck` · `build` · `lint` | không                                | lỗi kiểu, route không prerender được          |
-| **Đơn vị**    | **`npm test`** (Vitest)        | **không**                            | **phép tính tiền, ca biên**                   |
+| **Đơn vị**    | **`npm test`** (Vitest)        | **không**                            | **phép tính tiền, luật vai trò, ca biên**     |
 | Trang thật    | `smoke:org-pages`              | web `:3000` + backend `:3002` + seed | 500, số sai, nút sai vai                      |
 | Trình duyệt   | _(chưa có)_                    | —                                    | bố cục · tràn chữ · `@media print` · sáng/tối |
 
@@ -18,17 +18,27 @@ biên (`unit_rate = 0`, thực nhận âm) thì nó không với tới.
 ## Lớp đơn vị — Vitest (thêm 2026-08-02)
 
 ```bash
-npm test         # vitest run — 62 ca, ~0,4 giây, không cần server
+npm test         # vitest run — 126 ca / 5 file, ~0,6 giây, không cần server
 npm run test:watch
 ```
 
 Quyết định + phạm vi: [adr/005-vitest-unit-tests.md](adr/005-vitest-unit-tests.md).
 Tóm tắt: **chỉ hàm thuần trong `src/lib/`**, không config, không `globals`,
-test colocate cạnh file nguồn (`src/lib/stats.test.ts`).
+test colocate cạnh file nguồn.
 
-Bắt đầu từ `stats.ts` vì nó chứa 3 hàm tự khai là _"nguồn DUY NHẤT"_ của phép
-tính tiền (`netIncomeFrom`, `monthlySalaryIncome`, `resolveUnitRate`) — dùng
-chung bởi `/stats`, `/reconcile`, `/slip`, `/overview`, cả hai chế độ.
+| File test                | Ca  | Khoá cái gì                                                                                                          |
+| ------------------------ | --- | -------------------------------------------------------------------------------------------------------------------- |
+| `stats.test.ts`          | 62  | `netIncomeFrom` · `monthlySalaryIncome` · `resolveUnitRate` — 3 hàm tự khai là _"nguồn DUY NHẤT"_ của phép tính tiền |
+| `org.test.ts`            | 29  | **4 danh sách vai trò** + 11 predicate · `computeHeadcount` · `computeOrgAlerts`                                     |
+| `org-allowances.test.ts` | 16  | `null ≠ 0` cho phụ cấp · **uỷ quyền** cho `stats.ts` còn nguyên                                                      |
+| `org-rates.test.ts`      | 11  | `parseRateInput` — `0` ≠ ô trống                                                                                     |
+| `org-absences.test.ts`   | 8   | đếm ngày vắng → nối thẳng vào `monthlySalaryIncome`                                                                  |
+
+🔴 **Nhóm `org-*` bổ sung 2026-08-02 vì cùng một cái bẫy nằm ở hai tầng.**
+`stats.test.ts` khoá luật _"đơn giá `0` phải thắng mặc định, đừng dùng `||`"_ ở
+tầng **tính**; `parseRateInput` mang đúng cái bẫy đó ở tầng **nhập**, và
+`deductedDayCount` nuôi thẳng tham số `deductedDays` của `monthlySalaryIncome`.
+Test đầu vào mà không test thứ tính ra đầu vào là khoá nửa sợi dây.
 
 📌 **Quy tắc thêm ca mới**: mỗi chỗ docstring viết 🔴 _"đừng làm X"_ phải có một
 ca **chứng minh X sai**. Ví dụ đang có: đơn giá riêng `0` phải thắng đơn giá mặc

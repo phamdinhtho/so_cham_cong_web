@@ -1,0 +1,325 @@
+import { describe, expect, it } from 'vitest'
+
+import type { OrgMember, OrgMembership, OrgRole, Organization } from './org'
+import {
+  ROLES_THAT_CAN_EXPORT,
+  ROLES_THAT_CAN_WRITE_ENTRIES,
+  ROLES_THAT_MANAGE_MONEY,
+  ROLES_THAT_SEE_MONEY,
+  assignableRoles,
+  canExport,
+  canManageMembers,
+  canManageMoney,
+  canSeeMoney,
+  canWriteEntries,
+  computeHeadcount,
+  computeOrgAlerts,
+  inviteExpired,
+  isMonthlySalary,
+  isOwner,
+  orgPayPeriodEndDay,
+  orgStandardWorkDays,
+} from './org'
+
+/**
+ * Test cho `org.ts` — **luật vai trò** của chế độ Doanh nghiệp.
+ *
+ * ⚠️ Đọc trước khi tin quá tay: 4 danh sách dưới đây chỉ dùng để **bố cục** (ẩn cột
+ * tiền luôn rỗng, ẩn nút chắc chắn 403). **Backend mới là nơi chặn.** Test này
+ * không phải test bảo mật — nó khoá lại **ý định**, vì mỗi danh sách đều có một vai
+ * **cố ý vắng mặt** và đó là loại luật dễ bị "dọn cho gọn" nhất.
+ */
+
+const ALL_ROLES: OrgRole[] = ['OWNER', 'MANAGER', 'ACCOUNTANT', 'MEMBER']
+
+const member = (over: Partial<OrgMember> = {}): OrgMember => ({
+  id: 'm-1',
+  display_name: 'Thợ A',
+  phone_number: null,
+  note: null,
+  role: 'MEMBER',
+  status: 'ACTIVE',
+  is_managed: false,
+  has_account: true,
+  pending_invite: null,
+  ...over,
+})
+
+const org = (over: Partial<Organization> = {}): Organization => ({
+  id: 'o-1',
+  name: 'Tổ chức A',
+  size: 'SMALL',
+  require_approval: false,
+  ...over,
+})
+
+const membership = (o: Partial<Organization> = {}): OrgMembership => ({
+  organization: org(o),
+  role: 'OWNER',
+  member_id: 'm-1',
+})
+
+describe('4 danh sách vai trò — gương của backend', () => {
+  /*
+   * 🔴 Đối chiếu tay với
+   * `so_cham_cong_backend/src/modules/identity/organization/organization.permission.ts`
+   * (khớp 100% lúc viết test này, 2026-08-02).
+   *
+   * ⚠️ Cố ý **KHÔNG** đọc file backend lúc chạy test: đó là repo khác, và một unit
+   * test phụ thuộc đường dẫn ngoài repo sẽ đỏ trên Vercel build (nơi chỉ có repo
+   * này). Nên đây là bản chép cứng — nó bắt được việc *web tự đổi*, không bắt được
+   * việc *backend đổi mà web không biết*. Chỗ hở đó chỉ smoke test HTTP thật lấp được.
+   */
+  it('nội dung đúng từng danh sách', () => {
+    expect(ROLES_THAT_SEE_MONEY).toEqual(['OWNER', 'ACCOUNTANT', 'MEMBER'])
+    expect(ROLES_THAT_CAN_EXPORT).toEqual(['OWNER', 'ACCOUNTANT'])
+    expect(ROLES_THAT_CAN_WRITE_ENTRIES).toEqual(['OWNER', 'MANAGER'])
+    expect(ROLES_THAT_MANAGE_MONEY).toEqual(['OWNER', 'ACCOUNTANT'])
+  })
+
+  it('🔴 Quản lý KHÔNG thấy tiền — chấm hộ được nhưng không thấy tiền (O11 REQ-8)', () => {
+    expect(canSeeMoney('MANAGER')).toBe(false)
+    expect(canManageMoney('MANAGER')).toBe(false)
+    expect(canExport('MANAGER')).toBe(false)
+    // Nhưng vẫn chấm công được — đó chính là lý do vai này tồn tại.
+    expect(canWriteEntries('MANAGER')).toBe(true)
+  })
+
+  it('🔴 Kế toán đọc tiền nhưng KHÔNG chấm công', () => {
+    expect(canSeeMoney('ACCOUNTANT')).toBe(true)
+    expect(canManageMoney('ACCOUNTANT')).toBe(true)
+    expect(canWriteEntries('ACCOUNTANT')).toBe(false)
+  })
+
+  it('🔴 Nhân sự XEM được tiền của mình nhưng không TỰ GHI, không xuất file', () => {
+    // Nếu tự ghi được, "tôi đã ứng 5 triệu" thành điều thợ tự khai và số thực nhận
+    // trên phiếu công không còn là chứng từ.
+    expect(canSeeMoney('MEMBER')).toBe(true)
+    expect(canManageMoney('MEMBER')).toBe(false)
+    expect(canExport('MEMBER')).toBe(false)
+    expect(canWriteEntries('MEMBER')).toBe(false)
+  })
+
+  it('Chủ làm được mọi thứ', () => {
+    for (const can of [canSeeMoney, canManageMoney, canExport, canWriteEntries]) {
+      expect(can('OWNER')).toBe(true)
+    }
+  })
+
+  /*
+   * Hai bất biến **giữa** các danh sách. Chúng không được viết ra ở đâu trong code —
+   * chỉ tồn tại trong đầu người viết — nên đây là chỗ duy nhất chúng được ghi lại.
+   */
+  it('bất biến: ghi được tiền ⇒ phải xem được tiền', () => {
+    for (const role of ROLES_THAT_MANAGE_MONEY) expect(canSeeMoney(role)).toBe(true)
+  })
+
+  it('bất biến: xuất được file ⇒ phải xem được tiền', () => {
+    for (const role of ROLES_THAT_CAN_EXPORT) expect(canSeeMoney(role)).toBe(true)
+  })
+})
+
+describe('canManageMembers / isOwner', () => {
+  it('thêm/mời/gỡ người: Chủ + Quản lý; Kế toán KHÔNG', () => {
+    expect(canManageMembers('OWNER')).toBe(true)
+    expect(canManageMembers('MANAGER')).toBe(true)
+    expect(canManageMembers('ACCOUNTANT')).toBe(false)
+    expect(canManageMembers('MEMBER')).toBe(false)
+  })
+
+  it('isOwner đúng một vai', () => {
+    expect(ALL_ROLES.filter(isOwner)).toEqual(['OWNER'])
+  })
+})
+
+describe('assignableRoles', () => {
+  it('🔴 OWNER KHÔNG BAO GIỜ chọn được — nâng quyền phải qua transfer-ownership', () => {
+    // Cho chọn ở đây là mời gọi trạng thái "2 Owner hoặc 0 Owner".
+    expect(assignableRoles(true)).not.toContain('OWNER')
+    expect(assignableRoles(false)).not.toContain('OWNER')
+  })
+
+  it('Kế toán chỉ chọn được khi backend đang chạy đã có v2', () => {
+    expect(assignableRoles(true)).toEqual(['MEMBER', 'MANAGER', 'ACCOUNTANT'])
+    expect(assignableRoles(false)).toEqual(['MEMBER', 'MANAGER'])
+  })
+})
+
+describe('computeHeadcount', () => {
+  const TODAY = '2026-08-02'
+
+  it('dải số phải CỘNG LẠI ĐÚNG với bảng ngay dưới nó', () => {
+    const h = computeHeadcount(
+      [
+        member({ id: 'a', role: 'OWNER' }),
+        member({ id: 'b', role: 'MANAGER', status: 'INACTIVE' }),
+        member({ id: 'c', is_managed: true, has_account: false }),
+      ],
+      TODAY,
+    )
+    expect(h.total).toBe(3)
+    expect(h.active).toBe(2)
+    expect(h.inactive).toBe(1)
+    // Đây là lý do hàm tồn tại: đếm ở nhiều chỗ là cách chắc nhất để 2 số lệch nhau.
+    expect(h.active + h.inactive).toBe(h.total)
+    expect(h.managed).toBe(1)
+    expect(h.withAccount).toBe(2)
+  })
+
+  it('byRole luôn đủ 4 khoá, kể cả vai không có ai', () => {
+    const h = computeHeadcount([member({ role: 'OWNER' })], TODAY)
+    // UI đọc thẳng `byRole.ACCOUNTANT` — thiếu khoá là `undefined` chảy vào chỗ hiện số.
+    expect(h.byRole).toEqual({ OWNER: 1, MANAGER: 0, ACCOUNTANT: 0, MEMBER: 0 })
+  })
+
+  it('leftCount: chỉ đếm mốc nghỉ việc ĐÃ QUA, so sánh chuỗi không dựng Date', () => {
+    const h = computeHeadcount(
+      [
+        member({ id: 'a', left_at: '2026-07-01' }), // đã nghỉ
+        member({ id: 'b', left_at: TODAY }), // nghỉ đúng hôm nay → tính
+        member({ id: 'c', left_at: '2026-12-31' }), // sẽ nghỉ, chưa tính
+        member({ id: 'd', left_at: null }), // tổ chức không quản lý mốc
+        member({ id: 'e' }), // backend chưa biết khái niệm mốc (undefined)
+      ],
+      TODAY,
+    )
+    expect(h.leftCount).toBe(2)
+  })
+
+  it('đếm lời mời đang chờ', () => {
+    const h = computeHeadcount(
+      [
+        member({ id: 'a', pending_invite: { id: 'i-1', expires_at: '2026-12-31T00:00:00Z' } }),
+        member({ id: 'b' }),
+      ],
+      TODAY,
+    )
+    expect(h.pendingInvites).toBe(1)
+  })
+
+  it('tổ chức rỗng không ra NaN', () => {
+    const h = computeHeadcount([], TODAY)
+    expect(h).toMatchObject({ total: 0, active: 0, inactive: 0, leftCount: 0 })
+  })
+})
+
+describe('inviteExpired', () => {
+  const NOW = new Date('2026-08-02T12:00:00Z')
+
+  it('quá hạn → true, còn hạn → false', () => {
+    expect(inviteExpired({ id: 'i', expires_at: '2026-08-01T12:00:00Z' }, NOW)).toBe(true)
+    expect(inviteExpired({ id: 'i', expires_at: '2026-08-03T12:00:00Z' }, NOW)).toBe(false)
+  })
+
+  it('đúng mốc chưa coi là hết hạn (`<` chứ không `<=`)', () => {
+    expect(inviteExpired({ id: 'i', expires_at: '2026-08-02T12:00:00Z' }, NOW)).toBe(false)
+  })
+})
+
+describe('computeOrgAlerts', () => {
+  const TODAY_ORG = org()
+
+  it('🔴 vai không quản lý người thì KHÔNG thấy cảnh báo nào', () => {
+    for (const role of ['MEMBER', 'ACCOUNTANT'] as OrgRole[]) {
+      expect(computeOrgAlerts([member()], org({ invite_enabled: false }), role, true)).toEqual([])
+    }
+  })
+
+  it('tắt mời → cảnh báo', () => {
+    const alerts = computeOrgAlerts([], org({ invite_enabled: false }), 'OWNER', true)
+    expect(alerts).toContainEqual({ key: 'alertInviteOff' })
+  })
+
+  it('`invite_enabled` VẮNG không phải là tắt — `=== false` chứ không falsy', () => {
+    // Backend chưa deploy / không trả field ⇒ không được báo động giả.
+    // Danh sách có sẵn người kế nhiệm để cô lập đúng một cảnh báo đang xét.
+    const healthy = [member({ id: 'a', role: 'OWNER' }), member({ id: 'b' })]
+    expect(computeOrgAlerts(healthy, org(), 'OWNER', true)).toEqual([])
+    expect(computeOrgAlerts(healthy, org({ invite_enabled: true }), 'OWNER', true)).toEqual([])
+  })
+
+  it('nhân sự chấm hộ chưa từng được mời — lý do #1 Owner tưởng đã thêm người xong', () => {
+    const alerts = computeOrgAlerts(
+      [
+        member({ id: 'a', is_managed: true, has_account: false, pending_invite: null }),
+        member({ id: 'b', is_managed: true, has_account: false, pending_invite: null }),
+        // Đã mời rồi → không tính
+        member({
+          id: 'c',
+          is_managed: true,
+          has_account: false,
+          pending_invite: { id: 'i', expires_at: '2026-12-31T00:00:00Z' },
+        }),
+      ],
+      TODAY_ORG,
+      'MANAGER',
+      false,
+    )
+    expect(alerts).toContainEqual({ key: 'alertManagedNoInvite', count: 2 })
+  })
+
+  it('lời mời hết hạn được đếm riêng', () => {
+    const alerts = computeOrgAlerts(
+      [member({ pending_invite: { id: 'i', expires_at: '2020-01-01T00:00:00Z' } })],
+      TODAY_ORG,
+      'OWNER',
+      false,
+    )
+    expect(alerts).toContainEqual({ key: 'alertInviteExpired', count: 1 })
+  })
+
+  it('không có người kế nhiệm: chỉ báo cho Chủ, và chỉ khi có v2', () => {
+    const noSuccessor = [member({ id: 'a', role: 'OWNER' })]
+    const has = (role: OrgRole, v2: boolean) =>
+      computeOrgAlerts(noSuccessor, TODAY_ORG, role, v2).some((a) => a.key === 'alertNoSuccessor')
+
+    expect(has('OWNER', true)).toBe(true)
+    // Quản lý không phải người chuyển quyền được → không phải cảnh báo của họ.
+    expect(has('MANAGER', true)).toBe(false)
+    // Chưa có v2 thì endpoint chuyển quyền chưa tồn tại → báo cũng không làm gì được.
+    expect(has('OWNER', false)).toBe(false)
+  })
+
+  it('có người đủ điều kiện kế nhiệm → im lặng', () => {
+    const alerts = computeOrgAlerts(
+      [member({ id: 'a', role: 'OWNER' }), member({ id: 'b', has_account: true })],
+      TODAY_ORG,
+      'OWNER',
+      true,
+    )
+    expect(alerts.some((a) => a.key === 'alertNoSuccessor')).toBe(false)
+  })
+})
+
+describe('orgPayPeriodEndDay / orgStandardWorkDays', () => {
+  it('vắng ngày chốt → 0 = tháng dương lịch (suy giảm đúng, không phải lỗi)', () => {
+    expect(orgPayPeriodEndDay(membership())).toBe(0)
+    expect(orgPayPeriodEndDay(membership({ pay_period_end_day: 25 }))).toBe(25)
+  })
+
+  it('vắng số ngày chuẩn → 26 = mặc định THẬT của sản phẩm (DB `NOT NULL DEFAULT 26`)', () => {
+    expect(orgStandardWorkDays(membership())).toBe(26)
+    expect(orgStandardWorkDays(membership({ standard_work_days: 24 }))).toBe(24)
+  })
+
+  /*
+   * ⚠️ Docstring viết "⛔ Đừng để `0` lọt qua đây", nhưng `?? 26` chỉ chặn
+   * `undefined`/`null` — `0` đi thẳng qua. Ghi lại hành vi **đang chạy**, không phải
+   * hành vi mong muốn. Hậu quả nếu xảy ra: `monthlySalaryIncome` rơi vào nhánh lưới
+   * an toàn `standardWorkDays <= 0` và trả **nguyên lương**, tức mọi ngày vắng không
+   * trừ gì cả. Một CHECK ở DB đang chặn nguồn, nên đây là phòng dữ liệu lạ.
+   */
+  it('⚠️ `standard_work_days = 0` KHÔNG bị chặn ở hàm này', () => {
+    expect(orgStandardWorkDays(membership({ standard_work_days: 0 }))).toBe(0)
+  })
+})
+
+describe('isMonthlySalary', () => {
+  it('vắng `salary_model` ⇒ khoán (mặc định), không phải lương tháng', () => {
+    // Đảo chiều ở đây là "hôm bật tính năng, mọi kế toán và bảo vệ mất sạch lương".
+    expect(isMonthlySalary({})).toBe(false)
+    expect(isMonthlySalary({ salary_model: undefined })).toBe(false)
+    expect(isMonthlySalary({ salary_model: 'PIECE_RATE' })).toBe(false)
+    expect(isMonthlySalary({ salary_model: 'MONTHLY' })).toBe(true)
+  })
+})
