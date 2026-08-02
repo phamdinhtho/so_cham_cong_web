@@ -8,10 +8,12 @@ import { resolveAppMode } from '@/lib/mode-server'
 import {
   canSeeMoney,
   orgPayPeriodEndDay,
+  orgStandardWorkDays,
   type OrgMember,
   type OrgMembership,
 } from '@/lib/org'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+import { deductedDayCount, groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
@@ -35,6 +37,7 @@ import {
   computePeriodStats,
   hasCustomPayPeriod,
   isWithinSpan,
+  monthlySalaryIncome,
   monthSpanLabelParts,
   netIncomeFrom,
   parseAnchor,
@@ -372,7 +375,7 @@ async function OrgSlipSection({
    * tầng 3 của `resolve_rate`. Thiếu nó thì tiền tính bằng đơn giá **chung**, tức
    * **con số sai** trên tờ giấy hai bên sắp ký, và lệch với `/overview` cho cùng kỳ.
    */
-  const [entries, orgWorkTypes, memberRates, advances, orgAllowances] = await requireSession(
+  const [entries, orgWorkTypes, memberRates, advances, orgAllowances, absences] = await requireSession(
     locale,
     () =>
       Promise.all([
@@ -410,6 +413,7 @@ async function OrgSlipSection({
         canSeeMoney(role)
           ? apiFetch<OrgAllowance[]>('/allowances?scope=org')
           : Promise.resolve([] as OrgAllowance[]),
+      apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
       ]),
   )
 
@@ -430,6 +434,42 @@ async function OrgSlipSection({
    */
   const slipAllowanceIncome =
     orgAllowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
+
+  /*
+   * ══════════════════════════════════════════════════════════════════════════════
+   * 🔴 O17 REQ-4.2 — người này hưởng lương tháng thì TỜ PHIẾU ĐỔI HÌNH DẠNG
+   * ══════════════════════════════════════════════════════════════════════════════
+   *
+   * Không phải ẩn bớt vài dòng: bảng *"ngày × loại công × giờ × thành tiền"* của họ sẽ
+   * **trống rỗng** và không giải thích được con số cuối. Thay bằng bảng *"những ngày bị
+   * trừ + lý do"*, tức đúng thứ trả lời câu *"vì sao thực nhận thấp hơn lương"*.
+   *
+   * ⚠️ `base_salary` **vắng key** với Quản lý — nhưng Quản lý cũng `hideMoney`, nên tờ
+   * phiếu của họ không có số tiền nào. Dùng `?? 0` ở đây sẽ in "lương cơ bản 0 đ" lên
+   * một tờ chứng từ; để `undefined` thì nhánh dưới không chạy và phiếu không có dòng đó.
+   */
+  const isMonthly = target.salary_model === 'MONTHLY'
+  const memberAbsences = groupAbsencesByMember(absences).get(target.id) ?? []
+  const monthlyBlock =
+    isMonthly && typeof target.base_salary === 'number'
+      ? {
+          baseSalary: target.base_salary,
+          standardWorkDays: orgStandardWorkDays(membership),
+          absences: memberAbsences,
+        }
+      : undefined
+
+  /*
+   * Thu nhập kỳ của họ — qua **`monthlySalaryIncome()`**, hàm duy nhất có công thức này.
+   * Bằng `0` khi không phải nhóm lương tháng, để phép cộng bên dưới không phải rẽ nhánh.
+   */
+  const monthlyIncome = monthlyBlock
+    ? monthlySalaryIncome({
+        baseSalary: monthlyBlock.baseSalary,
+        deductedDays: deductedDayCount(groupAbsencesByMember(absences), target.id),
+        standardWorkDays: monthlyBlock.standardWorkDays,
+      })
+    : 0
 
   let slipAdvances = 0
   let slipDeductions = 0
@@ -532,13 +572,25 @@ async function OrgSlipSection({
       stats={{
         totalWorkUnits: totals.workUnits ?? 0,
         totalHours,
-        totalIncome: totals.income ?? 0,
+        /*
+         * 🔴 Nhóm lương tháng: thu nhập là `monthlyIncome`, **không** phải tổng bản ghi
+         * công. Họ có thể còn bản ghi cũ từ hồi hưởng khoán — cộng cả hai là in **hai
+         * lần tiền của cùng một khoảng thời gian** lên một tờ chứng từ sắp được ký.
+         *
+         * `WorkSlip` không render "Tổng thu nhập" cho biến thể lương tháng (nó hiện
+         * "Lương cơ bản" thay), nhưng vẫn truyền đúng để `netIncome` bên dưới đúng.
+         */
+        totalIncome: monthlyBlock ? monthlyIncome : (totals.income ?? 0),
         ...(withMoney
           ? {
               totalAdvances: slipAdvances,
               totalDeductions: slipDeductions,
+              /*
+               * **Cùng** `netIncomeFrom` cho cả hai nhóm (REQ-2.5) — chỉ khác nguồn
+               * `entriesIncome`. Tạm ứng và khoản trừ áp giống hệt nhau.
+               */
               netIncome: netIncomeFrom({
-                entriesIncome: totals.income ?? 0,
+                entriesIncome: monthlyBlock ? monthlyIncome : (totals.income ?? 0),
                 allowanceIncome: slipAllowanceIncome,
                 totalAdvances: slipAdvances,
                 totalDeductions: slipDeductions,
@@ -546,6 +598,7 @@ async function OrgSlipSection({
             }
           : {}),
       }}
+      monthly={monthlyBlock}
       hideMoney={!withMoney}
       showWorkplaceColumn={false}
       /* Quản lý không thấy tiền ở bất kỳ trạng thái nào → không render nút bật/tắt. */

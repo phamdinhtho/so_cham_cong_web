@@ -37,6 +37,22 @@ export interface WorkSlipTotals {
   netIncome?: number
 }
 
+/**
+ * Biến thể **lương tháng cố định** (O17 REQ-4.2) — khi có, phiếu đổi **bảng** và **khối
+ * tổng**, nhưng giữ nguyên toàn bộ khung: đầu phiếu, `@media print`, chỗ ký hai bên.
+ *
+ * 🔴 Giữ chung một component thay vì tách phiếu thứ hai là **có chủ đích**: hai nhân sự
+ * của **cùng một công ty** phải cầm hai tờ giấy trông giống nhau. Một tờ lệch lề, lệch
+ * chỗ ký, lệch cỡ chữ sẽ tự nói rằng nó là thứ khác — đúng lúc hai bên đang đối soát.
+ */
+export interface WorkSlipMonthly {
+  baseSalary: number
+  /** Mẫu số của `lương ngày` — `organizations.standard_work_days`. */
+  standardWorkDays: number
+  /** Những ngày **bị trừ**, kèm lý do. Rỗng = đi làm đủ, và đó là tin **tốt**. */
+  absences: { id: string; date: string; reason: string }[]
+}
+
 export interface WorkSlipRow {
   id: string
   date: string
@@ -84,6 +100,7 @@ export function WorkSlip({
   backHref = '/reconcile',
   backLabel,
   toolbarExtra,
+  monthly,
 }: {
   locale: string
   personName: string
@@ -133,8 +150,19 @@ export function WorkSlip({
    * tốn một tờ giấy.
    */
   toolbarExtra?: ReactNode
+  /** Biến thể **lương tháng cố định** — O17 REQ-4.2. Vắng ⇒ phiếu khoán như cũ. */
+  monthly?: WorkSlipMonthly
 }) {
   const t = useTranslations('slip')
+  /*
+   * Biến **thứ hai**, namespace `org` — khoá của O17 nằm ở đó, dùng chung với
+   * `OrgSalaryModelPanel` và `OrgAbsenceRow`.
+   *
+   * 🔴 Tên khác `t` là bắt buộc: `check-messages` dò biến ↔ namespace bằng regex không
+   * có phạm vi, nên hai lần khai **cùng một tên** với hai namespace làm nó bỏ qua trọn
+   * file — và chính lớp đó đã bắt được một lỗi runtime thật ở O13.
+   */
+  const tOrg = useTranslations('org')
 
   const money = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
@@ -194,6 +222,40 @@ export function WorkSlip({
 
         {rows.length === 0 ? (
           <p className={s.empty}>{t('empty')}</p>
+        ) : monthly ? (
+          /*
+           * 🔴 Bảng của nhóm **lương tháng** — O17 REQ-4.2.
+           *
+           * Không phải bảng cũ ẩn bớt cột: nó liệt kê **những ngày bị trừ**, tức đúng
+           * thứ giải thích vì sao thực nhận thấp hơn lương. Bảng ngày × loại công ×
+           * giờ ở đây sẽ trống rỗng và **không giải thích được gì**.
+           */
+          <table className={s.table}>
+            <thead>
+              <tr>
+                <th scope="col">{tOrg('advanceDate')}</th>
+                <th scope="col">{tOrg('absenceReasonLabel')}</th>
+                {hideMoney ? null : (
+                  <th scope="col" className={s.numCol}>
+                    {tOrg('absenceDeducted')}
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {monthly.absences.map((a) => (
+                <tr key={a.id}>
+                  <td>{ddMM(a.date)}</td>
+                  <td className={s.noteCol}>{a.reason}</td>
+                  {hideMoney ? null : (
+                    <td className={s.numCol}>
+                      − {money.format(Math.round(monthly.baseSalary / monthly.standardWorkDays))}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <table className={s.table}>
             <thead>
@@ -240,14 +302,45 @@ export function WorkSlip({
         )}
 
         <section className={s.totals}>
-          <div className={s.totalRow}>
-            <span>{t('totalWorkUnits')}</span>
-            <strong>{decimal.format(stats.totalWorkUnits)}</strong>
-          </div>
-          <div className={s.totalRow}>
-            <span>{t('totalHours')}</span>
-            <strong>{decimal.format(stats.totalHours)}</strong>
-          </div>
+          {monthly ? (
+            /*
+             * 🔴 Nhóm lương tháng **không có** "tổng công" và "tổng giờ" trên phiếu.
+             *
+             * Không phải ẩn cho gọn: hai con số đó **không tham gia** vào thu nhập của
+             * họ. In chúng lên một tờ chứng từ hai bên sắp ký là mời người đọc nhân
+             * chúng với một đơn giá nào đó và ra một con số thứ hai.
+             *
+             * Thay bằng đúng ba dòng giải thích được con số cuối: lương cơ bản, số ngày
+             * bị trừ, và tiền bị trừ.
+             */
+            <>
+              {hideMoney ? null : (
+                <div className={s.totalRow}>
+                  <span>{tOrg('salaryBaseLabel')}</span>
+                  <strong>{money.format(Math.round(monthly.baseSalary))}</strong>
+                </div>
+              )}
+              <div className={s.totalRow}>
+                <span>{tOrg('absenceDeducted')}</span>
+                <strong>
+                  {monthly.absences.length === 0
+                    ? DASH
+                    : tOrg('absenceCount', { count: monthly.absences.length })}
+                </strong>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={s.totalRow}>
+                <span>{t('totalWorkUnits')}</span>
+                <strong>{decimal.format(stats.totalWorkUnits)}</strong>
+              </div>
+              <div className={s.totalRow}>
+                <span>{t('totalHours')}</span>
+                <strong>{decimal.format(stats.totalHours)}</strong>
+              </div>
+            </>
+          )}
           {dayOffCount ? (
             <div className={s.totalRow}>
               <span>{t('dayOffCount')}</span>
