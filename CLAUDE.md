@@ -153,6 +153,30 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 
   📌 4 endpoint mới đều **nằm sau cờ** `orgV2Enabled()` — danh sách sau cờ giờ là **8**, không phải 6.
 
+  🔴 **Công trình / địa điểm cấp tổ chức (O12) — XONG 2026-08-02**
+  (`../specs/org_workplaces/`, api 8/8 + web 10/11): danh mục ở `/settings`
+  (`OrgWorkplaceManager`) · ô chọn khi chấm công ở `/entries` · bộ lọc bảng công ở
+  `/overview`. Logic thuần ở `lib/org-workplaces.ts`.
+
+  ⚠️ **Vai trò ở đây NGƯỢC với mọi khối tổ chức trước nó**: đọc = **mọi vai, kể cả Quản
+  lý**; ghi = **chỉ Chủ**. Tên công trình **không phải trường tiền**, và Quản lý là người
+  cần nó nhiều nhất khi chấm công. Đừng "dọn cho gọn" bằng `canSeeMoney(role)` — sẽ **ẩn
+  oan** cả khối khỏi đúng người dùng nó, và backend vẫn trả 200 nên không có gì kêu.
+
+  🔴 **Xoá rẽ hai nhánh do SERVER quyết, client không đoán được**: còn bản ghi công hoặc
+  khoản tạm ứng trỏ tới ⇒ **lưu trữ**; không còn ⇒ **xoá hẳn**. Câu thông báo phải đọc cờ
+  `archived` trong response — đoán ở đây là nói sai với người đang đối soát.
+
+  ⚠️ **Ô chọn công trình cần dữ liệu đi qua BA tầng**: `entries/page.tsx` (lời gọi thứ
+  **năm**, sau cờ) → `OrgDayEntries` → `OrgEntryRowForm`. Prop `workplaces` có default
+  `[]` nên đứt tầng nào cũng **không** làm `typecheck`/`lint`/`test` đỏ — ô chọn chỉ im
+  lặng biến mất. Đã đứt một lần thật, sửa 2026-08-02. Và hàng đang sửa **phải** nhận
+  `workplace_id: entry.workplace_id`, thiếu nó là lần Lưu kế tiếp ghi `null` đè lên.
+
+  📌 O12 đặt **4** endpoint sau cờ `orgV2Enabled()` — `GET`/`POST /workplaces?scope=org`
+  và `PUT`/`DELETE /workplaces/:id?scope=org`. (Backend A5 nhận `scope` trên **5** route;
+  web chưa dùng `GET /workplaces/:id`.)
+
   **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
   khoá sổ (O5) · xuất CSV/ảnh **bảng công** tổ chức (O5/O14 — khác với xuất **nhật ký**,
   cái đó đã có).

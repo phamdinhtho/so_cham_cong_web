@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
+import { WEB_ERROR_CODE } from '@/lib/api-types'
+import { orgV2Enabled } from '@/lib/org'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 
 /**
@@ -26,6 +28,25 @@ import type { OrgWorkplace } from '@/lib/org-workplaces'
  * Không lỗi, không cảnh báo, và người dùng sẽ bấm lại vài lần nữa.
  *
  * Vì thế mọi đường dẫn ở đây đi qua `ORG_SCOPE`, không viết chuỗi rời từng chỗ.
+ *
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 …VÀ `?scope=org` CHỈ CÓ TÁC DỤNG KHI BACKEND ĐANG CHẠY ĐÃ CÓ A5
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Cảnh báo ở trên nói về việc **quên** viết scope. Nhưng có một đường thứ hai dẫn tới
+ * **đúng cùng một hậu quả** mà không ai quên gì cả: backend chưa deploy A5 **đọc được**
+ * `scope=org` (nó đã là giá trị hợp lệ từ 31/07) nhưng **không xử lý** nó — request đi
+ * qua, trả `201`, và hàng vừa tạo là một **"Nơi làm việc" cá nhân** của Owner.
+ *
+ * Vì thế cả ba action ghi đều gác `orgV2Enabled()` **trước** khi gọi, đúng khuôn
+ * `org-salary-actions.ts` và `org-period-actions.ts`.
+ *
+ * ⚠️ Đường đọc (`GET`) **không** gác ở đây — nó nằm ở nơi fetch (`settings/page.tsx`,
+ * `entries/page.tsx`, `overview/page.tsx`), vì trang cần biết cờ để quyết định **render
+ * hay không** chứ không chỉ để chặn lời gọi.
+ *
+ * 📌 Gác ở đây **không thừa** dù `OrgWorkplaceManager` chỉ render sau cờ: Server Action
+ * là một endpoint `POST` thật, gọi thẳng được, không đi qua lớp render nào.
  */
 
 const ORG_SCOPE = 'scope=org'
@@ -69,6 +90,8 @@ function revalidate_workplace_surfaces() {
 }
 
 export async function createOrgWorkplace(input: OrgWorkplaceInput): Promise<ActionResult> {
+  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
+
   try {
     await apiFetch<OrgWorkplace>(`/workplaces?${ORG_SCOPE}`, {
       method: 'POST',
@@ -85,6 +108,8 @@ export async function updateOrgWorkplace(
   id: string,
   input: Partial<OrgWorkplaceInput>,
 ): Promise<ActionResult> {
+  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
+
   try {
     await apiFetch<OrgWorkplace>(`/workplaces/${id}?${ORG_SCOPE}`, {
       method: 'PUT',
@@ -105,6 +130,8 @@ export async function updateOrgWorkplace(
  * sẽ làm Owner đi tìm xem tại sao công trình vẫn còn trong bảng công tháng trước.
  */
 export async function deleteOrgWorkplace(id: string): Promise<DeleteOrgWorkplaceResult> {
+  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
+
   try {
     const outcome = await apiFetch<{ archived: boolean }>(`/workplaces/${id}?${ORG_SCOPE}`, {
       method: 'DELETE',

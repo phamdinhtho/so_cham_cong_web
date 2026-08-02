@@ -4,6 +4,7 @@ import type { OrgMember, OrgRole } from '@/lib/org'
 import { canWriteEntries } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntry } from '@/lib/org-timesheet'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { OrgEntryHistory } from './OrgEntryHistory'
 import type { OrgAbsence } from '@/lib/org-absences'
 import { OrgAbsenceRow } from './OrgAbsenceRow'
@@ -41,6 +42,7 @@ export async function OrgDayEntries({
   absences,
   futureBlocked,
   selfMemberId,
+  workplaces = [],
 }: {
   locale: string
   role: OrgRole
@@ -62,6 +64,13 @@ export async function OrgDayEntries({
   absences: OrgAbsence[]
   /** `true` khi người dùng đã yêu cầu một ngày **tương lai** và ta đã kẹp lại. */
   futureBlocked: boolean
+  /**
+   * Công trình cấp tổ chức (O12 — W8), **nguyên văn** `/workplaces?scope=org` gồm cả
+   * hàng đã lưu trữ. Mặc định `[]`: trang chỉ gọi endpoint đó khi `orgV2Enabled()`, và
+   * tổ chức chưa khai công trình nào thì ô chọn **không render** (REQ-4) — màn hình
+   * trông giống hệt trước O12.
+   */
+  workplaces?: OrgWorkplace[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
 
@@ -252,12 +261,20 @@ export async function OrgDayEntries({
                         memberId={member.id}
                         date={date}
                         workTypes={workTypes}
+                        workplaces={workplaces}
                         entry={{
                           id: entry.id,
                           work_type_id: entry.work_type_id,
                           hours: entry.hours,
                           note: entry.note ?? null,
                           status: entry.status,
+                          /*
+                           * 🔴 Thiếu dòng này là **mất dữ liệu**, không phải thiếu tính
+                           * năng: `workplaceId` khởi tạo từ `entry?.workplace_id ?? ''`,
+                           * nên bỏ trống ⇒ ô chọn hiện "không gán" cho một bản ghi
+                           * **đang có** công trình, và lần Lưu kế tiếp gửi `null` đè lên.
+                           */
+                          workplace_id: entry.workplace_id,
                         }}
                         isOwner={isOwner}
                       />
@@ -295,6 +312,7 @@ export async function OrgDayEntries({
                   memberId={member.id}
                   date={date}
                   workTypes={workTypes}
+                  workplaces={workplaces}
                   // Truyền kể cả ở chế độ tạo mới (nơi lý do không dùng tới): prop
                   // bắt buộc nên TS bắt được nếu ai đó thêm luồng sửa mà quên nó.
                   isOwner={isOwner}

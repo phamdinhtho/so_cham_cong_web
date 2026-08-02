@@ -4,10 +4,11 @@ import { Link } from '@/i18n/navigation'
 import { TimesheetPanel } from '@/components/TimesheetPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import type { OrgMember, OrgMembership } from '@/lib/org'
+import { orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { requireSession } from '@/lib/require-session'
 import type { DayOff, Entry, UserSetting, WorkType, Workplace } from '@/lib/models'
 import {
@@ -234,7 +235,16 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
    * (Nếu sau này thêm "tiền xem trước" thì **phải** thêm lời gọi đó, nếu không số sẽ
    * tính bằng đơn giá **chung** → sai với tổ chức đã khai đơn giá riêng.)
    */
-  const [members, workTypes, entries, absences] = await requireSession(locale, () =>
+  /*
+   * 🔴 Công trình (O12) — **BẮT BUỘC** nằm sau cờ `orgV2Enabled()`, cùng lý do đã ghi
+   * dài ở `(app)/settings/page.tsx`: backend **đang chạy** mà chưa deploy A5 trả
+   * **200 OK kèm công trình CÁ NHÂN của người gọi**, không 400, không 404. Ở màn này
+   * hậu quả nặng hơn màn Thiết lập — nó không chỉ *hiện sai*, nó **ghi sai**: người
+   * dùng gán một `workplace_id` thuộc về chính họ vào bản ghi công của cả đội.
+   */
+  const readWorkplaces = orgV2Enabled()
+
+  const [members, workTypes, entries, absences, workplaces] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgMember[]>('/organizations/members'),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -245,6 +255,17 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
        * Cùng `from`=`to` như `/entries` — màn này hỏi về **một ngày**.
        */
       apiFetch<OrgAbsence[]>(`/member-absences?from=${date}&to=${date}`),
+      /*
+       * Lời gọi **thứ năm, thêm cho O12** — W8.
+       *
+       * ⚠️ **KHÔNG** lọc `is_archived` ở đây. `OrgEntryRowForm` cần cả hàng đã lưu trữ
+       * để giữ nguyên công trình của một bản ghi cũ đang trỏ tới nó; lọc ở đây thì
+       * `<select>` tự nhảy sang mục khác và một lần Lưu bình thường sẽ **âm thầm đổi
+       * công trình**. Nó tự lọc cho ô tạo-mới.
+       */
+      readWorkplaces
+        ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org')
+        : Promise.resolve([] as OrgWorkplace[]),
     ]),
   )
 
@@ -260,6 +281,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
       futureBlocked={futureBlocked}
       selfMemberId={membership.member_id}
       absences={absences}
+      workplaces={workplaces}
     />
   )
 }

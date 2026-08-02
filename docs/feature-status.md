@@ -65,7 +65,8 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 | **O9**                   | Tạm ứng & khoản trừ cấp tổ chức              | ✅                           | `(app)/reconcile/` — `OrgReconcile.tsx` · `OrgAdvanceForm.tsx` · `org-advance-actions.ts` · `org-advance-types.ts` · `OrgReconcile.module.css` · `netIncomeFrom()` trong `lib/stats.ts` (**nguồn duy nhất** của phép thực nhận, dùng chung với `/slip`) (`../specs/org_advance_deduction/`, api 11/11 + web 10/11). Ghi tiền: **Chủ + Kế toán**; Quản lý không thấy tiền ở bất kỳ trạng thái nào                                                              |
 | **O13**                  | Kỳ lương tổ chức                             | ✅                           | `lib/org.ts` (`orgPayPeriodEndDay`) · `components/OrgPeriodNav.tsx` · `OrgPeriodSettingsForm.tsx` · `settings/org-period-actions.ts` · 3 màn dùng kỳ tổ chức (`/overview`, `/reconcile`, `/slip`) + nút chuyển kỳ · `dayHeadLabel` trong `lib/org-timesheet.ts` (`../specs/org_pay_period/`, api 6/6 + web 11/12). 🔴 Ghi đi qua `PATCH /organizations` nên **nằm sau cờ** `orgV2Enabled()`; **đọc thì không** — vắng field ⇒ suy giảm về tháng dương lịch |
 | **O17**                  | Mô hình lương tháng cố định                  | ✅                           | `lib/stats.ts` (**`monthlySalaryIncome()`** — nguồn duy nhất) · `lib/org-absences.ts` · `components/OrgSalaryModelPanel.tsx` · `entries/OrgAbsenceRow.tsx` + `org-absence-actions.ts` · `settings/org-salary-actions.ts` · biến thể lương tháng của `WorkSlip` · `/reconcile` cộng hai nhóm · matrix hiện `—` (`../specs/org_monthly_salary/`, api 8/8 + web 14/15). 🔴 4 endpoint mới **nằm sau cờ** `orgV2Enabled()` |
-| **O4–O8, O10, O12, O14, O15** | Đồng bộ offline → Bảng công ký được | 📋                           | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới                                                                                                                                                                                                                                                                                                                                                                                        |
+| **O12**                  | Công trình / địa điểm cấp tổ chức            | ✅                           | `lib/org-workplaces.ts` (+ `.test.ts`) · `components/OrgWorkplaceManager.tsx` (**dùng lại** `OrgWorkTypeManager.module.css`) · `settings/org-workplace-actions.ts` · ô chọn ở `entries/OrgEntryRowForm.tsx` (dữ liệu từ `entries/page.tsx` → `OrgDayEntries.tsx`) · bộ lọc ở `/overview` (`../specs/org_workplaces/`, api 8/8 + web 10/11). 🔴 **Nằm sau cờ** `orgV2Enabled()` ở **cả hai** màn — chưa deploy A5 thì `?scope=org` trả **công trình CÁ NHÂN** kèm `200 OK`. ⚪ Vai trò: đọc = **mọi vai kể cả Quản lý** (không phải trường tiền), ghi = **chỉ Chủ** |
+| **O4–O8, O10, O14, O15** | Đồng bộ offline → Bảng công ký được | 📋                           | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới                                                                                                                                                                                                                                                                                                                                                                                        |
 | **O19**                  | Phiếu công cho nhân sự không tài khoản       | ✅                           | `(app)/slip/page.tsx` nhánh `OrgSlipSection` + `OrgSlipMemberPicker` · `slip.module.css` · dùng lại `components/WorkSlip.tsx` (nới kiểu `WorkSlipTotals`/`WorkSlipRow`). **Không API mới**. ✅ `đã tạm ứng`/`thực nhận` **đã có từ 2026-08-01** (O9). Còn thiếu: ngày nghỉ cấp tổ chức (P7 chưa có bản tổ chức)                                                                                                                                                |
 | **O18, O20–O27**         | Nhập file máy chấm công → Chi phí công trình | 📋                           | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md)                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -105,6 +106,21 @@ này** — chúng không chặn ở đâu cả, chỉ là chưa ai làm:
 **hiện chưa được đặt** trong `.env.local`. Nên làm chúng bây giờ nghĩa là ship ra **vô
 hình** cho tới khi backend đang chạy có 6 endpoint `v2` — không sai, nhưng phải biết
 trước để không tưởng là mình vừa giao một tính năng người dùng thấy được.
+
+🔴 **Chế độ hỏng nguy hiểm hơn nằm ở chiều ngược lại — cờ BẬT mà backend cũ** (gặp thật
+2026-08-02, tốn phần lớn một buổi để tìm ra). Cờ đọc `process.env`, nên nó **cũng đến từ
+shell** chứ không chỉ `.env.local`: `next dev` khởi động với `ORG_V2_ENDPOINTS=1` trong
+khi backend đang chạy chưa có `?scope=org` cho endpoint đó. Kết quả **không phải 400/404**
+mà là `200 OK` + danh sách **cá nhân** của người gọi — với `/workplaces` là 0 hàng, nên
+màn Thiết lập nói _"Chưa có công trình nào"_ trong khi DB có.
+
+Hai điều rút ra, cả hai đều khó thấy:
+
+1. **Đọc `API_BASE_URL` của tiến trình, đừng đọc `.env.local`.** Hôm đó `.env.local` ghi
+   `:3002` còn tiến trình dùng `:3012` — hai backend khác nhau, cùng một DB, lệch nhau
+   **một commit**. Không có gì trên màn hình nói ra điều đó.
+2. **`typecheck` + `lint` + `test` đều xanh** với dữ liệu rỗng giả. Lớp duy nhất bắt được
+   là **tải HTML thật** (`scripts/smoke-org-pages.mjs`) — xem [testing.md](testing.md).
 
 📌 Lý do đang ghi cho O11 (_"nhật ký sẽ rỗng tới khi O3 gọi `record()`"_) **đúng một
 nửa**: nhật ký _công_ thì rỗng thật, nhưng **thao tác nhân sự** (đổi vai trò, gỡ
