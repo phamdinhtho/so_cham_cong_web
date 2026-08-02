@@ -49,7 +49,8 @@
     "ORG_009": "Your role cannot see amounts here. That is by design, not a missing permission — only Owners and Accountants can.",
     "WORKPLACE_004": "That rate no longer exists — someone may have just removed it. Reload and try again.",
     "WORKPLACE_005": "This person and work type already have a rate — someone may have just created it. Reload and edit the existing value.",
-    "WEB_ORG_PERIOD_INVALID": "The cut-off day must be 1–28, or choose \"Calendar month\". 29/30/31 are rejected because February has no such dates."
+    "WEB_ORG_PERIOD_INVALID": "The cut-off day must be 1–28, or choose \"Calendar month\". 29/30/31 are rejected because February has no such dates.",
+    "WEB_ORG_SALARY_BASE_REQUIRED": "Choosing \"Fixed monthly salary\" requires a base salary greater than 0."
   },
   "auth": {
     "shared": {
@@ -1394,7 +1395,29 @@
     "periodDefault": "{month}/{year}",
     "periodCustom": "{month}/{year} ({start} – {end})",
     "periodPrev": "Previous period",
-    "periodNext": "Next period"
+    "periodNext": "Next period",
+    "salaryModelTitle": "Salary model",
+    "salaryModelLead": "Monthly-salary staff are calculated the other way round from piece-rate staff: full salary minus absent days, instead of adding up work units.",
+    "salaryModelPieceRate": "Piece rate",
+    "salaryModelMonthly": "Fixed monthly salary",
+    "salaryModelColumn": "Salary model",
+    "salaryBaseLabel": "Base salary",
+    "salaryBaseRequired": "Choosing \"Fixed monthly salary\" requires a base salary greater than 0.",
+    "salaryStandardDaysLabel": "Standard working days per period",
+    "salaryStandardDaysHint": "Used as the denominator for the daily rate. Defaults to 26 — the figure most places use.",
+    "salaryPerDay": "Daily rate",
+    "salarySave": "Save",
+    "salarySaving": "Saving…",
+    "salarySaved": "Saved",
+    "salaryOwnerOnlyHint": "Only the organisation owner can set the salary model.",
+    "absenceMark": "Mark absent",
+    "absenceRemove": "Remove mark",
+    "absenceReasonLabel": "Reason",
+    "absenceReasonRequired": "A reason is required — a salary deduction with no reason cannot be reconciled.",
+    "absenceNone": "No deducted days in this period.",
+    "absenceCount": "{count} deducted day(s)",
+    "absenceDeducted": "Absence deduction",
+    "absenceTitle": "Days deducted from salary"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

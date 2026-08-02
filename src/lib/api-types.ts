@@ -77,6 +77,8 @@ export const WEB_ERROR_CODE = {
    * lời cho người dùng là tiếng Việt giải thích được, không phải một mã lỗi thô.
    */
   ORG_PERIOD_INVALID: 'WEB_ORG_PERIOD_INVALID',
+  /** O17 — chon luong thang ma khong nhap luong co ban > 0 (REQ-1.3). */
+  ORG_SALARY_BASE_REQUIRED: 'WEB_ORG_SALARY_BASE_REQUIRED',
   /**
    * `navigator.clipboard` không dùng được — nó là **secure-context only**, nên trên
    * HTTP thuần (vd. mở bằng IP trong mạng nội bộ) nó không tồn tại.

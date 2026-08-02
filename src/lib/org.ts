@@ -25,9 +25,11 @@
  * và ta **chưa** chạm tới nó. Nên code đã ở `develop` **không** đồng nghĩa với đang
  * chạy trên server mà web gọi tới.
  *
- * 6 thứ nằm sau cờ: vai trò `ACCOUNTANT` · `PATCH /organizations` ·
- * `POST /organizations/transfer-ownership` · `PATCH /members/:id/dates` ·
- * `GET /members/:id` · `GET /entry-audit-logs`.
+ * **8** thứ nằm sau cờ (was 6 — O17 thêm 2 vào 2026-08-02): vai trò `ACCOUNTANT` ·
+ * `PATCH /organizations` · `POST /organizations/transfer-ownership` ·
+ * `PATCH /members/:id/dates` · `GET /members/:id` · `GET /entry-audit-logs` ·
+ * 🆕 `PATCH /members/:id/salary` · 🆕 **toàn bộ `/member-absences`** (endpoint MỚI,
+ * nên backend đang chạy chắc chắn chưa có).
  *
  * ⚠️ **Không phải cờ bật/tắt tính năng cho người dùng.** Bật khi backend đang chạy thật
  * sự đã có chúng; bật sớm là hiện nút mà bấm vào **404 thật**.
@@ -61,6 +63,17 @@ export type OrgSize = 'SMALL' | 'MEDIUM' | 'LARGE'
  */
 export type OrgRole = 'OWNER' | 'MANAGER' | 'ACCOUNTANT' | 'MEMBER'
 
+/**
+ * Mô hình lương của **từng nhân sự** — O17. Gương của `SalaryModel` phía backend.
+ *
+ * Hai mô hình **chạy ngược chiều**: khoán **cộng** lên từ số công, lương tháng **trừ**
+ * xuống từ lương đủ. Đừng tìm cách gộp chúng vào một công thức.
+ *
+ * O22 (lương theo giờ) sẽ là giá trị **thứ ba** — cột bên backend là `STRING(20)` chứ
+ * không phải Postgres ENUM đúng vì lý do đó.
+ */
+export type SalaryModel = 'PIECE_RATE' | 'MONTHLY'
+
 export type MemberStatus = 'ACTIVE' | 'INACTIVE'
 
 export interface Organization {
@@ -86,6 +99,14 @@ export interface Organization {
    * bằng hành vi hiện tại**. Đó là cách suy giảm đúng, không phải lỗi.
    */
   pay_period_end_day?: number
+
+  /**
+   * Số ngày công **chuẩn** của kỳ — mẫu số của `lương ngày` (O17 REQ-5). Mặc định 26.
+   *
+   * Trả cho **mọi vai**, cùng lý do với `pay_period_end_day`. `?` vì backend đang chạy
+   * có thể chưa deploy O17.
+   */
+  standard_work_days?: number
 
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
@@ -138,6 +159,26 @@ export interface OrgMember {
    */
   joined_at?: string | null
   left_at?: string | null
+  /**
+   * Mô hình lương — O17 (`../../../specs/org_monthly_salary/`).
+   *
+   * Backend trả cho **mọi vai**, kể cả Quản lý: nó **không phải trường tiền**, và
+   * Quản lý *cần* nó để đọc đúng bảng công — với họ, ô "0 công" của một kế toán nghĩa
+   * là **đủ lương**, không phải **không có thu nhập**.
+   *
+   * `?` vì backend đang chạy có thể chưa deploy O17 — vắng thì coi như khoán.
+   */
+  salary_model?: SalaryModel
+  /**
+   * 🔴 **TRƯỜNG TIỀN** — key **biến mất khỏi object** khi người xem không được thấy.
+   *
+   * Luật không phải theo vai mà theo **từng hàng**: Chủ/Kế toán thấy của mọi người,
+   * Nhân sự chỉ thấy **của chính mình**, Quản lý không thấy của ai.
+   *
+   * ⛔ Đừng viết `?? 0`: `0` là một mức lương **hợp lệ**, nên `?? 0` biến "không được
+   * xem" thành "lương 0 đồng" — một con số sai mà màn hình sẽ hiện như thật.
+   */
+  base_salary?: number
   pending_invite: PendingInvite | null
 }
 
@@ -348,4 +389,25 @@ export function computeOrgAlerts(
  */
 export function orgPayPeriodEndDay(membership: OrgMembership): number {
   return membership.organization.pay_period_end_day ?? 0
+}
+
+/**
+ * Số ngày công chuẩn của kỳ — mẫu số của `lương ngày` (O17 REQ-5).
+ *
+ * `?? 26` **là đúng** ở đây, và lý do khác với `orgPayPeriodEndDay`: `26` không phải một
+ * giá trị trung tính "chưa biết" mà là **mặc định thật của sản phẩm** — cột bên DB là
+ * `NOT NULL DEFAULT 26`. Nên `undefined` chỉ xảy ra khi backend đang chạy chưa deploy
+ * O17, và khi đó `26` chính là con số nó sẽ trả ngay sau khi deploy.
+ *
+ * ⛔ Đừng để `0` lọt qua đây. `monthlySalaryIncome` có nhánh phòng `<= 0` (trả nguyên
+ * lương thay vì chia cho 0), nhưng đó là **lưới an toàn**, không phải hành vi mong muốn:
+ * một tổ chức có mẫu số 0 nghĩa là mọi ngày vắng đều **không trừ gì cả**.
+ */
+export function orgStandardWorkDays(membership: OrgMembership): number {
+  return membership.organization.standard_work_days ?? 26
+}
+
+/** Nhân sự này tính lương theo tháng cố định? Vắng `salary_model` ⇒ khoán (mặc định). */
+export function isMonthlySalary(member: Pick<OrgMember, 'salary_model'>): boolean {
+  return member.salary_model === 'MONTHLY'
 }

@@ -49,7 +49,8 @@
     "ORG_009": "Vai trò của bạn không xem được số tiền ở đây. Đây là giới hạn theo thiết kế, không phải thiếu quyền — Chủ tổ chức và Kế toán mới xem được.",
     "WORKPLACE_004": "Đơn giá riêng này không còn nữa — có thể ai đó vừa xoá. Tải lại trang rồi thử lại.",
     "WORKPLACE_005": "Cặp nhân sự và loại công này đã có đơn giá riêng — có thể ai đó vừa tạo. Tải lại trang rồi sửa giá trị đang có.",
-    "WEB_ORG_PERIOD_INVALID": "Ngày chốt phải từ 1 đến 28, hoặc chọn \"Theo tháng dương lịch\". Không nhận 29/30/31 vì tháng 2 không có những ngày đó."
+    "WEB_ORG_PERIOD_INVALID": "Ngày chốt phải từ 1 đến 28, hoặc chọn \"Theo tháng dương lịch\". Không nhận 29/30/31 vì tháng 2 không có những ngày đó.",
+    "WEB_ORG_SALARY_BASE_REQUIRED": "Chọn \"Lương tháng cố định\" thì phải nhập lương cơ bản lớn hơn 0."
   },
   "auth": {
     "shared": {
@@ -1394,7 +1395,29 @@
     "periodDefault": "Tháng {month}/{year}",
     "periodCustom": "Tháng {month}/{year} ({start} – {end})",
     "periodPrev": "Kỳ trước",
-    "periodNext": "Kỳ sau"
+    "periodNext": "Kỳ sau",
+    "salaryModelTitle": "Mô hình lương",
+    "salaryModelLead": "Nhóm hưởng lương tháng được tính ngược lại với nhóm khoán: đủ lương trừ đi những ngày vắng, thay vì cộng công.",
+    "salaryModelPieceRate": "Khoán theo công",
+    "salaryModelMonthly": "Lương tháng cố định",
+    "salaryModelColumn": "Mô hình lương",
+    "salaryBaseLabel": "Lương cơ bản",
+    "salaryBaseRequired": "Chọn \"Lương tháng cố định\" thì phải nhập lương cơ bản lớn hơn 0.",
+    "salaryStandardDaysLabel": "Số ngày công chuẩn của kỳ",
+    "salaryStandardDaysHint": "Dùng làm mẫu số để tính lương một ngày. Mặc định 26 — con số hầu hết nơi dùng.",
+    "salaryPerDay": "Lương ngày",
+    "salarySave": "Lưu",
+    "salarySaving": "Đang lưu…",
+    "salarySaved": "Đã lưu",
+    "salaryOwnerOnlyHint": "Chỉ Chủ tổ chức đặt được mô hình lương.",
+    "absenceMark": "Đánh dấu vắng",
+    "absenceRemove": "Bỏ dấu vắng",
+    "absenceReasonLabel": "Lý do",
+    "absenceReasonRequired": "Phải ghi lý do — một dòng trừ lương không có lý do thì không đối soát được.",
+    "absenceNone": "Không có ngày nào bị trừ trong kỳ này.",
+    "absenceCount": "{count} ngày bị trừ",
+    "absenceDeducted": "Trừ ngày vắng",
+    "absenceTitle": "Ngày vắng bị trừ lương"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
