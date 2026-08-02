@@ -170,10 +170,26 @@ async function main() {
    * vai Owner: bỏ lại `25` trong UAT sẽ làm **mọi** ca kiểm khác của file này lệch kỳ,
    * và chúng sẽ đỏ ở những chỗ không liên quan gì tới O13.
    */
+  /** Hoisted: `finally` phải dọn được dù `try` đã ném giữa chừng. */
+  let subjectId = null
   const originalPeriod = (
     await db.query(`SELECT pay_period_end_day FROM organizations LIMIT 1`)
   ).rows[0]?.pay_period_end_day
   const setPeriod = (day) => db.query(`UPDATE organizations SET pay_period_end_day = $1`, [day])
+
+  /*
+   * O17 — mô hình lương gốc của người bị đem ra thử, và số ngày công chuẩn gốc.
+   * Phải trả lại trong `finally`: để lại một người ở `MONTHLY` sẽ làm mọi ca kiểm tiền
+   * khác tính theo công thức khác, và chúng sẽ đỏ ở chỗ không liên quan.
+   */
+  const originalStdDays = (await db.query(`SELECT standard_work_days FROM organizations LIMIT 1`))
+    .rows[0]?.standard_work_days
+  const setSalary = (id, model, base) =>
+    db.query(`UPDATE organization_members SET salary_model = $1, base_salary = $2 WHERE id = $3`, [
+      model,
+      base,
+      id,
+    ])
 
   console.log(`Web:     ${WEB}`)
   console.log(`Owner:   ${owner.user_id}`)
@@ -285,10 +301,11 @@ async function main() {
 
     const tu = (
       await db.query(
-        `SELECT id FROM organization_members WHERE display_name = 'Trần Văn Tư' LIMIT 1`,
+        `SELECT id, display_name FROM organization_members WHERE display_name = 'Trần Văn Tư' LIMIT 1`,
       )
     ).rows[0]
     if (tu) {
+      subjectId = tu.id
       /*
        * 🔴 **Tự tạo dữ liệu** thay vì hy vọng DB có sẵn.
        *
@@ -497,6 +514,132 @@ async function main() {
       )
     }
 
+    // ══════════════════════════════════════════════════════════════════════
+    // O17 — mô hình lương tháng cố định
+    //
+    // 🔴 Mọi assert ở đây là **CON SỐ CỤ THỂ**, không phải "có số tiền nào đó".
+    // Một assertion mơ hồ ở màn tiền là assertion vô dụng — chính kiểu assert phủ
+    // định lỏng lẻo đã làm 5 ca của file này xanh giả suốt một ngày (xem O13).
+    // ══════════════════════════════════════════════════════════════════════
+    console.log('\n── O17 · mô hình lương tháng ──')
+    if (tu) {
+      await db.query(`UPDATE organizations SET standard_work_days = 26`)
+      await setSalary(tu.id, 'MONTHLY', 13000000)
+
+      /*
+       * 🔴 CA 1 — hai luật khác nhau, rất dễ gộp nhầm thành một.
+       *
+       * Quản lý **không** thấy "Lương cơ bản" (là tiền) **nhưng có** thấy nhãn "Lương
+       * tháng cố định" (không phải tiền, và họ **cần** nó để đọc đúng bảng công: với
+       * họ, ô "0 công" của một kế toán nghĩa là **đủ lương**).
+       *
+       * Gộp hai vế vào một ca là có chủ đích — tách ra thì một bản sửa làm hỏng vế này
+       * mà giữ vế kia sẽ chỉ đỏ một nửa, và người đọc dễ kết luận "chỉ là chuyện hiển thị".
+       */
+      await set_role('MANAGER')
+      const mgrSettings = textOf((await page('/settings', token)).html)
+      ok(
+        'Quản lý KHÔNG thấy "Lương cơ bản"',
+        !mgrSettings.includes('Lương cơ bản'),
+        'Quản lý đang thấy dữ liệu tiền',
+      )
+      ok(
+        '…NHƯNG có thấy nhãn "Lương tháng cố định" (họ cần nó để đọc bảng công)',
+        mgrSettings.includes('Lương tháng cố định'),
+        'giấu mô hình lương khỏi Quản lý là bắt họ đọc sai bảng công',
+      )
+
+      await set_role('OWNER')
+
+      /*
+       * 🔴 CA 2 — con số cụ thể: 13.000.000 − 2 × (13.000.000 ÷ 26) = **12.000.000**.
+       */
+      const absIds = []
+      for (const d of ['2026-07-06', '2026-07-07']) {
+        const made = await api('/member-absences', token, 'POST', {
+          member_id: tu.id,
+          date: d,
+          reason: '_smoke-pages vắng',
+        })
+        if (made.json?.data?.id) absIds.push(made.json.data.id)
+      }
+      ok('tạo được 2 ngày vắng qua API', absIds.length === 2, `chỉ tạo được ${absIds.length}`)
+
+      const slipT = textOf((await page(`/slip?member=${tu.id}&anchor=2026-07-05`, token)).html)
+      ok('phiếu công hiện lương cơ bản 13.000.000', slipT.includes('13.000.000'))
+      ok('…và thực nhận 12.000.000 (đã trừ 2 × 500.000)', slipT.includes('12.000.000'))
+      ok('…và liệt kê lý do của ngày vắng', slipT.includes('_smoke-pages vắng'))
+      ok(
+        'phiếu KHÔNG còn "Tổng công" (số đó không tham gia thu nhập của họ)',
+        !slipT.includes('Tổng công'),
+        'vẫn in tổng công lên phiếu lương tháng',
+      )
+
+      /*
+       * 🔴 CA 3 — cột tổng công trong ma trận là `—`, KHÔNG phải `0`.
+       *
+       * `0` gợi ý người này **không làm gì**, trong khi họ hưởng **đủ lương**.
+       */
+      const ovText = textOf((await page('/overview?anchor=2026-07-05', token)).html)
+      const rowStart = ovText.indexOf(tu.display_name)
+      const rowChunk = rowStart >= 0 ? ovText.slice(rowStart, rowStart + 120) : ''
+      ok(
+        'ma trận: hàng của họ có nhãn "Lương tháng cố định"',
+        rowChunk.includes('Lương tháng cố định'),
+        `chunk="${rowChunk.slice(0, 80)}"`,
+      )
+      ok(
+        'ma trận: cột tổng của họ là dấu gạch, không phải 0',
+        rowChunk.includes('—'),
+        `chunk="${rowChunk.slice(0, 80)}"`,
+      )
+
+      await setSalary(tu.id, 'PIECE_RATE', null)
+
+      /*
+       * 🔴 CA 4 — tổng đội **cộng cả hai nhóm** (REQ-2.4), đo bằng **hiệu số**.
+       *
+       * ⚠️ **Phải dùng người KHÔNG có bản ghi công nào trong kỳ**, không dùng lại Tư.
+       *
+       * Bản đầu của ca này dùng Tư và assert hiệu số = 12.000.000. Nó **đỏ**, nhưng
+       * **code đúng — assertion sai**: chuyển Tư sang lương tháng vừa **cộng** 12.000.000
+       * vừa **trừ** 4.222.500 bản ghi khoán cũ của anh ấy (đúng cơ chế chống trả-hai-lần
+       * của W10), nên hiệu số thật là 7.777.500.
+       *
+       * Dùng người không có bản ghi thì phép đo **cô lập** được đúng một biến, và con số
+       * mong đợi không phụ thuộc dữ liệu seed.
+       */
+      const grossOf = (t) => {
+        const m = t.match(/Thu nhập gộp\s+([\d.]+)/)
+        return m ? Number(m[1].replace(/\./g, '')) : null
+      }
+      const idle = (
+        await db.query(
+          `SELECT m.id FROM organization_members m
+            WHERE m.deleted_at IS NULL AND m.status = 'ACTIVE'
+              AND NOT EXISTS (
+                SELECT 1 FROM entries e
+                 WHERE e.member_id = m.id AND e.deleted_at IS NULL
+                   AND e.date BETWEEN '2026-07-01' AND '2026-07-31')
+            LIMIT 1`,
+        )
+      ).rows[0]
+
+      if (idle) {
+        const before = grossOf(textOf((await page('/reconcile?anchor=2026-07-05', token)).html))
+        await setSalary(idle.id, 'MONTHLY', 13000000)
+        const after = grossOf(textOf((await page('/reconcile?anchor=2026-07-05', token)).html))
+        await setSalary(idle.id, 'PIECE_RATE', null)
+        ok(
+          'tổng đội CỘNG nhóm lương tháng — thêm một người 13tr thì tổng tăng đúng 13.000.000',
+          before !== null && after !== null && after - before === 13000000,
+          `${after} − ${before} = ${(after ?? 0) - (before ?? 0)}`,
+        )
+      } else {
+        ok('có nhân sự không bản ghi để đo tổng đội', false, 'không tìm thấy — ca này bị bỏ qua')
+      }
+    }
+
     // ── Tiếng Anh ────────────────────────────────────────────────────────────
     console.log('\n── /en · bản tiếng Anh ──')
     const en = await page('/en/activity', token)
@@ -514,6 +657,13 @@ async function main() {
     // …và trả cả ngày chốt công. Cùng lý do: script không được để lại một thay đổi
     // CÀI ĐẶT nào trong DB dùng chung.
     if (originalPeriod !== undefined) await setPeriod(originalPeriod)
+
+    // O17 — trả mô hình lương + số ngày công chuẩn về gốc, và xoá ngày vắng đã tạo.
+    await db.query(`DELETE FROM member_absences WHERE reason LIKE '_smoke-pages%'`)
+    if (subjectId) await setSalary(subjectId, 'PIECE_RATE', null)
+    if (originalStdDays !== undefined) {
+      await db.query(`UPDATE organizations SET standard_work_days = $1`, [originalStdDays])
+    }
 
     // Dọn khoản tạm ứng do chính ca kiểm tạo — xoá CỨNG bằng SQL vì đường API là xoá
     // mềm, và một hàng `deleted_at` để lại vẫn là rác trong UAT.
