@@ -400,6 +400,75 @@ export function netIncomeFrom(input: {
   return input.entriesIncome + input.allowanceIncome - input.totalAdvances - input.totalDeductions
 }
 
+/**
+ * **Thu nhập kỳ của nhân sự hưởng LƯƠNG THÁNG CỐ ĐỊNH** — O17 REQ-2
+ * (`specs/org_monthly_salary/`).
+ *
+ *     lương cơ bản − (số ngày bị trừ × lương cơ bản / số ngày công chuẩn)
+ *
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 ĐÂY LÀ NƠI DUY NHẤT CÓ CÔNG THỨC NÀY — không màn nào được tự nhân chia lại
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Không phải sở thích cấu trúc: đây là **điều kiện** để Open Question 3 của O17 được
+ * chốt theo hướng *"giữ phép tính ở web"*. Khi **O5** cần *"tổng quỹ lương toàn đội"* ở
+ * server, thứ phải port là **một hàm** — không phải đi lùng mọi chỗ có phép nhân.
+ *
+ * Cùng luật với `netIncomeFrom` và `workUnitsFor`, và cùng lý do: repo này đã có **3 lỗi
+ * lệch số thật** vì tính lại ở chỗ thứ hai.
+ *
+ * ## Hai mô hình lương chạy NGƯỢC CHIỀU
+ *
+ * Nhóm khoán **cộng** lên từ số công. Nhóm này **trừ** xuống từ lương đủ. Nên đừng tìm
+ * cách gộp hai công thức: một ô *"0 công"* nghĩa là **không có thu nhập** với thợ và
+ * **đủ lương** với kế toán.
+ *
+ * ## Bảng ca — đọc để hiểu ba luật dưới đây làm gì
+ *
+ * | `baseSalary` | `standardWorkDays` | `deductedDays` | → |
+ * |---|---|---|---|
+ * | 13.000.000 | 26 | 2 | **12.000.000** |
+ * | 13.000.000 | 26 | 0 | 13.000.000 |
+ * | 13.000.000 | 26 | 26 | 0 |
+ * | 13.000.000 | 26 | 40 | **0** — kẹp, không âm |
+ * | 13.000.000 | **0** | 2 | **13.000.000** — không chia cho 0 |
+ * | 0 | 26 | 2 | 0 |
+ */
+export function monthlySalaryIncome(input: {
+  /** Lương cơ bản tháng. `null` = người này không hưởng lương tháng → trả `0`. */
+  baseSalary: number | null | undefined
+  /** Số ngày **đã được đánh dấu** là vắng bị trừ. Không suy ra từ "không có bản ghi". */
+  deductedDays: number
+  /** Mẫu số — `organizations.standard_work_days`, mặc định 26. */
+  standardWorkDays: number
+}): number {
+  const base = input.baseSalary ?? 0
+  if (base <= 0) return 0
+
+  /*
+   * ⚠️ `standardWorkDays <= 0` → trả **nguyên lương**, không chia.
+   *
+   * Cùng cách `workUnitsFor` xử lý `standard_hours <= 0`. Chia cho 0 ra `Infinity`, và
+   * `Infinity` **không** dừng chương trình lại — nó chảy qua phép trừ thành `-Infinity`
+   * rồi hiện lên màn hình ở ô "thực nhận". Một CHECK ở DB đã chặn giá trị này, nên
+   * nhánh đây chỉ để phòng dữ liệu tới từ một backend chưa deploy.
+   */
+  if (input.standardWorkDays <= 0) return base
+
+  const perDay = base / input.standardWorkDays
+  const income = base - input.deductedDays * perDay
+
+  /*
+   * 🔴 Kẹp về 0 (REQ-2.2) — khác hẳn `netIncomeFrom`, hàm CỐ Ý cho số âm.
+   *
+   * Ở `netIncomeFrom`, số âm có nghĩa thật: *"thợ đang nợ lại chủ"* vì ứng nhiều hơn
+   * công đã làm. Ở đây số âm **không có nghĩa nào**: vắng nhiều hơn số ngày chuẩn là
+   * chuyện xảy ra được (nghỉ dài, vào làm giữa kỳ), nhưng *"người này nợ công ty tiền
+   * lương"* là kết luận sản phẩm không được tự rút ra.
+   */
+  return Math.max(0, income)
+}
+
 export function computePeriodStats(
   entries: Entry[],
   workTypes: WorkType[],
