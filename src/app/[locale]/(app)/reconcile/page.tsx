@@ -6,9 +6,11 @@ import { resolveAppMode } from '@/lib/mode-server'
 import {
   canSeeMoney,
   orgPayPeriodEndDay,
+  orgStandardWorkDays,
   type OrgMember,
   type OrgMembership,
 } from '@/lib/org'
+import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
@@ -220,7 +222,7 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
    * bắt lỗi là ba bước để đạt cùng kết quả — và bước giữa ghi một dòng lỗi vào log mỗi
    * lần Quản lý mở trang, làm nhiễu đúng chỗ ta cần đọc khi có sự cố thật.
    */
-  const [members, entries, workTypes, memberRates, allowances, advances] = await requireSession(
+  const [members, entries, workTypes, memberRates, allowances, advances, absences] = await requireSession(
     locale,
     () =>
       Promise.all([
@@ -238,6 +240,15 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
               `/advance-deductions?scope=org&from=${span.start}&to=${span.end}`,
             )
           : Promise.resolve([] as OrgAdvance[]),
+        /*
+         * Lời gọi **thứ bảy, thêm cho O17** — ngày vắng bị trừ lương của kỳ.
+         *
+         * ⚪ **KHÔNG** gate theo `withMoney`, khác ba lời gọi tiền ngay trên. Ngày vắng
+         * là dữ liệu **chấm công**, và Quản lý đọc được nó — họ chỉ không thấy **số
+         * tiền** bị trừ. Gate nhầm ở đây sẽ làm bảng của Quản lý thiếu hẳn thông tin
+         * *"người này vắng mấy ngày"*, thứ họ có quyền và có lý do để biết.
+         */
+        apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
       ]),
   )
 
@@ -261,6 +272,8 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
       memberRates={memberRates}
       allowances={allowances}
       advances={advances}
+      absences={absences}
+      standardWorkDays={orgStandardWorkDays(membership)}
       defaultDate={defaultDate}
     />
   )

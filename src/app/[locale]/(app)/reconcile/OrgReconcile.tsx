@@ -1,11 +1,22 @@
 import { getTranslations } from 'next-intl/server'
 import { OrgPeriodNav } from '@/components/OrgPeriodNav'
+import {
+  deductedDayCount,
+  groupAbsencesByMember,
+  type OrgAbsence,
+} from '@/lib/org-absences'
 import { canManageMoney, canSeeMoney, type OrgMember, type OrgRole } from '@/lib/org'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
-import { allowanceDailyRate, netIncomeFrom, spanDays, type DateSpan } from '@/lib/stats'
+import {
+  allowanceDailyRate,
+  monthlySalaryIncome,
+  netIncomeFrom,
+  spanDays,
+  type DateSpan,
+} from '@/lib/stats'
 import { OrgAdvanceForm } from './OrgAdvanceForm'
 import type { OrgAdvance } from './org-advance-types'
 import s from './OrgReconcile.module.css'
@@ -36,6 +47,8 @@ export async function OrgReconcile({
   prevHref,
   nextHref,
   members,
+  absences,
+  standardWorkDays,
   selfMemberId,
   entries,
   workTypes,
@@ -52,6 +65,10 @@ export async function OrgReconcile({
   prevHref: string
   nextHref: string
   members: OrgMember[]
+  /** Ngày vắng bị trừ lương của kỳ — O17. Có với **mọi vai**, kể cả Quản lý. */
+  absences: OrgAbsence[]
+  /** Mẫu số của `lương ngày` — `organizations.standard_work_days`, mặc định 26. */
+  standardWorkDays: number
   selfMemberId: string | null
   entries: OrgEntry[]
   workTypes: OrgWorkType[]
@@ -82,7 +99,52 @@ export async function OrgReconcile({
     ? members.filter((m) => m.id === selfMemberId)
     : members.filter((m) => m.status === 'ACTIVE')
 
-  const { rows, totals } = buildEntryRows(entries, workTypes, span, { withMoney, memberRates })
+  /*
+   * ══════════════════════════════════════════════════════════════════════════════
+   * 🔴 O17 — HAI NHÓM, HAI CÔNG THỨC, MỘT TỔNG (REQ-2.4)
+   * ══════════════════════════════════════════════════════════════════════════════
+   *
+   * ⚠️ **Loại bản ghi công của nhóm lương tháng ra khỏi phép tính tiền.**
+   *
+   * Nghe như phòng xa, nhưng đây là tình huống **chắc chắn xảy ra**: một người hưởng
+   * khoán được chuyển sang lương tháng vẫn giữ nguyên bản ghi công cũ trong kỳ đó. Cộng
+   * cả hai là **trả lương hai lần cho cùng một khoảng thời gian** — và không có gì kêu,
+   * vì cả hai con số đều "đúng" theo công thức của nó.
+   *
+   * Bản ghi công của họ **không biến mất**: nó vẫn ở `/entries` và trong bảng công của
+   * `/overview`. Chỉ màn **tiền** này thôi đếm nó, vì với họ tiền không đến từ đó.
+   */
+  const monthlyIds = new Set(members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id))
+  const pieceEntries = entries.filter((e) => !e.member_id || !monthlyIds.has(e.member_id))
+
+  const { rows, totals } = buildEntryRows(pieceEntries, workTypes, span, {
+    withMoney,
+    memberRates,
+  })
+
+  /*
+   * Thu nhập của nhóm lương tháng — qua **`monthlySalaryIncome()`**, hàm duy nhất có
+   * công thức này (điều kiện của Gate 1 Q3).
+   *
+   * ⚠️ `base_salary` **vắng key** với Quản lý, nên nhánh này chỉ chạy khi `withMoney`.
+   * Không dùng `?? 0` để "cho chắc": `0` là một mức lương hợp lệ, và cộng `0` vào tổng
+   * của Quản lý sẽ cho ra một con số **thiếu** trông như một con số đủ.
+   */
+  const absencesByMember = groupAbsencesByMember(absences)
+  const monthlyIncome = withMoney
+    ? members
+        .filter((m) => m.salary_model === 'MONTHLY')
+        .reduce(
+          (sum, m) =>
+            sum +
+            monthlySalaryIncome({
+              baseSalary: m.base_salary,
+              deductedDays: deductedDayCount(absencesByMember, m.id),
+              standardWorkDays,
+            }),
+          0,
+        )
+    : 0
 
   /*
    * Tổng **giờ** cộng tại chỗ: `TimesheetTotals` không có field đó (ma trận công hiện
@@ -131,7 +193,15 @@ export async function OrgReconcile({
    * `netIncomeFrom` được thiết kế để chỗ nhầm "quên phụ cấp" không tồn tại.
    */
   const netIncome = netIncomeFrom({
-    entriesIncome: totals.income ?? 0,
+    /*
+     * 🔴 REQ-2.4 — **một** con số gồm cả hai nhóm.
+     *
+     * Hai nguồn khác nhau (`Σ công × đơn giá` và `lương − ngày vắng`) nhưng đi vào
+     * **cùng** `netIncomeFrom`, nên tạm ứng và khoản trừ áp giống hệt nhau cho cả hai
+     * nhóm (REQ-2.5). Viết một phép trừ riêng cho nhóm lương tháng là tạo ra hai cách
+     * áp tạm ứng — và chỉ một trong hai được ai đó nhớ cập nhật lần sau.
+     */
+    entriesIncome: (totals.income ?? 0) + monthlyIncome,
     allowanceIncome,
     totalAdvances,
     totalDeductions,
@@ -196,7 +266,13 @@ export async function OrgReconcile({
             <div className={s.tile}>
               <span className={s.tileLabel}>{t('advanceGrossIncome')}</span>
               <span className={s.tileValue}>
-                {money.format(Math.round((totals.income ?? 0) + allowanceIncome))}
+                {/*
+                  🔴 Phải cộng `monthlyIncome` **ở đây nữa**, không chỉ ở `netIncomeFrom`.
+                  Thiếu nó thì "Thu nhập gộp" nhỏ hơn "Thực nhận" ở một tổ chức có nhân sự
+                  lương tháng — hai ô cạnh nhau nói hai điều mâu thuẫn, và người đọc sẽ
+                  tin ô nào tuỳ lúc.
+                */}
+                {money.format(Math.round((totals.income ?? 0) + monthlyIncome + allowanceIncome))}
               </span>
             </div>
             <div className={s.tile}>
