@@ -6,6 +6,7 @@ import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import type { OrgMember, OrgMembership } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import { requireSession } from '@/lib/require-session'
 import type { DayOff, Entry, UserSetting, WorkType, Workplace } from '@/lib/models'
@@ -233,11 +234,17 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
    * (Nếu sau này thêm "tiền xem trước" thì **phải** thêm lời gọi đó, nếu không số sẽ
    * tính bằng đơn giá **chung** → sai với tổ chức đã khai đơn giá riêng.)
    */
-  const [members, workTypes, entries] = await requireSession(locale, () =>
+  const [members, workTypes, entries, absences] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgMember[]>('/organizations/members'),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
       apiFetch<OrgEntry[]>(`/entries?scope=org&from=${date}&to=${date}`),
+      /*
+       * Lời gọi **thứ tư, thêm cho O17**: ngày vắng bị trừ lương của đúng ngày này.
+       *
+       * Cùng `from`=`to` như `/entries` — màn này hỏi về **một ngày**.
+       */
+      apiFetch<OrgAbsence[]>(`/member-absences?from=${date}&to=${date}`),
     ]),
   )
 
@@ -252,6 +259,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
       entries={entries}
       futureBlocked={futureBlocked}
       selfMemberId={membership.member_id}
+      absences={absences}
     />
   )
 }

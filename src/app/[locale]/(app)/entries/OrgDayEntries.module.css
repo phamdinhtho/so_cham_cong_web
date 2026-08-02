@@ -334,3 +334,110 @@
   color: var(--text-muted);
   line-height: 1.55;
 }
+
+/* ── O17 · hàng của nhân sự hưởng lương tháng ────────────────────────────────
+   Không có ô nhập giờ — câu hỏi ở đây là "hôm nay có vắng không", mặc định là không. */
+
+.absenceForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.absenceField {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.absenceInput {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  width: 100%;
+}
+
+.absenceInput:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* Nút đánh dấu KHÔNG dùng màu thương hiệu: nó trừ tiền của một người. Viền cảnh báo
+   để nó không bị bấm nhầm như một nút xác nhận thông thường. */
+.absenceMark {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid #d9a2a6;
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:global([data-theme='dark']) .absenceMark {
+  border-color: #6b3a3d;
+}
+
+.absenceMark:disabled,
+.absenceUndo:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.absenceMarked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-left: 3px solid #d9a2a6;
+  border-radius: 8px;
+}
+
+:global([data-theme='dark']) .absenceMarked {
+  border-left-color: #6b3a3d;
+}
+
+.absenceLabel {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.absenceUndo {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.absenceNote {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Nhãn cho trình đọc màn hình — ô lý do đã có placeholder nhìn thấy được, nhưng
+   placeholder KHÔNG thay thế được `<label>` với người dùng screen reader. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

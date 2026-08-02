@@ -50,7 +50,8 @@
     "WORKPLACE_004": "That rate no longer exists — someone may have just removed it. Reload and try again.",
     "WORKPLACE_005": "This person and work type already have a rate — someone may have just created it. Reload and edit the existing value.",
     "WEB_ORG_PERIOD_INVALID": "The cut-off day must be 1–28, or choose \"Calendar month\". 29/30/31 are rejected because February has no such dates.",
-    "WEB_ORG_SALARY_BASE_REQUIRED": "Choosing \"Fixed monthly salary\" requires a base salary greater than 0."
+    "WEB_ORG_SALARY_BASE_REQUIRED": "Choosing \"Fixed monthly salary\" requires a base salary greater than 0.",
+    "WEB_ORG_ABSENCE_REASON_REQUIRED": "A reason is required — a salary deduction with no reason cannot be reconciled."
   },
   "auth": {
     "shared": {

@@ -5,6 +5,8 @@ import { canWriteEntries } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import { OrgEntryHistory } from './OrgEntryHistory'
+import type { OrgAbsence } from '@/lib/org-absences'
+import { OrgAbsenceRow } from './OrgAbsenceRow'
 import { OrgEntryRowForm } from './OrgEntryRowForm'
 import s from './OrgDayEntries.module.css'
 
@@ -36,6 +38,7 @@ export async function OrgDayEntries({
   members,
   workTypes,
   entries,
+  absences,
   futureBlocked,
   selfMemberId,
 }: {
@@ -55,6 +58,8 @@ export async function OrgDayEntries({
   workTypes: OrgWorkType[]
   /** Bản ghi của **đúng** ngày `date` (`?from=date&to=date`). */
   entries: OrgEntry[]
+  /** Ngày vắng bị trừ lương của **đúng** ngày `date` — O17. */
+  absences: OrgAbsence[]
   /** `true` khi người dùng đã yêu cầu một ngày **tương lai** và ta đã kẹp lại. */
   futureBlocked: boolean
 }) {
@@ -193,6 +198,19 @@ export async function OrgDayEntries({
       <ul className={s.memberList}>
         {visible.map((member) => {
           const mine = byMember.get(member.id) ?? []
+          /*
+           * 🔴 **Nhân sự hưởng lương tháng đi một đường HOÀN TOÀN KHÁC** — O17 REQ-3/4.
+           *
+           * Không phải "ẩn bớt vài ô": câu hỏi của màn này đổi nghĩa. Với nhóm khoán là
+           * *"hôm nay người này làm bao nhiêu"*; với nhóm lương tháng là *"hôm nay người
+           * này có vắng không"*, và mặc định là **không**.
+           *
+           * Cho họ một ô nhập giờ sẽ mời gọi Chủ chấm đủ 26 ngày/tháng cho đúng nhóm mà
+           * epic này tồn tại để **khỏi phải chấm** — và số giờ đó không đi vào công thức
+           * nào, tức là dữ liệu chết ngay lúc nhập.
+           */
+          const monthly = member.salary_model === 'MONTHLY'
+          const marked = absences.find((a) => a.member_id === member.id) ?? null
           return (
             <li className={s.memberRow} key={member.id}>
               <div className={s.memberHead}>
@@ -202,7 +220,22 @@ export async function OrgDayEntries({
                 {member.is_managed ? (
                   <span className={s.managedChip}>{t('attendanceManaged')}</span>
                 ) : null}
+                {/* Nói RÕ người này tính lương theo cách khác — nếu không, một hàng
+                    không có ô nhập giờ trông như một hàng bị hỏng. */}
+                {monthly ? (
+                  <span className={s.managedChip}>{t('salaryModelMonthly')}</span>
+                ) : null}
               </div>
+
+              {monthly ? (
+                <OrgAbsenceRow
+                  memberId={member.id}
+                  date={date}
+                  absence={marked}
+                  canWrite={canWrite}
+                />
+              ) : (
+                <>
 
               {/*
                 Bản ghi **đã có** của ngày đó hiện ra, không phải ô trống (REQ-1.2):
@@ -267,6 +300,8 @@ export async function OrgDayEntries({
                   isOwner={isOwner}
                 />
               ) : null}
+                </>
+              )}
             </li>
           )
         })}

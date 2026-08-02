@@ -80,6 +80,14 @@ export const WEB_ERROR_CODE = {
   /** O17 — chon luong thang ma khong nhap luong co ban > 0 (REQ-1.3). */
   ORG_SALARY_BASE_REQUIRED: 'WEB_ORG_SALARY_BASE_REQUIRED',
   /**
+   * O17 — danh dau vang ma khong ghi ly do (REQ-3.2).
+   *
+   * Ma RIENG chu khong dung lai ORG_NAME_REQUIRED: cau do noi ve TEN, va nguoi doc se
+   * di tim mot o ten khong ton tai tren man hinh. Mot ma loi dung nghia la mot cau
+   * nguoi dung lam theo duoc.
+   */
+  ORG_ABSENCE_REASON_REQUIRED: 'WEB_ORG_ABSENCE_REASON_REQUIRED',
+  /**
    * `navigator.clipboard` không dùng được — nó là **secure-context only**, nên trên
    * HTTP thuần (vd. mở bằng IP trong mạng nội bộ) nó không tồn tại.
    *

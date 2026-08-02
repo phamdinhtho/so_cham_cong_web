@@ -50,7 +50,8 @@
     "WORKPLACE_004": "Đơn giá riêng này không còn nữa — có thể ai đó vừa xoá. Tải lại trang rồi thử lại.",
     "WORKPLACE_005": "Cặp nhân sự và loại công này đã có đơn giá riêng — có thể ai đó vừa tạo. Tải lại trang rồi sửa giá trị đang có.",
     "WEB_ORG_PERIOD_INVALID": "Ngày chốt phải từ 1 đến 28, hoặc chọn \"Theo tháng dương lịch\". Không nhận 29/30/31 vì tháng 2 không có những ngày đó.",
-    "WEB_ORG_SALARY_BASE_REQUIRED": "Chọn \"Lương tháng cố định\" thì phải nhập lương cơ bản lớn hơn 0."
+    "WEB_ORG_SALARY_BASE_REQUIRED": "Chọn \"Lương tháng cố định\" thì phải nhập lương cơ bản lớn hơn 0.",
+    "WEB_ORG_ABSENCE_REASON_REQUIRED": "Phải ghi lý do — một dòng trừ lương không có lý do thì không đối soát được."
   },
   "auth": {
     "shared": {
