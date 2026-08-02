@@ -1,0 +1,307 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useId, useState, useTransition } from 'react'
+import {
+  createOrgWorkplace,
+  deleteOrgWorkplace,
+  updateOrgWorkplace,
+  type OrgWorkplaceInput,
+} from '@/app/[locale]/(app)/settings/org-workplace-actions'
+import { errorMessageKeyForCode } from '@/lib/api-errors'
+import { cssColor, DEFAULT_ENTITY_COLOR, ENTITY_COLOR_PALETTE } from '@/lib/entity-colors'
+import type { OrgRole } from '@/lib/org'
+import { argbToNumber } from '@/lib/org-catalog'
+import { canWriteOrgWorkplaces, sortOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
+import s from './OrgWorkTypeManager.module.css'
+
+/**
+ * **Công trình / địa điểm của tổ chức** (O12 — `specs/org_workplaces/` W6).
+ *
+ * Một bảng, mọi thao tác **ngay trên dòng** — cùng khuôn `OrgWorkTypeManager` và
+ * `OrgPanel`, cùng lý do (chủ dự án 2026-07-30: *"ít màn hình nhưng mỗi màn phải thể
+ * hiện tổng quát"*).
+ *
+ * 📌 **Dùng lại `OrgWorkTypeManager.module.css`**, không tạo file CSS gần-giống. Hai
+ * khối nằm cạnh nhau trong cùng một màn và phải trông **giống hệt** nhau; hai file CSS
+ * song song là hai chỗ để chúng trôi lệch — và không có gì cảnh báo khi chúng lệch.
+ *
+ * 🔴 **Chỉ HAI vai trò, không phải ba như loại công.** Bảng này **không có trường
+ * tiền** nào, nên `MANAGER` đọc được đầy đủ — khác hẳn `OrgWorkTypeManager` (ẩn cột đơn
+ * giá) và `OrgRateMatrix` (403 hẳn). Xem `canReadOrgWorkplaces()`.
+ *
+ * - `OWNER`: sửa hết
+ * - mọi vai còn lại (**kể cả `MANAGER`**): chỉ đọc, thấy đủ mọi cột
+ *
+ * ⚠️ Đây là bố cục, **không** phải bảo mật: backend mới là nơi chặn.
+ */
+export function OrgWorkplaceManager({
+  role,
+  items,
+}: {
+  /** Vai trò của **người đang xem**, từ `GET /organizations/me`. */
+  role: OrgRole
+  /** Nguyên văn `GET /workplaces?scope=org` — **gồm cả** hàng đã lưu trữ. */
+  items: OrgWorkplace[]
+}) {
+  const t = useTranslations('orgWorkplace')
+  const tErrors = useTranslations('errors')
+
+  const canWrite = canWriteOrgWorkplaces(role)
+
+  // `null` = không mở form; `'new'` = thêm mới; còn lại = id đang sửa.
+  const [editing, setEditing] = useState<'new' | string | null>(null)
+  /** Key trong namespace `errors` — không phải câu đã dịch, để đổi ngôn ngữ không phải dịch lại. */
+  const [errorKey, setErrorKey] = useState<string | null>(null)
+  /** Key trong `orgWorkplace` cho câu "vừa xảy ra chuyện gì" — xem `remove()`. */
+  const [noticeKey, setNoticeKey] = useState<'deletedArchived' | 'deletedRemoved' | null>(null)
+  /** `id` dòng đang chờ server — khoá đúng dòng đó, không khoá cả bảng. */
+  const [busy, setBusy] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
+
+  /*
+   * `items` LUÔN lấy từ props (Server Component truyền xuống), không copy vào state:
+   * sau mỗi Server Action, `revalidatePath` làm Server Component render lại và props tự
+   * cập nhật. Copy vào state là tự tạo hai nguồn sự thật rồi lệch nhau.
+   */
+  const rows = sortOrgWorkplaces(items)
+
+  /** Số cột thật của bảng — dùng cho `colSpan` của dòng form. Sai số này là bảng vỡ. */
+  const columnCount = 3 + (canWrite ? 1 : 0)
+
+  function closeForm() {
+    setEditing(null)
+    setErrorKey(null)
+  }
+
+  function submit(values: OrgWorkplaceInput) {
+    const target = editing
+    if (target === null) return
+
+    setErrorKey(null)
+    setNoticeKey(null)
+    setBusy(target)
+    startTransition(async () => {
+      const result =
+        target === 'new'
+          ? await createOrgWorkplace(values)
+          : await updateOrgWorkplace(target, values)
+      setBusy(null)
+      if (result.ok) {
+        closeForm()
+        return
+      }
+      setErrorKey(errorMessageKeyForCode(result.errorCode))
+    })
+  }
+
+  /**
+   * Xoá — **câu thông báo phải nói đúng cái vừa xảy ra**.
+   *
+   * 🔴 Backend chọn nhánh bằng cách đếm bản ghi công **và** khoản tạm ứng đang trỏ tới
+   * công trình này, nên **client không biết trước** là "lưu trữ" hay "xoá". Vì thế câu
+   * **thông báo** đọc cờ `archived` từ response thay vì đoán: *"đã lưu trữ"* nói dữ
+   * liệu còn, *"đã xoá"* nói nó mất — đoán ở đây là nói sai với người đang đối soát.
+   */
+  function remove(item: OrgWorkplace) {
+    if (!window.confirm(t('deleteConfirm', { name: item.name }))) return
+
+    setErrorKey(null)
+    setNoticeKey(null)
+    setBusy(item.id)
+    startTransition(async () => {
+      const result = await deleteOrgWorkplace(item.id)
+      setBusy(null)
+      if (result.ok) {
+        setNoticeKey(result.archived ? 'deletedArchived' : 'deletedRemoved')
+        return
+      }
+      setErrorKey(errorMessageKeyForCode(result.errorCode))
+    })
+  }
+
+  const editingItem = editing && editing !== 'new' ? rows.find((r) => r.id === editing) : undefined
+
+  return (
+    <div className={s.wrap}>
+      <p className={s.lead}>{t('subtitle')}</p>
+
+      {!canWrite && <p className={s.hint}>{t('readOnlyHint')}</p>}
+      {errorKey && <p className={s.hint}>{tErrors(errorKey)}</p>}
+      {noticeKey && <p className={s.hint}>{t(noticeKey)}</p>}
+
+      {rows.length === 0 && editing !== 'new' && <p className={s.empty}>{t('empty')}</p>}
+
+      {rows.length > 0 && (
+        <div className={s.tableScroll}>
+          <table className={s.table}>
+            <thead>
+              <tr>
+                <th>{t('name')}</th>
+                <th>{t('note')}</th>
+                <th>{t('archived')}</th>
+                {canWrite && <th aria-label={t('edit')} />}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((item) =>
+                editing === item.id ? (
+                  <tr key={item.id} className={s.formRow}>
+                    <td colSpan={columnCount}>
+                      <WorkplaceForm
+                        initial={editingItem}
+                        busy={busy === item.id}
+                        onCancel={closeForm}
+                        onSubmit={submit}
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={item.id} className={item.is_archived ? s.archivedRow : undefined}>
+                    <td className={s.nameCell}>
+                      <span
+                        className={s.name}
+                        style={{ borderInlineStartColor: cssColor(argbToNumber(item.color_value)) }}
+                      >
+                        {item.name}
+                      </span>
+                    </td>
+                    <td>{item.note ?? '—'}</td>
+                    <td>
+                      <span className={item.is_archived ? s.tagArchived : s.tagActive}>
+                        {item.is_archived ? t('archived') : '—'}
+                      </span>
+                    </td>
+                    {canWrite && (
+                      <td className={s.actionsCell}>
+                        <button
+                          type="button"
+                          onClick={() => setEditing(item.id)}
+                          disabled={busy !== null}
+                        >
+                          {t('edit')}
+                        </button>
+                        <button type="button" onClick={() => remove(item)} disabled={busy !== null}>
+                          {t('delete')}
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {canWrite && editing === 'new' && (
+        <WorkplaceForm busy={busy === 'new'} onCancel={closeForm} onSubmit={submit} />
+      )}
+
+      {canWrite && editing === null && (
+        <div className={s.head}>
+          <button type="button" onClick={() => setEditing('new')}>
+            {t('add')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Form thêm/sửa — dùng chung cho cả hai, khác nhau ở `initial`. */
+function WorkplaceForm({
+  initial,
+  busy,
+  onCancel,
+  onSubmit,
+}: {
+  initial?: OrgWorkplace
+  busy: boolean
+  onCancel: () => void
+  onSubmit: (values: OrgWorkplaceInput) => void
+}) {
+  const t = useTranslations('orgWorkplace')
+  const id = useId()
+
+  const [name, setName] = useState(initial?.name ?? '')
+  const [note, setNote] = useState(initial?.note ?? '')
+  const [color, setColor] = useState(
+    initial ? argbToNumber(initial.color_value) : DEFAULT_ENTITY_COLOR,
+  )
+  const [archived, setArchived] = useState(initial?.is_archived ?? false)
+
+  return (
+    <form
+      className={s.form}
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSubmit({
+          name: name.trim(),
+          color_value: color,
+          // Chuỗi rỗng → `null`: ô ghi chú để trống nghĩa là "không có ghi chú",
+          // không phải "ghi chú là chuỗi rỗng".
+          note: note.trim() === '' ? null : note.trim(),
+          is_archived: archived,
+        })
+      }}
+    >
+      <p className={s.formTitle}>{initial ? t('edit') : t('add')}</p>
+
+      <div className={s.formFields}>
+        <label htmlFor={`${id}-name`}>{t('name')}</label>
+        <input
+          id={`${id}-name`}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={t('namePlaceholder')}
+          maxLength={100}
+          required
+        />
+
+        <label htmlFor={`${id}-note`}>{t('note')}</label>
+        <input
+          id={`${id}-note`}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          maxLength={500}
+        />
+
+        <span>{t('color')}</span>
+        <div>
+          {ENTITY_COLOR_PALETTE.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={t('color')}
+              aria-pressed={value === color}
+              onClick={() => setColor(value)}
+              style={{ background: cssColor(value) }}
+            />
+          ))}
+        </div>
+
+        {initial && (
+          <>
+            <label htmlFor={`${id}-archived`}>{t('archived')}</label>
+            <input
+              id={`${id}-archived`}
+              type="checkbox"
+              checked={archived}
+              onChange={(event) => setArchived(event.target.checked)}
+            />
+          </>
+        )}
+      </div>
+
+      <div className={s.head}>
+        <button type="submit" disabled={busy || name.trim() === ''}>
+          {t('save')}
+        </button>
+        <button type="button" onClick={onCancel} disabled={busy}>
+          {t('cancel')}
+        </button>
+      </div>
+    </form>
+  )
+}

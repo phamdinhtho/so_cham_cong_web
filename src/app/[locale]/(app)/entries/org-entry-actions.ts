@@ -40,6 +40,14 @@ export interface CreateOrgEntryInput {
   date: string
   hours: number
   note?: string | null
+  /**
+   * Công trình / địa điểm — **tuỳ chọn** (O12 REQ-2.2, chốt OQ-3).
+   *
+   * 🔴 Đây là **ngữ cảnh để lọc và báo cáo, KHÔNG phải trục phân quyền.** Phạm vi
+   * quyền của Quản lý đi theo **nhân sự** (xem `specs/org_teams/`) — đừng để bất kỳ
+   * luật quyền nào, ở web hay backend, đọc field này.
+   */
+  workplace_id?: string | null
 }
 
 export interface UpdateOrgEntryInput {
@@ -47,6 +55,8 @@ export interface UpdateOrgEntryInput {
   date?: string
   hours?: number
   note?: string | null
+  /** Công trình — gửi `null` là **bỏ gán**, khác hẳn không gửi gì. */
+  workplace_id?: string | null
   /**
    * Lý do sửa — **bắt buộc với Chủ**, tuỳ chọn với Quản lý (REQ-9.1/9.2).
    *
@@ -77,9 +87,15 @@ function revalidateAttendance() {
 /**
  * Chấm công cho một nhân sự.
  *
- * ⚪ **Không gửi `workplace_id`** — bản ghi cấp tổ chức luôn có `workplace_id = null`
- * (nơi làm việc cấp tổ chức là **O5**, chưa có) và `create_org` bỏ qua nó. Gửi kèm ở
- * `PUT` thì bị **400**.
+ * ✅ **`workplace_id` gửi được từ 2026-08-02** (`specs/org_workplaces/` A6/W8).
+ *
+ * Bản trước ghi *"bản ghi cấp tổ chức luôn có `workplace_id = null` (nơi làm việc cấp
+ * tổ chức là O5, chưa có) và `create_org` bỏ qua nó. Gửi kèm ở PUT thì bị 400."* — cả
+ * ba vế đều đã hết đúng: công trình cấp tổ chức **tồn tại**, `create_org` **lưu** nó,
+ * và `update_org` **nhận** nó (xác minh qua `assert_org_owned`, không phải
+ * `assert_owned`).
+ *
+ * ⚠️ **Tuỳ chọn, không bắt buộc** (OQ-3) — ô chọn phải có mục "không gán công trình".
  *
  * ⚪ **Không gửi `status`** — trạng thái do server quyết theo `require_approval`
  * (`resolve_status`, `org_entries` REQ-8). Web tự đặt trạng thái là dựng **luật thứ
@@ -97,6 +113,7 @@ export async function createOrgEntry(input: CreateOrgEntryInput): Promise<Action
         // `null` khi trống, không phải chuỗi rỗng: `''` là một ghi chú "có nội dung
         // rỗng", còn `null` là "không có ghi chú".
         note: input.note?.trim() ? input.note.trim() : null,
+        ...(input.workplace_id !== undefined && { workplace_id: input.workplace_id }),
       },
     })
     revalidateAttendance()
@@ -131,6 +148,9 @@ export async function updateOrgEntry(
         ...(input.date !== undefined && { date: input.date }),
         ...(input.hours !== undefined && { hours: input.hours }),
         ...(input.note !== undefined && { note: input.note?.trim() ? input.note.trim() : null }),
+        // `!== undefined` chứ không truthy: gửi `null` là **bỏ gán công trình**, một
+        // thao tác hợp lệ và khác hẳn "không gửi gì".
+        ...(input.workplace_id !== undefined && { workplace_id: input.workplace_id }),
         ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
       },
     })

@@ -1,0 +1,174 @@
+import { isOwner, type OrgRole } from './org'
+
+/**
+ * **Công trình / địa điểm cấp tổ chức** — O12, spec `../../../specs/org_workplaces/`.
+ *
+ * Cùng bảng `workplaces` với "Nơi làm việc" của chế độ Cá nhân (P9), chỉ khác cột chủ
+ * sở hữu: cá nhân dùng `user_id`, tổ chức dùng `organization_id`. Backend enforce bằng
+ * CHECK `chk_workplaces_owner` — **không bao giờ** cả hai.
+ *
+ * 🔴 Đọc `orgV2Enabled()` ở `org.ts` trước khi gọi bất kỳ endpoint nào ở đây. Backend
+ * **đang chạy** mà chưa deploy sẽ trả **200 OK kèm công trình CÁ NHÂN** của người gọi —
+ * không phải 400, không phải 404. Đây là suy giảm **nguy hiểm**, khác hẳn O13/O17 nơi
+ * vắng field chỉ dẫn tới mặc định cũ.
+ */
+
+export interface OrgWorkplace {
+  id: string
+  /** Luôn `null` ở phạm vi tổ chức — cột chủ sở hữu là `organization_id`. */
+  user_id: string | null
+  organization_id: string
+  name: string
+  /**
+   * ARGB int — **BIGINT** ở Postgres, nên `pg` có thể trả về **chuỗi**. Dùng
+   * `argbToNumber()` của `org-catalog.ts` trước mọi phép tính, đừng tự `Number()`.
+   */
+  color_value: number | string
+  note: string | null
+  /** Đã lưu trữ — vẫn trả về vì bản ghi công cũ còn trỏ tới. */
+  is_archived: boolean
+  sort_order: number
+}
+
+/** Kết quả `DELETE /workplaces/:id?scope=org` — cùng khuôn `OrgWorkTypeDeleteOutcome`. */
+export interface OrgWorkplaceDeleteOutcome {
+  archived: boolean
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Quyền — GƯƠNG của backend, chỉ dùng để BỐ CỤC
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * 🔴 **MỌI vai đọc được, kể cả `MANAGER`.**
+ *
+ * Đây là hàm quyền **đầu tiên** của chế độ Tổ chức mà Quản lý được `true` — mọi hàm
+ * trước nó (`canSeeMoney`, `canReadOrgRates`, `canReadOrgAllowances`) đều loại vai này.
+ *
+ * ⛔ **Đừng "dọn cho gọn" bằng `canSeeMoney(role)`.** Tên công trình **không phải trường
+ * tiền**, và Quản lý *cần* nó để chấm công đúng ngữ cảnh. Thay bằng `canSeeMoney` sẽ
+ * **ẩn oan** cả khối khỏi đúng người dùng nó nhiều nhất — và backend vẫn trả 200, nên
+ * không có gì kêu. Đó chính là cái bẫy `org-rates.test.ts` đã ghi lại ở chiều ngược lại.
+ *
+ * Viết ra tường minh dù thân hàm là `true` để nơi gọi không tự suy — và để `org.test.ts`
+ * có thứ khoá lại.
+ */
+const ROLES_THAT_CANNOT_READ_WORKPLACES: readonly OrgRole[] = []
+
+export function canReadOrgWorkplaces(role: OrgRole): boolean {
+  return !ROLES_THAT_CANNOT_READ_WORKPLACES.includes(role)
+}
+
+/** Ghi: **chỉ Chủ** (REQ-1.1). Kế toán thấy đủ tiền nhưng không sửa danh mục. */
+export function canWriteOrgWorkplaces(role: OrgRole): boolean {
+  return isOwner(role)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sắp xếp & lọc
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Thứ tự hiển thị: công trình **đang hoạt động** trước, đã lưu trữ xuống cuối; trong
+ * mỗi nhóm thì theo `sort_order`.
+ *
+ * Trả mảng **mới** (`[...items]`) vì `Array.prototype.sort` sửa **tại chỗ** — sort thẳng
+ * props là sửa dữ liệu của Server Component, và React sẽ không thấy thay đổi ở lần render
+ * sau. Cùng lý do đã ghi ở `sortOrgWorkTypes`.
+ */
+export function sortOrgWorkplaces(items: readonly OrgWorkplace[]): OrgWorkplace[] {
+  return [...items].sort(
+    (a, b) => Number(a.is_archived) - Number(b.is_archived) || a.sort_order - b.sort_order,
+  )
+}
+
+/**
+ * Danh sách cho **ô chọn khi chấm công** — bỏ hàng đã lưu trữ.
+ *
+ * 🔴 Lọc ở **client**, cố ý: endpoint trả cả hàng `is_archived` vì bản ghi công cũ còn
+ * trỏ tới chúng. Lọc ở server thì bảng công tháng trước hiện "công trình không tồn tại"
+ * — mất nhãn của dữ liệu đã chốt.
+ *
+ * ⚠️ **Chỉ dùng cho ô CHỌN, không dùng cho BỘ LỌC.** Bộ lọc phải giữ hàng đã lưu trữ,
+ * nếu không người dùng mất đường tra lại công trình đã đóng.
+ */
+export function activeOrgWorkplaces(items: readonly OrgWorkplace[]): OrgWorkplace[] {
+  return items.filter((item) => !item.is_archived)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bộ lọc bảng công
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface WorkplaceFilterOption {
+  /**
+   * `null` = nhóm **"chưa gán công trình"**.
+   *
+   * 🔴 Khoá là `null`, **không** phải `''`. Chuỗi rỗng là một `workplace_id` hợp lệ về
+   * mặt kiểu, nên dùng nó làm khoá canh sentinel là trộn "chưa gán" với một id thật.
+   */
+  workplaceId: string | null
+  /** `null` với nhóm "chưa gán" — nơi gọi tự lấy chuỗi i18n. */
+  workplace: OrgWorkplace | null
+  /** Số bản ghi thuộc nhóm này trong tập đang xét. */
+  count: number
+}
+
+/**
+ * Sinh option cho bộ lọc bảng công theo công trình — REQ-3.1.
+ *
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 Nhóm "chưa gán công trình" là một option RIÊNG, không gộp vào đâu cả
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Với OQ-3 đã chốt (*chấm công **không** bắt buộc chọn công trình*), nhóm `null` là nhóm
+ * **đông nhất** trong nhiều tháng đầu: **mọi** bản ghi tạo trước spec này đều nằm đó.
+ * Gộp nó vào một công trình nào đó, hoặc bỏ nó đi, là làm phần lớn dữ liệu **biến mất**
+ * khỏi màn hình đã lọc — và người dùng không có cách nào biết.
+ *
+ * 📌 Chỉ trả nhóm `null` khi nó **thật sự có bản ghi**. Một tổ chức đã gán hết thì không
+ * cần thấy một dòng "chưa gán: 0".
+ *
+ * ⚠️ **Giữ cả công trình đã lưu trữ** — khác `activeOrgWorkplaces`. Bản ghi công cũ vẫn
+ * trỏ tới chúng, và bộ lọc là chỗ người dùng đi tìm chính những thứ đã đóng.
+ */
+export function workplaceFilterOptions(
+  workplaces: readonly OrgWorkplace[],
+  entries: readonly { workplace_id: string | null }[],
+): WorkplaceFilterOption[] {
+  const counts = new Map<string | null, number>()
+  for (const entry of entries) {
+    // `?? null` chuẩn hoá `undefined` (field vắng) về cùng một khoá với `null`.
+    const key = entry.workplace_id ?? null
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+
+  const options: WorkplaceFilterOption[] = sortOrgWorkplaces(workplaces).map((workplace) => ({
+    workplaceId: workplace.id,
+    workplace,
+    count: counts.get(workplace.id) ?? 0,
+  }))
+
+  const unassigned = counts.get(null) ?? 0
+  if (unassigned > 0) {
+    options.push({ workplaceId: null, workplace: null, count: unassigned })
+  }
+
+  return options
+}
+
+/**
+ * Lọc bản ghi theo lựa chọn của bộ lọc.
+ *
+ * `undefined` = "tất cả" (mặc định, REQ-3). `null` = nhóm chưa gán.
+ *
+ * 🔴 Ba trạng thái, **không** rút thành hai: nếu gộp "tất cả" với "chưa gán" thì chọn
+ * nhóm chưa gán sẽ hiện **toàn bộ** bảng — sai một cách trông rất giống đúng.
+ */
+export function filterEntriesByWorkplace<T extends { workplace_id: string | null }>(
+  entries: readonly T[],
+  selected: string | null | undefined,
+): T[] {
+  if (selected === undefined) return [...entries]
+  return entries.filter((entry) => (entry.workplace_id ?? null) === selected)
+}

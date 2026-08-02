@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntryStatus } from '@/lib/org-timesheet'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { createOrgEntry, deleteOrgEntry, updateOrgEntry } from './org-entry-actions'
 import { OrgReasonPrompt, reasonMissing } from './OrgReasonPrompt'
 import s from './OrgDayEntries.module.css'
@@ -27,6 +28,7 @@ export function OrgEntryRowForm({
   memberId,
   date,
   workTypes,
+  workplaces = [],
   entry,
   isOwner,
   autoFocusHint,
@@ -36,6 +38,11 @@ export function OrgEntryRowForm({
   date: string
   /** Danh mục loại công **cấp tổ chức** (`/work-types?scope=org`). */
   workTypes: OrgWorkType[]
+  /**
+   * Công trình cấp tổ chức (O12). Mặc định `[]` — tổ chức chưa khai công trình nào thì
+   * ô chọn **không render**, đúng REQ-4: màn hình phải trông giống hệt hôm nay.
+   */
+  workplaces?: OrgWorkplace[]
   /** `undefined` = đang **tạo mới**. Có giá trị = đang **sửa**. */
   entry?: {
     id: string
@@ -43,6 +50,7 @@ export function OrgEntryRowForm({
     hours: number
     note: string | null
     status: OrgEntryStatus
+    workplace_id?: string | null
   }
   /** Chủ → lý do **bắt buộc** (REQ-9.1). Quản lý → tuỳ chọn (REQ-9.2). */
   isOwner: boolean
@@ -50,6 +58,8 @@ export function OrgEntryRowForm({
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
+  // Tên khác `t`/`tErrors` — `check-messages.mjs` dò cặp biến ↔ namespace bằng regex.
+  const tWorkplace = useTranslations('orgWorkplace')
   const [pending, startTransition] = useTransition()
   const [errorCode, setErrorCode] = useState<string | null>(null)
 
@@ -67,6 +77,24 @@ export function OrgEntryRowForm({
   const selectable = workTypes.filter((wt) => !wt.is_archived || wt.id === entry?.work_type_id)
 
   const [workTypeId, setWorkTypeId] = useState(entry?.work_type_id ?? selectable[0]?.id ?? '')
+
+  /*
+   * Công trình chọn được — cùng luật với loại công ngay trên:
+   *
+   * - Bản ghi **mới** → chỉ công trình đang hoạt động (`activeOrgWorkplaces`).
+   * - Bản ghi **cũ** đang trỏ tới công trình đã lưu trữ → **vẫn phải** có nó, nếu không
+   *   `<select>` tự nhảy sang mục khác và một lần Lưu bình thường sẽ **âm thầm đổi
+   *   công trình** của bản ghi.
+   */
+  const selectableWorkplaces = workplaces.filter(
+    (wp) => !wp.is_archived || wp.id === entry?.workplace_id,
+  )
+  /**
+   * 🔴 `''` là giá trị của mục **"không gán công trình"** trong `<select>` — DOM không
+   * mang được `null`. Đổi ngược về `null` ngay lúc gửi, không để `''` lọt xuống API:
+   * `''` không phải một `workplace_id` hợp lệ và backend sẽ trả 404.
+   */
+  const [workplaceId, setWorkplaceId] = useState(entry?.workplace_id ?? '')
   const [hours, setHours] = useState(String(entry?.hours ?? 8))
   const [note, setNote] = useState(entry?.note ?? '')
   const [reason, setReason] = useState('')
@@ -83,7 +111,11 @@ export function OrgEntryRowForm({
     editing &&
     (workTypeId !== entry.work_type_id ||
       Number(hours) !== entry.hours ||
-      (note.trim() || null) !== (entry.note?.trim() || null))
+      (note.trim() || null) !== (entry.note?.trim() || null) ||
+      // Chuẩn hoá cả hai vế về `null` trước khi so: state dùng `''` cho "không gán",
+      // còn bản ghi dùng `null`. Thiếu dòng này thì đổi mỗi công trình sẽ **không**
+      // làm nút Lưu bật lên — người dùng đổi xong bấm không được và không hiểu vì sao.
+      (workplaceId === '' ? null : workplaceId) !== (entry.workplace_id ?? null))
 
   const reasonBad = editing && dirty && reasonMissing(reason, isOwner)
   const hoursNum = Number(hours)
@@ -125,6 +157,32 @@ export function OrgEntryRowForm({
           </option>
         ))}
       </select>
+
+      {/*
+        Ô chọn công trình — **chỉ render khi tổ chức đã khai ít nhất một** (REQ-4).
+        Tổ chức một chỗ làm không phải thấy thêm một ô chọn luôn chỉ có một lựa chọn.
+
+        🔴 Mục đầu là **"không gán công trình"**, `value=''`. Với OQ-3 đã chốt (không
+        bắt buộc chọn), đây là lựa chọn **hợp lệ và mặc định** — không phải placeholder
+        kiểu "hãy chọn gì đó".
+      */}
+      {selectableWorkplaces.length > 0 && (
+        <select
+          className={s.field}
+          aria-label={tWorkplace('filterLabel')}
+          value={workplaceId}
+          onChange={(e) => setWorkplaceId(e.target.value)}
+          disabled={pending}
+        >
+          <option value="">{tWorkplace('pickerNone')}</option>
+          {selectableWorkplaces.map((wp) => (
+            <option key={wp.id} value={wp.id}>
+              {wp.name}
+              {wp.is_archived ? ` (${tWorkplace('archived')})` : ''}
+            </option>
+          ))}
+        </select>
+      )}
 
       <input
         className={s.fieldNarrow}
@@ -168,6 +226,9 @@ export function OrgEntryRowForm({
                     work_type_id: workTypeId,
                     hours: hoursNum,
                     note,
+                    // `''` (mục "không gán") → `null`. Để `''` lọt xuống API là gửi
+                    // một `workplace_id` không hợp lệ và nhận 404.
+                    workplace_id: workplaceId === '' ? null : workplaceId,
                     reason,
                   })
                 : createOrgEntry({
@@ -176,6 +237,7 @@ export function OrgEntryRowForm({
                     date,
                     hours: hoursNum,
                     note,
+                    workplace_id: workplaceId === '' ? null : workplaceId,
                   }),
             )
           }

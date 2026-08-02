@@ -12,6 +12,11 @@ import {
   type OrgMembership,
 } from '@/lib/org'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+ import {
+  filterEntriesByWorkplace,
+  workplaceFilterOptions,
+  type OrgWorkplace,
+} from '@/lib/org-workplaces'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -72,10 +77,10 @@ export default async function OverviewPage({
 }: {
   params: Promise<{ locale: string }>
   /* `anchor` chỉ dùng ở nhánh Tổ chức (O13 REQ-4). Nhánh Cá nhân cố ý vẫn neo hôm nay. */
-  searchParams: Promise<{ anchor?: string }>
+  searchParams: Promise<{ anchor?: string; workplace?: string }>
 }) {
   const { locale } = await params
-  const { anchor: rawAnchor } = await searchParams
+  const { anchor: rawAnchor, workplace: rawWorkplace } = await searchParams
   setRequestLocale(locale)
 
   /*
@@ -90,7 +95,9 @@ export default async function OverviewPage({
    * bảng cá nhân.
    */
   if ((await resolveAppMode()) === 'org') {
-    return <OrgOverviewSection locale={locale} rawAnchor={rawAnchor} />
+    return (
+      <OrgOverviewSection locale={locale} rawAnchor={rawAnchor} rawWorkplace={rawWorkplace} />
+    )
   }
 
   const t = await getTranslations({ locale, namespace: 'overview' })
@@ -231,9 +238,18 @@ export default async function OverviewPage({
 async function OrgOverviewSection({
   locale,
   rawAnchor,
+  rawWorkplace,
 }: {
   locale: string
   rawAnchor?: string
+  /**
+   * Bộ lọc công trình (O12 REQ-3) — đi qua **URL** như `?anchor=`, không phải state.
+   *
+   * Ba trạng thái: **vắng** = tất cả · `'none'` = chưa gán công trình · id = công trình
+   * đó. Dùng URL vì `OrgOverview` là **Server Component**, và vì một bộ lọc nên chia sẻ
+   * được bằng link — cùng lý do `?anchor=` tồn tại.
+   */
+  rawWorkplace?: string
 }) {
   /*
    * Tên `tOrg`, KHÔNG phải `t` — dù `t` ngắn hơn và đây là scope riêng.
@@ -320,7 +336,7 @@ async function OrgOverviewSection({
    * `apiFetch` trực tiếp — **không qua BFF**: BFF chỉ dành cho auth + endpoint tổng
    * hợp, còn Server Component đọc thì gọi thẳng (`docs/api-integration.md`).
    */
-  const [entries, orgWorkTypes, memberRates, absences] = await requireSession(locale, () =>
+  const [entries, orgWorkTypes, memberRates, absences, workplaces] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -338,8 +354,30 @@ async function OrgOverviewSection({
        * va Quan ly can thay de doc dung hang cua nhom luong thang.
        */
       apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
+      /*
+       * O12 — công trình cấp tổ chức, để dựng bộ lọc.
+       *
+       * 🔴 Sau cờ `orgV2Enabled()`: backend chưa deploy trả **200 OK kèm công trình CÁ
+       * NHÂN** của người xem, nên không có cờ thì bộ lọc sẽ liệt kê nơi làm việc riêng
+       * của họ. Không gate theo vai — mọi vai đọc được (REQ-1.2).
+       */
+      orgV2Enabled()
+        ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org')
+        : Promise.resolve([] as OrgWorkplace[]),
     ]),
   )
+
+  /*
+   * Lọc **sau khi** fetch, không thêm tham số vào `/entries`: backend chưa có bộ lọc
+   * theo công trình, và bảng công của một kỳ vốn đã nằm hết trong bộ nhớ để tính tổng.
+   *
+   * `undefined` = tất cả · `null` = chưa gán · id = công trình đó. Ba trạng thái, xem
+   * `filterEntriesByWorkplace`.
+   */
+  const selectedWorkplace =
+    rawWorkplace === undefined ? undefined : rawWorkplace === 'none' ? null : rawWorkplace
+  const filterOptions = workplaces.length > 0 ? workplaceFilterOptions(workplaces, entries) : []
+  const visibleEntries = filterEntriesByWorkplace(entries, selectedWorkplace)
 
   return (
     <OrgOverview
@@ -351,7 +389,10 @@ async function OrgOverviewSection({
       payPeriodEndDay={payPeriodEndDay}
       prevHref={`/overview?anchor=${prevSpan.start}`}
       nextHref={`/overview?anchor=${nextSpan.start}`}
-      entries={entries}
+      entries={visibleEntries}
+      workplaceOptions={filterOptions}
+      selectedWorkplace={selectedWorkplace}
+      anchorForLinks={span.start}
       orgWorkTypes={orgWorkTypes}
       memberRates={memberRates}
       absences={absences}

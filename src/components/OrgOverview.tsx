@@ -13,6 +13,7 @@ import {
   type Organization,
 } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
+import type { WorkplaceFilterOption } from '@/lib/org-workplaces'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -54,6 +55,9 @@ export async function OrgOverview({
   prevHref,
   nextHref,
   entries,
+  workplaceOptions,
+  selectedWorkplace,
+  anchorForLinks,
   orgWorkTypes,
   memberRates,
   absences,
@@ -74,7 +78,24 @@ export async function OrgOverview({
   payPeriodEndDay: number
   prevHref: string
   nextHref: string
+  /** ⚠️ **Đã lọc theo công trình** ở `overview/page.tsx` — không lọc lại ở đây. */
   entries: OrgEntry[]
+  /**
+   * Option của bộ lọc công trình (O12 REQ-3). **Rỗng** khi tổ chức chưa khai công trình
+   * nào **hoặc** cờ `orgV2Enabled()` tắt — cả hai trường hợp đều **không render** dải
+   * lọc, đúng REQ-4: màn hình phải trông giống hệt hôm nay.
+   */
+  workplaceOptions: WorkplaceFilterOption[]
+  /** `undefined` = tất cả · `null` = chưa gán · id = công trình đó. */
+  selectedWorkplace: string | null | undefined
+  /**
+   * `span.start` để link lọc **mang theo kỳ đang xem**.
+   *
+   * 🔴 Thiếu nó là bấm lọc xong bị ném về kỳ hiện tại — đúng cái bug `?anchor=` của
+   * `/slip` đã sửa 2026-08-01 (*"link nào phát ra từ tờ phiếu thì phải mang `anchor`
+   * theo"*).
+   */
+  anchorForLinks: string
   orgWorkTypes: OrgWorkType[]
   /**
    * Đơn giá riêng theo người. **Rỗng với Quản lý** — backend trả 403 cho họ ở
@@ -86,6 +107,8 @@ export async function OrgOverview({
   absences: OrgAbsence[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
+  // Tên khác `t` — check-messages dò cặp biến ↔ namespace bằng regex.
+  const tWorkplace = await getTranslations({ locale, namespace: 'orgWorkplace' })
   const counts = computeHeadcount(members, todayIso)
   const alerts = computeOrgAlerts(members, organization, role, v2)
   const num = new Intl.NumberFormat(locale)
@@ -167,6 +190,33 @@ export async function OrgOverview({
             prevHref={prevHref}
             nextHref={nextHref}
           />
+
+          {/*
+            Dải lọc theo công trình (O12 REQ-3). **Không render khi `workplaceOptions`
+            rỗng** — tổ chức chưa chia công trình thì màn hình giống hệt hôm nay (REQ-4).
+
+            Link, không phải nút: `OrgOverview` là Server Component, và bộ lọc nên chia
+            sẻ được bằng URL. Mỗi link mang theo `anchor` để không nhảy kỳ.
+          */}
+          {workplaceOptions.length > 0 && (
+            <nav className={s.workplaceFilter} aria-label={tWorkplace('filterLabel')}>
+              <Link
+                href={`/overview?anchor=${anchorForLinks}`}
+                aria-current={selectedWorkplace === undefined ? 'true' : undefined}
+              >
+                {tWorkplace('filterAll')}
+              </Link>
+              {workplaceOptions.map((option) => (
+                <Link
+                  key={option.workplaceId ?? '__none__'}
+                  href={`/overview?anchor=${anchorForLinks}&workplace=${option.workplaceId ?? 'none'}`}
+                  aria-current={selectedWorkplace === option.workplaceId ? 'true' : undefined}
+                >
+                  {option.workplace?.name ?? tWorkplace('filterUnassigned')} ({option.count})
+                </Link>
+              ))}
+            </nav>
+          )}
 
           <OrgTimesheetMatrix
             locale={locale}

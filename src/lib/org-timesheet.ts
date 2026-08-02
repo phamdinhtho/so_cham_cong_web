@@ -70,6 +70,17 @@ export interface OrgEntry {
    */
   member_id: string | null
   /**
+   * Công trình / địa điểm (O12 — `specs/org_workplaces/`).
+   *
+   * `null` = **chưa gán**, và đó là trạng thái của **mọi** bản ghi tạo trước 2026-08-02
+   * — chấm công không bắt buộc chọn công trình (REQ-2.2, chốt OQ-3). Bộ lọc phải có một
+   * nhóm riêng cho chúng, xem `workplaceFilterOptions`.
+   *
+   * ⚠️ **Chỉ là ngữ cảnh để lọc/báo cáo.** Phạm vi quyền của Quản lý đi theo **nhân
+   * sự**, không theo field này — xem `specs/org_teams/`.
+   */
+  workplace_id: string | null
+  /**
    * ⚠️ **Không lọc theo field này ở web.** Cả `pending` và `rejected` đều được cộng
    * vào tổng của bản này — màn **duyệt công** là O3 Phase 2, ngoài phạm vi
    * `org_entries`. Lọc ở web sẽ tạo ra một luật nghiệp vụ **chỉ tồn tại trên web**,

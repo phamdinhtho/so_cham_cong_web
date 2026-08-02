@@ -109,6 +109,11 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".
   'WORKPLACE_004', // đơn giá riêng không còn (người kia vừa xoá)
   'WORKPLACE_005', // cặp này đã có đơn giá (người kia vừa tạo)
+  // 🆕 O12 — công trình cấp tổ chức (`specs/org_workplaces/` W3). Khác 2 mã trên: đây
+  // KHÔNG phải đua ghi mà là hai tình huống người dùng gặp **thường xuyên**.
+  'WORKPLACE_001', // công trình không tồn tại HOẶC thuộc tổ chức khác — backend cố ý
+  //                  gộp một mã: tách ra là dựng lại đúng cái rò rỉ mà 404-thay-403 chặn
+  'WORKPLACE_002', // trùng tên trong tổ chức (không phân biệt hoa/thường)
   // Do Server Action của `/org` tự kiểm — cùng lý do như 2 mã P10 ở trên.
   WEB_ERROR_CODE.ORG_V2_REQUIRED,
   WEB_ERROR_CODE.ORG_NAME_REQUIRED,

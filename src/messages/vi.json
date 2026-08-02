@@ -51,7 +51,9 @@
     "WORKPLACE_005": "Cặp nhân sự và loại công này đã có đơn giá riêng — có thể ai đó vừa tạo. Tải lại trang rồi sửa giá trị đang có.",
     "WEB_ORG_PERIOD_INVALID": "Ngày chốt phải từ 1 đến 28, hoặc chọn \"Theo tháng dương lịch\". Không nhận 29/30/31 vì tháng 2 không có những ngày đó.",
     "WEB_ORG_SALARY_BASE_REQUIRED": "Chọn \"Lương tháng cố định\" thì phải nhập lương cơ bản lớn hơn 0.",
-    "WEB_ORG_ABSENCE_REASON_REQUIRED": "Phải ghi lý do — một dòng trừ lương không có lý do thì không đối soát được."
+    "WEB_ORG_ABSENCE_REASON_REQUIRED": "Phải ghi lý do — một dòng trừ lương không có lý do thì không đối soát được.",
+    "WORKPLACE_001": "Không tìm thấy công trình này. Có thể ai đó vừa xoá — tải lại trang rồi thử lại.",
+    "WORKPLACE_002": "Đã có công trình tên này trong tổ chức. Đặt tên khác nhé."
   },
   "auth": {
     "shared": {
@@ -1512,5 +1514,31 @@
     "colReason": "Lý do",
     "colHidden": "Số trường bị ẩn",
     "systemActor": "Hệ thống"
+  },
+  "orgWorkplace": {
+    "title": "Công trình / địa điểm",
+    "subtitle": "Nơi diễn ra công việc. Dùng để lọc bảng công theo từng công trình.",
+    "readOnlyHint": "Chỉ Chủ tổ chức thêm hoặc sửa được công trình.",
+    "empty": "Chưa có công trình nào. Thêm công trình đầu tiên để lọc bảng công theo nơi làm.",
+    "emptyFiltered": "Chưa có bản ghi công nào thuộc công trình này.",
+    "add": "Thêm công trình",
+    "name": "Tên công trình",
+    "namePlaceholder": "VD: Công trình Nguyễn Trãi",
+    "color": "Màu",
+    "note": "Ghi chú",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "edit": "Sửa",
+    "archive": "Lưu trữ",
+    "unarchive": "Bỏ lưu trữ",
+    "archived": "Đã lưu trữ",
+    "delete": "Xoá",
+    "deleteConfirm": "Xoá công trình {name}?",
+    "deletedArchived": "Đã lưu trữ — vẫn còn bản ghi công thuộc công trình này.",
+    "deletedRemoved": "Đã xoá công trình.",
+    "filterLabel": "Công trình",
+    "filterAll": "Tất cả",
+    "filterUnassigned": "Chưa gán công trình",
+    "pickerNone": "Không gán công trình"
   }
 }

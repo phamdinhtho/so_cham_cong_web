@@ -51,7 +51,9 @@
     "WORKPLACE_005": "This person and work type already have a rate — someone may have just created it. Reload and edit the existing value.",
     "WEB_ORG_PERIOD_INVALID": "The cut-off day must be 1–28, or choose \"Calendar month\". 29/30/31 are rejected because February has no such dates.",
     "WEB_ORG_SALARY_BASE_REQUIRED": "Choosing \"Fixed monthly salary\" requires a base salary greater than 0.",
-    "WEB_ORG_ABSENCE_REASON_REQUIRED": "A reason is required — a salary deduction with no reason cannot be reconciled."
+    "WEB_ORG_ABSENCE_REASON_REQUIRED": "A reason is required — a salary deduction with no reason cannot be reconciled.",
+    "WORKPLACE_001": "This site no longer exists. Someone may have just removed it — reload the page and try again.",
+    "WORKPLACE_002": "A site with this name already exists in the organisation. Please pick another name."
   },
   "auth": {
     "shared": {
@@ -1512,5 +1514,31 @@
     "colReason": "Reason",
     "colHidden": "Hidden fields",
     "systemActor": "System"
+  },
+  "orgWorkplace": {
+    "title": "Sites / locations",
+    "subtitle": "Where the work happens. Used to filter the timesheet by site.",
+    "readOnlyHint": "Only the organisation owner can add or edit sites.",
+    "empty": "No sites yet. Add your first one to filter the timesheet by location.",
+    "emptyFiltered": "No work records belong to this site yet.",
+    "add": "Add site",
+    "name": "Site name",
+    "namePlaceholder": "e.g. Nguyen Trai site",
+    "color": "Colour",
+    "note": "Note",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archived": "Archived",
+    "delete": "Delete",
+    "deleteConfirm": "Delete site {name}?",
+    "deletedArchived": "Archived — work records still reference this site.",
+    "deletedRemoved": "Site deleted.",
+    "filterLabel": "Site",
+    "filterAll": "All",
+    "filterUnassigned": "No site assigned",
+    "pickerNone": "No site"
   }
 }

@@ -9,11 +9,13 @@ import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
 import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
+import { OrgWorkplaceManager } from '@/components/OrgWorkplaceManager'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canReadOrgAllowances, type OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+import { canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
 import { isOwner, orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
 import { requireSession } from '@/lib/require-session'
 import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
@@ -132,6 +134,13 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
 async function OrgSettingsSection({ locale }: { locale: string }) {
   const tOrg = await getTranslations({ locale, namespace: 'orgCatalog' })
   /*
+   * 🔴 Tên **khác** `tOrg`/`tPeriod` là bắt buộc, không phải gu: `check-messages.mjs`
+   * dò cặp biến ↔ namespace bằng **regex**, nên hai biến trùng tên cho hai namespace sẽ
+   * làm nó kiểm sai. Đã có lỗi thật vì chuyện này ngay trong file này (gọi
+   * `tOrg('periodTitle')` trong khi `tOrg` là `orgCatalog`).
+   */
+  const tWorkplace = await getTranslations({ locale, namespace: 'orgWorkplace' })
+  /*
    * ⚠️ Biến **thứ hai**, gắn namespace `org` — khoá kỳ chốt công (O13) nằm ở đó, dùng
    * chung với `OrgPeriodNav` và `OrgPeriodSettingsForm`.
    *
@@ -183,9 +192,25 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
    * Endpoint này không phân quyền theo vai tổ chức (nó là dữ liệu của **tài khoản**), nên
    * không cần `readX ? ... : Promise.resolve([])` như hai lời gọi tiền.
    */
-  const [orgWorkTypes, members, rates, allowances, userSettings] = await requireSession(
-    locale,
-    () =>
+  /*
+   * 🔴 Công trình cấp tổ chức (O12) — **BẮT BUỘC** nằm sau cờ `orgV2Enabled()`.
+   *
+   * Khác mọi lời gọi khác trong lô này: backend **đang chạy** mà chưa deploy `A5` sẽ
+   * trả **200 OK kèm công trình CÁ NHÂN của người gọi** — không 400, không 404. Lý do:
+   * `scope=org` đã là giá trị hợp lệ trong `ATTENDANCE_SCOPES` từ 31/07, nhưng
+   * `/workplaces` controller trước A5 **không đọc nó**.
+   *
+   * Hệ quả nếu bỏ cờ: màn Thiết lập tổ chức liệt kê **nơi làm việc riêng của Owner**
+   * như thể đó là công trình của tổ chức. Đây là suy giảm **nguy hiểm**, khác hẳn
+   * O13/O17 nơi vắng field chỉ dẫn tới mặc định cũ.
+   *
+   * ✅ **Không** cần gác theo vai — `GET /workplaces?scope=org` cho **mọi vai** đọc
+   * (REQ-1.2), khác hai lời gọi tiền ở trên. Tên công trình không phải trường tiền.
+   */
+  const readWorkplaces = orgV2Enabled()
+
+  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces] =
+    await requireSession(locale, () =>
       Promise.all([
         apiFetch<OrgWorkType[]>('/work-types?scope=org'),
         apiFetch<OrgMember[]>('/organizations/members'),
@@ -194,8 +219,9 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
           : Promise.resolve([]),
         readAllowances ? apiFetch<OrgAllowance[]>('/allowances?scope=org') : Promise.resolve([]),
         apiFetch<UserSetting[]>('/user-settings'),
+        readWorkplaces ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org') : Promise.resolve([]),
       ]),
-  )
+    )
 
   return (
     <>
@@ -260,6 +286,22 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
         <section className={s.card}>
           <OrgWorkTypeManager locale={locale} role={role} items={orgWorkTypes} />
         </section>
+
+        {/*
+          Công trình / địa điểm (O12). Hai điều kiện, **cả hai đều cần**:
+
+          1. `readWorkplaces` — cờ `orgV2Enabled()`. Không có nó, khối này liệt kê nơi
+             làm việc CÁ NHÂN của người xem. Xem ghi chú ở chỗ fetch.
+          2. `workplaces.length > 0 || canWrite` — REQ-4: tổ chức chưa khai công trình
+             nào thì màn hình phải trông **giống hệt hôm nay**. Nhưng Chủ vẫn phải thấy
+             nút "Thêm", nếu không sẽ không có đường nào tạo cái đầu tiên.
+        */}
+        {readWorkplaces && (workplaces.length > 0 || canWriteOrgWorkplaces(role)) && (
+          <section className={s.card}>
+            <h2 className={s.sectionTitle}>{tWorkplace('title')}</h2>
+            <OrgWorkplaceManager role={role} items={workplaces} />
+          </section>
+        )}
 
         {/* Chỉ render khối khi vai trò đọc được — xem ghi chú 403 ở trên. */}
         {readRates && (

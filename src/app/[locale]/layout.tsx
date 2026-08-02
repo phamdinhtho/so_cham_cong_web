@@ -136,6 +136,13 @@ export default async function LocaleLayout({
      * thì `MISSING_MESSAGE` lúc chạy trong khi `build` vẫn xanh.
      */
     orgCatalog: messages.orgCatalog,
+    // `OrgWorkplaceManager` là Client Component (form + `useTransition` gọi Server
+    // Action) và dùng `useTranslations('orgWorkplace')`. **24 key** — dưới ngưỡng ~40
+    // ghi ở `newsletter` bên dưới, nên vào đây thay vì truyền chuỗi qua props.
+    //
+    // ⚠️ Cố ý KHÔNG nhét vào `orgCatalog`: namespace đó đang **75 key**, đã vượt ngưỡng
+    // của chính nó, và mọi thứ trong `clientMessages` đi vào payload của MỌI trang.
+    orgWorkplace: messages.orgWorkplace,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.

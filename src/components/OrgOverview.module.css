@@ -189,3 +189,32 @@
   background: var(--surface);
   border: 1px solid var(--border);
 }
+
+/*
+ * Dải lọc theo công trình (O12 — `specs/org_workplaces/` W9).
+ *
+ * Đặt ngay trên ma trận bảng công, cùng lý do với `OrgPeriodNav`: nó chỉ điều khiển
+ * cái bảng đó, không điều khiển dải số nhân sự phía trên.
+ */
+.workplaceFilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.workplaceFilter a {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* `aria-current` là nguồn duy nhất của trạng thái chọn — không thêm class song song. */
+.workplaceFilter a[aria-current='true'] {
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
