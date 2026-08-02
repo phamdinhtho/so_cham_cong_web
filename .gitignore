@@ -18,3 +18,7 @@ next-env.d.ts
 # os / editor
 .DS_Store
 Thumbs.db
+
+# File tam cua phien lam viec (log server tu dung de verify) — khong bao gio commit
+_*.log
+_*.txt
