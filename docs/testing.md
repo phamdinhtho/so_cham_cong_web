@@ -1,35 +1,84 @@
 # Testing
 
-## Hiện trạng: không có test runner (nhưng đã có lint/typecheck)
+## Ba lớp kiểm — mỗi lớp bắt một nhóm lỗi khác nhau
 
-Không `vitest`/`jest`, không `playwright`/`cypress`, không Storybook trong
-`package.json`. Verify hiện tại: `npm run typecheck` (`tsc --noEmit`),
-`npm run lint` (ESLint), `npm run build` (Next tự chạy typecheck + prerender
-toàn bộ route — build fail nếu 1 route lỗi runtime khi render, và fail nếu
-1 page dùng dynamic API không cẩn thận nhờ `export const dynamic = 'error'`
-ở cả 4 page, xem [adr/003-i18n-next-intl.md](adr/003-i18n-next-intl.md)).
-Việc thiếu test runner không phải "chưa làm tới" một cách tình cờ — 2 repo
-khác trong workspace cũng ở mức tương tự lúc này: `so_cham_cong_backend`'s
-root CLAUDE.md ghi rõ "no test/lint script configured yet";
-`so_cham_cong_app` có test nhưng chỉ từ khi cần (widget test theo từng
-feature, không coverage target cố định). Không tự thêm tooling nặng hơn mặt
-bằng chung của workspace mà không có nhu cầu cụ thể.
+| Lớp           | Lệnh                           | Cần gì để chạy                       | Bắt được                                      |
+| ------------- | ------------------------------ | ------------------------------------ | --------------------------------------------- |
+| Kiểu + render | `typecheck` · `build` · `lint` | không                                | lỗi kiểu, route không prerender được          |
+| **Đơn vị**    | **`npm test`** (Vitest)        | **không**                            | **phép tính tiền, ca biên**                   |
+| Trang thật    | `smoke:org-pages`              | web `:3000` + backend `:3002` + seed | 500, số sai, nút sai vai                      |
+| Trình duyệt   | _(chưa có)_                    | —                                    | bố cục · tràn chữ · `@media print` · sáng/tối |
 
-## Khi giai đoạn 2 bắt đầu (gọi backend, có logic thật cần test)
+🔴 **Không lớp nào thay được lớp nào.** Lỗi 500 ở `/activity` (31/07) lọt qua
+cả `typecheck`, `build`, `lint`, `check:messages` — cả bốn đều xanh — vì kiểu
+là **lời khai**, không phải sự thật về JSON chạy tới. Ngược lại, `smoke` cần 2
+server + dữ liệu seed nên không ai chạy nó khi sửa một dòng công thức, và ca
+biên (`unit_rate = 0`, thực nhận âm) thì nó không với tới.
 
-Đề xuất, xác nhận lại ở `docs/adr/001-tech-stack.md` hoặc 1 ADR mới trước
-khi cài:
+## Lớp đơn vị — Vitest (thêm 2026-08-02)
 
-- **Vitest** + **React Testing Library** cho unit/integration — chạy
-  nhanh hơn Jest với Turbopack/Vite-based tooling của Next, không cần
-  babel config riêng.
-- **Playwright** cho E2E nếu/khi có luồng đủ quan trọng để test end-to-end
-  (đăng nhập → chấm công) — chưa cần cho 4 trang tĩnh hiện tại.
+```bash
+npm test         # vitest run — 62 ca, ~0,4 giây, không cần server
+npm run test:watch
+```
+
+Quyết định + phạm vi: [adr/005-vitest-unit-tests.md](adr/005-vitest-unit-tests.md).
+Tóm tắt: **chỉ hàm thuần trong `src/lib/`**, không config, không `globals`,
+test colocate cạnh file nguồn (`src/lib/stats.test.ts`).
+
+Bắt đầu từ `stats.ts` vì nó chứa 3 hàm tự khai là _"nguồn DUY NHẤT"_ của phép
+tính tiền (`netIncomeFrom`, `monthlySalaryIncome`, `resolveUnitRate`) — dùng
+chung bởi `/stats`, `/reconcile`, `/slip`, `/overview`, cả hai chế độ.
+
+📌 **Quy tắc thêm ca mới**: mỗi chỗ docstring viết 🔴 _"đừng làm X"_ phải có một
+ca **chứng minh X sai**. Ví dụ đang có: đơn giá riêng `0` phải thắng đơn giá mặc
+định (bẫy `override || unit_rate`); `netIncomeFrom` cho số **âm** còn
+`monthlySalaryIncome` **kẹp** về 0 — hai hàm cạnh nhau, ngược luật nhau, và
+trước đây không có gì giữ chúng khỏi bị "sửa cho đối xứng".
+
+⚠️ **Không test được component.** 97 component trong `src/components/`, phần lớn
+là **React Server Component** — React Testing Library không render được async
+RSC. Đừng cài RTL rồi mới phát hiện.
+
+## Còn thiếu: lớp trình duyệt (Playwright)
+
+Đây là lớp **duy nhất** đóng được các task verify thủ công đang treo (`W6`,
+`W9`–`W12`, `W15`, `T20`) — chúng kiểm bố cục · tràn chữ · `@media print` ·
+sáng/tối · vi/en, tức đúng 4 thứ mà `smoke-org-pages.mjs` tự khai là không làm
+được.
+
+Khi làm, **bê lại phần khó nhất từ `scripts/smoke-org-pages.mjs`**: ký access
+token bằng `create_access_token` của backend (không dùng mật khẩu), cookie
+`scc_mode=org`, đổi vai bằng SQL + `finally` **luôn** trả vai gốc. Ma trận 4 vai
+× vi/en × light/dark khai bằng `projects[]`, không bấm tay 16 lần.
+
+⚠️ Screenshot test chỉ trả lời _"có đổi so với ảnh gốc không"_ — nó không biết
+bố cục đẹp hay xấu, nên **không xoá được lượt kiểm bằng mắt đầu tiên**; nó khoá
+lại để lần 2→n không hỏng âm thầm. Và ảnh gốc **gắn với máy** (font Windows ≠
+font CI Linux) — chạy trên CI thì phải sinh ảnh gốc trong Docker.
+
+## Không dùng
+
 - Không Storybook — không component nào trong repo đủ phức tạp để cần
   catalog riêng; nếu `so_cham_cong_design_system` một ngày được consume
   thật (hiện tại chỉ là JSX tham khảo, xem `../CLAUDE.md`), đánh giá lại.
 - Coverage target: không đặt số cố định — khớp cách 2 repo backend/app còn
   lại trong workspace vận hành (test theo nhu cầu, không ép %).
+
+## ⚠️ `npm run format` format TOÀN REPO — đừng chạy nó để dọn file của mình
+
+Repo hiện **chưa** prettier-clean: chạy `npm run format` một lần ngày 02/08 đã
+sửa **25 file không liên quan** (`OrgDayEntries.tsx` 117 dòng,
+`entries-csv/route.ts` 35 dòng…) và phải `git checkout` hoàn lại. Prettier chạy
+đúng, chỉ là repo có sẵn chỗ lệch.
+
+Dọn file mình vừa sửa thì gọi thẳng:
+
+```bash
+npx prettier --write <đường dẫn cụ thể>
+```
+
+Muốn dọn cả repo thì làm ở **một commit riêng, không lẫn với thay đổi khác**.
 
 ## Test component có gọi API (khi đó xảy ra)
 
@@ -60,7 +109,7 @@ không chạy, và tổ chức bị **kẹt ở vai vừa đổi** (đã xảy r
 ### Vì sao nó tồn tại
 
 Ba feature (`org_entries` → `org_attendance_entry` → `org_activity_log`) đã ship với
-bước verify cuối ghi *"web không có test runner nên chỉ chủ dự án kiểm được"*. Câu đó
+bước verify cuối ghi _"web không có test runner nên chỉ chủ dự án kiểm được"_. Câu đó
 **đúng một nửa**, và nửa sai của nó tốn một lỗi thật:
 
 > `/activity` **trả 500** ngay lần tải đầu tiên. `typecheck` ✅ `build` ✅ `lint` ✅
@@ -81,7 +130,7 @@ hai câu rỗng có bị gộp không · bản `en` có lẫn tiếng Việt kh�
 
 1. **Ca kiểm hết hạn theo lịch.** Khối `/slip` + `/reconcile` lúc đầu neo vào **hôm
    nay**, trong khi dữ liệu demo nằm ở tháng 7. Sang 1/8 chúng bắt đầu chạy trên trang
-   **rỗng** — và **vẫn xanh**, vì phần lớn là assert *phủ định* (`!includes('3.037.500')`);
+   **rỗng** — và **vẫn xanh**, vì phần lớn là assert _phủ định_ (`!includes('3.037.500')`);
    trang trắng cũng thoả. Bây giờ kỳ được neo theo `max(date)` của bản ghi công tổ chức.
    → **Mỗi assert phủ định phải đi kèm một assert khẳng định** ("trang có số tiền"), nếu
    không nó chỉ là một dòng chữ xanh.

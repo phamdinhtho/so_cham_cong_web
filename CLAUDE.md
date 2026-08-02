@@ -21,8 +21,8 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   v2.0.0 của app tồn tại để lấp. Backend **không đổi gì**, endpoint
   `/advance-deductions` đã có từ 27/07.
 - **Giai đoạn 3 — đã bắt đầu 2026-07-30**: chế độ **Doanh nghiệp**. Chủ dự án:
-  *"mode Doanh Nghiệp là phần quan trọng nhất, đa số user trên web là ở mode này
-  vì mode cá nhân thì user thích bản mobile hơn."* Nên đây **không** phải phần
+  _"mode Doanh Nghiệp là phần quan trọng nhất, đa số user trên web là ở mode này
+  vì mode cá nhân thì user thích bản mobile hơn."_ Nên đây **không** phải phần
   phụ thêm sau cá nhân — nó là mục đích chính của bản web.
 
   Đã có: **một** màn `/org` (`OrgPanel` + `OrgOnboarding`) gộp onboarding, dải số
@@ -49,7 +49,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   🔴 ~~**Chưa có**: bảng công tổ chức~~ → **ĐÃ CÓ từ 2026-07-31**
   (`../specs/org_entries/`, nhóm `[api]` 13/13 + `[web]` 5/6).
 
-  Bản trước ghi *"`entries` còn **chưa có `organization_id`**"* — **sai cả hai mệnh
+  Bản trước ghi _"`entries` còn **chưa có `organization_id`**"_ — **sai cả hai mệnh
   đề**: cột đó có từ migration `20260730000004`, và `?scope=org` giờ chạy trên cả 4
   endpoint `/entries` (smoke thật: 43 pass / 0 fail trên UAT).
 
@@ -96,6 +96,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
      Lý do cũ vẫn đúng và vẫn phải nhớ: **đừng** dùng `pay_period_end_day` của P10 cho
      màn tổ chức — đó là cài đặt **của từng người dùng**, hai Quản lý cùng tổ chức sẽ
      thấy hai bảng khác nhau. Thứ đã đổi là giờ có một giá trị **cấp tổ chức** để dùng thay.
+
   2. **Ba** lời gọi API, không phải hai: `/entries?scope=org` · `/work-types?scope=org`
      · **`/workplace-rates?scope=org`** (đơn giá riêng theo người). Thiếu cái thứ ba là
      **sai số tiền**.
@@ -112,7 +113,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
     này chưa có bản tổ chức. Còn dùng ở `/reconcile`.
   - **Nhật ký O11 không còn rỗng**: `create_org`/`update_org`/`delete_org` ghi nhật ký
     **trong cùng transaction**. Nhật ký lỗi ⇒ chấm công **rollback theo** — cố ý, theo
-    contract của `record()` (*"nhật ký âm thầm có lỗ còn tệ hơn không ghi"*).
+    contract của `record()` (_"nhật ký âm thầm có lỗ còn tệ hơn không ghi"_).
 
   ⚠️ **Chủ tổ chức sửa/xoá bản ghi công BẮT BUỘC nhập lý do**; Quản lý thì không. Bất
   đối xứng này **cố ý** (`entry_audit_log` REQ-2.1) — đừng "sửa cho đối xứng". Web phải
@@ -124,7 +125,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
 
   ⚠️ **`/activity` CỐ Ý không có trên nav** (`lib/nav.ts` giữ 5 mục): nhật ký là bề mặt
   **tra cứu khi tranh chấp**, không phải việc hằng ngày. Đường vào là link ở `/overview`.
-  Nếu người dùng nói *"không biết xem ở đâu"* thì lời giải là **link nổi hơn**, không phải
+  Nếu người dùng nói _"không biết xem ở đâu"_ thì lời giải là **link nổi hơn**, không phải
   mục nav thứ 6.
 
   ⚠️ **Nhân sự CŨNG đọc được nhật ký** — phạm vi tự siết còn dòng về chính họ. Đối chiếu
@@ -137,14 +138,14 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   hình: **khoán** (mặc định, không đổi gì) hoặc **lương tháng cố định**.
 
   🔴 **Hai mô hình chạy NGƯỢC CHIỀU — đừng ép vào một công thức.** Với nhóm khoán, một
-  ngày không có bản ghi nghĩa là *"không làm, không tiền"*. Với nhóm lương tháng, nó
-  nghĩa là *"chưa ai xác nhận gì"* — nên ngày vắng phải được **đánh dấu tường minh**
+  ngày không có bản ghi nghĩa là _"không làm, không tiền"_. Với nhóm lương tháng, nó
+  nghĩa là _"chưa ai xác nhận gì"_ — nên ngày vắng phải được **đánh dấu tường minh**
   (bảng `member_absences`), không suy ra. Suy ra thì hôm bật tính năng, mọi kế toán và
   bảo vệ **mất sạch lương**, và số `0` trông y hệt một số đã tính đúng.
 
   ⚠️ **Công thức chỉ tồn tại ở MỘT hàm**: `monthlySalaryIncome()` trong `lib/stats.ts`.
   Đó là **điều kiện** để giữ phép tính ở web (Open Question 3 của O17) — khi O5 cần tổng
-  quỹ lương ở server, thứ phải port là *một hàm*.
+  quỹ lương ở server, thứ phải port là _một hàm_.
 
   ⚠️ **Người chuyển từ khoán sang lương tháng vẫn giữ bản ghi công cũ** — `/reconcile`
   và `/slip` **loại** bản ghi của nhóm lương tháng khỏi phép tính tiền. Cộng cả hai là
@@ -218,12 +219,21 @@ npm run build        # next build — chạy trước khi coi 1 thay đổi là 
 npm run start         # next start, serve bản build production
 npm run typecheck     # tsc --noEmit
 npm run lint          # eslint .
-npm run format        # prettier --write .
+npm test              # vitest run — 62 ca hàm thuần src/lib/, ~0,4s, KHÔNG cần server
+npm run test:watch    # vitest
+npm run format        # prettier --write . — ⚠️ TOÀN REPO, xem Rule 5
 npm run format:check  # prettier --check . (dùng ở CI nếu có sau này)
 ```
 
-Không có `test` script — chưa cấu hình test runner (xem
-[docs/testing.md](docs/testing.md)).
+**Test runner: có từ 2026-08-02** — Vitest, phạm vi **chỉ hàm thuần trong
+`src/lib/`** ([docs/adr/005-vitest-unit-tests.md](docs/adr/005-vitest-unit-tests.md)).
+Không test được component: phần lớn là **React Server Component**, RTL không
+render được async RSC.
+
+⚠️ **`npm test` KHÔNG đóng được task verify thủ công nào** (`W6`, `W9`–`W12`,
+`W15`, `T20`) — chúng kiểm bố cục · tràn chữ · `@media print` · sáng/tối, cần
+trình duyệt thật (Playwright, chưa có). Ba lớp kiểm và ranh giới giữa chúng:
+[docs/testing.md](docs/testing.md).
 
 ## Rules
 
@@ -246,9 +256,15 @@ Không có `test` script — chưa cấu hình test runner (xem
    [docs/conventions.md](docs/conventions.md)). Không tạo file rồi để trống
    "phòng khi cần sau".
 5. Trước khi coi 1 đổi là xong: `npm run typecheck && npm run build &&
-npm run lint` phải sạch — Next 16 chạy typecheck riêng trong
-   `next build`, không chỉ dựa vào `tsc --noEmit`. Chạy `npm run format`
-   nếu Prettier báo lệch.
+npm run lint && npm test` phải sạch — Next 16 chạy typecheck riêng trong
+   `next build`, không chỉ dựa vào `tsc --noEmit`.
+
+   🔴 **Đừng chạy `npm run format` để dọn file mình vừa sửa.** Repo **chưa**
+   prettier-clean — chạy một lần ngày 02/08 đã sửa **25 file không liên quan**
+   (`OrgDayEntries.tsx` 117 dòng, `entries-csv/route.ts` 35 dòng…) và phải
+   `git checkout` hoàn lại. Dùng `npx prettier --write <đường dẫn cụ thể>`.
+   Dọn cả repo thì làm ở **một commit riêng**.
+
 6. Header bảo mật (`X-Content-Type-Options`, `X-Frame-Options`, ...) khai
    báo ở `next.config.ts` — không xoá khi sửa config, đây là kế thừa từ
    `vercel.json` cũ (đã xoá) qua migrate sang Next.
@@ -296,8 +312,8 @@ spec.
 - [docs/api-integration.md](docs/api-integration.md) — shape thật của
   `so_cham_cong_backend` (`ApiResponse`, cookie session, CORS) + kiến trúc
   BFF cho giai đoạn 2
-- [docs/testing.md](docs/testing.md) — vì sao chưa có test runner, đề xuất
-  khi cần
+- [docs/testing.md](docs/testing.md) — **3 lớp kiểm** và lỗi nào lọt qua lớp
+  nào; Vitest đã có, Playwright chưa; bẫy `npm run format`
 - [docs/adr/](docs/adr/) — quyết định kiến trúc
 
 ## Sprint hiện tại
@@ -312,12 +328,12 @@ landing + migrate 4 trang pháp lý sang Next.js + next-intl.
 
 **Đang chờ chủ dự án**, không phải việc còn dở của Claude:
 
-| Việc                   | Chặn ở đâu                                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `personal_web_app` T20 | Verify thủ công — cần chạy backend local + 2 máy để kiểm rate limit theo IP (`TRUST_PROXY=true` phía backend)                                                                         |
-| `newsletter` T11       | Smoke test curl — migration đã chạy vào DB UAT, chỉ còn phần gọi thư thật. 18/19 task xong                                                                                            |
-| `social_login`         | Thiếu **credential** thật: `GOOGLE_OAUTH_CLIENT_IDS`/`ZALO_APP_ID` rỗng → backend trả 503 và nút tự về trạng thái "sắp ra mắt". Code đã xong cả 2 phía, 17/18 task                    |
-| `contact` T20          | Mục dữ liệu form liên hệ trong trang Quyền riêng tư **đang đánh `[x]` nhưng chưa có trong code** — điều kiện "trước khi bật production" của `contact` REQ-13. Cần mở lại task đó       |
+| Việc                   | Chặn ở đâu                                                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `personal_web_app` T20 | Verify thủ công — cần chạy backend local + 2 máy để kiểm rate limit theo IP (`TRUST_PROXY=true` phía backend)                                                                    |
+| `newsletter` T11       | Smoke test curl — migration đã chạy vào DB UAT, chỉ còn phần gọi thư thật. 18/19 task xong                                                                                       |
+| `social_login`         | Thiếu **credential** thật: `GOOGLE_OAUTH_CLIENT_IDS`/`ZALO_APP_ID` rỗng → backend trả 503 và nút tự về trạng thái "sắp ra mắt". Code đã xong cả 2 phía, 17/18 task               |
+| `contact` T20          | Mục dữ liệu form liên hệ trong trang Quyền riêng tư **đang đánh `[x]` nhưng chưa có trong code** — điều kiện "trước khi bật production" của `contact` REQ-13. Cần mở lại task đó |
 
 > 📌 Cập nhật 2026-07-30: hai dòng `newsletter`/`social_login` trước đây ghi
 > "Gate 2 chưa xong, code là stub". **Không còn đúng** — cả hai đã qua Gate 2 và
