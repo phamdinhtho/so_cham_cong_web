@@ -132,6 +132,26 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   của mình. Nhưng **đơn giá và lý do của người khác thì không** — `reason` là chữ tự do
   nên nó **lộ nhiều hơn** tờ giấy (bảng tường chỉ có ô tick).
 
+  🔴 **Mô hình lương tháng cố định (O17) — XONG 2026-08-02**
+  (`../specs/org_monthly_salary/`, api 8/8 + web 14/15). Mỗi nhân sự chọn 1 trong 2 mô
+  hình: **khoán** (mặc định, không đổi gì) hoặc **lương tháng cố định**.
+
+  🔴 **Hai mô hình chạy NGƯỢC CHIỀU — đừng ép vào một công thức.** Với nhóm khoán, một
+  ngày không có bản ghi nghĩa là *"không làm, không tiền"*. Với nhóm lương tháng, nó
+  nghĩa là *"chưa ai xác nhận gì"* — nên ngày vắng phải được **đánh dấu tường minh**
+  (bảng `member_absences`), không suy ra. Suy ra thì hôm bật tính năng, mọi kế toán và
+  bảo vệ **mất sạch lương**, và số `0` trông y hệt một số đã tính đúng.
+
+  ⚠️ **Công thức chỉ tồn tại ở MỘT hàm**: `monthlySalaryIncome()` trong `lib/stats.ts`.
+  Đó là **điều kiện** để giữ phép tính ở web (Open Question 3 của O17) — khi O5 cần tổng
+  quỹ lương ở server, thứ phải port là *một hàm*.
+
+  ⚠️ **Người chuyển từ khoán sang lương tháng vẫn giữ bản ghi công cũ** — `/reconcile`
+  và `/slip` **loại** bản ghi của nhóm lương tháng khỏi phép tính tiền. Cộng cả hai là
+  **trả lương hai lần**, và không có gì kêu vì cả hai con số đều đúng theo công thức của nó.
+
+  📌 4 endpoint mới đều **nằm sau cờ** `orgV2Enabled()` — danh sách sau cờ giờ là **8**, không phải 6.
+
   **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
   khoá sổ (O5) · xuất CSV/ảnh **bảng công** tổ chức (O5/O14 — khác với xuất **nhật ký**,
   cái đó đã có).
