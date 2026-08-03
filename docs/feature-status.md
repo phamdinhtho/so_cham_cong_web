@@ -67,7 +67,7 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 | **O17**                  | Mô hình lương tháng cố định                  | ✅                           | `lib/stats.ts` (**`monthlySalaryIncome()`** — nguồn duy nhất) · `lib/org-absences.ts` · `components/OrgSalaryModelPanel.tsx` · `entries/OrgAbsenceRow.tsx` + `org-absence-actions.ts` · `settings/org-salary-actions.ts` · biến thể lương tháng của `WorkSlip` · `/reconcile` cộng hai nhóm · matrix hiện `—` (`../specs/org_monthly_salary/`, api 8/8 + web 14/15). 🔴 4 endpoint mới **nằm sau cờ** `orgV2Enabled()` |
 | **O12**                  | Công trình / địa điểm cấp tổ chức            | ✅                           | `lib/org-workplaces.ts` (+ `.test.ts`) · `components/OrgWorkplaceManager.tsx` (**dùng lại** `OrgWorkTypeManager.module.css`) · `settings/org-workplace-actions.ts` · ô chọn ở `entries/OrgEntryRowForm.tsx` (dữ liệu từ `entries/page.tsx` → `OrgDayEntries.tsx`) · bộ lọc ở `/overview` (`../specs/org_workplaces/`, api 8/8 + web 10/11). 🔴 **Nằm sau cờ** `orgV2Enabled()` ở **cả hai** màn — chưa deploy A5 thì `?scope=org` trả **công trình CÁ NHÂN** kèm `200 OK`. ⚪ Vai trò: đọc = **mọi vai kể cả Quản lý** (không phải trường tiền), ghi = **chỉ Chủ** |
 | **O5** (một nửa) | Thống kê, bảng công & khoá sổ | 🔶 **O5a xong, O5b chưa** | **O5a — xuất bảng công ma trận (2026-08-03)**: `bff/export/timesheet-csv/route.ts` · `dayColumnTotals()` + `excludeFromTotalsMemberIds` ở `lib/org-timesheet.ts` · nút ở `OrgTimesheetMatrix` (`../specs/org_timesheet_export/`, web 9/9). 🔴 Route **tự kiểm `canExport`** và trả **403** — khác `activity-csv`, ở đây **không có endpoint backend nào enforce hộ**. **O5b — khoá sổ**: spec đủ 3 gate, chưa implement (`../specs/org_period_lock/`, 0/24). **US-5.1 tổng quan toàn đội** vẫn chưa có (đi cùng O16) |
-| **O4, O6–O8, O10, O14, O15** | Đồng bộ offline → Nhập nhân sự | 📋                           | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới. **O14** đã có spec đủ 3 gate (`../specs/org_signable_timesheet/`, 0/10) |
+| **O4, O6–O8, O10, O14, O15** | Đồng bộ offline → Nhập nhân sự | 📋                           | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới. **O14 XONG 2026-08-03** (`../specs/org_signable_timesheet/`, web **10/10**) — chi tiết ở mục riêng dưới bảng |
 | **O19**                  | Phiếu công cho nhân sự không tài khoản       | ✅                           | `(app)/slip/page.tsx` nhánh `OrgSlipSection` + `OrgSlipMemberPicker` · `slip.module.css` · dùng lại `components/WorkSlip.tsx` (nới kiểu `WorkSlipTotals`/`WorkSlipRow`). **Không API mới**. ✅ `đã tạm ứng`/`thực nhận` **đã có từ 2026-08-01** (O9). Còn thiếu: ngày nghỉ cấp tổ chức (P7 chưa có bản tổ chức)                                                                                                                                                |
 | **O18, O20–O27**         | Nhập file máy chấm công → Chi phí công trình | 📋                           | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md)                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -199,6 +199,29 @@ FedCM tắt `isNotDisplayed()` — đường thoát **duy nhất** của ca "h�
 giao diện `/login`): [`docs/adr/004-google-identity-services.md`](adr/004-google-identity-services.md)
 § "Cập nhật 2026-08-03". Việc: `../../specs/social_login/tasks.md` **T20**.
 Zalo **không** bị ảnh hưởng (luồng redirect, không dùng GSI).
+
+🔴 **O14 — Bảng công ký được: XONG 2026-08-03** (web 10/10, **0 endpoint mới**).
+
+Route `/overview/print` → [`OrgTimesheetDoc.tsx`](../src/app/[locale]/(app)/overview/print/OrgTimesheetDoc.tsx)
++ `.module.css` (**giữ toàn bộ `@media print`** của tài liệu) + `PrintOptionsBar.tsx`; lối vào
+là link ở `OrgTimesheetMatrix`, cạnh nút "Xuất bảng công". Hàm thuần `chunkMatrixDays` ở
+[`lib/org-timesheet.ts`](../src/lib/org-timesheet.ts) (16 ca test).
+
+⚠️ **Quản lý IN ĐƯỢC, nhưng công tắc khoá ở trạng thái "ẩn tiền"** — điều kiện render lối vào
+là `role !== 'MEMBER'`, **không** `canExport(role)` như nút xuất CSV ngay cạnh nó. Chép điều
+kiện của nút CSV sang là **ẩn oan** bản in khỏi đúng người dùng nó nhiều nhất, và backend vẫn
+trả 200 nên không có gì kêu.
+
+🔴 **`withMoney: showMoney`, KHÔNG `canSeeMoney(role)`.** Ẩn ở tầng render mà vẫn tính thì số
+tiền **còn nguyên trong HTML**, và bản gửi chủ đầu tư rò đúng thứ công tắc này tồn tại để che.
+Có ca smoke giữ: bản `?money=off` **không còn chuỗi số tiền nào** trong HTML.
+
+📌 **Hai lớp kiểm mới**: `npm run smoke:org-pages` (123 ca) và **`npm run check:print`**
+(Chrome headless → PDF, 18 ca). Cái thứ hai kiểm `@media print` + ngắt trang — thứ smoke
+**không** thấy được vì chúng không nằm trong HTML.
+
+🔶 **Còn cần mắt người**: khoảng trắng chỗ ký có đủ để ký tay không, và bản in **đen trắng** có
+đọc được không. PDF để xem: `so_cham_cong_web/.print-check/` (đã gitignore).
 
 ## Chỉ có ở web (không có mã Px/Ox/Sx)
 
