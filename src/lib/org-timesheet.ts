@@ -527,6 +527,135 @@ export function dayColumnTotals(matrix: TimesheetMatrix): (number | undefined)[]
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Chia trục ngày thành khối vừa một trang A4 ngang — O14 REQ-3.1
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Số ngày tối đa của một khối bảng in.
+ *
+ * Con số đến từ khổ giấy, không phải thẩm mỹ (`specs/org_signable_timesheet/design.web.md`):
+ * A4 ngang trừ lề còn ~277mm, trừ cột nhân sự + mô hình lương + 2 cột tổng thì còn
+ * ~200mm cho trục ngày. Nhồi 31 ngày vào đó là ~6.5mm/cột — **in ra một tờ giấy không
+ * đọc được**, vẫn "đủ mọi ngày" theo nghĩa kỹ thuật nhưng vô dụng theo nghĩa chứng từ.
+ *
+ * Export để `OrgTimesheetDoc` và test dùng **cùng một** con số thay vì mỗi nơi một `16`.
+ */
+export const PRINT_CHUNK_DAYS = 16
+
+/** Σ `cells` của một dải ngày → tổng phụ. Xem `chunkMatrixDays` để biết vì sao thiếu tiền. */
+function subtotalFromCells(cells: (TimesheetCell | null)[]): TimesheetTotals {
+  const totals = emptyTotals()
+  for (const cell of cells) {
+    if (cell === null) continue
+    totals.entryCount += cell.entryCount
+    // `undefined` ≠ `0` (luật 2 của file này): ngày không quy đổi được **không** kéo
+    // tổng phụ về `0`, nó chỉ không góp gì. Tổng phụ chỉ `undefined` khi cả dải không
+    // có một ngày nào quy đổi được.
+    if (cell.workUnits !== undefined) totals.workUnits = (totals.workUnits ?? 0) + cell.workUnits
+  }
+  return totals
+}
+
+/**
+ * Chia ma trận theo **trục ngày** thành các khối ≤ `size` ngày, mỗi khối một bảng in
+ * riêng (O14 REQ-3.1). Kỳ 31 ngày ⇒ 2 khối; kỳ ≤ 16 ngày ⇒ 1 khối.
+ *
+ * Mỗi khối là một `TimesheetMatrix` **tự nhất quán**: `totals` và `row.total` của nó nói
+ * về **đúng những ngày trong `days` của nó**, không phải về cả kỳ. Nhờ vậy
+ * `dayColumnTotals(chunk)` dùng được nguyên xi, và bất kỳ ai đọc một khối cũng thấy đúng
+ * cái bất biến mà kiểu `TimesheetMatrix` vốn hứa.
+ *
+ * ## 🔴 Ba thứ khối **không** mang theo, và vì sao đó là lựa chọn chứ không phải thiếu sót
+ *
+ * `income`, `unconvertibleCount`, `unpricedCount` của khối **luôn vắng/`0`** — kể cả khi
+ * kỳ chỉ có một khối.
+ *
+ * Lý do: ma trận **không lưu tiền theo từng ngày**. `TimesheetCell` chỉ có `entryCount`
+ * và `workUnits` (xem chính kiểu đó), nên tổng phụ tiền của nửa kỳ là thứ **không thể
+ * suy ra** từ dữ liệu có trong tay. Hai đường đi có thể:
+ *
+ * 1. giữ nguyên tổng **cả kỳ** trên mọi khối → trang 1 in 16 ngày kèm số tiền của 31
+ *    ngày. Chứng từ **sai**, và sai theo kiểu không ai soi ra vì con số trông hợp lý;
+ * 2. để vắng → ô tiền của tổng phụ **trống**. Không thêm thông tin, nhưng không nói sai.
+ *
+ * Chọn (2): đây là tờ giấy hai bên sắp ký, hỏng phải hỏng về phía **im lặng**, không về
+ * phía **nói sai**. Và `undefined` ở `income` đã có đúng nghĩa *"không có số để hiện"*
+ * (luật 2–3 ở đầu file), nên nơi gọi không cần học thêm quy ước mới.
+ *
+ * ⚠️ **Nhất quán kể cả khi chỉ có 1 khối, có chủ đích.** Trả về `[matrix]` nguyên bản khi
+ * kỳ ≤ `size` thì `chunk.totals.income` **có** số — và người viết `OrgTimesheetDoc` sẽ
+ * thấy nó chạy đúng với kỳ 16 ngày rồi **im lặng mất số tiền** khi gặp kỳ 31 ngày. Một
+ * hàm cư xử khác nhau theo độ dài kỳ là cái bẫy tệ hơn hẳn việc luôn thiếu.
+ *
+ * → **Cột "Thu nhập"/"Tổng công" của cả kỳ đọc từ `matrix` gốc**, chỉ in ở **khối cuối**
+ * (REQ-3.1: *"cột tổng toàn kỳ chỉ xuất hiện ở khối cuối, để không ai đọc tổng phụ thành
+ * tổng kỳ"*). Cảnh báo *"một số bản ghi không cộng được vào tổng"* cũng đọc từ `matrix`
+ * gốc — nó là cảnh báo về **kỳ**, không phải về một trang giấy.
+ *
+ * ## 🔴 `excludedFromTotals` được truyền nguyên (cùng `Set`)
+ *
+ * Thiếu nó thì `dayColumnTotals(chunk)` **cộng lại nhóm lương tháng cố định** — đúng lỗi
+ * mà `specs/org_timesheet_export/` W1 vừa sửa ở `<tfoot>` của `OrgTimesheetMatrix`, chỉ
+ * chui vào bằng cửa khác. Tổng phụ của khối cũng loại đúng những hàng đó, nên **Σ tổng
+ * phụ mọi khối = tổng kỳ** (với `workUnits`).
+ *
+ * ## Kỳ rỗng ⇒ `[]`
+ *
+ * Chốt theo hướng "không có ngày thì không có bảng", thay vì một khối 0 ngày — một bảng
+ * chỉ có cột "Nhân sự" là hiện vật vô nghĩa trên giấy.
+ *
+ * ⚠️ Vì vậy `chunks.map(...)` một mình sẽ ra **trang trắng** với kỳ rỗng.
+ * `OrgTimesheetDoc` phải tự render khối trạng thái rỗng + **chỗ ký** (REQ Empty): kỳ chưa
+ * ai chấm vẫn là một tờ bảng công hợp lệ để ký, không phải một lỗi.
+ *
+ * ⚪ `cells` và `memberName` **dùng chung tham chiếu** với ma trận gốc, không deep-clone:
+ * cả file này coi kết quả `buildTimesheetMatrix` là bất biến sau khi dựng. Sửa một ô của
+ * khối là sửa cả ma trận gốc — đừng sửa.
+ *
+ * @param size số ngày tối đa mỗi khối. Giá trị không phải số nguyên ≥ 1 (0, âm, `NaN`)
+ *   quay về `PRINT_CHUNK_DAYS` — `0` mà đi thẳng vào vòng lặp là **treo trình duyệt**,
+ *   và một tham số sai không đáng đổi lấy một trang không mở được.
+ */
+export function chunkMatrixDays(
+  matrix: TimesheetMatrix,
+  size = PRINT_CHUNK_DAYS,
+): TimesheetMatrix[] {
+  const step = Number.isFinite(size) && size >= 1 ? Math.floor(size) : PRINT_CHUNK_DAYS
+
+  const chunks: TimesheetMatrix[] = []
+  for (let from = 0; from < matrix.days.length; from += step) {
+    const to = from + step
+    // Thứ tự `rows` giữ **đúng như ma trận gốc**, kể cả hàng `UNKNOWN_MEMBER_ROW_ID` ở
+    // cuối: hai bảng cạnh nhau trên cùng tờ giấy mà xếp người khác thứ tự là bắt người
+    // đọc dò lại tên ở mỗi trang.
+    const rows = matrix.rows.map((row) => {
+      const cells = row.cells.slice(from, to)
+      return { id: row.id, memberName: row.memberName, cells, total: subtotalFromCells(cells) }
+    })
+
+    const totals = emptyTotals()
+    for (const row of rows) {
+      // Hàng bị loại chỉ góp `entryCount`, y như `buildTimesheetMatrix` — xem
+      // `excludeFromTotalsMemberIds` để biết vì sao `entryCount` là ngoại lệ duy nhất.
+      totals.entryCount += row.total.entryCount
+      if (matrix.excludedFromTotals.has(row.id)) continue
+      if (row.total.workUnits !== undefined) {
+        totals.workUnits = (totals.workUnits ?? 0) + row.total.workUnits
+      }
+    }
+
+    chunks.push({
+      days: matrix.days.slice(from, to),
+      rows,
+      totals,
+      excludedFromTotals: matrix.excludedFromTotals,
+    })
+  }
+
+  return chunks
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Danh sách theo ngày của MỘT người — REQ-10
 // ─────────────────────────────────────────────────────────────────────────────
 

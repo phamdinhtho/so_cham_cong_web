@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 import type { OrgMember } from './org'
 import type { OrgWorkType } from './org-catalog'
 import type { OrgEntry } from './org-timesheet'
-import { UNKNOWN_MEMBER_ROW_ID, buildTimesheetMatrix, dayColumnTotals } from './org-timesheet'
+import {
+  PRINT_CHUNK_DAYS,
+  UNKNOWN_MEMBER_ROW_ID,
+  buildTimesheetMatrix,
+  chunkMatrixDays,
+  dayColumnTotals,
+} from './org-timesheet'
 import type { DateSpan } from './stats'
 
 /**
@@ -272,10 +278,7 @@ describe('dayColumnTotals — tổng theo từng ngày (REQ-8)', () => {
 
   it('🔴 bỏ qua đúng những hàng bị loại khỏi tổng', () => {
     const matrix = buildTimesheetMatrix(
-      [
-        entry({ id: 'e-1', member_id: 'm-piece' }),
-        entry({ id: 'e-2', member_id: 'm-monthly' }),
-      ],
+      [entry({ id: 'e-1', member_id: 'm-piece' }), entry({ id: 'e-2', member_id: 'm-monthly' })],
       [workType()],
       [member({ id: 'm-piece' }), member({ id: 'm-monthly', salary_model: 'MONTHLY' })],
       SPAN,
@@ -314,5 +317,224 @@ describe('dayColumnTotals — tổng theo từng ngày (REQ-8)', () => {
 
     expect(matrix.rows.at(-1)?.id).toBe(UNKNOWN_MEMBER_ROW_ID)
     expect(dayColumnTotals(matrix)[0]).toBe(1)
+  })
+})
+
+/**
+ * `chunkMatrixDays` — `specs/org_signable_timesheet/` **W1**.
+ *
+ * Hàm này viết **trước** `OrgTimesheetDoc` có chủ đích (thứ tự task của O14): nó là phần
+ * duy nhất của tài liệu in mà Vitest phủ được, nên khoá nó bằng test trước khi có ai gọi.
+ *
+ * Ca đáng giá nhất **không** phải "chia đúng số khối" — đó là thứ sai thì thấy ngay. Đó
+ * là hai ca dưới đây, cả hai đều là lỗi **im lặng** trên một tờ giấy hai bên sắp ký:
+ *
+ * 1. khối **mất `excludedFromTotals`** ⇒ tổng cột của khối cộng lại nhóm lương tháng cố
+ *    định — đúng lỗi `org_timesheet_export` W1 vừa sửa ở `<tfoot>`, chui vào bằng cửa khác;
+ * 2. khối mang **tổng tiền của cả kỳ** ⇒ trang in 16 ngày kèm số tiền của 31 ngày.
+ */
+describe('chunkMatrixDays — chia trục ngày cho vừa trang A4 ngang (O14 W1)', () => {
+  const SPAN_31: DateSpan = { start: '2026-07-01', end: '2026-07-31' }
+
+  /** Ma trận 31 ngày, 2 người: một khoán, một lương tháng (bị loại khỏi tổng). */
+  const build31 = () =>
+    buildTimesheetMatrix(
+      [
+        entry({ id: 'e-1', member_id: 'm-piece', date: '2026-07-01' }),
+        // Ngày 20 nằm ở khối THỨ HAI (16 ngày đầu là 01–16) — cố ý, để ca "Σ tổng phụ =
+        // tổng kỳ" thực sự phải cộng qua hai khối chứ không chỉ đọc khối đầu.
+        entry({ id: 'e-2', member_id: 'm-piece', date: '2026-07-20', hours: 4 }),
+        entry({ id: 'e-3', member_id: 'm-monthly', date: '2026-07-02' }),
+      ],
+      [workType()],
+      [member({ id: 'm-piece' }), member({ id: 'm-monthly', salary_model: 'MONTHLY' })],
+      SPAN_31,
+      { withMoney: true, excludeFromTotalsMemberIds: ['m-monthly'] },
+    )
+
+  it('kỳ 31 ngày ⇒ 2 khối (16 + 15)', () => {
+    const chunks = chunkMatrixDays(build31())
+
+    expect(chunks).toHaveLength(2)
+    expect(chunks[0].days).toHaveLength(PRINT_CHUNK_DAYS)
+    expect(chunks[1].days).toHaveLength(31 - PRINT_CHUNK_DAYS)
+  })
+
+  it('kỳ ≤ 16 ngày ⇒ 1 khối', () => {
+    const chunks = chunkMatrixDays(
+      buildTimesheetMatrix([entry()], [workType()], [member()], SPAN, { withMoney: true }),
+    )
+
+    expect(chunks).toHaveLength(1)
+    expect(chunks[0].days).toEqual(['2026-07-01', '2026-07-02', '2026-07-03'])
+  })
+
+  it('kỳ rỗng ⇒ `[]` (chốt: không có ngày thì không có bảng)', () => {
+    const matrix = buildTimesheetMatrix(
+      [],
+      [workType()],
+      [member()],
+      // Kỳ ngược đầu ⇒ `enumerateSpanDays` trả `[]`.
+      { start: '2026-07-10', end: '2026-07-01' },
+      { withMoney: true },
+    )
+
+    expect(matrix.days).toEqual([])
+    // ⚠️ `OrgTimesheetDoc` (W4) phải tự render khối trạng thái rỗng + chỗ ký: `.map()`
+    // một mình sẽ ra trang trắng, mà kỳ chưa ai chấm vẫn là tờ bảng công hợp lệ để ký.
+    expect(chunkMatrixDays(matrix)).toEqual([])
+  })
+
+  it('ghép `days` mọi khối lại = `days` gốc — không trùng, không thiếu ngày nào', () => {
+    const matrix = build31()
+    const chunks = chunkMatrixDays(matrix)
+
+    expect(chunks.flatMap((chunk) => chunk.days)).toEqual(matrix.days)
+  })
+
+  it('`cells` của mỗi hàng song song `days` của CHÍNH khối đó', () => {
+    const chunks = chunkMatrixDays(build31())
+
+    for (const chunk of chunks) {
+      for (const row of chunk.rows) {
+        expect(row.cells).toHaveLength(chunk.days.length)
+      }
+    }
+    // Ô ngày 01 nằm ở khối đầu, ô ngày 20 ở khối sau — cắt đúng chỗ, không lệch chỉ số.
+    const piece0 = chunks[0].rows.find((r) => r.id === 'm-piece')
+    const piece1 = chunks[1].rows.find((r) => r.id === 'm-piece')
+    expect(piece0?.cells[0]?.entryCount).toBe(1)
+    expect(piece1?.cells[3]?.entryCount).toBe(1) // 2026-07-20 = phần tử thứ 4 của khối 2
+  })
+
+  it('`rows` của MỌI khối giữ đúng thứ tự nhân sự của ma trận gốc', () => {
+    const matrix = build31()
+    const ids = matrix.rows.map((row) => row.id)
+
+    for (const chunk of chunkMatrixDays(matrix)) {
+      expect(chunk.rows.map((row) => row.id)).toEqual(ids)
+    }
+  })
+
+  it('hàng gom "không rõ nhân sự" vẫn ở CUỐI mọi khối', () => {
+    const matrix = buildTimesheetMatrix(
+      [entry({ member_id: 'm-da-bi-go', date: '2026-07-20' })],
+      [workType()],
+      [member({ id: 'm-piece' })],
+      SPAN_31,
+      { withMoney: true },
+    )
+
+    for (const chunk of chunkMatrixDays(matrix)) {
+      expect(chunk.rows.at(-1)?.id).toBe(UNKNOWN_MEMBER_ROW_ID)
+    }
+  })
+
+  it('🔴 khối giữ nguyên `excludedFromTotals` — thiếu nó là tổng cột cộng lại nhóm lương tháng', () => {
+    const matrix = build31()
+    const chunks = chunkMatrixDays(matrix)
+
+    expect(chunks[0].excludedFromTotals).toBe(matrix.excludedFromTotals)
+    // Ngày 02 chỉ có bản ghi của người lương tháng ⇒ cột đó phải `undefined`, KHÔNG `1`.
+    // Nếu khối đánh rơi `excludedFromTotals`, đây là chỗ nó lộ ra.
+    expect(dayColumnTotals(chunks[0])[1]).toBeUndefined()
+    expect(dayColumnTotals(chunks[0])[0]).toBe(1)
+  })
+
+  it('🔴 tổng phụ của khối loại đúng nhóm lương tháng, và Σ tổng phụ mọi khối = tổng kỳ', () => {
+    const matrix = build31()
+    const chunks = chunkMatrixDays(matrix)
+
+    // Khối 1: chỉ ngày 01 của người khoán được cộng (ngày 02 là của người lương tháng).
+    expect(chunks[0].totals.workUnits).toBe(1)
+    // Khối 2: ngày 20, 4h ⇒ 0,5 công.
+    expect(chunks[1].totals.workUnits).toBe(0.5)
+
+    const sum = chunks.reduce((acc, chunk) => acc + (chunk.totals.workUnits ?? 0), 0)
+    expect(sum).toBe(matrix.totals.workUnits)
+  })
+
+  it('`entryCount` của khối VẪN đếm hàng bị loại — cùng luật với `buildTimesheetMatrix`', () => {
+    const chunks = chunkMatrixDays(build31())
+
+    // Khối 1 có 2 bản ghi: ngày 01 (khoán) + ngày 02 (lương tháng). Cả hai được đếm.
+    expect(chunks[0].totals.entryCount).toBe(2)
+    expect(chunks[0].rows.find((r) => r.id === 'm-monthly')?.total.entryCount).toBe(1)
+  })
+
+  it('🔴 tổng phụ KHÔNG mang tiền — kể cả khi kỳ chỉ có MỘT khối', () => {
+    const short = buildTimesheetMatrix([entry()], [workType()], [member()], SPAN, {
+      withMoney: true,
+    })
+    // Ma trận gốc có tiền…
+    expect(short.totals.income).toBe(300_000)
+
+    // …nhưng khối thì không, vì `TimesheetCell` không lưu tiền theo ngày nên tổng phụ
+    // tiền của nửa kỳ là số KHÔNG suy ra được. Thà trống hơn in số của 31 ngày lên
+    // trang chỉ có 16 ngày.
+    const [only] = chunkMatrixDays(short)
+    expect(only.totals.income).toBeUndefined()
+    expect(only.rows[0].total.income).toBeUndefined()
+
+    // ⚠️ Ca này khoá tính NHẤT QUÁN, không phải một giới hạn tình cờ: nếu kỳ ngắn trả
+    // `[matrix]` nguyên bản thì `OrgTimesheetDoc` sẽ chạy đúng với kỳ 16 ngày rồi im
+    // lặng mất số tiền ở kỳ 31 ngày. Cột tiền cả kỳ đọc từ `matrix` gốc, khối cuối.
+    expect(chunkMatrixDays(build31())[1].totals.income).toBeUndefined()
+  })
+
+  it('khối toàn ngày rỗng ⇒ `workUnits` là `undefined`, KHÔNG `0`', () => {
+    // Chỉ chấm ngày 01 ⇒ khối 2 (ngày 17–31) không có gì.
+    const matrix = buildTimesheetMatrix(
+      [entry({ date: '2026-07-01' })],
+      [workType()],
+      [member()],
+      SPAN_31,
+      { withMoney: true },
+    )
+    const chunks = chunkMatrixDays(matrix)
+
+    // `0` ở đây sẽ đọc thành "nửa cuối kỳ cả đội làm 0 công".
+    expect(chunks[1].totals.workUnits).toBeUndefined()
+    expect(chunks[1].totals.entryCount).toBe(0)
+  })
+
+  it('`0` công THẬT (hệ số 0) trong khối vẫn là `0`', () => {
+    const matrix = buildTimesheetMatrix(
+      [entry({ date: '2026-07-01' })],
+      [workType({ coefficient: 0 })],
+      [member()],
+      SPAN_31,
+      { withMoney: true },
+    )
+
+    expect(chunkMatrixDays(matrix)[0].totals.workUnits).toBe(0)
+  })
+
+  it('`size` tuỳ ý: 31 ngày với `size = 10` ⇒ 4 khối (10+10+10+1)', () => {
+    const chunks = chunkMatrixDays(build31(), 10)
+
+    expect(chunks.map((chunk) => chunk.days.length)).toEqual([10, 10, 10, 1])
+  })
+
+  it('`size` không hợp lệ (0 / âm / NaN) quay về mặc định, KHÔNG treo vòng lặp', () => {
+    const matrix = build31()
+
+    // Nếu `0` đi thẳng vào `from += size` thì test này không bao giờ kết thúc — đó chính
+    // là lý do hàm phải chặn, chứ không phải để "cho chắc".
+    expect(chunkMatrixDays(matrix, 0)).toHaveLength(2)
+    expect(chunkMatrixDays(matrix, -5)).toHaveLength(2)
+    expect(chunkMatrixDays(matrix, Number.NaN)).toHaveLength(2)
+    expect(chunkMatrixDays(matrix, 1)).toHaveLength(31)
+  })
+
+  it('không sửa ma trận gốc', () => {
+    const matrix = build31()
+    const before = JSON.stringify({ days: matrix.days, rows: matrix.rows, totals: matrix.totals })
+
+    chunkMatrixDays(matrix)
+
+    expect(JSON.stringify({ days: matrix.days, rows: matrix.rows, totals: matrix.totals })).toBe(
+      before,
+    )
   })
 })
