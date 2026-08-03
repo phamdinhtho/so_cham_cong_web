@@ -45,7 +45,25 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const q = new URLSearchParams({ from_date: from, to_date: to })
   if (member) q.set('subject_member_id', member)
 
-  const rows_data = await apiFetch<AuditLogRow[]>(`/entry-audit-logs/export?${q.toString()}`)
+  /*
+   * 🔴 **`data` của endpoint này là `{ rows }`, KHÔNG phải một mảng** — sửa 2026-08-03.
+   *
+   * Bản trước khai `apiFetch<AuditLogRow[]>` rồi `for (const row of rows_data)`, và nó
+   * ném `TypeError: rows_data is not iterable` ⇒ **500 cho mọi lần xuất**. Tức tính năng
+   * xuất nhật ký **chưa từng chạy được** kể từ lúc ship: nó không có test nào, và
+   * `/activity` thì gọi endpoint **list** (shape `paginated()`) nên không lộ ra lỗi này.
+   *
+   * Nguồn sự thật: `entry_audit_log.service.ts#export_range` kết thúc bằng
+   * `return { rows: rows.map(...) }`, rồi controller bọc `ok()`.
+   *
+   * ⚠️ Đây là **lần thứ hai** cùng một lớp lỗi trong module này — commit `4ebc1a7` đã sửa
+   * *"/activity trả 500 — đoán sai shape của `paginated()`"*. Lần đó sửa **trang**, không
+   * sửa **route xuất**. Bài học: đoán shape response là hỏng **lúc chạy**, `typecheck`
+   * luôn xanh vì generic của `apiFetch` là thứ ta tự khai.
+   */
+  const { rows: rows_data } = await apiFetch<{ rows: AuditLogRow[] }>(
+    `/entry-audit-logs/export?${q.toString()}`,
+  )
 
   const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
 
