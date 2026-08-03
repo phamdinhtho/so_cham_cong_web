@@ -66,7 +66,8 @@ Mã Px/Ox/Sx theo [`../../docs/business_specs/CLAUDE.md`](../../docs/business_sp
 | **O13**                  | Kỳ lương tổ chức                             | ✅                           | `lib/org.ts` (`orgPayPeriodEndDay`) · `components/OrgPeriodNav.tsx` · `OrgPeriodSettingsForm.tsx` · `settings/org-period-actions.ts` · 3 màn dùng kỳ tổ chức (`/overview`, `/reconcile`, `/slip`) + nút chuyển kỳ · `dayHeadLabel` trong `lib/org-timesheet.ts` (`../specs/org_pay_period/`, api 6/6 + web 11/12). 🔴 Ghi đi qua `PATCH /organizations` nên **nằm sau cờ** `orgV2Enabled()`; **đọc thì không** — vắng field ⇒ suy giảm về tháng dương lịch |
 | **O17**                  | Mô hình lương tháng cố định                  | ✅                           | `lib/stats.ts` (**`monthlySalaryIncome()`** — nguồn duy nhất) · `lib/org-absences.ts` · `components/OrgSalaryModelPanel.tsx` · `entries/OrgAbsenceRow.tsx` + `org-absence-actions.ts` · `settings/org-salary-actions.ts` · biến thể lương tháng của `WorkSlip` · `/reconcile` cộng hai nhóm · matrix hiện `—` (`../specs/org_monthly_salary/`, api 8/8 + web 14/15). 🔴 4 endpoint mới **nằm sau cờ** `orgV2Enabled()` |
 | **O12**                  | Công trình / địa điểm cấp tổ chức            | ✅                           | `lib/org-workplaces.ts` (+ `.test.ts`) · `components/OrgWorkplaceManager.tsx` (**dùng lại** `OrgWorkTypeManager.module.css`) · `settings/org-workplace-actions.ts` · ô chọn ở `entries/OrgEntryRowForm.tsx` (dữ liệu từ `entries/page.tsx` → `OrgDayEntries.tsx`) · bộ lọc ở `/overview` (`../specs/org_workplaces/`, api 8/8 + web 10/11). 🔴 **Nằm sau cờ** `orgV2Enabled()` ở **cả hai** màn — chưa deploy A5 thì `?scope=org` trả **công trình CÁ NHÂN** kèm `200 OK`. ⚪ Vai trò: đọc = **mọi vai kể cả Quản lý** (không phải trường tiền), ghi = **chỉ Chủ** |
-| **O4–O8, O10, O14, O15** | Đồng bộ offline → Bảng công ký được | 📋                           | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới                                                                                                                                                                                                                                                                                                                                                                                        |
+| **O5** (một nửa) | Thống kê, bảng công & khoá sổ | 🔶 **O5a xong, O5b chưa** | **O5a — xuất bảng công ma trận (2026-08-03)**: `bff/export/timesheet-csv/route.ts` · `dayColumnTotals()` + `excludeFromTotalsMemberIds` ở `lib/org-timesheet.ts` · nút ở `OrgTimesheetMatrix` (`../specs/org_timesheet_export/`, web 9/9). 🔴 Route **tự kiểm `canExport`** và trả **403** — khác `activity-csv`, ở đây **không có endpoint backend nào enforce hộ**. **O5b — khoá sổ**: spec đủ 3 gate, chưa implement (`../specs/org_period_lock/`, 0/24). **US-5.1 tổng quan toàn đội** vẫn chưa có (đi cùng O16) |
+| **O4, O6–O8, O10, O14, O15** | Đồng bộ offline → Nhập nhân sự | 📋                           | Phần lớn chặn ở backend — **nhưng không phải tất cả**, xem 3 mục dưới. **O14** đã có spec đủ 3 gate (`../specs/org_signable_timesheet/`, 0/10) |
 | **O19**                  | Phiếu công cho nhân sự không tài khoản       | ✅                           | `(app)/slip/page.tsx` nhánh `OrgSlipSection` + `OrgSlipMemberPicker` · `slip.module.css` · dùng lại `components/WorkSlip.tsx` (nới kiểu `WorkSlipTotals`/`WorkSlipRow`). **Không API mới**. ✅ `đã tạm ứng`/`thực nhận` **đã có từ 2026-08-01** (O9). Còn thiếu: ngày nghỉ cấp tổ chức (P7 chưa có bản tổ chức)                                                                                                                                                |
 | **O18, O20–O27**         | Nhập file máy chấm công → Chi phí công trình | 📋                           | Đề xuất 2026-07-31, chưa duyệt. Xem [`business_specs`](../../docs/business_specs/organization_mode.spec.md)                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -86,9 +87,27 @@ UAT.
 3. **Đừng `?? 0` cho trường tiền** — với Quản lý key **biến mất khỏi object**, và `0` là
    **đơn giá hợp lệ**. Dùng `canSeeMoney(role)`.
 
-📌 **Còn 1 task chưa xong**: `org_entries` **W6** = verify thủ công trên browser (4 vai ×
-vi/en × light/dark × 3 trạng thái rỗng). Web không có test runner nên bước này **chỉ chủ
-dự án làm được**.
+✅ ~~**Còn 1 task chưa xong**: `org_entries` **W6**~~ → **ĐÓNG 2026-08-03**. Cùng lượt đó
+đóng **7 task verify** (`org_entries` W6 · `org_attendance_entry` W9 · `org_activity_log`
+W10 · `org_activity_targets` W8 · `org_pay_period` W12 · `org_monthly_salary` W15 ·
+`org_timesheet_export` W9) ⇒ **7 spec xanh hoàn toàn**.
+
+🔴 **Câu *"web không có test runner nên chỉ chủ dự án làm được"* ĐÚNG MỘT NỬA, và nửa sai
+đã tồn đọng 7 task.** `scripts/smoke-org-pages.mjs` **tải HTML thật** nên nó phủ được **con
+số sai · chữ sai · nút hiện sai vai · lỗi 500** — đúng nhóm lỗi đắt nhất. Đã mở rộng
+**67 → 90 assertion** và nó lập tức bắt được một lỗi đã ship (xem O11 dưới).
+
+⚠️ Ba thứ smoke **không bao giờ** phủ được, luôn phải kê riêng khi tick: **bố cục/tràn
+chữ** · **sáng/tối** · **`@media print` + Excel mở file thật**. Mỗi task đã đóng đều ghi rõ
+phần chưa kiểm trong Session Log của `tasks.md` — dấu tick không nói dối.
+
+📌 **`@media print` giờ có đường kiểm tự động** (chứng minh 2026-08-03): **Chrome headless**
+(`--headless=new` + đường dẫn Windows tuyệt đối) render ra PDF ⇒ đếm được số trang. Repo
+cũng đã khai **Playwright MCP** ở `.mcp.json` gốc workspace.
+
+📌 **Còn 3 task verify**: `org_advance_deduction` W11 (chỉ `@media print` — cần mắt người
+hoặc Chrome headless) · `org_workplaces` W11 (cần chạy với cờ **tắt**, mà Next 16 từ chối
+instance dev thứ hai) · `personal_web_app` T20 (**3/8 ca** đã pass).
 
 ### 🔴 Hai việc làm được NGAY trên web — backend đã xong, web chưa gọi
 

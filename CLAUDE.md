@@ -31,10 +31,31 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   `../specs/organization_foundation/`.
 
   🔴 **Đọc `src/lib/org.ts` `orgV2Enabled()` trước khi thêm lời gọi API tổ chức.**
-  Backend có hai nhánh (`develop`, `v2`); repo này **không** — nên mọi thứ ship ở
-  đây là lên production ngay và chỉ gọi được endpoint đã có trên `develop`. 5 thứ
-  (vai trò Kế toán, sửa cài đặt tổ chức, chuyển quyền Owner, mốc vào làm/nghỉ
-  việc, hồ sơ nhân sự) nằm sau env `ORG_V2_ENDPOINTS`.
+  8 thứ (vai trò Kế toán, sửa cài đặt tổ chức, chuyển quyền Owner, mốc vào làm/nghỉ
+  việc, hồ sơ nhân sự, O12 công trình, O13 kỳ lương tổ chức, O17 lương tháng) nằm sau
+  env `ORG_V2_ENDPOINTS`.
+
+  ⚠️ **Bản trước ghi "5 thứ" và "repo này KHÔNG có hai nhánh" — SAI CẢ HAI, sửa
+  2026-08-03.** Chỗ sai thứ hai nặng hơn, vì nó mô tả sai **mức rủi ro** của repo này:
+
+  | Bản cũ ghi | Thực tế (kiểm bằng git + xác nhận với chủ dự án 2026-08-03) |
+  |---|---|
+  | *"repo này **không** [có hai nhánh]"* | Có **`develop`** và **`main`**; HEAD làm việc ở `develop` |
+  | *"mọi thứ ship ở đây là **lên production ngay**"* | **Không.** Vercel **Production Branch = `main`**; commit lên `develop` **không** ra production, phải qua một PR `develop → main` |
+
+  Hệ quả: repo này **an toàn hơn** bản mô tả cũ, không phải nguy hiểm hơn. Có một cửa
+  thật giữa `develop` và production. Đừng đọc câu cũ rồi tự dựng thêm rào.
+
+  📌 **`main` hiện KHÔNG có nội dung riêng nào** (kiểm 2026-08-03): tree của `main`
+  **giống byte-for-byte** commit `501da24` trên `develop`, và `develop` đi trước nó 35
+  commit. Hai commit `main` "đi trước" chỉ là **bong bóng merge của PR**, không mang thay
+  đổi file. Nên `git rev-list --count develop..main = 2` **không** nghĩa là có gì phải
+  merge về — đã suýt merge oan một lần vì đọc con số đó mà không kiểm nội dung. Kiểm bằng
+  `git diff develop..main --stat`, đừng tin bộ đếm commit.
+
+  ⚪ Backend thì **thật sự** có 4 nhánh (`develop`, `main`, `v2`, `feat/advance-deduction-api`),
+  nhưng `v2` **đã merge vào `develop`** ngày 2026-07-31 — nên "endpoint chỉ có trên `v2`"
+  không còn là lý do để một endpoint vắng mặt. Lý do thật hiện nay là **đã deploy chưa**.
 
   ⚠️ **Bản trước ghi "6 thứ" và liệt cả "nhật ký hoạt động" vào đây — SAI, sửa
   2026-07-31.** `entry_audit_log.controller.ts` nằm trên **`develop`** (commit
@@ -177,9 +198,29 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   và `PUT`/`DELETE /workplaces/:id?scope=org`. (Backend A5 nhận `scope` trên **5** route;
   web chưa dùng `GET /workplaces/:id`.)
 
+  🔴 **Xuất bảng công tổ chức (O5a) — XONG 2026-08-03**
+  (`../specs/org_timesheet_export/`, web 9/9, **không endpoint mới**):
+  `bff/export/timesheet-csv/route.ts` + nút ở `OrgTimesheetMatrix`.
+
+  ⚠️ **Route này TỰ KIỂM QUYỀN và trả 403 — đừng chép ghi chú của `activity-csv`.** Ở đó
+  backend có endpoint xuất enforce `ROLES_THAT_CAN_EXPORT` sẵn; ở đây **không có**, vì file
+  được **ghép từ 6 endpoint đọc thường mà Quản lý đọc được hợp lệ**. Không tự chặn nghĩa là
+  bảng công rò qua URL gõ tay. Đã có ca smoke giữ.
+
+  🔴 **Và nó sửa một lỗi đang chạy trên `/overview`**: `<tfoot>` của ma trận in thẳng
+  `matrix.totals`, tức **đã gồm nhóm lương tháng** — Σ hàng ≠ dòng tổng, và tổng thu nhập
+  **cộng trùng** với `monthlySalaryIncome()`. Sửa bằng tuỳ chọn
+  `excludeFromTotalsMemberIds` của `buildTimesheetMatrix`, nên màn hình và CSV **không thể
+  lệch nhau**. `org-timesheet.ts` giờ có test (18 ca) — trước đó **0**.
+
   **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
-  khoá sổ (O5) · xuất CSV/ảnh **bảng công** tổ chức (O5/O14 — khác với xuất **nhật ký**,
-  cái đó đã có).
+  **khoá sổ (O5b)** — spec đủ 3 gate, 0/24 (`../specs/org_period_lock/`) · **bảng công ký
+  được (O14)** — spec đủ 3 gate, 0/10 (`../specs/org_signable_timesheet/`) · **hồ sơ nhân
+  sự (O1)** — spec đủ 3 gate, 0/10 (`../specs/org_member_profile/`).
+
+  📌 **Xuất PNG thì web sẽ KHÔNG làm** — cần thư viện canvas ⇒ đổi ADR 001. Web dùng
+  `@media print` → in ra PDF bằng chính trình duyệt; gạch đầu dòng PNG của O14 được thoả
+  mãn ở **bản mobile** (`work_slip_service.dart`).
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
 (xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở
@@ -296,7 +337,16 @@ npm run lint && npm test` phải sạch — Next 16 chạy typecheck riêng tron
 
 6. Header bảo mật (`X-Content-Type-Options`, `X-Frame-Options`, ...) khai
    báo ở `next.config.ts` — không xoá khi sửa config, đây là kế thừa từ
-   `vercel.json` cũ (đã xoá) qua migrate sang Next.
+   `vercel.json` qua migrate sang Next.
+
+   ⚠️ **Sửa 2026-08-03: `vercel.json` CHƯA bị xoá** (bản trước ghi "đã xoá"). Nó vẫn
+   tồn tại ở gốc repo, nhưng giờ chỉ còn `{ "$schema", "framework": "nextjs" }` —
+   **không còn khai header nào**, nên phần "kế thừa" vẫn đúng. Đừng đi tìm một file
+   không tồn tại, và cũng đừng tưởng nó còn cấu hình gì.
+
+   📌 **Env var cho bản deploy KHÔNG nằm trong `vercel.json`** — chúng ở Vercel
+   dashboard. Muốn bật một cờ chỉ cho `develop` thì đặt env var **scope Preview** và
+   để **Production trống**; `.env.local` chỉ ảnh hưởng máy của bạn.
 7. Page/`generateMetadata` mới trong `src/app/[locale]/` phải theo đúng
    pattern đã dùng ở cả 4 trang hiện có: `async function`, nhận
    `params: Promise<{locale: string}>`, `await params`, gọi
