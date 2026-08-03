@@ -1,14 +1,14 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorCode } from '@/lib/api-errors'
 import { http } from '@/lib/http'
 import {
   buildZaloAuthUrl,
-  getGoogleIdToken,
   GOOGLE_CLIENT_ID,
+  mountGoogleButton,
   SocialNotConfiguredError,
   ZALO_APP_ID,
 } from '@/lib/social-login'
@@ -28,6 +28,18 @@ import s from './QuickLogin.module.css'
  *   web, hoặc backend trả `SOCIAL_001`/`SOCIAL_002`) → tự về trạng thái "sắp ra mắt"
  *   (REQ-12.1), **không** báo lỗi kỹ thuật.
  * - **Facebook**: luôn "sắp ra mắt" — backend chưa có `/auth/facebook` (REQ-9).
+ *
+ * ## 🔴 Ô Google KHÔNG phải `<button>` của ta (T20, 2026-08-03)
+ *
+ * Khi Google đã cấu hình, ô đầu tiên là một `<div>` để **Google tự render nút vào**
+ * (`mountGoogleButton`). Trước đó ta dùng nút của mình + One Tap `prompt()`, và nút **treo
+ * vĩnh viễn** ở "Đang đăng nhập…" khi hộp thoại không hiện được — FedCM đã tắt
+ * `isNotDisplayed()`, đường thoát duy nhất của ca đó. Chi tiết:
+ * `docs/adr/004-google-identity-services.md` § "Cập nhật 2026-08-03".
+ *
+ * ⚠️ **Đừng bọc nút của Google trong `<button>` của mình** để "cho đồng bộ giao diện": lồng
+ * hai phần tử bấm được là sai a11y, và nút thật nằm trong **iframe** của Google nên cú bấm
+ * không đi qua handler của ta.
  */
 
 type Provider = 'google' | 'zalo' | 'facebook'
@@ -39,6 +51,9 @@ export function QuickLogin() {
   const t = useTranslations('auth.quickLogin')
   const tErrors = useTranslations('errors')
   const router = useRouter()
+  const locale = useLocale()
+  /** Ô để Google render nút vào. `null` khi Google đang ở trạng thái "sắp ra mắt". */
+  const googleSlotRef = useRef<HTMLDivElement | null>(null)
 
   const [notice, setNotice] = useState<string | null>(null)
   /** Nhà cung cấp đang xử lý. Chỉ khoá ĐÚNG nút đó, không khoá cả 3 (REQ § UI States). */
@@ -120,21 +135,71 @@ export function QuickLogin() {
     router.refresh()
   }, [router])
 
-  async function signInWithGoogle(label: string) {
-    setNotice(null)
-    setPending('google')
-    try {
-      const idToken = await getGoogleIdToken()
-      // `null` = người dùng huỷ hộp thoại. Huỷ KHÔNG phải lỗi (REQ-5) — im lặng về Idle.
-      if (!idToken) return
-      await http.post('/auth/google', { id_token: idToken })
-      goToApp()
-    } catch (error) {
-      handleError('google', label, error)
-    } finally {
-      setPending(null)
+  const googleLabel = t('google')
+  /** Google đã cấu hình ⇒ ô đầu do Google render. Ngược lại giữ nút "sắp ra mắt" của ta. */
+  const googleReady = !isComingSoon('google')
+
+  /**
+   * Google đã trả ID token → đổi lấy session.
+   *
+   * 🔴 **Đây là chỗ DUY NHẤT bật "Đang đăng nhập…", và đó là cố ý.** Bản cũ bật cờ ngay lúc
+   * người dùng **bấm**, rồi chờ Google báo huỷ để tắt — mà tín hiệu đó **không tồn tại** dưới
+   * FedCM, nên nút treo tới khi tải lại trang (T20). Bật cờ ở đây thì mọi đường đều tắt được:
+   * thành công → điều hướng, lỗi → `handleError`, và ca "người dùng đóng popup" **không bao
+   * giờ chạy tới đây** nên không có gì để treo.
+   *
+   * ⚠️ Đánh đổi đã biết: trong lúc popup Google đang mở, giao diện đứng ở Idle, không có
+   * "đang xử lý". Chấp nhận được — popup của Google **là** phản hồi thị giác, và nó nằm đè
+   * lên trang. Đừng "sửa" bằng cách bật cờ sớm hơn.
+   */
+  const completeGoogleSignIn = useCallback(
+    async (idToken: string) => {
+      setNotice(null)
+      setPending('google')
+      try {
+        await http.post('/auth/google', { id_token: idToken })
+        goToApp()
+      } catch (error) {
+        handleError('google', googleLabel, error)
+      } finally {
+        setPending(null)
+      }
+    },
+    [goToApp, googleLabel, handleError],
+  )
+
+  /**
+   * Nhờ Google render nút vào ô đã dành sẵn.
+   *
+   * Chạy lại khi đổi ngôn ngữ (nhãn/tooltip của nút do Google sinh theo `locale`) — an toàn
+   * vì `mountGoogleButton` dọn ô trước khi render.
+   */
+  useEffect(() => {
+    if (!googleReady) return
+    const parent = googleSlotRef.current
+    if (!parent) return
+
+    let cancelled = false
+    void (async () => {
+      try {
+        await mountGoogleButton(
+          parent,
+          (idToken) => {
+            if (!cancelled) void completeGoogleSignIn(idToken)
+          },
+          locale,
+        )
+      } catch (error) {
+        // Nạp script hỏng, hoặc thiếu `NEXT_PUBLIC_GOOGLE_CLIENT_ID` → `handleError` đẩy nút
+        // về "sắp ra mắt" (REQ-12.1) thay vì để lại một ô trống không giải thích được.
+        if (!cancelled) handleError('google', googleLabel, error)
+      }
+    })()
+
+    return () => {
+      cancelled = true
     }
-  }
+  }, [completeGoogleSignIn, googleLabel, googleReady, handleError, locale])
 
   function signInWithZalo(label: string) {
     setNotice(null)
@@ -207,6 +272,21 @@ export function QuickLogin() {
         {providers.map(({ key, label, Mark }) => {
           const soon = isComingSoon(key)
           const busy = pending === key
+
+          // Ô của Google: chỉ là chỗ trống để Google render nút vào — xem ghi chú đầu file.
+          // Không `aria-label`/`title` ở đây: nút bên trong iframe đã có tên riêng của nó,
+          // thêm nhãn ở lớp cha là screen reader đọc hai lần.
+          if (key === 'google' && !soon) {
+            return (
+              <div
+                key={key}
+                ref={googleSlotRef}
+                className={busy ? `${s.slot} ${s.slotBusy}` : s.slot}
+                aria-busy={busy ? 'true' : undefined}
+              />
+            )
+          }
+
           return (
             <button
               key={key}
@@ -225,10 +305,8 @@ export function QuickLogin() {
                   comingSoon(label)
                   return
                 }
-                if (key === 'google') {
-                  void signInWithGoogle(label)
-                  return
-                }
+                // Google không tới được đây: khi đã cấu hình, nhánh trên đã trả về ô của
+                // Google; khi chưa cấu hình thì `soon` đúng và đã return ở trên.
                 if (key === 'zalo') signInWithZalo(label)
               }}
             >

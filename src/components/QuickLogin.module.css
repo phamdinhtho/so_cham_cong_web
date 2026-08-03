@@ -45,6 +45,32 @@
   opacity: 0.55;
 }
 
+/* Ô của Google — GOOGLE tự render nút vào đây (social_login T20, 2026-08-03).
+   Cùng khung với `.btn` để hàng vẫn là 3 ô bằng nhau, nhưng KHÔNG kế thừa `.btn` vì:
+   - `:active { transform: scale(.97) }` — bên trong là iframe của Google, transform lên
+     phần tử cha làm nội dung iframe nhoè/nhảy khi bấm;
+   - `cursor: pointer` — con trỏ đúng đã do nút bên trong iframe tự đặt;
+   - `:hover { border-color: var(--brand) }` — viền sáng lên trong khi thứ thật sự hover
+     được lại là ô nhỏ hơn nằm giữa, chỉ trỏ sai chỗ bấm. */
+.slot {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* Đang gọi `POST /bff/auth/google`. Nút của Google nằm trong iframe nên không `disabled`
+   được — chặn ở lớp cha là cách duy nhất ngăn gửi hai lần. */
+.slotBusy {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
 /* Ô trắng bo góc cho CẢ 3 logo, ở cả 2 theme.
    Lý do: ảnh Zalo là WebP lossy KHÔNG có alpha (nền trắng đục), còn
    Google/Facebook là SVG trong suốt. Nếu để mộc, theme tối cho ra 1 ô trắng

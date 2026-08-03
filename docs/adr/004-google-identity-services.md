@@ -150,7 +150,7 @@ Máy chủ dự án thì ra `AbortError`, và ca đó **không** có moment nào
 phụ thuộc vào FedCM reject bằng lỗi gì**, mà cái đó phụ thuộc trạng thái đăng nhập Google
 của trình duyệt. Muốn tái hiện đúng thì phải **đã đăng nhập Google** trong trình duyệt test.
 
-### Hai hướng sửa — CHƯA CHỌN (chủ dự án chốt "chẩn đoán xong rồi quyết", 2026-08-03)
+### Hai hướng sửa — ✅ **ĐÃ CHỌN HƯỚNG A** (chủ dự án, 2026-08-03)
 
 | Hướng | Được | Mất |
 |---|---|---|
@@ -161,8 +161,36 @@ của trình duyệt. Muốn tái hiện đúng thì phải **đã đăng nhập
 (`social_identity.verifier.ts` gọi `verifyIdToken({ idToken, audience })`), nên mọi hướng
 phải vẫn sinh ID token. Điều này loại `initCodeClient`/`initTokenClient`.
 
-### Việc phải làm dù chọn hướng nào
+### ✅ Đã làm — hướng A, 2026-08-03 (T20)
 
-`specs/social_login/` **T20** — xem file đó. Và khi sửa, **cập nhật lại docstring của
-`getGoogleIdToken()`**: câu "hoặc khi Google báo hộp thoại bị đóng/không hiện được" là mô tả
-của thời trước FedCM, để nguyên là để lại một lời hứa mà code không giữ được.
+Chốt **A**, biến thể **icon vuông 32px** (`type: 'icon'`, `shape: 'square'`, `size: 'medium'`,
+`theme: 'outline'`) — giữ hàng 3 ô bằng nhau ở `/login`, thay vì nút chữ nhật *"Sign in with
+Google"* vốn phải xếp lại cả bố cục.
+
+`getGoogleIdToken()` **đã xoá**, thay bằng `mountGoogleButton(parent, onCredential, locale)`.
+`QuickLogin` giờ dành một `<div>` cho Google render nút vào; hai nút Zalo/Facebook không đổi.
+
+🔴 **Chỗ dễ hiểu sai nhất của bản sửa này — đọc trước khi "cải tiến" nó.** Cái chữa được bug
+**không phải** là tìm được một tín hiệu huỷ tốt hơn. Không có tín hiệu nào cả:
+
+- `error_callback` **không có** trong bảng `IdConfiguration` của tài liệu chính thức
+  (kiểm 2026-08-03) — nên **không** dựa vào nó;
+- `click_listener` thì **có thật** trong `GsiButtonConfiguration`, và **chính nó là cái bẫy**:
+  dùng nó để bật "đang đăng nhập…" lúc bấm sẽ dựng lại **nguyên vẹn** cái bug này.
+
+Cái chữa được bug là **bỏ hẳn nhu cầu có tín hiệu đó**: cú bấm giờ thuộc về nút của Google,
+nên **không có cờ nào được bật lúc bấm** ⇒ người dùng đóng popup thì không có gì phải tắt.
+`QuickLogin` chỉ bật cờ **sau khi ID token đã về**, lúc đó mọi đường ra đều tất định
+(thành công / lỗi HTTP). Đổi lại: trong lúc popup mở, giao diện đứng ở Idle — cố ý, vì popup
+của Google **chính là** phản hồi thị giác và nó nằm đè lên trang.
+
+📌 Ràng buộc 3 của ADR này giờ được **type ép**, không chỉ là lời văn: `prompt()` đã bị bỏ
+khỏi `interface GoogleIdentityApi`, nên quay lại One Tap thì phải sửa type trước.
+
+⚪ `use_fedcm_for_button` **không đặt** — để mặc định của Google. Bản sửa này đúng dù cờ đó
+bật hay tắt, vì nó không chờ tín hiệu nào từ phía Google khi người dùng huỷ.
+
+⛔ **Chưa verify được bằng mắt, và sẽ không verify được trên máy này.**
+`NEXT_PUBLIC_GOOGLE_CLIENT_ID` đang rỗng ⇒ `googleReady` = false ⇒ `renderButton` **không hề
+chạy**, ô Google vẫn là nút "sắp ra mắt" cũ. `typecheck`/`build`/`lint`/`test` xanh **không**
+nói gì về việc nút Google trông ra sao. Ca đó nằm ở `specs/social_login/` **T17**.

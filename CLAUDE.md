@@ -453,16 +453,21 @@ landing + migrate 4 trang pháp lý sang Next.js + next-intl.
 
 **Đang chờ chủ dự án**, không phải việc còn dở của Claude:
 
-| Việc                   | Chặn ở đâu                                                                                                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `personal_web_app` T20 | Verify thủ công — cần chạy backend local + 2 máy để kiểm rate limit theo IP (`TRUST_PROXY=true` phía backend)                                                                    |
-| `newsletter` T11       | Smoke test curl — migration đã chạy vào DB UAT, chỉ còn phần gọi thư thật. 18/19 task xong                                                                                       |
-| `social_login`         | Thiếu **credential** thật: `GOOGLE_OAUTH_CLIENT_IDS`/`ZALO_APP_ID` rỗng → backend trả 503 và nút tự về trạng thái "sắp ra mắt". Code đã xong cả 2 phía, 17/18 task               |
-| `contact` T20          | Mục dữ liệu form liên hệ trong trang Quyền riêng tư **đang đánh `[x]` nhưng chưa có trong code** — điều kiện "trước khi bật production" của `contact` REQ-13. Cần mở lại task đó |
+| Việc                     | Chặn ở đâu                                                                                                                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `org_member_profile` W10 | Verify thủ công — 4 vai, nhân sự lương tháng, chuyển kỳ `?anchor=`, light+dark × vi+en. **Lớp kiểm duy nhất** của feature này (`npm test` phủ 0 dòng của nó)                                                            |
+| `org_period_lock` W10    | Verify thủ công — quan trọng nhất là **sửa bản ghi trong kỳ đã khoá ⇒ `ORG_010` "kỳ đã chốt sổ"**, không phải "bạn không có quyền". Cùng cần một backend `v2` đang chạy như dòng trên, nên **gộp một buổi test được** |
 
-> 📌 Cập nhật 2026-07-30: hai dòng `newsletter`/`social_login` trước đây ghi
-> "Gate 2 chưa xong, code là stub". **Không còn đúng** — cả hai đã qua Gate 2 và
-> gọi API thật ([`NewsletterForm.tsx`](src/components/NewsletterForm.tsx) bỏ
-> `mailto:`, [`QuickLogin.tsx`](src/components/QuickLogin.tsx) gọi
-> `/bff/auth/{google,zalo}`). Giữ ghi chú này vì bảng trên là thứ dễ trôi nhất
-> trong file: nó mô tả trạng thái, mà trạng thái đổi mỗi lần ship.
+> 🔴 **Bảng này lỗi thời rất nhanh — đọc `node ../scripts/spec-status.js web` trước khi tin nó.**
+> Ngày 2026-08-03 cả **4** dòng cũ (`personal_web_app` T20, `newsletter` T11, `social_login`,
+> `contact` T20) đều đã xong nhưng vẫn còn nằm đây, tức bảng nói "còn 4 việc" trong khi thực
+> tế còn 2 — và 2 việc thật thì **không** có mặt. Sai theo cả hai chiều cùng lúc.
+>
+> Vì sao nó trôi được: bảng mô tả **trạng thái**, mà trạng thái đổi mỗi lần ship, còn
+> `tasks.md` mới là nơi được cập nhật lúc đó. Script đếm thẳng từ `specs/*/tasks.md` nên nó
+> **không thể** lệch; bảng này thì có.
+>
+> 📌 Cái đã xong, ghi lại để không ai mở lại nhầm: `newsletter` T11 (smoke 5 ca, tìm ra bug
+> `one-click` trả `200` thay vì `204` — đã sửa) · `social_login` T20 (nút Google treo do
+> FedCM, chuyển sang `renderButton`) · `contact` T20 (trang Quyền riêng tư đã nêu "địa chỉ
+> IP" + "trình duyệt") · `personal_web_app` T20.
