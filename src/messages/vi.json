@@ -197,11 +197,11 @@
     "help": "Vẫn không thấy thứ bạn cần?"
   },
   "home": {
-    "metaDescription": "Sổ Chấm Công — tự chấm công theo loại công và hệ số của bạn, xem tổng công và thu nhập theo đúng kỳ lương. Dùng ngay trên trình duyệt, miễn phí.",
-    "subtitle": "Chấm công cá nhân",
+    "metaDescription": "Chấm công cho cá nhân và cho cả đội: tự khai loại công, hệ số và đơn giá, xem tổng công, thu nhập và thực nhận theo đúng kỳ lương. Miễn phí, chạy trên web và Android.",
+    "subtitle": "Chấm công cá nhân & doanh nghiệp",
     "eyebrow": "Chấm công trên trình duyệt",
-    "title": "Ghi ngày công, biết ngay tháng này mình được bao nhiêu",
-    "lead": "Tự khai loại công và hệ số của bạn, chấm từng ngày, rồi xem tổng công và thu nhập theo đúng kỳ lương mình đang tính. Không bảng tính, không công thức tự dựng.",
+    "title": "Chấm công cho bạn, và cho cả đội của bạn",
+    "lead": "Tự khai loại công, hệ số và đơn giá rồi chấm từng ngày — hoặc tạo tổ chức để chấm công cho cả đội, đối soát và in phiếu công. Tổng công và thu nhập tính theo đúng kỳ lương, không bảng tính, không công thức tự dựng.",
     "ctaApp": "Vào ứng dụng",
     "ctaCreate": "Tạo tài khoản",
     "ctaLogin": "Đăng nhập",
@@ -221,7 +221,7 @@
     },
     "features": {
       "heading": "Đủ dùng cho việc chấm công hằng ngày",
-      "lead": "Ba việc bạn làm nhiều nhất, không thêm thứ gì bạn không cần.",
+      "lead": "Sáu việc bạn làm nhiều nhất, không thêm thứ gì bạn không cần.",
       "workTypes": {
         "title": "Loại công theo cách bạn tính",
         "desc": "Tự đặt tên, hệ số và đơn giá mỗi giờ cho từng loại công — công thường, tăng ca, nửa công hay bất cứ tên nào nơi bạn làm đang dùng."
@@ -245,19 +245,21 @@
       "offline": {
         "title": "Chấm được cả khi mất mạng",
         "desc": "Bản Android lưu ngay trên máy nên vào hầm, vào xưởng vẫn chấm được; có mạng thì đồng bộ lại sau."
-      }
+      },
+      "eyebrow": "Chế độ cá nhân"
     },
     "platforms": {
       "heading": "Trên máy tính và trên điện thoại",
       "lead": "Cùng một tài khoản, cùng một dữ liệu.",
       "web": {
         "title": "Bản web",
-        "desc": "Mở trình duyệt là dùng được, không cần cài gì. Cần đăng nhập vì dữ liệu nằm trên máy chủ để bạn xem được từ nhiều máy."
+        "desc": "Mở trình duyệt là dùng được, không cần cài gì. Đây cũng là nơi làm phần tổ chức: bảng công cả đội, đối soát tiền, phiếu công và khoá sổ kỳ."
       },
       "mobile": {
         "title": "Ứng dụng di động",
-        "desc": "Dùng được cả khi không có mạng — dữ liệu lưu ngay trên máy, đăng nhập sau nếu muốn đồng bộ. Bản di động đang thử nghiệm."
-      }
+        "desc": "Dùng được cả khi không có mạng — dữ liệu lưu ngay trên máy, đăng nhập sau nếu muốn đồng bộ. Chấm công cá nhân nhanh nhất ở đây. Bản di động đang thử nghiệm."
+      },
+      "eyebrow": "Nền tảng"
     },
     "legalLabel": "Tài liệu pháp lý",
     "contact": "Liên hệ",
@@ -285,49 +287,78 @@
       "review": {
         "title": "Xem công và thu nhập",
         "desc": "Tổng công, tổng giờ, số ngày và thu nhập của kỳ lương hiện tại — tính lại ngay mỗi lần bạn chấm thêm."
-      }
+      },
+      "eyebrow": "Bắt đầu"
     },
     "business": {
-      "eyebrow": "Dành cho chủ doanh nghiệp",
-      "heading": "Quản lý công của cả đội, không chỉ của mình",
-      "lead": "Tạo tổ chức, mời người vào, phân quyền ai được làm gì. Nhân viên vẫn dùng đúng ứng dụng chấm công cá nhân mà họ đã quen.",
+      "eyebrow": "Chế độ doanh nghiệp",
+      "heading": "Quản lý công cả đội, và có chứng từ khi cần đối soát",
+      "lead": "Tạo tổ chức, mời người vào bằng mã, QR hoặc link, rồi phân quyền ai được làm gì. Chủ và Quản lý chấm công cho cả đội, Kế toán lo tiền, nhân sự xem công của chính mình — mọi thay đổi đều có nhật ký.",
       "items": {
-        "createOrg": {
-          "title": "Tạo tổ chức",
-          "desc": "Tạo tổ chức và trở thành Owner ngay sau khi đăng nhập."
+        "teamEntry": {
+          "title": "Chấm công cho cả đội",
+          "desc": "Chủ và Quản lý chấm, sửa, xoá công thay cho từng người. Chủ sửa thì bắt buộc nhập lý do."
         },
-        "invite": {
-          "title": "Mời bằng mã hoặc QR",
-          "desc": "Mời thành viên bằng mã, QR hoặc link — không cần họ có tài khoản trước."
+        "matrix": {
+          "title": "Bảng công người × ngày",
+          "desc": "Cả kỳ trên một bảng: mỗi người một hàng, mỗi ngày một cột, kèm tổng công và thu nhập. Xuất CSV mở bằng Excel."
+        },
+        "period": {
+          "title": "Kỳ lương của tổ chức",
+          "desc": "Đặt ngày chốt kỳ cho cả tổ chức — ví dụ chốt ngày 25 — thay vì mỗi người một kỳ khác nhau."
+        },
+        "salaryModel": {
+          "title": "Hai mô hình lương",
+          "desc": "Khoán theo công, hoặc lương tháng cố định với ngày vắng đánh dấu riêng. Mỗi nhân sự chọn một mô hình."
+        },
+        "workplaces": {
+          "title": "Công trình và đơn giá riêng",
+          "desc": "Danh mục công trình, đơn giá theo từng công trình × từng người, và bộ lọc bảng công theo công trình."
+        },
+        "money": {
+          "title": "Tạm ứng, khoản trừ, thực nhận",
+          "desc": "Ghi tạm ứng và các khoản trừ trong kỳ; phiếu công hiện thẳng số thực nhận, không phải tính tay ra ngoài."
+        },
+        "slip": {
+          "title": "Phiếu công ký được",
+          "desc": "In phiếu công cho từng người — kể cả người không có tài khoản — để hai bên cùng ký khi đối soát."
+        },
+        "audit": {
+          "title": "Nhật ký hoạt động",
+          "desc": "Ai sửa bản ghi nào, lúc nào, vì lý do gì. Nhân sự cũng xem được các dòng về chính mình."
+        },
+        "lock": {
+          "title": "Khoá sổ kỳ lương",
+          "desc": "Chốt sổ khi kỳ đã trả lương: số liệu được chụp lại và mọi đường ghi vào kỳ đó bị chặn tới khi mở khoá."
         },
         "roles": {
-          "title": "Phân quyền ba mức",
-          "desc": "Ba mức quyền Owner / Manager / Member, đổi hoặc gỡ bất cứ lúc nào."
-        },
-        "team": {
-          "title": "Danh sách đội",
-          "desc": "Xem danh sách đội và thông tin từng thành viên ở tab Đội."
+          "title": "Bốn vai trò, tách quyền xem tiền",
+          "desc": "Chủ tổ chức, Quản lý, Kế toán, Nhân sự. Quản lý chấm công được nhưng không thấy tiền ở bất kỳ đâu."
         }
       },
-      "rolesLabel": "Ba mức phân quyền",
+      "rolesLabel": "Bốn vai trò phân quyền",
       "roles": {
         "owner": {
-          "name": "Owner",
-          "desc": "Toàn quyền tổ chức"
+          "name": "Chủ tổ chức",
+          "desc": "Toàn quyền: cài đặt, tiền, khoá sổ"
         },
         "manager": {
-          "name": "Manager",
-          "desc": "Quản lý thành viên"
+          "name": "Quản lý",
+          "desc": "Chấm công cho đội — không thấy tiền"
         },
         "member": {
-          "name": "Member",
-          "desc": "Tự chấm công của mình"
+          "name": "Nhân sự",
+          "desc": "Công và phiếu công của chính mình"
+        },
+        "accountant": {
+          "name": "Kế toán",
+          "desc": "Tiền và xuất dữ liệu"
         }
       },
-      "ctaPrimary": "Tạo tài khoản miễn phí",
+      "ctaPrimary": "Tạo tổ chức miễn phí",
       "ctaSecondary": "Liên hệ tư vấn",
       "soonLabel": "Đang phát triển:",
-      "soon": "chấm công thay cho cả đội, thống kê toàn tổ chức và loại công dùng chung. Hiện mỗi người vẫn tự chấm công của mình."
+      "soon": "duyệt công theo lô, tick cả đội một lượt, nhập nhân sự từ file CSV và nhập dữ liệu từ máy chấm công."
     },
     "privacy": {
       "heading": "Dữ liệu chấm công là của bạn",
@@ -347,18 +378,19 @@
       "erase": {
         "title": "Xoá tài khoản bất cứ lúc nào",
         "desc": "Tự xoá trong ứng dụng, hoặc gửi yêu cầu qua trang Yêu cầu xoá tài khoản."
-      }
+      },
+      "eyebrow": "Quyền riêng tư"
     },
     "faq": {
       "heading": "Câu hỏi thường gặp",
-      "lead": "Bốn câu được hỏi nhiều nhất trước khi tạo tài khoản.",
+      "lead": "Những câu được hỏi nhiều nhất trước khi tạo tài khoản.",
       "cost": {
         "q": "Có mất phí không?",
         "a": "Không. Toàn bộ tính năng chấm công, thống kê và xuất dữ liệu đều miễn phí, không giới hạn số ngày chấm và không có quảng cáo."
       },
       "period": {
         "q": "Nơi tôi làm chốt công ngày 25, tính được không?",
-        "a": "Được. Bạn đặt ngày chốt kỳ lương trong Cài đặt, thống kê sẽ tính theo kỳ đó — ví dụ 26 tháng trước đến 25 tháng này — chứ không theo tháng dương lịch."
+        "a": "Được. Bạn đặt ngày chốt kỳ lương trong Cài đặt, thống kê sẽ tính theo kỳ đó — ví dụ 26 tháng trước đến 25 tháng này — chứ không theo tháng dương lịch. Với tổ chức thì ngày chốt đặt một lần cho cả tổ chức, không phải mỗi người một kỳ."
       },
       "offline": {
         "q": "Không có mạng thì chấm được không?",
@@ -367,6 +399,35 @@
       "naming": {
         "q": "Loại công ở chỗ tôi tên lạ, đặt được không?",
         "a": "Được. Bạn tự đặt tên, hệ số, màu và đơn giá mỗi giờ cho từng loại công, nên gọi là \"ca 3\", \"công nhật\" hay bất cứ tên nào nơi bạn làm đang dùng cũng được."
+      },
+      "eyebrow": "Câu hỏi",
+      "team": {
+        "q": "Chấm công cho cả đội được không?",
+        "a": "Được. Tạo tổ chức rồi mời người vào; Chủ và Quản lý chấm công thay cho từng người và xem cả kỳ trên một bảng người × ngày. Nhân sự vẫn tự chấm công của mình nếu bạn muốn để họ tự làm."
+      },
+      "money": {
+        "q": "Quản lý của tôi có thấy lương của người khác không?",
+        "a": "Không. Vai Quản lý chấm công và quản nhân sự được, nhưng đơn giá, thu nhập và các khoản tiền không hiện ở bất kỳ màn nào của vai này. Muốn có người lo tiền mà không phải chính bạn thì cấp vai Kế toán."
+      },
+      "noAccount": {
+        "q": "Nhân sự không có điện thoại hoặc không có tài khoản thì sao?",
+        "a": "Vẫn chấm được: Chủ hoặc Quản lý thêm họ vào danh sách và chấm thay, không cần họ đăng ký gì. Cuối kỳ in phiếu công riêng của người đó ra giấy để hai bên cùng ký."
+      },
+      "monthly": {
+        "q": "Nhân viên lương tháng cố định thì tính thế nào?",
+        "a": "Chọn mô hình lương tháng cho người đó. Khi đó không phải chấm từng ngày làm; thứ cần ghi là ngày vắng, và ngày vắng được đánh dấu rõ chứ không suy ra từ chỗ trống — nên không ai bị mất lương vì hôm đó quên chấm."
+      },
+      "dispute": {
+        "q": "Hai bên lệch số công thì đối soát bằng gì?",
+        "a": "Ba thứ: nhật ký hoạt động ghi ai sửa bản ghi nào và vì lý do gì; phiếu công in ra để hai bên cùng ký; và khoá sổ kỳ — chốt sổ rồi thì số liệu được chụp lại và không ai ghi thêm vào kỳ đó được nữa."
+      },
+      "excel": {
+        "q": "Khác gì so với dùng Excel?",
+        "a": "Công thức không phải tự dựng và không vỡ khi thêm dòng: kỳ lương, hệ số, đơn giá theo công trình, phụ cấp và số thực nhận đã có sẵn. Cần bảng tính thì xuất CSV ra Excel bất cứ lúc nào, nên bạn không mất thứ đang có."
+      },
+      "ios": {
+        "q": "Có bản cho iPhone chưa?",
+        "a": "Chưa. Hiện có bản web dùng được trên mọi máy, kể cả Safari trên iPhone, và bản Android trên Google Play. Bản iOS sẽ được thông báo khi phát hành."
       }
     },
     "install": {
@@ -388,7 +449,8 @@
       "appName": "App Store",
       "web": "Dùng ngay trên web",
       "note": "Bản Android đang ở giai đoạn thử nghiệm. Bản iOS chưa có, sẽ thông báo khi phát hành.",
-      "appStoreSoon": "Bản iOS chưa phát hành. Chúng tôi sẽ thông báo khi có."
+      "appStoreSoon": "Bản iOS chưa phát hành. Chúng tôi sẽ thông báo khi có.",
+      "eyebrow": "Tải ứng dụng"
     },
     "phone": {
       "month": "Tháng 7, 2026",
@@ -417,12 +479,61 @@
       "error": "Không gửi được lúc này. Thử lại, hoặc viết cho {email}."
     },
     "footerCols": {
-      "about": "Sổ chấm công cá nhân: tự khai loại công và hệ số của bạn, chấm từng ngày, xem tổng công và thu nhập theo đúng kỳ lương.",
+      "about": "Chấm công cho cá nhân và cho cả đội: tự khai loại công, hệ số và đơn giá, xem tổng công, thu nhập và thực nhận theo đúng kỳ lương.",
       "productHeading": "Sản phẩm",
       "docsHeading": "Tài liệu",
       "contactHeading": "Liên hệ",
       "install": "Cài đặt ứng dụng",
-      "tagline": "Chấm công cá nhân · Web và Android"
+      "tagline": "Cá nhân và doanh nghiệp · Web và Android"
+    },
+    "metaKeywords": "chấm công|phần mềm chấm công|app chấm công|sổ chấm công|bảng chấm công|chấm công công trình|chấm công theo ca|tính lương theo công|quản lý công nhân|phiếu công",
+    "ogTagline": "Chấm công cá nhân và cả đội",
+    "ogChips": {
+      "free": "Miễn phí",
+      "period": "Đúng kỳ lương",
+      "team": "Chấm công cả đội"
+    },
+    "modes": {
+      "label": "Hai chế độ, cùng một tài khoản",
+      "personal": "Chấm công cho mình",
+      "org": "Quản lý công cả đội"
+    },
+    "who": {
+      "eyebrow": "Dành cho ai",
+      "heading": "Làm nghề nào thì dùng được?",
+      "lead": "Chấm công của mỗi nghề lệch nhau ở một chỗ khác nhau. Dưới đây là chỗ lệch đó, và thứ trong ứng dụng trả lời nó.",
+      "items": {
+        "construction": {
+          "title": "Xây dựng, công trình",
+          "need": "Mỗi công trình một đơn giá, thợ hôm nay ở công trình này mai sang công trình khác.",
+          "answer": "Khai danh mục công trình, đặt đơn giá riêng theo từng công trình × từng người; bảng công lọc được theo công trình."
+        },
+        "factory": {
+          "title": "Xưởng, nhà máy",
+          "need": "Ca ngày, ca đêm, tăng ca — mỗi loại một hệ số, cuối kỳ phải ra đúng tổng công.",
+          "answer": "Tự khai loại công kèm hệ số và đơn giá mỗi giờ; một ngày chấm được nhiều lần, mỗi lần một số giờ riêng."
+        },
+        "shop": {
+          "title": "Quán ăn, cà phê, cửa hàng",
+          "need": "Nhân viên làm ca lẻ, người nửa ngày, người đổi ca giữa buổi.",
+          "answer": "Chấm nhiều lần trong một ngày, mỗi lần một loại công và số giờ riêng, kèm ghi chú để sau còn đối chiếu."
+        },
+        "monthly": {
+          "title": "Bảo vệ, tạp vụ, người lương tháng",
+          "need": "Lương cố định theo tháng — thứ cần theo dõi là ngày vắng, không phải ngày làm.",
+          "answer": "Chọn mô hình lương tháng cho từng người; ngày vắng được đánh dấu tường minh, không suy ra từ chỗ trống."
+        },
+        "freelance": {
+          "title": "Thợ khoán, người làm tự do",
+          "need": "Tự ghi công rồi đối chiếu với chủ cuối tháng, thường lệch vì hai bên hai sổ.",
+          "answer": "Xuất phiếu công PDF có đủ số công, số giờ, các khoản trừ và số thực nhận để hai bên cùng xem và ký."
+        },
+        "accountant": {
+          "title": "Kế toán, chủ nhiều điểm làm",
+          "need": "Phải trả lương đúng mà không muốn cả phòng nhìn thấy đơn giá của từng người.",
+          "answer": "Vai Kế toán thấy và ghi được tiền; vai Quản lý chấm công được nhưng không thấy tiền ở bất kỳ màn nào."
+        }
+      }
     }
   },
   "terms": {

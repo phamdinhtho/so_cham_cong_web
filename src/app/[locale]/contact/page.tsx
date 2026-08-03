@@ -7,6 +7,7 @@ import { Hero } from '@/components/Hero'
 import { IconChevronRight, IconDoc, IconInfo, IconMail, IconTrash } from '@/components/icons'
 import { TopBar } from '@/components/TopBar'
 import { Link } from '@/i18n/navigation'
+import { publicPageMetadata } from '@/lib/seo'
 import s from './contact.module.css'
 
 export async function generateMetadata({
@@ -16,7 +17,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'contact' })
-  return { title: t('metaTitle'), description: t('metaDescription') }
+  const common = await getTranslations({ locale, namespace: 'common' })
+  // canonical + hreflang + Open Graph — xem `src/lib/seo.ts` để biết vì sao
+  // khối này phải sinh ở từng trang chứ không đặt một lần ở `layout.tsx`.
+  return publicPageMetadata({
+    locale,
+    path: '/contact',
+    title: t('metaTitle'),
+    description: t('metaDescription'),
+    siteName: common('brand'),
+  })
 }
 
 /**

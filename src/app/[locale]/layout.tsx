@@ -7,6 +7,7 @@ import Script from 'next/script'
 import type { ReactNode } from 'react'
 import { routing, type AppLocale } from '@/i18n/routing'
 import { PREFS_SCRIPT } from '@/lib/prefs'
+import { SITE_URL } from '@/lib/site'
 import { Providers } from '../providers'
 import '../globals.css'
 
@@ -69,12 +70,34 @@ export async function generateMetadata({
   const common = await getTranslations({ locale, namespace: 'common' })
 
   return {
+    /**
+     * 🔴 `metadataBase` là điều kiện để MỌI URL tuyệt đối của site đúng —
+     * canonical, hreflang, `og:url`, `og:image`. Thiếu nó thì Next in ra đường
+     * dẫn tương đối, mà canonical/og:image tương đối bị Google và Facebook/Zalo
+     * bỏ qua: thẻ có mặt trong HTML nhưng không có tác dụng, tức hỏng **im
+     * lặng**. Giá trị lấy từ `src/lib/site.ts` (env → Vercel → localhost).
+     */
+    metadataBase: new URL(SITE_URL),
     title: {
       default: `${common('brand')} — ${t('subtitle')}`,
       template: `%s — ${common('brand')}`,
     },
     description: t('metaDescription'),
+    applicationName: common('brand'),
+    /**
+     * Từ khoá: Google **không** dùng `<meta keywords>` để xếp hạng từ 2009. Giữ
+     * ở đây vì Bing/Cốc Cốc và mấy bộ máy tìm kiếm nội địa vẫn đọc, và chi phí
+     * là 1 dòng. ⚠️ Đừng coi đây là phần SEO có tác dụng — thứ thật sự xếp hạng
+     * là copy trong `home` của `src/messages/*.json` và JSON-LD ở `page.tsx`.
+     */
+    keywords: t('metaKeywords').split('|'),
     robots: { index: true, follow: true },
+    /**
+     * Không khai `alternates`/`openGraph` ở đây: cả hai là **của từng trang**, và
+     * metadata của Next merge NÔNG nên khai ở layout sẽ áp canonical của trang
+     * chủ cho mọi trang con. Từng trang gọi `publicPageMetadata()`
+     * (`src/lib/seo.ts`). Ảnh OG thì đến từ `opengraph-image.tsx` cạnh file này.
+     */
   }
 }
 

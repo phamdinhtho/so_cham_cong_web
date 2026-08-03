@@ -197,11 +197,11 @@
     "help": "Still not what you need?"
   },
   "home": {
-    "metaDescription": "Sổ Chấm Công — log your work days using your own work types and rates, then see total work units and income for your actual pay period. Runs in the browser, free.",
-    "subtitle": "Personal attendance tracking",
+    "metaDescription": "Attendance tracking for yourself and for your whole team: define your own work types, coefficients and rates, then see work units, income and net pay for your real pay period. Free, on web and Android.",
+    "subtitle": "Attendance for individuals & teams",
     "eyebrow": "Attendance tracking in your browser",
-    "title": "Log your work days, know right away what this month adds up to",
-    "lead": "Define your own work types and rates, log each day, then see total work units and income for the pay period you actually get paid on. No spreadsheet, no formulas of your own.",
+    "title": "Track attendance for yourself — and for your whole team",
+    "lead": "Define your own work types, coefficients and rates, then log each day — or create an organisation and run the whole team: logging, reconciliation, printable work slips. Totals follow your real pay period. No spreadsheets, no home-made formulas.",
     "ctaApp": "Open the app",
     "ctaCreate": "Create account",
     "ctaLogin": "Sign in",
@@ -221,7 +221,7 @@
     },
     "features": {
       "heading": "Enough for day-to-day attendance tracking",
-      "lead": "The three things you do most, and nothing you don't need.",
+      "lead": "The six things you do most often, and nothing you do not need.",
       "workTypes": {
         "title": "Work types the way you count them",
         "desc": "Set your own name, coefficient and hourly rate for each work type — regular, overtime, half day, or whatever your workplace calls it."
@@ -245,19 +245,21 @@
       "offline": {
         "title": "Log work with no connection",
         "desc": "The Android app stores data on the device, so basements and workshops are fine; it syncs once you are back online."
-      }
+      },
+      "eyebrow": "Personal mode"
     },
     "platforms": {
       "heading": "On your computer and on your phone",
       "lead": "One account, one set of data.",
       "web": {
         "title": "Web",
-        "desc": "Open a browser and it works — nothing to install. Sign-in is required because the data lives on the server so you can reach it from any machine."
+        "desc": "Open a browser and it works, nothing to install. This is also where the organisation side lives: the team timesheet, reconciliation, work slips and period locking."
       },
       "mobile": {
         "title": "Mobile app",
-        "desc": "Works with no connection — data is stored on the device, and you can sign in later to sync. The mobile version is in testing."
-      }
+        "desc": "Works with no connection — data is stored on the device, sign in later if you want to sync. Fastest place to log your own work. The mobile app is in testing."
+      },
+      "eyebrow": "Platforms"
     },
     "legalLabel": "Legal documents",
     "contact": "Contact",
@@ -285,49 +287,78 @@
       "review": {
         "title": "See work units and income",
         "desc": "Total units, hours, days and income for the current pay period — recalculated the moment you log anything."
-      }
+      },
+      "eyebrow": "Getting started"
     },
     "business": {
-      "eyebrow": "For business owners",
-      "heading": "Track the whole team, not just yourself",
-      "lead": "Create an organisation, invite people in, decide who can do what. Your staff keep using the same personal app they already know.",
+      "eyebrow": "Business mode",
+      "heading": "Run the whole team — with a paper trail when you reconcile",
+      "lead": "Create an organisation, invite people by code, QR or link, then decide who can do what. Owner and Manager log work for the team, the Accountant handles money, staff see their own record — and every change is written to the activity log.",
       "items": {
-        "createOrg": {
-          "title": "Create an organisation",
-          "desc": "Create an organisation and become its Owner right after signing in."
+        "teamEntry": {
+          "title": "Log work for the team",
+          "desc": "Owner and Manager add, edit and delete entries on behalf of each person. An Owner editing an entry must give a reason."
         },
-        "invite": {
-          "title": "Invite by code or QR",
-          "desc": "Invite members by code, QR or link — they do not need an account first."
+        "matrix": {
+          "title": "Person × day timesheet",
+          "desc": "The whole period on one grid: a row per person, a column per day, with totals for work units and income. Export as CSV for Excel."
+        },
+        "period": {
+          "title": "An organisation pay period",
+          "desc": "Set the cut-off day once for the whole organisation — the 25th, say — instead of each person running a different period."
+        },
+        "salaryModel": {
+          "title": "Two pay models",
+          "desc": "Piece rate by work unit, or a fixed monthly salary with absences marked separately. Each person is on one model."
+        },
+        "workplaces": {
+          "title": "Sites with their own rates",
+          "desc": "A list of sites, a rate per site × per person, and a site filter on the team timesheet."
+        },
+        "money": {
+          "title": "Advances, deductions, net pay",
+          "desc": "Record advances and deductions within the period; the work slip shows net pay directly instead of you computing it on the side."
+        },
+        "slip": {
+          "title": "Work slips you can sign",
+          "desc": "Print a slip for each person — including people with no account — so both sides sign the same sheet at reconciliation."
+        },
+        "audit": {
+          "title": "Activity log",
+          "desc": "Who changed which entry, when, and why. Staff can read the lines about themselves too."
+        },
+        "lock": {
+          "title": "Lock a closed period",
+          "desc": "Close the books once a period is paid: the numbers are snapshotted and every write into that period is blocked until you unlock it."
         },
         "roles": {
-          "title": "Three permission levels",
-          "desc": "Three levels: Owner / Manager / Member. Change or remove any time."
-        },
-        "team": {
-          "title": "Team roster",
-          "desc": "See the roster and each member’s details in the Team tab."
+          "title": "Four roles, money kept separate",
+          "desc": "Owner, Manager, Accountant, Staff. A Manager can log attendance but sees no money anywhere in the product."
         }
       },
-      "rolesLabel": "Three permission levels",
+      "rolesLabel": "Four permission roles",
       "roles": {
         "owner": {
           "name": "Owner",
-          "desc": "Full control"
+          "desc": "Full control: settings, money, locking"
         },
         "manager": {
           "name": "Manager",
-          "desc": "Manages members"
+          "desc": "Logs the team — sees no money"
         },
         "member": {
-          "name": "Member",
-          "desc": "Logs their own work"
+          "name": "Staff",
+          "desc": "Their own record and slip"
+        },
+        "accountant": {
+          "name": "Accountant",
+          "desc": "Money and data export"
         }
       },
-      "ctaPrimary": "Create a free account",
+      "ctaPrimary": "Create an organisation, free",
       "ctaSecondary": "Talk to us",
       "soonLabel": "In development:",
-      "soon": "logging work on behalf of the team, organisation-wide stats and shared work types. For now each person still logs their own."
+      "soon": "batch approval, ticking the whole team at once, importing staff from a CSV file, and importing from a time clock."
     },
     "privacy": {
       "heading": "Your attendance data is yours",
@@ -347,18 +378,19 @@
       "erase": {
         "title": "Delete your account whenever",
         "desc": "Do it yourself in the app, or send a request through the account deletion page."
-      }
+      },
+      "eyebrow": "Privacy"
     },
     "faq": {
       "heading": "Frequently asked questions",
-      "lead": "The four things people ask most before signing up.",
+      "lead": "The things people ask most before signing up.",
       "cost": {
         "q": "Does it cost anything?",
         "a": "No. Logging, statistics and data export are all free, there is no cap on the days you log, and there are no ads."
       },
       "period": {
         "q": "My workplace closes the month on the 25th — does that work?",
-        "a": "Yes. Set your pay-period cut-off in Settings and statistics follow it — for example the 26th of last month to the 25th of this one — rather than the calendar month."
+        "a": "Yes. Set your pay-period cut-off in Settings and statistics follow it — for example the 26th of last month to the 25th of this one — rather than the calendar month. For an organisation the cut-off is set once for everyone, not per person."
       },
       "offline": {
         "q": "Can I log work with no connection?",
@@ -367,6 +399,35 @@
       "naming": {
         "q": "My workplace uses unusual names for shifts — can I set those?",
         "a": "Yes. You choose the name, coefficient, colour and hourly rate for each work type, so \"night shift\", \"day rate\" or whatever your workplace calls it all work."
+      },
+      "eyebrow": "Questions",
+      "team": {
+        "q": "Can I log work for a whole team?",
+        "a": "Yes. Create an organisation and invite people in; Owner and Manager log work on behalf of each person and read the whole period on one person × day grid. Staff can still log their own work if you prefer that."
+      },
+      "money": {
+        "q": "Can my manager see what other people earn?",
+        "a": "No. The Manager role can log attendance and manage staff, but rates, income and every money field are absent from that role’s screens. If you want someone else handling money, give them the Accountant role."
+      },
+      "noAccount": {
+        "q": "What about staff with no phone or no account?",
+        "a": "They still get tracked: an Owner or Manager adds them to the roster and logs on their behalf, with nothing for them to sign up for. At period end, print their work slip on paper for both sides to sign."
+      },
+      "monthly": {
+        "q": "How does a fixed monthly salary work?",
+        "a": "Put that person on the monthly-salary model. You then do not log each day worked; what you record is days absent, and an absence is marked explicitly rather than inferred from an empty cell — so nobody loses pay because someone forgot to tick a day."
+      },
+      "dispute": {
+        "q": "What do we reconcile against when the two tallies disagree?",
+        "a": "Three things: the activity log records who changed which entry and why; the printed work slip is signed by both sides; and locking a period snapshots the numbers and blocks any further write into it until it is unlocked."
+      },
+      "excel": {
+        "q": "How is this different from a spreadsheet?",
+        "a": "You do not build the formulas and they do not break when you add a row: pay periods, coefficients, per-site rates, allowances and net pay are already there. When you do want a spreadsheet, export CSV to Excel at any time — so you lose nothing you have today."
+      },
+      "ios": {
+        "q": "Is there an iPhone app?",
+        "a": "Not yet. There is the web version, which works on any machine including Safari on iPhone, and the Android app on Google Play. We will announce the iOS release when it ships."
       }
     },
     "install": {
@@ -388,7 +449,8 @@
       "appName": "App Store",
       "web": "Use it on the web",
       "note": "The Android build is in testing. There is no iOS build yet — we will announce it when there is.",
-      "appStoreSoon": "The iOS build is not released yet. We will announce it when it is."
+      "appStoreSoon": "The iOS build is not released yet. We will announce it when it is.",
+      "eyebrow": "Get the app"
     },
     "phone": {
       "month": "July 2026",
@@ -417,12 +479,61 @@
       "error": "Could not send right now. Try again, or write to {email}."
     },
     "footerCols": {
-      "about": "A personal attendance book: define your own work types and rates, log each day, and see total work units and income for your actual pay period.",
+      "about": "Attendance for yourself and for your team: define your own work types, coefficients and rates, then see work units, income and net pay for your real pay period.",
       "productHeading": "Product",
       "docsHeading": "Documents",
       "contactHeading": "Contact",
       "install": "Install the app",
-      "tagline": "Personal attendance tracking · Web and Android"
+      "tagline": "Personal and business · Web and Android"
+    },
+    "metaKeywords": "attendance tracking|timesheet app|work log app|shift tracking|payroll timesheet|construction attendance|team attendance|work units|pay period|net pay",
+    "ogTagline": "Attendance for you and your team",
+    "ogChips": {
+      "free": "Free",
+      "period": "Your pay period",
+      "team": "Whole team"
+    },
+    "modes": {
+      "label": "Two modes, one account",
+      "personal": "Track my own work",
+      "org": "Manage a whole team"
+    },
+    "who": {
+      "eyebrow": "Who it is for",
+      "heading": "Which trades does this fit?",
+      "lead": "Every trade gets attendance wrong in a different place. Here is that place, and the thing in the app that answers it.",
+      "items": {
+        "construction": {
+          "title": "Construction and site work",
+          "need": "Every site has its own rate, and a worker on this site today is on another one tomorrow.",
+          "answer": "Keep a list of sites, set a rate per site × per person, and filter the team timesheet by site."
+        },
+        "factory": {
+          "title": "Workshops and factories",
+          "need": "Day shift, night shift, overtime — each with its own coefficient, and the period total has to come out right.",
+          "answer": "Define your own work types with a coefficient and hourly rate; log a day more than once, each entry with its own hours."
+        },
+        "shop": {
+          "title": "Restaurants, cafés and shops",
+          "need": "Staff on odd shifts, half days, someone swapping mid-shift.",
+          "answer": "Log several entries in one day, each with its own work type, hours and note so you can reconcile it later."
+        },
+        "monthly": {
+          "title": "Security, cleaning, salaried staff",
+          "need": "Pay is a fixed monthly amount — what you need to track is days absent, not days worked.",
+          "answer": "Put those people on the monthly-salary model; absences are marked explicitly rather than inferred from an empty cell."
+        },
+        "freelance": {
+          "title": "Piece-rate and self-employed workers",
+          "need": "You keep your own tally and reconcile with the boss at month end — and it rarely matches, because there are two books.",
+          "answer": "Export a PDF work slip with the work units, hours, deductions and net pay, so both sides read and sign the same sheet."
+        },
+        "accountant": {
+          "title": "Accountants and owners of several sites",
+          "need": "Pay has to be right, without the whole office seeing what each person earns.",
+          "answer": "The Accountant role can see and record money; the Manager role can log attendance but sees no money anywhere."
+        }
+      }
     }
   },
   "terms": {

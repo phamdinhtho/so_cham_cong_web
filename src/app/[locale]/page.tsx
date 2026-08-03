@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppStoreMark, GooglePlayMark } from '@/components/BrandMarks'
@@ -10,18 +11,22 @@ import {
   IconCalendarCheck,
   IconCategory,
   IconChart,
+  IconChat,
   IconCheck,
+  IconCheckCircle,
   IconChevronDown,
   IconChevronRight,
   IconClock,
   IconCloud,
+  IconCompass,
   IconDoc,
   IconDownload,
+  IconHome,
+  IconInfo,
   IconLock,
   IconMail,
   IconMonitor,
   IconPayments,
-  IconQrCode,
   IconShield,
   IconSmartphone,
   IconTrash,
@@ -35,6 +40,8 @@ import { WorkTypeBadge } from '@/components/WorkTypeBadge'
 import { Link } from '@/i18n/navigation'
 import { ENTITY_COLOR_PALETTE } from '@/lib/entity-colors'
 import { CONTACT_EMAIL, type NavKey } from '@/lib/nav'
+import { jsonLdProps, publicPageMetadata } from '@/lib/seo'
+import { SITE_URL, absoluteUrl } from '@/lib/site'
 import { WORK_TYPE_ICONS } from '@/lib/work-type-icons'
 import s from '@/styles/home.module.css'
 
@@ -68,6 +75,34 @@ const PLAY_STORE_URL =
 export const dynamic = 'error'
 
 /**
+ * canonical + hreflang + Open Graph của trang chủ — xem `src/lib/seo.ts` cho
+ * lý do khối này phải sinh ở từng trang.
+ *
+ * ⚠️ `title` bọc `absolute`: layout đã khai template `%s — Sổ Chấm Công`, để
+ * chuỗi trần ở đây là ra "Sổ Chấm Công — … — Sổ Chấm Công". Các trang con
+ * (privacy, contact…) thì NGƯỢC LẠI, cần template nối brand nên để chuỗi trần.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'home' })
+  const common = await getTranslations({ locale, namespace: 'common' })
+
+  const title = `${common('brand')} — ${t('subtitle')}`
+  const meta = publicPageMetadata({
+    locale,
+    path: '/',
+    title,
+    description: t('metaDescription'),
+    siteName: common('brand'),
+  })
+  return { ...meta, title: { absolute: title } }
+}
+
+/**
  * Số trong khối minh hoạ ở hero — dữ liệu THẬT của tài khoản demo (224 giờ /
  * 29,5 công / 27 ngày / 12.390.000) nên tỉ lệ chữ–số đúng như lúc chạy thật.
  *
@@ -99,19 +134,49 @@ const FEATURES: { key: string; icon: ReactNode }[] = [
 const STATS = ['free', 'ads', 'types', 'platforms'] as const
 const STEPS = ['declare', 'log', 'review'] as const
 
-/** Chỉ liệt kê thứ ĐÃ code thật trong app (O1 của
- *  workspace root: `docs/business_specs/organization_mode.spec.md`). Chấm công
- *  cho cả đội / thống kê toàn tổ chức chưa có → nằm ở ô "Đang phát triển". */
+/** "Dành cho ai" — mỗi nghề một cặp (chỗ chấm công của nghề đó lệch chuẩn ở
+ *  đâu → thứ trong app trả lời nó). Section này gánh hai việc: người đọc tự
+ *  nhận ra mình, và Google nhận ra các cụm từ khoá dài ("chấm công công
+ *  trình", "chấm công quán ăn"…) mà trang trước đây không nói chữ nào. */
+const WHO_ITEMS: { key: string; icon: ReactNode }[] = [
+  { key: 'construction', icon: <IconHome /> },
+  { key: 'factory', icon: <IconClock /> },
+  { key: 'shop', icon: <IconPayments /> },
+  { key: 'monthly', icon: <IconShield /> },
+  { key: 'freelance', icon: <IconDoc /> },
+  { key: 'accountant', icon: <IconChart /> },
+]
+
+/** Chỉ liệt kê thứ ĐÃ code thật (đối chiếu `docs/feature-status.md` 2026-08-03).
+ *
+ *  🔴 Bản trước có 4 ô (tạo tổ chức / mời / 3 vai / danh sách đội) và ô "Đang
+ *  phát triển" ghi *"chấm công thay cho cả đội, thống kê toàn tổ chức"* — câu đó
+ *  đúng lúc viết (29/07) và SAI từ 31/07: O3, O5a, O9, O11, O12, O13, O17, O19,
+ *  O5b đều đã ship. Trang chủ khi đó **bán thấp hơn sản phẩm ~10 tính năng**,
+ *  ở đúng phần chủ dự án gọi là quan trọng nhất của bản web.
+ *
+ *  Thứ tự cố ý theo vòng đời một kỳ lương: chấm → xem bảng → (ai được làm gì)
+ *  → kỳ → mô hình lương → đơn giá → tiền → phiếu → nhật ký → khoá sổ. */
 const BIZ_ITEMS: { key: string; icon: ReactNode }[] = [
-  { key: 'createOrg', icon: <IconUsers /> },
-  { key: 'invite', icon: <IconQrCode /> },
+  { key: 'teamEntry', icon: <IconUsers /> },
+  { key: 'matrix', icon: <IconCategory /> },
   { key: 'roles', icon: <IconBadgeCheck /> },
-  { key: 'team', icon: <IconCalendarCheck /> },
+  { key: 'period', icon: <IconCalendarCheck /> },
+  { key: 'salaryModel', icon: <IconChart /> },
+  { key: 'workplaces', icon: <IconHome /> },
+  { key: 'money', icon: <IconPayments /> },
+  { key: 'slip', icon: <IconDoc /> },
+  { key: 'audit', icon: <IconClock /> },
+  { key: 'lock', icon: <IconLock /> },
 ]
 
 /** Thang quyền, vẽ theo ĐÚNG thứ tự giảm dần quyền — đây là điểm bán chính của
- *  chế độ tổ chức nên được vẽ thành hình, không để lẫn trong một dòng bullet. */
-const BIZ_ROLES = ['owner', 'manager', 'member'] as const
+ *  chế độ tổ chức nên được vẽ thành hình, không để lẫn trong một dòng bullet.
+ *
+ *  🔴 BỐN vai, khớp `OrgRole` trong `src/lib/org.ts` — bản trước thiếu Kế toán,
+ *  tức trang chủ mô tả sai mô hình quyền của chính sản phẩm. "Quản lý không
+ *  thấy tiền, Kế toán mới thấy" là điểm bán, không phải chi tiết kỹ thuật. */
+const BIZ_ROLES = ['owner', 'manager', 'accountant', 'member'] as const
 
 const PRIVACY_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'offline', icon: <IconSmartphone /> },
@@ -120,7 +185,23 @@ const PRIVACY_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'erase', icon: <IconTrash /> },
 ]
 
-const FAQ_ITEMS = ['cost', 'period', 'offline', 'naming'] as const
+/** 11 câu, và thứ tự có chủ đích: 5 câu đầu là câu của người sắp TRẢ TIỀN
+ *  người khác (đội nhóm, quyền xem tiền, người không tài khoản) — nhóm này
+ *  quyết định nhanh và bỏ đi nhanh nhất. Toàn bộ danh sách cũng là nguồn của
+ *  khối JSON-LD `FAQPage` ở cuối trang — thêm/bớt ở đây là schema tự khớp. */
+const FAQ_ITEMS = [
+  'cost',
+  'team',
+  'money',
+  'noAccount',
+  'monthly',
+  'period',
+  'offline',
+  'naming',
+  'dispute',
+  'excel',
+  'ios',
+] as const
 
 const INSTALL_CHIPS: { key: string; icon: ReactNode }[] = [
   { key: 'tap', icon: <IconCheck /> },
@@ -238,6 +319,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 />
               </div>
               <p className={s.ctaNote}>{t('ctaNote')}</p>
+              {/* Hai chế độ — tín hiệu sớm nhất trên trang rằng đây không chỉ
+                  là app chấm công cá nhân. Đặt SAU cụm CTA: nó là thông tin
+                  định vị, không phải nút, không được tranh chỗ với "Tạo tài
+                  khoản". */}
+              <p className={s.modeStrip}>
+                <span className={s.modeLabel}>{t('modes.label')}</span>
+                <span className={s.modeChip}>
+                  <IconCheckCircle /> {t('modes.personal')}
+                </span>
+                <span className={s.modeChip}>
+                  <IconUsers /> {t('modes.org')}
+                </span>
+              </p>
             </div>
 
             {/* aria-hidden: minh hoạ bằng số giả, đọc lên chỉ làm người dùng
@@ -315,6 +409,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <div className={s.wrap}>
         <section className={s.block}>
+          <span className={s.eyebrow} data-reveal>
+            <IconCompass /> {t('steps.eyebrow')}
+          </span>
           <h2 className={s.blockHeading} data-reveal>
             {t('steps.heading')}
           </h2>
@@ -335,6 +432,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
 
         <section className={s.block}>
+          <span className={s.eyebrow} data-reveal>
+            <IconCheckCircle /> {t('features.eyebrow')}
+          </span>
           <h2 className={s.blockHeading} data-reveal>
             {t('features.heading')}
           </h2>
@@ -351,7 +451,48 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ))}
           </div>
         </section>
+      </div>
 
+      {/* Band nền so le — cùng kỹ thuật full-bleed với `.heroBanner`/`.newsletter`:
+          wrapper tràn viewport, `-inner`/`.wrap` giữ `--maxw`. Trang trước đây
+          là ~3.500px một màu nền từ sau banner tới newsletter, section nọ dính
+          section kia; hai band (`who` + `faq`) cắt nó thành các chương. */}
+      <div className={s.band}>
+        <div className={s.wrap}>
+          <section className={s.block}>
+            <span className={s.eyebrow} data-reveal>
+              <IconChat /> {t('who.eyebrow')}
+            </span>
+            <h2 className={s.blockHeading} data-reveal>
+              {t('who.heading')}
+            </h2>
+            <p className={s.blockLead} data-reveal>
+              {t('who.lead')}
+            </p>
+            <div className={s.whoGrid} data-reveal-group>
+              {WHO_ITEMS.map((item) => (
+                <article key={item.key} className={s.whoCard}>
+                  <h3 className={s.whoTitle}>
+                    <span className={s.cardIcon}>{item.icon}</span>
+                    {t(`who.items.${item.key}.title`)}
+                  </h3>
+                  {/* Cặp "chỗ lệch của nghề → thứ trả lời nó" — giữ ĐÚNG cấu
+                      trúc hai đoạn, không gộp thành một câu: người đọc lướt chỉ
+                      đọc dòng đầu (in nghiêng, là vấn đề của họ), thấy đúng mới
+                      đọc tiếp phần trả lời. */}
+                  <p className={s.whoNeed}>{t(`who.items.${item.key}.need`)}</p>
+                  <p className={s.whoAnswer}>
+                    <IconCheck />
+                    <span>{t(`who.items.${item.key}.answer`)}</span>
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div className={s.wrap}>
         <section className={s.block}>
           <div className={s.bizBlock}>
             <div className={s.bizIntro} data-reveal-group>
@@ -363,7 +504,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
               {/* `ul` + `aria-label`: thang quyền là một DANH SÁCH có thứ tự ý
                   nghĩa, không phải trang trí — người dùng trình đọc màn hình
-                  phải nghe được 3 mức, nên không `aria-hidden` như các khối
+                  phải nghe được 4 mức, nên không `aria-hidden` như các khối
                   minh hoạ khác trên trang. Mũi tên thì `aria-hidden` vì "Owner
                   ›  Manager" đọc lên không thêm nghĩa gì. */}
               <ul className={s.roleLadder} data-reveal-group aria-label={t('business.rolesLabel')}>
@@ -377,12 +518,33 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   </li>
                 ))}
               </ul>
+            </div>
 
-              {/* ⚠️ CTA chính trỏ `/register`, KHÔNG phải route tạo tổ chức:
-                  chế độ tổ chức hiện chỉ chạy trong app Flutter, web phase 3
-                  (dashboard Owner/Manager) chưa có route nào. Chủ dự án đã chốt
-                  2026-07-29 là sẽ làm chức năng doanh nghiệp trên web — khi
-                  route đó tồn tại thì đổi `href` ở đây, đừng thêm nút thứ ba. */}
+            <div className={s.bizCards} data-reveal-group>
+              {BIZ_ITEMS.map((item) => (
+                <div key={item.key} className={s.bizCard}>
+                  <span className={s.bizCardIcon}>{item.icon}</span>
+                  <div>
+                    <h3 className={s.bizCardTitle}>{t(`business.items.${item.key}.title`)}</h3>
+                    <p className={s.bizCardText}>{t(`business.items.${item.key}.desc`)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className={s.bizFooter} data-reveal-group>
+              {/* Nói thẳng phần chưa có — xem BIZ_ITEMS. */}
+              <p className={s.bizSoon}>
+                <IconClock />
+                <span>
+                  <strong>{t('business.soonLabel')}</strong> {t('business.soon')}
+                </span>
+              </p>
+              {/* ⚠️ CTA chính trỏ `/register`: sau đăng ký, đường tạo tổ chức là
+                  mục "Tổ chức" trên nav (`/org` tự vào onboarding khi chưa thuộc
+                  tổ chức nào — xem `APP_NAV` trong `src/lib/nav.ts`). Đừng thêm
+                  nút thứ ba trỏ thẳng `/org`: người chưa đăng nhập sẽ chỉ gặp
+                  trang login, thêm một bước mà không thêm thông tin. */}
               <div className={s.ctaRow}>
                 <Link className={s.btnPrimary} href="/register">
                   {t('business.ctaPrimary')}
@@ -393,31 +555,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </Link>
               </div>
             </div>
-
-            <div className={s.bizCardsCol}>
-              <div className={s.bizCards} data-reveal-group>
-                {BIZ_ITEMS.map((item) => (
-                  <div key={item.key} className={s.bizCard}>
-                    <span className={s.bizCardIcon}>{item.icon}</span>
-                    <div>
-                      <h3 className={s.bizCardTitle}>{t(`business.items.${item.key}.title`)}</h3>
-                      <p className={s.bizCardText}>{t(`business.items.${item.key}.desc`)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {/* Nói thẳng phần chưa có — xem BIZ_ITEMS. */}
-              <p className={s.bizSoon}>
-                <IconClock />
-                <span>
-                  <strong>{t('business.soonLabel')}</strong> {t('business.soon')}
-                </span>
-              </p>
-            </div>
           </div>
         </section>
 
         <section className={s.block}>
+          <span className={s.eyebrow} data-reveal>
+            <IconShield /> {t('privacy.eyebrow')}
+          </span>
           <h2 className={s.blockHeading} data-reveal>
             {t('privacy.heading')}
           </h2>
@@ -438,6 +582,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
 
         <section className={s.block}>
+          <span className={s.eyebrow} data-reveal>
+            <IconMonitor /> {t('platforms.eyebrow')}
+          </span>
           <h2 className={s.blockHeading} data-reveal>
             {t('platforms.heading')}
           </h2>
@@ -456,30 +603,42 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ))}
           </div>
         </section>
+      </div>
 
-        <section className={s.block}>
-          <h2 className={s.blockHeading} data-reveal>
-            {t('faq.heading')}
-          </h2>
-          <p className={s.blockLead} data-reveal>
-            {t('faq.lead')}
-          </p>
-          <div className={s.faq} data-reveal-group>
-            {FAQ_ITEMS.map((key, i) => (
-              // `<details>` thật, không JS: mở được cả khi script lỗi, và Google
-              // đọc được nội dung câu trả lời. Mở sẵn câu đầu để người ta thấy
-              // ngay đây là khối bấm mở được.
-              <details key={key} className={s.faqItem} open={i === 0}>
-                <summary className={s.faqSummary}>
-                  {t(`faq.${key}.q`)}
-                  <IconChevronDown />
-                </summary>
-                <p className={s.faqAnswer}>{t(`faq.${key}.a`)}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+      {/* Band thứ hai — xem chú thích ở band `who`. */}
+      <div className={s.band}>
+        <div className={s.wrap}>
+          <section className={s.block}>
+            <span className={s.eyebrow} data-reveal>
+              <IconInfo /> {t('faq.eyebrow')}
+            </span>
+            <h2 className={s.blockHeading} data-reveal>
+              {t('faq.heading')}
+            </h2>
+            <p className={s.blockLead} data-reveal>
+              {t('faq.lead')}
+            </p>
+            <div className={s.faq} data-reveal-group>
+              {FAQ_ITEMS.map((key, i) => (
+                // `<details>` thật, không JS: mở được cả khi script lỗi, và Google
+                // đọc được nội dung câu trả lời. Mở sẵn câu đầu để người ta thấy
+                // ngay đây là khối bấm mở được. Nội dung 11 câu này cũng là nguồn
+                // của khối JSON-LD `FAQPage` cuối trang — sửa ở messages là cả
+                // hai cùng đổi, không thể lệch.
+                <details key={key} className={s.faqItem} open={i === 0}>
+                  <summary className={s.faqSummary}>
+                    {t(`faq.${key}.q`)}
+                    <IconChevronDown />
+                  </summary>
+                  <p className={s.faqAnswer}>{t(`faq.${key}.a`)}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
 
+      <div className={s.wrap}>
         <section className={s.block}>
           <div className={s.installBlock} data-reveal-group>
             <div>
@@ -634,6 +793,54 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             }
           />
         }
+      />
+
+      {/* Dữ liệu có cấu trúc (schema.org) — thứ đưa FAQ lên rich result và nói
+          với Google "đây là một phần mềm, miễn phí, chạy web + Android" thay vì
+          để nó tự đoán từ chữ. Ba node trong một `@graph`:
+
+          - `WebSite`: tên + URL gốc, khai cả hai ngôn ngữ.
+          - `SoftwareApplication`: mô tả sản phẩm. `offers.price: 0` là mệnh đề
+            kiểm chứng được (cùng tinh thần `.statStrip`: không bịa số) — và CỐ Ý
+            không có `aggregateRating`: app chưa phát hành công khai, sao đánh
+            giá lúc này là số bịa, đúng thứ statStrip đã từ chối. Cũng cố ý
+            không có `downloadUrl` trỏ Play Store: link đó còn 404 tới khi app
+            được cấp production access (xem chú thích `PLAY_STORE_URL`) — người
+            bấm từ trang thì đọc được dòng giải thích, Googlebot thì chỉ thấy 404.
+          - `FAQPage`: build từ ĐÚNG mảng `FAQ_ITEMS` đang render ở trên — nội
+            dung schema và nội dung nhìn thấy không thể lệch nhau, đó là điều
+            kiện Google đặt ra cho FAQ rich result.
+
+          Escape/serialize: xem `jsonLdProps` trong `src/lib/seo.ts`. */}
+      <script
+        {...jsonLdProps({
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'WebSite',
+              name: common('brand'),
+              url: SITE_URL,
+              inLanguage: ['vi', 'en'],
+            },
+            {
+              '@type': 'SoftwareApplication',
+              name: common('brand'),
+              applicationCategory: 'BusinessApplication',
+              operatingSystem: 'Web, Android',
+              description: t('metaDescription'),
+              url: absoluteUrl(locale, '/'),
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
+            },
+            {
+              '@type': 'FAQPage',
+              mainEntity: FAQ_ITEMS.map((key) => ({
+                '@type': 'Question',
+                name: t(`faq.${key}.q`),
+                acceptedAnswer: { '@type': 'Answer', text: t(`faq.${key}.a`) },
+              })),
+            },
+          ],
+        })}
       />
 
       {/* Phần JS của lớp chuyển động — không render gì, chỉ gắn `data-revealed`
