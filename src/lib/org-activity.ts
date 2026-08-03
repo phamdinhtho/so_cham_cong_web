@@ -28,6 +28,21 @@ export const AUDIT_ACTIONS = [
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
+/**
+ * Loại đối tượng của một dòng nhật ký — O12, gương của `AuditTargetType` phía backend.
+ *
+ * 🔴 **Khai đủ mọi giá trị, kể cả loại web chưa render riêng** — cùng cảnh báo đã ghi
+ * cho `AUDIT_ACTIONS` ngay trên: khai thiếu thì kiểu này **hẹp hơn dữ liệu thật**, và
+ * ngày `org_teams` ship sẽ có một `target_type` không có nhãn → **next-intl ném lúc
+ * CHẠY**, còn `build` vẫn xanh.
+ *
+ * 📌 Khi `org_teams` thêm `manager_scope` + `member_workplace`: sửa mảng này **và**
+ * thêm nhãn ở `messages/{vi,en}.json` — hai việc, cùng một commit.
+ */
+export const AUDIT_TARGET_TYPES = ['entry', 'member', 'workplace'] as const
+
+export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number]
+
 /** Một trường bị đổi. Cả hai đầu **đã format sẵn thành chuỗi ở server**. */
 export interface AuditChange {
   before: string | null
@@ -49,9 +64,23 @@ export interface AuditLogRow {
   id: string
   /** `null` khi bản ghi công đã bị **xoá cứng** (FK `ON DELETE SET NULL`). */
   entry_id: string | null
-  entry_date: string
+  /**
+   * 🔴 `null` với dòng **không phải bản ghi công** — một thay đổi vai trò hay một
+   * công trình **không có ngày**. Nơi đọc phải bỏ ô đi, không thay bằng dấu gạch.
+   */
+  entry_date: string | null
   subject_member_id: string | null
-  subject_display_name: string
+  /** 🔴 `null` với dòng về **công trình** — không có nhân sự chủ thể nào. */
+  subject_display_name: string | null
+  /** Dòng này nói về cái gì. Hàng ghi trước 2026-08-03 đều là `'entry'`. */
+  target_type: AuditTargetType
+  /** Định danh đối tượng — `null` với dòng `entry` (đã có `entry_id`). */
+  target_id: string | null
+  /**
+   * Tên đối tượng **tại thời điểm thao tác**. Backend không có FK cho `target_id`,
+   * nên sau khi đối tượng bị xoá đây là **nguồn đọc duy nhất**.
+   */
+  target_display_name: string | null
   actor_user_id: string | null
   /** `null` khi **hệ thống** ghi, không phải người — dùng cho `sync_overwrite` (O4). */
   actor_display_name: string | null
@@ -108,6 +137,8 @@ export interface ActivityFilters {
   from: string | null
   to: string | null
   action: AuditAction | null
+  /** Lọc theo loại đối tượng — O12 REQ-4. `null` = tất cả. */
+  target: AuditTargetType | null
 }
 
 /**
@@ -127,6 +158,7 @@ export function parseActivityFilters(sp: {
   from?: string
   to?: string
   action?: string
+  target?: string
 }): ActivityFilters {
   const page_raw = Number(sp.page)
   return {
@@ -135,11 +167,23 @@ export function parseActivityFilters(sp: {
     from: sp.from && DATE_RE.test(sp.from) ? sp.from : null,
     to: sp.to && DATE_RE.test(sp.to) ? sp.to : null,
     action: isAuditAction(sp.action) ? sp.action : null,
+    target: isAuditTargetType(sp.target) ? sp.target : null,
   }
 }
 
 export function isAuditAction(value: unknown): value is AuditAction {
   return typeof value === 'string' && (AUDIT_ACTIONS as readonly string[]).includes(value)
+}
+
+/**
+ * 🔴 Dùng hàm này để **lọc kết quả của `/entry-audit-logs/target-types`** trước khi
+ * dựng `<option>`. Backend có thể trả một loại mà bản web đang chạy chưa có nhãn (đúng
+ * kịch bản `org_teams` deploy trước web) — đưa thẳng vào `<option>` là next-intl **ném
+ * lúc chạy**. Bỏ qua giá trị lạ ở đây là suy giảm êm: dòng log của loại đó **vẫn hiện**
+ * trong danh sách, chỉ là không lọc riêng được.
+ */
+export function isAuditTargetType(value: unknown): value is AuditTargetType {
+  return typeof value === 'string' && (AUDIT_TARGET_TYPES as readonly string[]).includes(value)
 }
 
 /**
@@ -155,7 +199,9 @@ export function isAuditAction(value: unknown): value is AuditAction {
  * ⚪ `page` **không** tính là bộ lọc: trang 3 rỗng không có nghĩa là "bộ lọc quá hẹp".
  */
 export function hasActiveFilters(f: ActivityFilters): boolean {
-  return f.member !== null || f.from !== null || f.to !== null || f.action !== null
+  return (
+    f.member !== null || f.from !== null || f.to !== null || f.action !== null || f.target !== null
+  )
 }
 
 /** Query string cho `GET /entry-audit-logs` — chỉ gửi field có giá trị. */
@@ -167,6 +213,8 @@ export function buildActivityQuery(f: ActivityFilters): string {
   if (f.from) q.set('from_date', f.from)
   if (f.to) q.set('to_date', f.to)
   if (f.action) q.set('action', f.action)
+  // Tên khác nhau hai đầu: `target` ở URL, `target_type` ở API — xem `activityHref`.
+  if (f.target) q.set('target_type', f.target)
   return q.toString()
 }
 
@@ -184,6 +232,7 @@ export function activityHref(f: Partial<ActivityFilters>): string {
   if (f.from) q.set('from', f.from)
   if (f.to) q.set('to', f.to)
   if (f.action) q.set('action', f.action)
+  if (f.target) q.set('target', f.target)
   const s = q.toString()
   return s ? `/activity?${s}` : '/activity'
 }

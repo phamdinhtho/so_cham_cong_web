@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { NextResponse, type NextRequest } from 'next/server'
 import { apiFetch } from '@/lib/api'
 import type { AuditLogRow } from '@/lib/org-activity'
+import { targetTypeLabel } from '@/components/ActivityLogList'
 
 /**
  * Xuất CSV **nhật ký hoạt động** để đối soát tranh chấp (O11 REQ-5).
@@ -37,6 +38,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const t = await getTranslations({ locale, namespace: 'csvActivity' })
+  // Nhãn loại đối tượng sống ở namespace `org` (dùng chung với màn hình) — hai namespace
+  // trong cùng một file là có chủ đích, không phải nhầm.
+  const tOrg = await getTranslations({ locale, namespace: 'org' })
 
   const q = new URLSearchParams({ from_date: from, to_date: to })
   if (member) q.set('subject_member_id', member)
@@ -51,6 +55,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       t('colAction'),
       t('colActor'),
       t('colSubject'),
+      t('colTargetType'),
+      t('colTarget'),
       t('colEntryDate'),
       t('colChanges'),
       t('colReason'),
@@ -76,8 +82,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       row.action,
       // `null` = **hệ thống** ghi (O4 `sync_overwrite`), không phải dữ liệu thiếu.
       row.actor_display_name ?? t('systemActor'),
-      row.subject_display_name,
-      row.entry_date,
+      /*
+       * 🔴 `?? ''` chứ KHÔNG `'—'`. File này mở bằng Excel để lọc/sắp xếp; một dấu
+       * gạch trong cột ngày là dữ liệu rác làm hỏng cả phép sắp xếp cột đó. Khác luật
+       * của màn hình, nơi `—` là cách nói "không có giá trị".
+       */
+      row.subject_display_name ?? '',
+      // Nhãn ĐÃ DỊCH, không phải giá trị thô. (Cột `colAction` ngay trên vẫn in thô —
+      // đó là nợ cũ, đừng chép sang đây.)
+      targetTypeLabel(tOrg, row.target_type),
+      row.target_display_name ?? '',
+      row.entry_date ?? '',
       changes,
       row.reason ?? '',
       // `0` ở đây là con số THẬT (không có trường nào bị ẩn), không phải "không biết" —

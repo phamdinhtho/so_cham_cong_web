@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import type { AuditAction, AuditLogRow } from '@/lib/org-activity'
+import type { AuditAction, AuditLogRow, AuditTargetType } from '@/lib/org-activity'
 import s from './ActivityLogList.module.css'
 
 /**
@@ -48,8 +48,83 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldDate')
     case 'work_type_id':
       return t('activityFieldWorkType')
+    // ── O12: trường của dòng NHÂN SỰ ────────────────────────────────────────
+    case 'role':
+      return t('activityFieldRole')
+    case 'status':
+      return t('activityFieldStatus')
+    case 'salary_model':
+      return t('activityFieldSalaryModel')
+    case 'base_salary':
+      return t('activityFieldBaseSalary')
+    case 'display_name':
+      return t('activityFieldDisplayName')
+    case 'owner_display_name':
+      return t('activityFieldOwnerDisplayName')
+    // ── O12: trường của dòng CÔNG TRÌNH ─────────────────────────────────────
+    case 'name':
+      return t('activityFieldName')
+    case 'is_archived':
+      return t('activityFieldIsArchived')
     default:
       return field
+  }
+}
+
+/**
+ * Nhãn của **giá trị** enum trong `changes` — O12.
+ *
+ * 🔴 Không có hàm này thì dòng đọc là *"Vai trò: MEMBER → MANAGER"*. Đó là **cùng lớp
+ * lỗi với UUID `work_type_id`** đã sửa 2026-07-31 — chỉ khác là nó trông giống tiếng
+ * Anh nên dễ được cho qua trong review.
+ *
+ * Trả `null` khi không nhận ra ⇒ nơi gọi giữ nguyên giá trị thô. Thà xấu còn hơn giấu
+ * mất thay đổi — cùng luật với `work_type_id` tra không ra.
+ */
+function enumValueLabel(t: LabelT, field: string, value: string): string | null {
+  /*
+   * 🔴 `switch` với khoá LITERAL, không phải bảng tra `Record<string, string>`.
+   * Một bảng tra gọn hơn nhưng làm khoá **vô hình** với `scripts/check-messages.mjs`
+   * (nó dò bằng regex trên mã nguồn) — mất đúng lớp kiểm duy nhất bắt được thiếu khoá.
+   * Cùng lý do đã ghi ở docstring của `actionLabel`.
+   */
+  if (field === 'role') {
+    switch (value) {
+      case 'OWNER':
+        return t('activityRoleOwner')
+      case 'MANAGER':
+        return t('activityRoleManager')
+      case 'ACCOUNTANT':
+        return t('activityRoleAccountant')
+      case 'MEMBER':
+        return t('activityRoleMember')
+    }
+  }
+  if (field === 'status') {
+    if (value === 'ACTIVE') return t('activityStatusActive')
+    if (value === 'INACTIVE') return t('activityStatusInactive')
+  }
+  if (field === 'salary_model') {
+    if (value === 'PIECE_RATE') return t('activitySalaryPieceRate')
+    if (value === 'MONTHLY') return t('activitySalaryMonthly')
+  }
+  if (field === 'is_archived') {
+    if (value === 'true') return t('activityBoolTrue')
+    if (value === 'false') return t('activityBoolFalse')
+  }
+  return null
+}
+
+/** Nhãn loại đối tượng — O12. */
+export function targetTypeLabel(t: LabelT, target: AuditTargetType): string {
+  switch (target) {
+    case 'member':
+      return t('activityTargetMember')
+    case 'workplace':
+      return t('activityTargetWorkplace')
+    case 'entry':
+    default:
+      return t('activityTargetEntry')
   }
 }
 
@@ -130,7 +205,9 @@ export async function ActivityLogList({
   const showValue = (field: string, value: string | null): string => {
     if (value === null) return '—'
     if (field === 'work_type_id') return workTypeNames?.get(value) ?? value
-    return value
+    // O12 — `role`/`status`/`salary_model`/`is_archived` là chuỗi enum, in thẳng ra
+    // "MEMBER → MANAGER". Không nhận ra thì giữ giá trị thô (thà xấu còn hơn giấu).
+    return enumValueLabel(t, field, value) ?? value
   }
 
   return (
@@ -156,13 +233,38 @@ export async function ActivityLogList({
                 {t('activityBy', { name: row.actor_display_name ?? t('activityBySystem') })}
               </span>
 
-              {hideSubject ? null : (
+              {/*
+                🔴 BA nhánh, theo thứ tự — O12 REQ-3.1 / REQ-3.2.
+
+                Dòng cấu hình **không có** nhân sự chủ thể (công trình) và **không có**
+                ngày. Không render ô đó là **đúng**, không phải thiếu sót: một dấu gạch ở
+                ô ngày đọc thành *"có ngày nhưng trống"*, còn ở đây sự thật là *"khái
+                niệm ngày không áp dụng"*.
+
+                ⚠️ Khác hẳn luật của `showValue` ngay trên, nơi `null` → `—`. Trong bảng
+                `trước → sau`, `null` **là một giá trị** (ô bị xoá). Hai luật khác nhau
+                cho hai câu hỏi khác nhau — đừng "dọn cho nhất quán".
+              */}
+              {hideSubject ? null : row.subject_display_name ? (
                 <span className={s.subject}>
                   {t('activityFor', { name: row.subject_display_name })}
                 </span>
-              )}
+              ) : row.target_display_name ? (
+                <span className={s.subject}>
+                  {/*
+                    Câu ghép từ **nhãn loại** + tên, không hardcode "công trình": khi
+                    `org_teams` thêm `manager_scope` thì câu vẫn đọc đúng mà không phải
+                    sửa ở đây. Một chuỗi cứng "công trình {name}" sẽ nói sai loại ngay
+                    lần mở rộng đầu tiên.
+                  */}
+                  {t('activityForTarget', {
+                    type: targetTypeLabel(t, row.target_type).toLowerCase(),
+                    name: row.target_display_name,
+                  })}
+                </span>
+              ) : null}
 
-              <span className={s.date}>{ddMM(row.entry_date)}</span>
+              {row.entry_date ? <span className={s.date}>{ddMM(row.entry_date)}</span> : null}
               <time className={s.stamp} dateTime={row.created_at}>
                 {stamp.format(new Date(row.created_at))}
               </time>

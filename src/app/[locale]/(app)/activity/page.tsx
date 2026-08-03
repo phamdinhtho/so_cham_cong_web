@@ -10,6 +10,7 @@ import {
   activityHref,
   buildActivityQuery,
   hasActiveFilters,
+  isAuditTargetType,
   parseActivityFilters,
   type AuditLogRow,
 } from '@/lib/org-activity'
@@ -125,15 +126,35 @@ export default async function ActivityPage({
    * ⚪ Rẻ: danh mục loại công của một tổ chức là danh sách ngắn, và `/entries` +
    * `/overview` đã gọi nó sẵn.
    */
-  const [log, members, workTypes] = await requireSession(locale, () =>
+  /*
+   * 🔴 Lời gọi thứ **tư** (O12 REQ-10) — trong CÙNG `Promise.all`, không thêm một vòng
+   * chờ nào.
+   *
+   * Nó trả lời câu web không tự biết được: *"tổ chức này đã có sự kiện cấu hình chưa"*.
+   * Thiếu nó thì chỉ còn hai cách, cả hai đều tệ: suy từ trang đang xem (**hỏng im
+   * lặng** — trang 1 toàn dòng `entry` không chứng minh được gì) hoặc gọi một request
+   * cho mỗi loại (2 request thừa hôm nay, **4** sau `org_teams`).
+   */
+  const [log, members, workTypes, targets] = await requireSession(locale, () =>
     Promise.all([
       apiFetchPaged<AuditLogRow>(`/entry-audit-logs?${buildActivityQuery(filters)}`),
       isMember
         ? Promise.resolve([] as OrgMember[])
         : apiFetch<OrgMember[]>('/organizations/members'),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+      apiFetch<{ target_types: string[] }>('/entry-audit-logs/target-types'),
     ]),
   )
+
+  /*
+   * ⚠️ **Giao với `AUDIT_TARGET_TYPES` là bắt buộc, không phải phòng xa.**
+   *
+   * Backend có thể trả một loại mà bản web đang chạy chưa có nhãn — đúng kịch bản
+   * `org_teams` deploy trước web. Đưa thẳng vào `<option>` là **next-intl ném lúc
+   * chạy**, còn `build` thì vẫn xanh. Bỏ qua giá trị lạ ở đây là suy giảm êm: dòng log
+   * của loại đó **vẫn hiện** trong danh sách, chỉ là không lọc riêng được.
+   */
+  const availableTargets = targets.target_types.filter(isAuditTargetType)
 
   const workTypeNames = new Map(workTypes.map((w) => [w.id, w.name]))
 
@@ -153,6 +174,7 @@ export default async function ActivityPage({
         filters={filters}
         members={members}
         showMemberFilter={!isMember}
+        availableTargets={availableTargets}
       />
 
       {/*

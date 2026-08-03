@@ -1,8 +1,12 @@
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import type { OrgMember } from '@/lib/org'
-import { AUDIT_ACTIONS, type ActivityFilters as Filters } from '@/lib/org-activity'
-import { actionLabel } from '@/components/ActivityLogList'
+import {
+  AUDIT_ACTIONS,
+  type ActivityFilters as Filters,
+  type AuditTargetType,
+} from '@/lib/org-activity'
+ import { actionLabel, targetTypeLabel } from '@/components/ActivityLogList'
 import s from './activity.module.css'
 
 /**
@@ -26,11 +30,21 @@ export async function ActivityFilters({
    * ngoài một cái đều lỗi thì không phải ô lọc — đó là bãi mìn.
    */
   showMemberFilter,
+  /**
+   * Các loại đối tượng **đang thực sự có** trong tổ chức (O12 REQ-10), đã lọc qua
+   * `isAuditTargetType` ở `page.tsx`.
+   *
+   * 🔴 Mảng có **<= 1** phần tử ⇒ ô lọc **không được render**: tổ chức chưa có sự kiện
+   * cấu hình nào thì màn hình phải trông y hệt trước O12, và một ô lọc chỉ có đúng một
+   * lựa chọn là một ô lọc vô dụng.
+   */
+  availableTargets,
 }: {
   locale: string
   filters: Filters
   members: OrgMember[]
   showMemberFilter: boolean
+  availableTargets: AuditTargetType[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
 
@@ -79,6 +93,31 @@ export async function ActivityFilters({
           ))}
         </select>
       </label>
+
+      {/*
+        🔴 O12 REQ-10 — ô lọc này **có điều kiện**, khác 3 ô trên.
+
+        `<= 1` chứ không `=== 0`: tổ chức chỉ có dòng bản ghi công thì màn hình phải
+        trông **y hệt trước O12**, và một ô lọc với đúng một lựa chọn không giúp được gì.
+
+        📌 Nguồn là các loại **đang thực sự có**, không phải `AUDIT_TARGET_TYPES`. Nhờ
+        vậy tổ chức có nhân sự nhưng chưa có công trình nào **không** bị chào một lựa
+        chọn chắc chắn ra 0 kết quả. Với Nhân sự, backend trả cứng `['entry']` nên ô này
+        tự biến mất — không cần điều kiện `isMember` nào ở đây.
+      */}
+      {availableTargets.length > 1 ? (
+        <label className={s.field}>
+          <span className={s.fieldLabel}>{t('activityFilterTarget')}</span>
+          <select className={s.input} name="target" defaultValue={filters.target ?? ''}>
+            <option value="">{t('activityFilterAll')}</option>
+            {availableTargets.map((target) => (
+              <option key={target} value={target}>
+                {targetTypeLabel(t, target)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
 
       <div className={s.filterActions}>
         <button className={s.applyBtn} type="submit">

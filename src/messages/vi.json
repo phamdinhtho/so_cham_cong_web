@@ -1420,7 +1420,31 @@
     "absenceNone": "Không có ngày nào bị trừ trong kỳ này.",
     "absenceCount": "{count} ngày bị trừ",
     "absenceDeducted": "Trừ ngày vắng",
-    "absenceTitle": "Ngày vắng bị trừ lương"
+    "absenceTitle": "Ngày vắng bị trừ lương",
+    "activityFilterTarget": "Loại",
+    "activityTargetEntry": "Bản ghi công",
+    "activityTargetMember": "Nhân sự",
+    "activityTargetWorkplace": "Công trình",
+    "activityForTarget": "{type} {name}",
+    "activityFieldRole": "Vai trò",
+    "activityFieldStatus": "Trạng thái",
+    "activityFieldSalaryModel": "Mô hình lương",
+    "activityFieldBaseSalary": "Lương cơ bản",
+    "activityFieldDisplayName": "Tên hiển thị",
+    "activityFieldName": "Tên",
+    "activityFieldWorkplaceNote": "Ghi chú",
+    "activityFieldIsArchived": "Đã lưu trữ",
+    "activityFieldOwnerDisplayName": "Chủ tổ chức",
+    "activityRoleOwner": "Chủ tổ chức",
+    "activityRoleManager": "Quản lý",
+    "activityRoleAccountant": "Kế toán",
+    "activityRoleMember": "Nhân sự",
+    "activityStatusActive": "Đang làm",
+    "activityStatusInactive": "Ngừng hoạt động",
+    "activitySalaryPieceRate": "Khoán theo công",
+    "activitySalaryMonthly": "Lương tháng cố định",
+    "activityBoolTrue": "Có",
+    "activityBoolFalse": "Không"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
@@ -1513,7 +1537,9 @@
     "colChanges": "Thay đổi",
     "colReason": "Lý do",
     "colHidden": "Số trường bị ẩn",
-    "systemActor": "Hệ thống"
+    "systemActor": "Hệ thống",
+    "colTargetType": "Loại",
+    "colTarget": "Đối tượng"
   },
   "orgWorkplace": {
     "title": "Công trình / địa điểm",

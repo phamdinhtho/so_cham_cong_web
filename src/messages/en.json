@@ -1420,7 +1420,31 @@
     "absenceNone": "No deducted days in this period.",
     "absenceCount": "{count} deducted day(s)",
     "absenceDeducted": "Absence deduction",
-    "absenceTitle": "Days deducted from salary"
+    "absenceTitle": "Days deducted from salary",
+    "activityFilterTarget": "Type",
+    "activityTargetEntry": "Work record",
+    "activityTargetMember": "Member",
+    "activityTargetWorkplace": "Site",
+    "activityForTarget": "{type} {name}",
+    "activityFieldRole": "Role",
+    "activityFieldStatus": "Status",
+    "activityFieldSalaryModel": "Salary model",
+    "activityFieldBaseSalary": "Base salary",
+    "activityFieldDisplayName": "Display name",
+    "activityFieldName": "Name",
+    "activityFieldWorkplaceNote": "Note",
+    "activityFieldIsArchived": "Archived",
+    "activityFieldOwnerDisplayName": "Organisation owner",
+    "activityRoleOwner": "Owner",
+    "activityRoleManager": "Manager",
+    "activityRoleAccountant": "Accountant",
+    "activityRoleMember": "Member",
+    "activityStatusActive": "Active",
+    "activityStatusInactive": "Inactive",
+    "activitySalaryPieceRate": "Piece rate",
+    "activitySalaryMonthly": "Fixed monthly",
+    "activityBoolTrue": "Yes",
+    "activityBoolFalse": "No"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -1513,7 +1537,9 @@
     "colChanges": "Changes",
     "colReason": "Reason",
     "colHidden": "Hidden fields",
-    "systemActor": "System"
+    "systemActor": "System",
+    "colTargetType": "Type",
+    "colTarget": "Target"
   },
   "orgWorkplace": {
     "title": "Sites / locations",
