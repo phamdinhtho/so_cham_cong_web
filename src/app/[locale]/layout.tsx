@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { Be_Vietnam_Pro } from 'next/font/google'
+import { Roboto } from 'next/font/google'
 import Script from 'next/script'
 import type { ReactNode } from 'react'
 import { routing, type AppLocale } from '@/i18n/routing'
@@ -10,11 +10,25 @@ import { PREFS_SCRIPT } from '@/lib/prefs'
 import { Providers } from '../providers'
 import '../globals.css'
 
-const beVietnamPro = Be_Vietnam_Pro({
+/**
+ * Subset `vietnamese` là BẮT BUỘC, không phải tối ưu hoá — locale mặc định là
+ * `vi`. Thiếu nó thì chữ có dấu rơi sang font fallback trong khi chữ không dấu
+ * vẫn là Roboto, tức một câu hiện ra bằng hai font.
+ *
+ * KHÔNG khai `weight` là CỐ Ý: Roboto có bản variable (`font-data.json` liệt
+ * `variable` cạnh 100..900), nên bỏ trống thì next/font sinh ra @font-face với
+ * `font-weight: 100 900` — MỘT file mỗi subset, phủ cả dải. Khai
+ * `weight: ['400','500',...]` vẫn hợp lệ nhưng ép về file static, tức một file
+ * cho mỗi cặp (weight × subset). Đây là lý do bản Be Vietnam Pro trước đây phải
+ * liệt 5 weight; đừng thêm lại `weight` khi cần chữ đậm hơn — dải 100–900 đã có
+ * sẵn, cứ dùng `font-weight` trong CSS.
+ *
+ * Không khai `style` nên chỉ tải `normal`; site này không dùng chữ nghiêng.
+ */
+const roboto = Roboto({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
-  variable: '--font-be-vietnam-pro',
+  variable: '--font-roboto',
 })
 
 /**
@@ -161,7 +175,7 @@ export default async function LocaleLayout({
   return (
     // suppressHydrationWarning vì PREFS_SCRIPT có thể set data-theme trước
     // paint đầu tiên (xem src/lib/prefs.ts).
-    <html lang={locale} className={beVietnamPro.variable} suppressHydrationWarning>
+    <html lang={locale} className={roboto.variable} suppressHydrationWarning>
       <head>
         {/* Material Symbols Rounded — icon của loại công (xem
             src/lib/work-type-icons.ts). Phải dùng <link> chứ không
