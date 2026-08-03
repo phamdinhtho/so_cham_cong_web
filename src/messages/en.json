@@ -40,7 +40,6 @@
     "ORG_006": "That person or invite no longer exists.",
     "ORG_007": "The Owner cannot be changed this way. Use \"Transfer ownership\".",
     "ORG_008": "That invite has expired. Ask for a new code.",
-    "WEB_ORG_V2_REQUIRED": "This feature is not in the running server version yet. It ships with the next update.",
     "WEB_ORG_NAME_REQUIRED": "Name is required.",
     "WEB_ORG_CODE_TOO_SHORT": "An invite code is at least 6 characters.",
     "WEB_ORG_USE_TRANSFER": "Owner is not set here — use \"Transfer ownership\".",
@@ -53,7 +52,10 @@
     "WEB_ORG_SALARY_BASE_REQUIRED": "Choosing \"Fixed monthly salary\" requires a base salary greater than 0.",
     "WEB_ORG_ABSENCE_REASON_REQUIRED": "A reason is required — a salary deduction with no reason cannot be reconciled.",
     "WORKPLACE_001": "This site no longer exists. Someone may have just removed it — reload the page and try again.",
-    "WORKPLACE_002": "A site with this name already exists in the organisation. Please pick another name."
+    "WORKPLACE_002": "A site with this name already exists in the organisation. Please pick another name.",
+    "WEB_ORG_UNLOCK_REASON_REQUIRED": "A reason for unlocking is required — unlocking relaxes a constraint, so it needs to be accounted for.",
+    "ORG_010": "This period is closed, so its figures can't be changed. This isn't a permissions problem — once the owner unlocks the period you can edit as usual.",
+    "ORG_011": "This period was already closed. Reload the page to see the current status."
   },
   "auth": {
     "shared": {
@@ -1237,10 +1239,8 @@
     "standaloneWarn": "A personal invite creates a NEW person when used. For someone already in the table, use \"Create invite\" on their own row — otherwise their history gets split in two.",
     "settingsToggle": "Settings",
     "settingsTitle": "Organization settings",
-    "settingsNeedsV2": "Editing organization settings is not in the running version yet. It is ready and ships with the next server update.",
     "requireApprovalLabel": "Entries need approval before they count",
     "requireApprovalHint": "On: entries people log themselves wait for an Owner or Manager. Off: they count right away.",
-    "v2Footnote": "Some organization features (Accountant role, joined/left dates, editing settings, transferring ownership, activity log) ship with the next server update.",
     "dashboardEyebrow": "Organization dashboard",
     "dashboardActions": "Shortcuts",
     "dashboardGoTeam": "Manage people",
@@ -1632,5 +1632,25 @@
     "actionsTitle": "Actions",
     "actionsReadOnly": "You are not allowed to change a member's role, status or dates.",
     "actionsRemoveHint": "Removing a member from the organisation is only possible from the member list — that action cannot be undone, so it deliberately lives in one place only."
+  },
+  "orgPeriodLock": {
+    "title": "Period close",
+    "lockedBadge": "Closed",
+    "lockedBy": "Closed by {name} at {at}",
+    "lockAction": "Close this period",
+    "unlockAction": "Unlock",
+    "lockConfirmTitle": "Close period {period}?",
+    "lockConfirmBody": "Once closed, nobody can add, edit or delete work records, advances or absences in this period. The current figures are saved as the basis for payroll.",
+    "unlockConfirmTitle": "Unlock period {period}?",
+    "unlockConfirmBody": "This period's figures were already used to pay wages. Editing after unlocking will put the books out of step with what was paid, and this unlock is written to the activity log.",
+    "unlockReasonLabel": "Reason for unlocking",
+    "unlockReasonRequired": "A reason is required — unlocking relaxes a constraint, so it needs to be accounted for.",
+    "driftWarning": "Current figures differ from the closed figures for {count} member(s). Almost certainly a rate changed after closing — the table below shows the CLOSED figures.",
+    "driftRow": "{name}: closed {snapshot}, recomputed {live}",
+    "driftNotComputed": "not computable",
+    "settingsHasLockedPeriods": "This organisation has closed periods. Changing the cut-off day does NOT move the boundaries of those periods.",
+    "emptyPeriodHint": "A period with no records can still be closed — that is a meaningful statement (\"nobody worked this period\").",
+    "snapshotNote": "The Total units and Income columns show the closed figures. Individual day cells are still recomputed, so when they drift the cells may not add up to the column total.",
+    "lockedNoWrite": "Period closed — its figures can't be changed."
   }
 }

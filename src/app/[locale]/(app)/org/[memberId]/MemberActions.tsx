@@ -24,13 +24,11 @@ export async function MemberActions({
   locale,
   member,
   role,
-  v2,
 }: {
   locale: string
   member: OrgMember
   /** Vai của **người đang xem**. */
   role: OrgRole
-  v2: boolean
 }) {
   const t = await getTranslations({ locale, namespace: 'orgMemberProfile' })
 
@@ -53,7 +51,7 @@ export async function MemberActions({
     <section className={s.section}>
       <h2 className={s.sectionTitle}>{t('actionsTitle')}</h2>
 
-      <MemberActionControls member={member} role={role} v2={v2} />
+      <MemberActionControls member={member} role={role} />
 
       {/* Quản lý không đổi được vai trò và mốc ngày (chỉ Chủ) — nói ra để họ không đi
           tìm một cái nút không tồn tại. */}

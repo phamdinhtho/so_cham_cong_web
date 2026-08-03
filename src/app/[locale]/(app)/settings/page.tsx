@@ -16,7 +16,7 @@ import { canReadOrgAllowances, type OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import { canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
-import { isOwner, orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
+import { isOwner, type OrgMember, type OrgMembership } from '@/lib/org'
 import { requireSession } from '@/lib/require-session'
 import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
 import {
@@ -154,6 +154,8 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
    * chứ không phải `org` — next-intl sẽ nổ **lúc chạy**, `build` vẫn xanh.
    */
   const tPeriod = await getTranslations({ locale, namespace: 'org' })
+  /* O5b — chuỗi khoá sổ, resolve ở server rồi truyền xuống Client Component. */
+  const tLock = await getTranslations({ locale, namespace: 'orgPeriodLock' })
 
   const membership = await requireSession(locale, () =>
     apiFetch<OrgMembership | null>('/organizations/me'),
@@ -193,7 +195,7 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
    * không cần `readX ? ... : Promise.resolve([])` như hai lời gọi tiền.
    */
   /*
-   * 🔴 Công trình cấp tổ chức (O12) — **BẮT BUỘC** nằm sau cờ `orgV2Enabled()`.
+   * ⚠️ Công trình cấp tổ chức (O12) — tới 2026-08-03 lời gọi này nằm sau cờ `orgV2Enabled()`.
    *
    * Khác mọi lời gọi khác trong lô này: backend **đang chạy** mà chưa deploy `A5` sẽ
    * trả **200 OK kèm công trình CÁ NHÂN của người gọi** — không 400, không 404. Lý do:
@@ -207,9 +209,7 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
    * ✅ **Không** cần gác theo vai — `GET /workplaces?scope=org` cho **mọi vai** đọc
    * (REQ-1.2), khác hai lời gọi tiền ở trên. Tên công trình không phải trường tiền.
    */
-  const readWorkplaces = orgV2Enabled()
-
-  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces] =
+  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces, periodLocks] =
     await requireSession(locale, () =>
       Promise.all([
         apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -219,7 +219,21 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
           : Promise.resolve([]),
         readAllowances ? apiFetch<OrgAllowance[]>('/allowances?scope=org') : Promise.resolve([]),
         apiFetch<UserSetting[]>('/user-settings'),
-        readWorkplaces ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org') : Promise.resolve([]),
+        apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
+        /*
+         * O5b OQ-3 — **danh sách** kỳ đã chốt sổ, chỉ để biết *"có kỳ nào khoá không"*.
+         *
+         * 📌 Đọc ở đây chứ **không** dùng cờ `has_locked_periods` trong response của
+         * `PATCH /organizations`: cờ đó chỉ về **sau** khi người dùng bấm Lưu, mà câu cảnh
+         * báo phải có mặt **trước** lúc họ cân nhắc đổi ngày chốt. Cả hai đường đều tồn
+         * tại và `design.web.md` đã nêu sẵn — đây là đường phù hợp với màn này.
+         *
+         * ⚪ Không gate theo vai: đường đọc `/period-locks` cho **mọi vai** (REQ-6).
+         *
+         * `.catch(() => [])` — backend chưa deploy (404) và "chưa khoá kỳ nào" cho cùng
+         * một kết quả: không hiện cảnh báo. Để 404 nổi lên là vỡ cả trang Thiết lập.
+         */
+        apiFetch<unknown[]>('/period-locks').catch(() => [] as unknown[]),
       ]),
     )
 
@@ -246,7 +260,15 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
               <OrgPeriodSettingsForm
                 initialEndDay={membership.organization.pay_period_end_day ?? 0}
                 canEdit={isOwner(role)}
-                v2={orgV2Enabled()}
+                /*
+                  Chuỗi đã resolve ở **Server** Component này rồi truyền xuống —
+                  `OrgPeriodSettingsForm` là Client Component, và đọc namespace
+                  `orgPeriodLock` trong đó sẽ buộc thêm nó vào `clientMessages`, tức nhồi
+                  payload vào MỌI trang của app. Xem prop `lockedPeriodsNotice`.
+                */
+                lockedPeriodsNotice={
+                  periodLocks.length > 0 ? tLock('settingsHasLockedPeriods') : null
+                }
               />
             </div>
 
@@ -279,7 +301,6 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
             role={role}
             standardWorkDays={membership.organization.standard_work_days ?? 26}
             canEdit={isOwner(role)}
-            v2={orgV2Enabled()}
           />
         </section>
 
@@ -290,13 +311,11 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
         {/*
           Công trình / địa điểm (O12). Hai điều kiện, **cả hai đều cần**:
 
-          1. `readWorkplaces` — cờ `orgV2Enabled()`. Không có nó, khối này liệt kê nơi
-             làm việc CÁ NHÂN của người xem. Xem ghi chú ở chỗ fetch.
-          2. `workplaces.length > 0 || canWrite` — REQ-4: tổ chức chưa khai công trình
+          `workplaces.length > 0 || canWrite` — REQ-4: tổ chức chưa khai công trình
              nào thì màn hình phải trông **giống hệt hôm nay**. Nhưng Chủ vẫn phải thấy
              nút "Thêm", nếu không sẽ không có đường nào tạo cái đầu tiên.
         */}
-        {readWorkplaces && (workplaces.length > 0 || canWriteOrgWorkplaces(role)) && (
+        {(workplaces.length > 0 || canWriteOrgWorkplaces(role)) && (
           <section className={s.card}>
             <h2 className={s.sectionTitle}>{tWorkplace('title')}</h2>
             <OrgWorkplaceManager role={role} items={workplaces} />

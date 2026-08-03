@@ -5,7 +5,6 @@ import { apiFetch } from '@/lib/api'
 import {
   canExport,
   orgPayPeriodEndDay,
-  orgV2Enabled,
   type OrgMember,
   type OrgMembership,
 } from '@/lib/org'
@@ -175,10 +174,8 @@ export default async function OrgTimesheetPrintPage({
          */
         apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
         // Chỉ để đặt TÊN công trình lên đầu phiếu (REQ-1.1); việc lọc không cần danh
-        // sách này. Sau cờ `orgV2Enabled()` như mọi lời gọi O12.
-        orgV2Enabled()
-          ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org')
-          : Promise.resolve([] as OrgWorkplace[]),
+        // sách này. (Tới 2026-08-03 lời gọi này nằm sau cờ `orgV2Enabled()`, cờ đã xoá.)
+        apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
       ]),
   )
 

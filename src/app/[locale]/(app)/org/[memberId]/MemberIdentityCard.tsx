@@ -24,17 +24,9 @@ import s from './profile.module.css'
 export async function MemberIdentityCard({
   locale,
   member,
-  /**
-   * Backend **đang chạy** đã có nhóm endpoint `v2` chưa — `orgV2Enabled()`.
-   *
-   * 🔴 Cờ này quyết định **có render mục mốc ngày hay không**. Xem khối 🔴 ở dưới:
-   * đọc cờ, **không** đọc giá trị.
-   */
-  v2,
 }: {
   locale: string
   member: OrgMember
-  v2: boolean
 }) {
   const t = await getTranslations({ locale, namespace: 'orgMemberProfile' })
   const tOrg = await getTranslations({ locale, namespace: 'org' })
@@ -64,7 +56,7 @@ export async function MemberIdentityCard({
     model === 'MONTHLY' ? tOrg('salaryModelMonthly') : tOrg('salaryModelPieceRate')
 
   /**
-   * Một mốc ngày — chỉ gọi khi `v2` đã bật (xem khối 🔴 dưới).
+   * Một mốc ngày.
    *
    * `null` ⇒ **dấu gạch**, không phải ô trống: ô trống đọc như *"quên điền"*, dấu gạch
    * đọc như *"không có giá trị"*. Cùng luật với phiếu công và nhật ký.
@@ -135,35 +127,35 @@ export async function MemberIdentityCard({
 
         {/*
           ══════════════════════════════════════════════════════════════════════════
-          🔴 REQ-2.1 — MỐC NGÀY CÓ **BA** TRẠNG THÁI, KHÔNG PHẢI HAI
+          ⚠️ REQ-2.1 — MỐC NGÀY: BA TRẠNG THÁI ĐÃ THÀNH HAI (2026-08-03)
           ══════════════════════════════════════════════════════════════════════════
 
-          | Giá trị | Nghĩa | Hiện gì |
+          Bản đầu phân biệt **ba** trạng thái, và trạng thái thứ ba là lý do REQ-2.1 tồn
+          tại:
+
+          | Giá trị | Nghĩa | Bản đầu hiện gì |
           |---|---|---|
           | `undefined` | backend **chưa biết** khái niệm mốc (chưa deploy `v2`) | **không render cả mục** |
           | `null` | biết nhưng **chưa đặt** | render, kèm dấu gạch |
           | chuỗi ngày | đã đặt | render ngày |
 
-          Phân biệt trạng thái đầu bằng **cờ `v2`**, ⛔ **không** bằng
-          `member.joined_at === undefined` — đúng như `OrgMember` đã ghi: *"UI đọc cờ,
-          không đọc giá trị"*.
+          Cửa chặn cho trạng thái đầu là **cờ `orgV2Enabled()`** — cờ đó **đã bị xoá**
+          (quyết định chủ dự án: backend luôn có `v2`). Nên mục này giờ **luôn render**, và
+          `undefined` rơi vào cùng nhánh với `null` (dấu gạch).
 
-          Vì sao không gộp `undefined` với `null`: gộp lại là **nói sai**. Nó bảo *"tổ
-          chức không quản lý mốc ngày"* trong khi sự thật là *"phần mềm chưa hỗ trợ"* —
-          và người đọc sẽ đi hỏi kế toán vì sao chưa điền, thay vì chờ bản cập nhật.
+          🔴 **Đây là chỗ REQ-2.1 mất hiệu lực, không phải chỗ nó được cài đúng.** Nếu
+          backend đang chạy chưa có mốc ngày, ô này nói *"chưa đặt"* trong khi sự thật là
+          *"phần mềm chưa hỗ trợ"* — đúng câu "nói sai" mà REQ-2.1 viết ra để chống. Đánh
+          đổi đã được chấp nhận cùng lúc xoá cờ; nếu về sau cần lại, chỗ phải sửa là đây.
         */}
-        {v2 ? (
-          <>
-            <div className={s.def}>
-              <dt className={s.defTerm}>{tOrg('fieldJoinedAt')}</dt>
-              {dateValue(member.joined_at)}
-            </div>
-            <div className={s.def}>
-              <dt className={s.defTerm}>{tOrg('fieldLeftAt')}</dt>
-              {dateValue(member.left_at)}
-            </div>
-          </>
-        ) : null}
+        <div className={s.def}>
+          <dt className={s.defTerm}>{tOrg('fieldJoinedAt')}</dt>
+          {dateValue(member.joined_at)}
+        </div>
+        <div className={s.def}>
+          <dt className={s.defTerm}>{tOrg('fieldLeftAt')}</dt>
+          {dateValue(member.left_at)}
+        </div>
       </dl>
     </section>
   )

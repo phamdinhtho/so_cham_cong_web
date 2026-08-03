@@ -6,6 +6,7 @@ import {
   type OrgAbsence,
 } from '@/lib/org-absences'
 import { canManageMoney, canSeeMoney, type OrgMember, type OrgRole } from '@/lib/org'
+import { isPeriodLocked, type PeriodLock } from '@/lib/org-period-lock'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
@@ -56,6 +57,7 @@ export async function OrgReconcile({
   allowances,
   advances,
   defaultDate,
+  periodLock = null,
 }: {
   locale: string
   role: OrgRole
@@ -77,14 +79,30 @@ export async function OrgReconcile({
   /** Rỗng với Quản lý — trang **không gọi** endpoint đó cho họ. */
   advances: OrgAdvance[]
   defaultDate: string
+  /**
+   * O5b — khoá sổ của kỳ đang xem (REQ-6.1).
+   *
+   * 🔴 Dùng `isPeriodLocked`, **khác `/entries`** dùng `isDateLocked`: màn này đối soát
+   * **cả kỳ**, không theo từng ngày.
+   */
+  periodLock?: PeriodLock | null
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
+  /* Chuỗi khoá sổ ở namespace riêng — xem `OrgPeriodLockPanel`. */
+  const tLock = await getTranslations({ locale, namespace: 'orgPeriodLock' })
 
   const money = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
 
   const withMoney = canSeeMoney(role)
-  const canWrite = canManageMoney(role)
+  /*
+   * O5b REQ-6.1 — kỳ đã chốt sổ ⇒ **không render** nút ghi tạm ứng/khoản trừ.
+   *
+   * ⚪ Bố cục; chặn thật ở backend (`assert_period_not_locked` trong `advance_deduction`).
+   * Nhưng để nút sống rồi trả `ORG_010` là bắt người dùng gõ xong mới biết công toi.
+   */
+  const periodLocked = isPeriodLocked(periodLock)
+  const canWrite = canManageMoney(role) && !periodLocked
   const isMember = role === 'MEMBER'
 
   /*
@@ -305,6 +323,15 @@ export async function OrgReconcile({
       {withMoney ? (
         <section className={s.ledger}>
           <h2 className={s.sectionTitle}>{t('advanceTitle')}</h2>
+
+          {/*
+            O5b REQ-6.1 — **nói ra lý do** ô nhập biến mất.
+
+            Phân biệt hai nguyên nhân là quan trọng: Quản lý không thấy cả khối `withMoney`
+            này (vai trò), còn Chủ/Kế toán thấy khối nhưng **không có ô nhập** khi kỳ đã
+            chốt. Không giải thích thì cùng một màn hình mang hai nghĩa khác nhau.
+          */}
+          {periodLocked ? <p className={s.empty}>{tLock('lockedNoWrite')}</p> : null}
 
           {canWrite ? <OrgAdvanceForm members={memberOptions} defaultDate={defaultDate} /> : null}
 

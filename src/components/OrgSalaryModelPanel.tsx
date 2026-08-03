@@ -29,15 +29,12 @@ export function OrgSalaryModelPanel({
   role,
   standardWorkDays,
   canEdit,
-  /** Cờ triển khai — 4 endpoint của O17 đều nằm sau `orgV2Enabled()`. */
-  v2,
   locale,
 }: {
   members: OrgMember[]
   role: OrgRole
   standardWorkDays: number
   canEdit: boolean
-  v2: boolean
   locale: string
 }) {
   const t = useTranslations('org')
@@ -47,7 +44,8 @@ export function OrgSalaryModelPanel({
   const [message, setMessage] = useState<string | null>(null)
   const [days, setDays] = useState(standardWorkDays)
 
-  const editable = canEdit && v2
+  // Trước 2026-08-03: `canEdit && v2`. Cờ `orgV2Enabled()` đã bị xoá toàn dự án.
+  const editable = canEdit
   const withMoney = canSeeMoney(role)
   const money = new Intl.NumberFormat(locale)
 

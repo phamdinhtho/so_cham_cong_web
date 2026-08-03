@@ -12,6 +12,7 @@ import {
   type OrgRole,
   type Organization,
 } from '@/lib/org'
+import type { PeriodLock } from '@/lib/org-period-lock'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { WorkplaceFilterOption } from '@/lib/org-workplaces'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
@@ -19,6 +20,7 @@ import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import type { DateSpan } from '@/lib/stats'
 import { OrgMyEntriesList } from './OrgMyEntriesList'
+import { OrgPeriodLockPanel } from './OrgPeriodLockPanel'
 import { OrgPeriodNav } from './OrgPeriodNav'
 import { OrgTimesheetMatrix } from './OrgTimesheetMatrix'
 import s from './OrgOverview.module.css'
@@ -49,7 +51,6 @@ export async function OrgOverview({
   role,
   members,
   todayIso,
-  v2,
   span,
   payPeriodEndDay,
   prevHref,
@@ -61,6 +62,7 @@ export async function OrgOverview({
   orgWorkTypes,
   memberRates,
   absences,
+  periodLock,
 }: {
   locale: string
   organization: Organization
@@ -68,7 +70,6 @@ export async function OrgOverview({
   role: OrgRole
   members: OrgMember[]
   todayIso: string
-  v2: boolean
   /**
    * Kỳ đang xem — từ 2026-08-01 (O13) là **kỳ chốt công của tổ chức**, không còn cứng
    * là tháng dương lịch. Tính ở `overview/page.tsx`.
@@ -82,8 +83,7 @@ export async function OrgOverview({
   entries: OrgEntry[]
   /**
    * Option của bộ lọc công trình (O12 REQ-3). **Rỗng** khi tổ chức chưa khai công trình
-   * nào **hoặc** cờ `orgV2Enabled()` tắt — cả hai trường hợp đều **không render** dải
-   * lọc, đúng REQ-4: màn hình phải trông giống hệt hôm nay.
+   * nào ⇒ **không render** dải lọc, đúng REQ-4: màn hình phải trông giống hệt hôm nay.
    */
   workplaceOptions: WorkplaceFilterOption[]
   /** `undefined` = tất cả · `null` = chưa gán · id = công trình đó. */
@@ -105,12 +105,21 @@ export async function OrgOverview({
   memberRates: OrgWorkplaceRate[]
   /** Ngày vắng bị trừ lương của kỳ — O17. Truyền xuống ma trận bảng công. */
   absences: OrgAbsence[]
+  /**
+   * O5b — trạng thái **khoá sổ** của kỳ đang xem.
+   *
+   * `null` có **hai** nghĩa gộp lại, và gộp là có chủ đích: kỳ chưa khoá · backend chưa
+   * deploy endpoint (404 đã bị `.catch` ở `page.tsx`). Cả hai dẫn tới cùng một bố cục —
+   * *"không có khoá sổ"*. (Nghĩa thứ ba, *"cờ `orgV2Enabled()` tắt"*, mất khi cờ bị xoá
+   * 2026-08-03.)
+   */
+  periodLock: PeriodLock | null
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   // Tên khác `t` — check-messages dò cặp biến ↔ namespace bằng regex.
   const tWorkplace = await getTranslations({ locale, namespace: 'orgWorkplace' })
   const counts = computeHeadcount(members, todayIso)
-  const alerts = computeOrgAlerts(members, organization, role, v2)
+  const alerts = computeOrgAlerts(members, organization, role)
   const num = new Intl.NumberFormat(locale)
   const manages = canManageMembers(role)
 
@@ -223,6 +232,24 @@ export async function OrgOverview({
             ĐÚNG kỳ và bộ lọc đang xem, nếu không file tải về mô tả một tập dữ liệu khác
             cái người dùng đang nhìn.
           */}
+          {/*
+            O5b — badge "Đã chốt sổ" + nút chốt/mở khoá, **ngay trên bảng công**.
+
+            ⚠️ Trước 2026-08-03 khối này nằm sau cờ `orgV2Enabled()`. Cờ đã bị xoá, nên
+            backend đang chạy **bắt buộc** phải có `/period-locks` — nếu chưa, nút "Chốt sổ"
+            sẽ nhận 404 thô.
+
+            ⚠️ Đặt **trên** ma trận, không dưới: người dùng phải biết kỳ đã chốt **trước
+            khi** đọc các con số, không phải sau.
+          */}
+          <OrgPeriodLockPanel
+            locale={locale}
+            role={role}
+            lock={periodLock}
+            span={span}
+            anchor={anchorForLinks}
+          />
+
           <OrgTimesheetMatrix
             locale={locale}
             role={role}
@@ -234,6 +261,7 @@ export async function OrgOverview({
             absences={absences}
             anchor={anchorForLinks}
             selectedWorkplace={selectedWorkplace}
+            lockedSnapshots={periodLock?.snapshots}
           />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>
@@ -274,11 +302,9 @@ export async function OrgOverview({
                 <dd>{organization.require_approval ? t('approvalOn') : t('approvalOff')}</dd>
               </div>
               {/*
-                Chỉ hiện 2 mốc khi có `v2` VÀ tìm được đúng hàng của mình. Trên
-                `develop` backend không trả `joined_at`/`left_at`, nên ô trống ở đây
-                sẽ trông như "tổ chức chưa đặt mốc" — một thông tin sai.
+                Chỉ hiện 2 mốc khi tìm được đúng hàng của mình trong danh sách.
               */}
-              {v2 && me && (
+              {me && (
                 <div>
                   <dt>{t('colDates')}</dt>
                   <dd>

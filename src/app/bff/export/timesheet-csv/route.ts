@@ -15,7 +15,6 @@ import {
   type OrgEntry,
 } from '@/lib/org-timesheet'
 import { filterEntriesByWorkplace, type OrgWorkplace } from '@/lib/org-workplaces'
-import { orgV2Enabled } from '@/lib/org'
 import { parseAnchor, resolveMonthSpan } from '@/lib/stats'
 
 /**
@@ -94,9 +93,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         : Promise.resolve([] as OrgWorkplaceRate[]),
       apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
       // Chỉ để đặt TÊN công trình lên tiêu đề file; việc lọc không cần danh sách này.
-      orgV2Enabled()
-        ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org')
-        : Promise.resolve([] as OrgWorkplace[]),
+      apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
     ])
 
     // Ba trạng thái, giữ nguyên ngữ nghĩa của `/overview`: `undefined` = tất cả ·

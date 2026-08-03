@@ -5,6 +5,7 @@ import { canWriteEntries } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
+import { isDateLocked, type PeriodLock } from '@/lib/org-period-lock'
 import { OrgEntryHistory } from './OrgEntryHistory'
 import type { OrgAbsence } from '@/lib/org-absences'
 import { OrgAbsenceRow } from './OrgAbsenceRow'
@@ -43,6 +44,7 @@ export async function OrgDayEntries({
   futureBlocked,
   selfMemberId,
   workplaces = [],
+  periodLock = null,
 }: {
   locale: string
   role: OrgRole
@@ -66,15 +68,39 @@ export async function OrgDayEntries({
   futureBlocked: boolean
   /**
    * Công trình cấp tổ chức (O12 — W8), **nguyên văn** `/workplaces?scope=org` gồm cả
-   * hàng đã lưu trữ. Mặc định `[]`: trang chỉ gọi endpoint đó khi `orgV2Enabled()`, và
+   * hàng đã lưu trữ. Mặc định `[]`: trang gọi endpoint đó vô điều kiện từ 2026-08-03, và
    * tổ chức chưa khai công trình nào thì ô chọn **không render** (REQ-4) — màn hình
    * trông giống hệt trước O12.
    */
   workplaces?: OrgWorkplace[]
+  /**
+   * O5b — khoá sổ của **kỳ chứa `date`** (REQ-6.1).
+   *
+   * 🔴 Trang gọi `/period-locks/current?anchor=${date}`, **không** phải kỳ đang chạy: mở
+   * `/entries?date=` của tháng trước là chuyện bình thường, và lấy khoá của kỳ hiện tại sẽ
+   * trả lời cho một kỳ khác.
+   */
+  periodLock?: PeriodLock | null
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
+  /* Chuỗi khoá sổ ở namespace riêng — xem `OrgPeriodLockPanel`. */
+  const tLock = await getTranslations({ locale, namespace: 'orgPeriodLock' })
 
-  const canWrite = canWriteEntries(role)
+  /*
+   * ══════════════════════════════════════════════════════════════════════════════
+   * O5b REQ-6.1 — ngày đã chốt sổ ⇒ **không render** ô nhập/nút nào
+   * ══════════════════════════════════════════════════════════════════════════════
+   *
+   * 🔴 `isDateLocked`, **không** `isPeriodLocked`: màn này xem theo **ngày**. Dùng hàm kia
+   * sẽ ẩn nút cho mọi ngày của kỳ kể cả ngày chưa bị khoá — và ngược lại, nếu kỳ đang xem
+   * khác kỳ bị khoá thì không ẩn gì cả.
+   *
+   * ⚪ Đây là **bố cục**, chặn thật ở backend (`assert_period_not_locked`, 11 đường ghi).
+   * Nhưng để nút sống rồi trả lỗi là bắt người dùng gõ xong mới biết công toi.
+   */
+  const dateLocked = isDateLocked(periodLock ?? null, date)
+
+  const canWrite = canWriteEntries(role) && !dateLocked
   const isOwner = role === 'OWNER'
 
   /*
@@ -203,6 +229,13 @@ export async function OrgDayEntries({
       </form>
 
       {futureBlocked ? <p className={s.futureNote}>{t('attendanceFutureBlocked')}</p> : null}
+
+      {/*
+        O5b REQ-6.1 — **nói ra lý do** nút biến mất.
+        Ẩn nút mà không giải thích thì người dùng kết luận app hỏng, hoặc rằng họ vừa mất
+        quyền. Sự thật là thứ ba: kỳ đã chốt sổ, và Chủ mở khoá thì làm lại được.
+      */}
+      {dateLocked ? <p className={s.futureNote}>{tLock('lockedNoWrite')}</p> : null}
 
       <ul className={s.memberList}>
         {visible.map((member) => {

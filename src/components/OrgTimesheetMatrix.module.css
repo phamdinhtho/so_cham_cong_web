@@ -200,3 +200,35 @@
   border-radius: 999px;
   white-space: nowrap;
 }
+
+/* ── Dải cảnh báo lệch ảnh chụp (O5b REQ-6.3) ──────────────────────────────
+ * **Không** dùng màu lỗi: lệch không phải một lỗi của người dùng, nó là một sự thật cần
+ * biết ("đơn giá đã đổi sau khi chốt sổ"). Tô đỏ sẽ đọc thành "bạn vừa làm sai gì đó".
+ *
+ * 📌 Cùng kiểu với `.drift` của `OrgPeriodLockPanel.module.css` — hai khối cùng nói về một
+ * việc và nằm gần nhau, nên chúng phải trông giống nhau. Không dùng chung file CSS vì đây
+ * là hai component khác nhau (tái dùng **cách làm**, không tái dùng class — cùng nguyên
+ * tắc `.tableWrap` đã ghi ở trên).
+ */
+.drift {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.driftTitle {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.driftList {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  /* Số tiền thẳng cột khi liệt kê nhiều người. */
+  font-variant-numeric: tabular-nums;
+}

@@ -135,13 +135,20 @@ describe('canManageMembers / isOwner', () => {
 describe('assignableRoles', () => {
   it('🔴 OWNER KHÔNG BAO GIỜ chọn được — nâng quyền phải qua transfer-ownership', () => {
     // Cho chọn ở đây là mời gọi trạng thái "2 Owner hoặc 0 Owner".
-    expect(assignableRoles(true)).not.toContain('OWNER')
-    expect(assignableRoles(false)).not.toContain('OWNER')
+    expect(assignableRoles()).not.toContain('OWNER')
   })
 
-  it('Kế toán chỉ chọn được khi backend đang chạy đã có v2', () => {
-    expect(assignableRoles(true)).toEqual(['MEMBER', 'MANAGER', 'ACCOUNTANT'])
-    expect(assignableRoles(false)).toEqual(['MEMBER', 'MANAGER'])
+  it('Kế toán LUÔN chọn được — cờ triển khai đã bị xoá 2026-08-03', () => {
+    /*
+     * ⚠️ Bản trước của ca này khẳng định *"Kế toán chỉ chọn được khi backend đang chạy đã
+     * có v2"* và kiểm **hai** kết quả khác nhau theo cờ `orgV2Enabled()`. Cờ đó đã bị xoá
+     * toàn dự án, nên `assignableRoles()` giờ chỉ có **một** câu trả lời.
+     *
+     * 🔴 Hệ quả phải biết, không phải chi tiết dọn dẹp: nếu backend đang chạy **chưa** có
+     * vai `ACCOUNTANT`, gán vai đó sẽ nhận lỗi từ server thay vì không hiện trong danh
+     * sách. Đó là đánh đổi của việc xoá cờ, và nó nằm ngoài phạm vi test này.
+     */
+    expect(assignableRoles()).toEqual(['MEMBER', 'MANAGER', 'ACCOUNTANT'])
   })
 })
 
@@ -221,12 +228,12 @@ describe('computeOrgAlerts', () => {
 
   it('🔴 vai không quản lý người thì KHÔNG thấy cảnh báo nào', () => {
     for (const role of ['MEMBER', 'ACCOUNTANT'] as OrgRole[]) {
-      expect(computeOrgAlerts([member()], org({ invite_enabled: false }), role, true)).toEqual([])
+      expect(computeOrgAlerts([member()], org({ invite_enabled: false }), role)).toEqual([])
     }
   })
 
   it('tắt mời → cảnh báo', () => {
-    const alerts = computeOrgAlerts([], org({ invite_enabled: false }), 'OWNER', true)
+    const alerts = computeOrgAlerts([], org({ invite_enabled: false }), 'OWNER')
     expect(alerts).toContainEqual({ key: 'alertInviteOff' })
   })
 
@@ -234,8 +241,8 @@ describe('computeOrgAlerts', () => {
     // Backend chưa deploy / không trả field ⇒ không được báo động giả.
     // Danh sách có sẵn người kế nhiệm để cô lập đúng một cảnh báo đang xét.
     const healthy = [member({ id: 'a', role: 'OWNER' }), member({ id: 'b' })]
-    expect(computeOrgAlerts(healthy, org(), 'OWNER', true)).toEqual([])
-    expect(computeOrgAlerts(healthy, org({ invite_enabled: true }), 'OWNER', true)).toEqual([])
+    expect(computeOrgAlerts(healthy, org(), 'OWNER')).toEqual([])
+    expect(computeOrgAlerts(healthy, org({ invite_enabled: true }), 'OWNER')).toEqual([])
   })
 
   it('nhân sự chấm hộ chưa từng được mời — lý do #1 Owner tưởng đã thêm người xong', () => {
@@ -253,7 +260,6 @@ describe('computeOrgAlerts', () => {
       ],
       TODAY_ORG,
       'MANAGER',
-      false,
     )
     expect(alerts).toContainEqual({ key: 'alertManagedNoInvite', count: 2 })
   })
@@ -263,21 +269,25 @@ describe('computeOrgAlerts', () => {
       [member({ pending_invite: { id: 'i', expires_at: '2020-01-01T00:00:00Z' } })],
       TODAY_ORG,
       'OWNER',
-      false,
     )
     expect(alerts).toContainEqual({ key: 'alertInviteExpired', count: 1 })
   })
 
-  it('không có người kế nhiệm: chỉ báo cho Chủ, và chỉ khi có v2', () => {
+  it('không có người kế nhiệm: chỉ báo cho Chủ', () => {
+    /*
+     * ⚠️ Ca này **đã đổi 2026-08-03** cùng lúc cờ `orgV2Enabled()` bị xoá toàn dự án.
+     *
+     * Bản trước có thêm một trục: *"và chỉ khi có v2"* — lý do là endpoint chuyển quyền
+     * Owner khi đó có thể chưa deploy, nên báo cũng không làm gì được. Cờ không còn, nên
+     * chỉ còn **một** điều kiện: **vai trò**.
+     */
     const noSuccessor = [member({ id: 'a', role: 'OWNER' })]
-    const has = (role: OrgRole, v2: boolean) =>
-      computeOrgAlerts(noSuccessor, TODAY_ORG, role, v2).some((a) => a.key === 'alertNoSuccessor')
+    const has = (role: OrgRole) =>
+      computeOrgAlerts(noSuccessor, TODAY_ORG, role).some((a) => a.key === 'alertNoSuccessor')
 
-    expect(has('OWNER', true)).toBe(true)
+    expect(has('OWNER')).toBe(true)
     // Quản lý không phải người chuyển quyền được → không phải cảnh báo của họ.
-    expect(has('MANAGER', true)).toBe(false)
-    // Chưa có v2 thì endpoint chuyển quyền chưa tồn tại → báo cũng không làm gì được.
-    expect(has('OWNER', false)).toBe(false)
+    expect(has('MANAGER')).toBe(false)
   })
 
   it('có người đủ điều kiện kế nhiệm → im lặng', () => {
@@ -285,7 +295,6 @@ describe('computeOrgAlerts', () => {
       [member({ id: 'a', role: 'OWNER' }), member({ id: 'b', has_account: true })],
       TODAY_ORG,
       'OWNER',
-      true,
     )
     expect(alerts.some((a) => a.key === 'alertNoSuccessor')).toBe(false)
   })

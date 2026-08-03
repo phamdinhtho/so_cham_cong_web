@@ -16,12 +16,23 @@ import s from './OrgPeriodSettingsForm.module.css'
 export function OrgPeriodSettingsForm({
   initialEndDay,
   canEdit,
-  /** Cờ triển khai — `PATCH /organizations` chỉ có trên backend đã deploy bản v2. */
-  v2,
+  lockedPeriodsNotice = null,
 }: {
   initialEndDay: number
   canEdit: boolean
-  v2: boolean
+  /**
+   * O5b OQ-3 — câu *"tổ chức đang có kỳ đã chốt sổ…"*, hoặc `null` khi không có kỳ nào khoá.
+   *
+   * ⚠️ **Chuỗi đã resolve, truyền qua props** — không `useTranslations('orgPeriodLock')`.
+   * Đây là Client Component, nên đọc namespace ở đây sẽ buộc phải thêm `orgPeriodLock` vào
+   * `clientMessages` của `[locale]/layout.tsx`, và mọi thứ ở đó đi vào payload của **MỌI**
+   * trang. Cùng khuôn `PrintOptionsBar`, `NewsletterForm`, `MemberActions`.
+   *
+   * 📌 Trang đọc cờ từ `GET /period-locks` (rỗng = không có kỳ nào khoá), **không** từ
+   * response của `PATCH /organizations`: cờ đó chỉ về **sau** khi người dùng đã bấm Lưu, mà
+   * câu này phải có mặt **trước** lúc họ cân nhắc.
+   */
+  lockedPeriodsNotice?: string | null
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
@@ -32,7 +43,11 @@ export function OrgPeriodSettingsForm({
   const [message, setMessage] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  const editable = canEdit && v2
+  /*
+   * ⚠️ Trước 2026-08-03 đây là `canEdit && v2` — cờ `orgV2Enabled()` đã bị xoá toàn dự án,
+   * nên điều kiện triển khai không còn. Giờ chỉ còn điều kiện **vai trò**.
+   */
+  const editable = canEdit
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -94,6 +109,24 @@ export function OrgPeriodSettingsForm({
       {!canEdit ? <p className={s.hint}>{t('periodReadOnlyHint')}</p> : null}
 
       {dirty ? <p className={s.warning}>{t('periodRecomputeWarning')}</p> : null}
+
+      {/*
+        ════════════════════════════════════════════════════════════════════════
+        O5b OQ-3 — tổ chức đang có kỳ đã chốt sổ. **KHÔNG CHẶN**, chỉ nói ra.
+        ════════════════════════════════════════════════════════════════════════
+
+        Chốt 2026-08-03: chặn cứng là **trừng phạt một thao tác hợp lệ vì một trường hợp
+        hiếm** — không tăng lương cho ai được nữa chỉ vì tháng trước đã chốt sổ.
+
+        Kỳ đã khoá **giữ nguyên ranh giới** dù cấu hình đổi, vì `period_locks` lưu
+        `period_start`/`period_end` **đã tính sẵn** (REQ-1.2). Nên câu này là một lời **cam
+        kết**, không phải một lời đe.
+
+        📌 Hiện **thường trực** khi có kỳ đã chốt, khác `dirty` ở trên (chỉ hiện khi đang
+        đổi): đây là **bối cảnh** người dùng cần trước khi cân nhắc, không phải hệ quả của
+        một thao tác họ vừa làm.
+      */}
+      {lockedPeriodsNotice ? <p className={s.note}>{lockedPeriodsNotice}</p> : null}
       {message ? <p className={s.note}>{message}</p> : null}
 
       {editable ? (

@@ -52,14 +52,6 @@ export const WEB_ERROR_CODE = {
   INVALID_GOAL: 'WEB_INVALID_GOAL',
 
   // ── Chế độ Doanh nghiệp (O1 + specs/organization_foundation) ──
-  /**
-   * Endpoint chỉ có trên backend `v2`, mà backend đang chạy là `develop`.
-   *
-   * ⚠️ Đây **không** phải lỗi của người dùng và cũng không phải bug — nó là trạng
-   * thái triển khai thật (web không có nhánh v1/v2, xem `src/lib/org.ts`). Copy
-   * của nó phải nói "chưa có trên phiên bản đang chạy", không phải "có lỗi".
-   */
-  ORG_V2_REQUIRED: 'WEB_ORG_V2_REQUIRED',
   /** Tên tổ chức / tên nhân sự rỗng sau khi trim. */
   ORG_NAME_REQUIRED: 'WEB_ORG_NAME_REQUIRED',
   /** Mã mời < 6 ký tự — chặn trước khi tốn một vòng mạng. */
@@ -87,6 +79,17 @@ export const WEB_ERROR_CODE = {
    * nguoi dung lam theo duoc.
    */
   ORG_ABSENCE_REASON_REQUIRED: 'WEB_ORG_ABSENCE_REASON_REQUIRED',
+  /**
+   * O5b — mo khoa so ma khong ghi ly do (REQ-3).
+   *
+   * Ma RIENG chu khong dung lai `ORG_ABSENCE_REASON_REQUIRED`: cau do noi ve mot dong tru
+   * luong, con day la mo khoa mot ky ke toan. Cung mot chu "ly do", hai viec khac han —
+   * va nguoi doc cau sai se di tim mot o nhap khong ton tai tren man hinh dang mo.
+   *
+   * ⚠️ Web chan **truoc** khi gui (dialog + Server Action), khong de nguoi dung nhan 400
+   * tu server sau khi da bam xac nhan.
+   */
+  ORG_UNLOCK_REASON_REQUIRED: 'WEB_ORG_UNLOCK_REASON_REQUIRED',
   /**
    * `navigator.clipboard` không dùng được — nó là **secure-context only**, nên trên
    * HTTP thuần (vd. mở bằng IP trong mạng nội bộ) nó không tồn tại.

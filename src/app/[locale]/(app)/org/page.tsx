@@ -5,7 +5,6 @@ import { OrgPanel } from '@/components/OrgPanel'
 import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
 import type { OrgMember, OrgMembership } from '@/lib/org'
-import { orgV2Enabled } from '@/lib/org'
 import { todayLocalIso } from '@/lib/stats'
 
 export async function generateMetadata({
@@ -78,7 +77,6 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
        * đây là lệch **đã biết**, không phải chỗ bị bỏ sót.
        */
       todayIso={todayLocalIso()}
-      v2={orgV2Enabled()}
     />
   )
 }

@@ -40,7 +40,6 @@
     "ORG_006": "Không tìm thấy nhân sự hoặc lời mời này.",
     "ORG_007": "Không thể thay đổi Chủ tổ chức bằng cách này. Dùng \"Chuyển quyền Chủ\".",
     "ORG_008": "Mã mời đã hết hạn. Xin Chủ tổ chức hoặc Quản lý tạo mã mới.",
-    "WEB_ORG_V2_REQUIRED": "Tính năng này chưa có trên phiên bản máy chủ đang chạy. Nó sẽ bật cùng bản cập nhật tiếp theo.",
     "WEB_ORG_NAME_REQUIRED": "Chưa nhập tên.",
     "WEB_ORG_CODE_TOO_SHORT": "Mã mời phải có ít nhất 6 ký tự.",
     "WEB_ORG_USE_TRANSFER": "Không đặt vai trò Chủ tổ chức ở đây — dùng \"Chuyển quyền Chủ\".",
@@ -53,7 +52,10 @@
     "WEB_ORG_SALARY_BASE_REQUIRED": "Chọn \"Lương tháng cố định\" thì phải nhập lương cơ bản lớn hơn 0.",
     "WEB_ORG_ABSENCE_REASON_REQUIRED": "Phải ghi lý do — một dòng trừ lương không có lý do thì không đối soát được.",
     "WORKPLACE_001": "Không tìm thấy công trình này. Có thể ai đó vừa xoá — tải lại trang rồi thử lại.",
-    "WORKPLACE_002": "Đã có công trình tên này trong tổ chức. Đặt tên khác nhé."
+    "WORKPLACE_002": "Đã có công trình tên này trong tổ chức. Đặt tên khác nhé.",
+    "WEB_ORG_UNLOCK_REASON_REQUIRED": "Phải ghi lý do mở khoá — mở khoá là nới một ràng buộc, nên nó cần giải trình.",
+    "ORG_010": "Kỳ này đã chốt sổ nên không sửa được số liệu. Đây không phải vấn đề về quyền — Chủ tổ chức mở khoá kỳ thì bạn ghi lại được bình thường.",
+    "ORG_011": "Kỳ này đã được chốt sổ trước đó. Tải lại trang để xem trạng thái mới nhất."
   },
   "auth": {
     "shared": {
@@ -1237,10 +1239,8 @@
     "standaloneWarn": "Mã riêng tạo một nhân sự MỚI khi được dùng. Với người đã có trong bảng, hãy bấm \"Tạo mã mời\" ngay trên dòng của họ — nếu không, lịch sử công của họ sẽ bị chia làm hai.",
     "settingsToggle": "Cài đặt tổ chức",
     "settingsTitle": "Cài đặt tổ chức",
-    "settingsNeedsV2": "Sửa cài đặt tổ chức chưa có trên phiên bản đang chạy. Tính năng đã sẵn sàng và sẽ bật cùng bản cập nhật máy chủ tiếp theo.",
     "requireApprovalLabel": "Công cần được duyệt trước khi vào bảng",
     "requireApprovalHint": "Bật: công do nhân sự tự chấm ở trạng thái chờ, Chủ tổ chức hoặc Quản lý duyệt mới tính. Tắt: vào bảng ngay.",
-    "v2Footnote": "Một số tính năng tổ chức (Kế toán, mốc vào làm/nghỉ việc, sửa cài đặt, chuyển quyền Chủ, nhật ký hoạt động) sẽ bật cùng bản cập nhật máy chủ tiếp theo.",
     "dashboardEyebrow": "Bảng điều khiển tổ chức",
     "dashboardActions": "Lối đi nhanh",
     "dashboardGoTeam": "Quản lý nhân sự",
@@ -1632,5 +1632,25 @@
     "actionsTitle": "Thao tác",
     "actionsReadOnly": "Bạn không có quyền đổi vai trò, trạng thái hay mốc ngày của nhân sự.",
     "actionsRemoveHint": "Gỡ nhân sự khỏi tổ chức chỉ làm được ở danh sách nhân sự — thao tác đó không hoàn tác được nên cố ý chỉ có một chỗ."
+  },
+  "orgPeriodLock": {
+    "title": "Chốt sổ kỳ",
+    "lockedBadge": "Đã chốt sổ",
+    "lockedBy": "{name} chốt lúc {at}",
+    "lockAction": "Chốt sổ kỳ này",
+    "unlockAction": "Mở khoá",
+    "lockConfirmTitle": "Chốt sổ kỳ {period}?",
+    "lockConfirmBody": "Sau khi chốt, không ai thêm/sửa/xoá được bản ghi công, tạm ứng hay ngày vắng thuộc kỳ này. Số liệu hiện tại được lưu lại làm căn cứ trả lương.",
+    "unlockConfirmTitle": "Mở khoá kỳ {period}?",
+    "unlockConfirmBody": "Số liệu của kỳ này đã được dùng để trả lương. Sửa sau khi mở khoá sẽ làm sổ lệch với số tiền đã trả, và lần mở khoá này được ghi vào nhật ký.",
+    "unlockReasonLabel": "Lý do mở khoá",
+    "unlockReasonRequired": "Phải ghi lý do — mở khoá là nới một ràng buộc, nên nó cần giải trình.",
+    "driftWarning": "Số hiện tại khác số đã chốt ở {count} nhân sự. Gần như chắc chắn là đơn giá đã đổi sau khi chốt sổ — bảng dưới hiện SỐ ĐÃ CHỐT.",
+    "driftRow": "{name}: đã chốt {snapshot}, tính lại {live}",
+    "driftNotComputed": "không tính được",
+    "settingsHasLockedPeriods": "Tổ chức đang có kỳ đã chốt sổ. Đổi ngày chốt KHÔNG làm thay đổi ranh giới của các kỳ đó.",
+    "emptyPeriodHint": "Kỳ chưa có bản ghi nào vẫn chốt được — đó là một tuyên bố có nghĩa (\"kỳ này không ai làm\").",
+    "snapshotNote": "Cột Tổng công và Thu nhập đang hiện số đã chốt. Ô từng ngày vẫn là số tính lại, nên khi có lệch thì tổng các ô có thể không bằng cột tổng.",
+    "lockedNoWrite": "Kỳ đã chốt sổ — không sửa được số liệu của kỳ này."
   }
 }

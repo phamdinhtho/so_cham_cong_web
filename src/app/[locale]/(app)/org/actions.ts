@@ -8,14 +8,14 @@ import { apiErrorCode } from '@/lib/api-errors'
 // hoàn toàn rõ. Đã xảy ra thật với 2 mã của P10.
 import { WEB_ERROR_CODE } from '@/lib/api-types'
 import type { MemberStatus, OrgRole, OrgSize } from '@/lib/org'
-import { orgV2Enabled } from '@/lib/org'
 
 /**
  * Server Actions cho chế độ **Doanh nghiệp** (O1 + `specs/organization_foundation/`).
  *
- * 🔴 **Ba action cuối file chỉ chạy được khi backend đã merge `v2`** — chúng gọi
- * `assertV2()` trước tiên và trả `WEB_ORG_V2_REQUIRED` nếu chưa. Xem
- * `src/lib/org.ts`'s `orgV2Enabled()` để biết vì sao là một cờ, không phải sáu.
+ * 📌 **Cờ `orgV2Enabled()` đã bị xoá 2026-08-03** (quyết định chủ dự án). Trước đó 4
+ * action ở đây gọi `assertV2()` và trả `WEB_ORG_V2_REQUIRED` khi backend đang chạy chưa
+ * có endpoint. Giờ chúng gọi thẳng — nếu backend chưa deploy thì người dùng nhận lỗi
+ * mạng thô, và đó là đánh đổi đã biết.
  */
 
 export interface ActionResult {
@@ -41,18 +41,6 @@ export interface ActionResult {
 function revalidateOrg() {
   revalidatePath('/[locale]/org', 'page')
   revalidatePath('/[locale]/org/[memberId]', 'page')
-}
-
-/**
- * Chặn ở **server**, không phải chỉ ẩn nút ở client.
- *
- * Ẩn nút là đủ cho người dùng thường, nhưng action là một endpoint HTTP thật —
- * gọi trực tiếp được. Không có guard này thì lời gọi đi tới backend `develop` và
- * người dùng nhận một lỗi mạng thô thay vì một câu giải thích được.
- */
-function assertV2(): ActionResult | null {
-  if (orgV2Enabled()) return null
-  return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -209,10 +197,6 @@ export async function updateMemberRole(memberId: string, role: OrgRole): Promise
   // `OWNER` không đi qua đường này — backend `@IsIn` cũng từ chối. Chặn sớm để
   // thông báo nói đúng việc cần làm thay vì trả 400 chung.
   if (role === 'OWNER') return { ok: false, errorCode: WEB_ERROR_CODE.ORG_USE_TRANSFER }
-  if (role === 'ACCOUNTANT') {
-    const blocked = assertV2()
-    if (blocked) return blocked
-  }
   try {
     await apiFetch(`/organizations/members/${memberId}/role`, { method: 'PATCH', body: { role } })
     revalidateOrg()
@@ -327,7 +311,7 @@ export async function setInviteEnabled(enabled: boolean): Promise<ActionResult> 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 🔴 CHỈ CÓ TRÊN `v2` — xem `orgV2Enabled()`
+// Cài đặt tổ chức · chuyển quyền Chủ · mốc ngày
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function updateOrgSettings(input: {
@@ -335,9 +319,6 @@ export async function updateOrgSettings(input: {
   size?: OrgSize
   require_approval?: boolean
 }): Promise<ActionResult> {
-  const blocked = assertV2()
-  if (blocked) return blocked
-
   const name = input.name?.trim()
   if (input.name !== undefined && !name)
     return { ok: false, errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED }
@@ -369,8 +350,6 @@ export async function updateOrgSettings(input: {
  * hộp "OK/Cancel".
  */
 export async function transferOwnership(memberId: string): Promise<ActionResult> {
-  const blocked = assertV2()
-  if (blocked) return blocked
   try {
     await apiFetch('/organizations/transfer-ownership', {
       method: 'POST',
@@ -395,9 +374,6 @@ export async function updateMemberDates(
   memberId: string,
   dates: { joined_at?: string | null; left_at?: string | null },
 ): Promise<ActionResult> {
-  const blocked = assertV2()
-  if (blocked) return blocked
-
   const { joined_at, left_at } = dates
   // Backend chặn lại lần nữa; chặn ở đây để người dùng thấy lỗi ngay trên form
   // thay vì sau một vòng mạng.

@@ -5,18 +5,14 @@ import { OrgOverview } from '@/components/OrgOverview'
 import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import {
-  orgPayPeriodEndDay,
-  orgV2Enabled,
-  type OrgMember,
-  type OrgMembership,
-} from '@/lib/org'
+import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
  import {
   filterEntriesByWorkplace,
   workplaceFilterOptions,
   type OrgWorkplace,
 } from '@/lib/org-workplaces'
+import type { PeriodLock } from '@/lib/org-period-lock'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -336,7 +332,7 @@ async function OrgOverviewSection({
    * `apiFetch` trực tiếp — **không qua BFF**: BFF chỉ dành cho auth + endpoint tổng
    * hợp, còn Server Component đọc thì gọi thẳng (`docs/api-integration.md`).
    */
-  const [entries, orgWorkTypes, memberRates, absences, workplaces] = await requireSession(locale, () =>
+  const [entries, orgWorkTypes, memberRates, absences, workplaces, periodLock] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -357,13 +353,34 @@ async function OrgOverviewSection({
       /*
        * O12 — công trình cấp tổ chức, để dựng bộ lọc.
        *
-       * 🔴 Sau cờ `orgV2Enabled()`: backend chưa deploy trả **200 OK kèm công trình CÁ
-       * NHÂN** của người xem, nên không có cờ thì bộ lọc sẽ liệt kê nơi làm việc riêng
-       * của họ. Không gate theo vai — mọi vai đọc được (REQ-1.2).
+       * ⚠️ Trước 2026-08-03 lời gọi này nằm sau cờ `orgV2Enabled()`: backend chưa deploy
+       * trả **200 OK kèm công trình CÁ NHÂN** của người xem. Cờ đã bị xoá (quyết định chủ
+       * dự án) ⇒ backend đang chạy **bắt buộc** phải có A5. Không gate theo vai — mọi vai
+       * đọc được (REQ-1.2).
        */
-      orgV2Enabled()
-        ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org')
-        : Promise.resolve([] as OrgWorkplace[]),
+      apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
+      /*
+       * ════════════════════════════════════════════════════════════════════════
+       * O5b — trạng thái **khoá sổ** của kỳ đang xem. Lời gọi thứ **SÁU**.
+       * ════════════════════════════════════════════════════════════════════════
+       *
+       * 🔴 `.catch(() => null)` **có chủ đích và có giới hạn**: nó chỉ áp cho đường
+       * **ĐỌC**. Hai tình huống phải cho ra **cùng** kết quả `null`:
+       *
+       *   1. **404** — backend chưa deploy endpoint này (cờ bật mà server cũ)
+       *   2. **kỳ này chưa khoá** — server trả `data: null`, hoàn toàn bình thường
+       *
+       * Để 404 nổi lên sẽ làm **vỡ cả trang `/overview`** vì một tính năng người dùng
+       * còn chưa bật. Chế độ hỏng đó đã gặp thật 2026-08-02 với `/workplaces` và tốn
+       * phần lớn một buổi.
+       *
+       * ⚠️ Đường **GHI** (`period-lock-actions.ts`) **không** nuốt lỗi — người bấm
+       * "Chốt sổ" phải biết nó thất bại.
+       *
+       * ⚪ **Không gate theo vai**: REQ-6 nói badge "đã chốt sổ" phải thấy được cho
+       * **mọi vai**, kể cả Nhân sự — họ cần biết con số trên phiếu công là số cuối cùng.
+       */
+      apiFetch<PeriodLock | null>(`/period-locks/current?anchor=${span.start}`).catch(() => null),
     ]),
   )
 
@@ -397,7 +414,7 @@ async function OrgOverviewSection({
       memberRates={memberRates}
       absences={absences}
       todayIso={todayLocalIso()}
-      v2={orgV2Enabled()}
+      periodLock={periodLock}
     />
   )
 }

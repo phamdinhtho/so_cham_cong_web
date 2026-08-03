@@ -10,6 +10,7 @@ import {
   type OrgEntry,
 } from '@/lib/org-timesheet'
 import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
+import { snapshotDrift, type PeriodLockSnapshotRow } from '@/lib/org-period-lock'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { DateSpan } from '@/lib/stats'
 import s from './OrgTimesheetMatrix.module.css'
@@ -61,6 +62,7 @@ export async function OrgTimesheetMatrix({
   absences = [],
   anchor,
   selectedWorkplace,
+  lockedSnapshots,
 }: {
   locale: string
   /** Vai trò của **người đang xem** — chỉ dùng để quyết định có cột tiền hay không. */
@@ -93,11 +95,30 @@ export async function OrgTimesheetMatrix({
    * trình đó. Chỉ dùng để dựng link xuất CSV, bảng đã nhận `entries` **đã lọc**.
    */
   selectedWorkplace?: string | null
+  /**
+   * O5b REQ-6.2 — **ảnh chụp** số liệu của kỳ, khi kỳ đã chốt sổ.
+   *
+   * Có nó ⇒ cột `Tổng công` / `Thu nhập` đọc từ **đây**, không phải từ số tính lại. Vắng
+   * (hoặc kỳ chưa khoá) ⇒ giữ nguyên hành vi cũ.
+   *
+   * ══════════════════════════════════════════════════════════════════════════════
+   * 🔴 Ô TỪNG NGÀY VẪN LÀ SỐ TÍNH LẠI — ảnh chụp chỉ có tổng theo người
+   * ══════════════════════════════════════════════════════════════════════════════
+   *
+   * Đó là lựa chọn có ý thức của `design.api.md` (chụp 31 ô × N người là nhân đôi cả bảng
+   * công). Hệ quả **phải nói ra**: khi có lệch, **Σ ô ngày có thể ≠ cột tổng** trên cùng
+   * một bảng. Và đó chính là lý do dải cảnh báo lệch là **bắt buộc** chứ không phải trang
+   * trí — không có nó thì người đối soát thấy một bảng tự mâu thuẫn mà không có lời giải.
+   */
+  lockedSnapshots?: PeriodLockSnapshotRow[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   /* Chỉ dùng cho nhãn link sang bản in (O14 W7) — chuỗi đó thuộc tài liệu in, nên nó ở
      namespace `orgTimesheetDoc` chứ không nhân bản một khoá thứ hai vào `org`. */
   const tDoc = await getTranslations({ locale, namespace: 'orgTimesheetDoc' })
+  /* Chuỗi khoá sổ (O5b) thuộc namespace `orgPeriodLock` — không nhân bản một khoá thứ hai
+     vào `org` chỉ vì dải cảnh báo tình cờ render trong component này. */
+  const tLock = await getTranslations({ locale, namespace: 'orgPeriodLock' })
   const withMoney = canSeeMoney(role)
   /*
    * O17 — hai bang tra cho hang cua nhom luong thang.
@@ -134,6 +155,52 @@ export async function OrgTimesheetMatrix({
 
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const money = new Intl.NumberFormat(locale)
+
+  /*
+   * ══════════════════════════════════════════════════════════════════════════════
+   * O5b REQ-6.2 — kỳ đã chốt sổ ⇒ cột tổng đọc từ **ẢNH CHỤP**, không phải số tính lại
+   * ══════════════════════════════════════════════════════════════════════════════
+   *
+   * Lý do ảnh chụp tồn tại: thu nhập **không được lưu ở đâu cả** — nó tính lại mỗi lần đọc
+   * từ `work_types.unit_rate` + `workplace_rates`, và cả hai bảng đó **không có chiều thời
+   * gian**. Nên sửa đơn giá sau khi chốt sẽ đổi tổng tiền của kỳ **đã chốt**, dù không bản
+   * ghi công nào bị chạm. Hiện số tính lại ở đây là làm đúng cái điều đó.
+   *
+   * `Map` theo `member_id` — hàng của bảng công khoá theo `organization_members.id`.
+   */
+  const snapshotByMember = new Map(
+    (lockedSnapshots ?? [])
+      .filter((row) => row.member_id !== null)
+      .map((row) => [row.member_id as string, row]),
+  )
+
+  /*
+   * ⚠️ **`<tfoot>` VẪN dùng `matrix.totals` (số tính lại), CÓ CHỦ ĐÍCH — đừng "sửa cho
+   * nhất quán" với các cột tổng ở trên.**
+   *
+   * Nghe có vẻ mâu thuẫn, nhưng hai con số đó **không cùng một định nghĩa**:
+   *
+   * - Cột tổng từng người = *"người này đã được trả bao nhiêu"* ⇒ ảnh chụp là đúng.
+   * - Dòng `<tfoot>` = tổng của **nhóm khoán**, cố ý **loại nhóm lương tháng**
+   *   (`excludeFromTotalsMemberIds`) để không **cộng trùng** với `monthlySalaryIncome()`
+   *   ở `/reconcile` + `/slip` — đúng cái "trả lương hai lần" mà O5a đã sửa 2026-08-03.
+   *
+   * Ảnh chụp thì **gồm cả hai** mô hình lương (REQ-1.4). Cộng nó vào `<tfoot>` sẽ lặng lẽ
+   * đổi **nghĩa** của dòng tổng giữa kỳ đã chốt và kỳ chưa chốt — hai con số cùng một nhãn,
+   * hai phạm vi khác nhau, và không có gì trên màn hình nói ra điều đó.
+   *
+   * Chênh lệch còn lại (Σ cột ≠ dòng tổng khi có lệch) được **dải cảnh báo dưới đây** giải
+   * thích. Đó là lý do dải đó bắt buộc.
+   */
+
+  /*
+   * REQ-6.3 — dải cảnh báo lệch. Đặt ở **đây**, không ở `OrgPeriodLockPanel`: đây là nơi có
+   * cả ảnh chụp lẫn số tính lại trong tay, và là nơi những con số bị lệch đang hiện.
+   *
+   * ⚠️ `snapshotDrift` so cả `null` (không coi `null` là `0`) — luật sống ở
+   * `lib/org-period-lock.ts`, đừng lặp phép so ở đây.
+   */
+  const drift = lockedSnapshots ? snapshotDrift(lockedSnapshots, matrix) : []
   const period = t('timesheetPeriod', {
     from: formatIsoDate(span.start, locale),
     to: formatIsoDate(span.end, locale),
@@ -241,6 +308,46 @@ export async function OrgTimesheetMatrix({
       ) : (
         <>
           {/*
+            ════════════════════════════════════════════════════════════════════════
+            O5b REQ-6.3 — DẢI CẢNH BÁO LỆCH. Bắt buộc, không phải trang trí.
+            ════════════════════════════════════════════════════════════════════════
+
+            Lệch nghĩa là có thứ gì đó **ngoài bản ghi công** đã đổi sau khi chốt sổ — gần
+            như chắc chắn là **đơn giá** (`work_types.unit_rate` / `workplace_rates` đều
+            không có chiều thời gian). Đó đúng là thông tin người đối soát cần biết, và giấu
+            nó đi là tái tạo lại chính vấn đề mà ảnh chụp sinh ra để giải quyết.
+
+            🔴 Vì ảnh chụp **chỉ có tổng theo người** (không có chi tiết từng ngày), khi có
+            lệch thì **Σ ô ngày có thể ≠ cột tổng** ngay trên bảng này. Không có dải này thì
+            người dùng thấy một bảng tự mâu thuẫn mà không có lời giải nào.
+
+            Đặt **trước** bảng: đọc cảnh báo trước khi đọc số, không phải sau.
+          */}
+          {drift.length > 0 && (
+            <div className={s.drift} role="status">
+              <p className={s.driftTitle}>{tLock('driftWarning', { count: drift.length })}</p>
+              <ul className={s.driftList}>
+                {drift.map((d) => (
+                  <li key={d.memberName}>
+                    {tLock('driftRow', {
+                      name: d.memberName,
+                      /* `null` KHÔNG được format thành "0" — nó là "không tính được". */
+                      snapshot:
+                        d.snapshot === null
+                          ? tLock('driftNotComputed')
+                          : money.format(Math.round(d.snapshot)),
+                      live:
+                        d.live === null
+                          ? tLock('driftNotComputed')
+                          : money.format(Math.round(d.live)),
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/*
             Cuộn ngang TRONG khối của nó: 31 cột ngày không được đẩy cả trang trượt
             ngang. Cùng cách làm với `.tableWrap` của `OrgBulkImport.module.css` —
             tái dùng CÁCH LÀM, không tái dùng class (component khác).
@@ -311,33 +418,54 @@ export async function OrgTimesheetMatrix({
                             : cellText(cell?.workUnits, cell !== null)}
                         </td>
                       ))}
+                      {/*
+                        O5b REQ-6.2 — kỳ đã chốt ⇒ hai cột tổng đọc từ **ảnh chụp**.
+
+                        ⚠️ Nhóm lương tháng vẫn `—` ở cột **công** kể cả khi đã chốt: ảnh
+                        chụp của họ có `total_work_units = null` (họ không có bản ghi công),
+                        nên không có gì để hiện. Nhưng cột **tiền** thì họ CÓ số trong ảnh
+                        chụp — đó chính là lý do ảnh chụp phải gồm cả hai mô hình lương
+                        (REQ-1.4), và nó khác hành vi khi chưa chốt (`—` ở cả hai cột).
+                      */}
                       <td className={s.total}>
-                        {monthly ? (
-                          <span className={s.unknown}>—</span>
-                        ) : row.total.workUnits === undefined ? (
+                        {(() => {
+                          const snapRow = snapshotByMember.get(row.id)
+                          if (snapRow) {
+                            return snapRow.total_work_units === null ? (
+                              <span className={s.unknown}>—</span>
+                            ) : (
+                              decimal.format(snapRow.total_work_units)
+                            )
+                          }
+                          if (monthly) return <span className={s.unknown}>—</span>
                           /* Người không có bản ghi nào: ô TRỐNG, không `0`. */
-                          ''
-                        ) : (
-                          decimal.format(row.total.workUnits)
-                        )}
+                          if (row.total.workUnits === undefined) return ''
+                          return decimal.format(row.total.workUnits)
+                        })()}
                       </td>
                       {withMoney && (
                         <td className={s.total}>
-                          {monthly ? (
-                            /* Thu nhập của họ **không** đến từ bảng này — nó là
-                               `lương cơ bản − ngày vắng`, và chỗ hiện nó là
-                               `/reconcile` và phiếu công. Hiện một con số ở đây sẽ là
-                               con số thứ hai cho cùng một người, cùng một kỳ. */
-                            <span className={s.unknown}>—</span>
-                          ) : row.total.income === undefined ? (
-                            row.total.unpricedCount > 0 ? (
-                              '?'
-                            ) : (
-                              ''
-                            )
-                          ) : (
-                            money.format(Math.round(row.total.income))
-                          )}
+                          {(() => {
+                            const snapRow = snapshotByMember.get(row.id)
+                            if (snapRow) {
+                              /* 🔴 `null` ≠ `0` — hiện `?` chứ không phải một con số. `0`
+                                 ở đây sẽ là **nói sai** rằng người này thu nhập 0 đồng. */
+                              return snapRow.total_income === null
+                                ? '?'
+                                : money.format(Math.round(snapRow.total_income))
+                            }
+                            if (monthly) {
+                              /* Thu nhập của họ **không** đến từ bảng này — nó là
+                                 `lương cơ bản − ngày vắng`, và chỗ hiện nó là
+                                 `/reconcile` và phiếu công. Hiện một con số ở đây sẽ là
+                                 con số thứ hai cho cùng một người, cùng một kỳ. */
+                              return <span className={s.unknown}>—</span>
+                            }
+                            if (row.total.income === undefined) {
+                              return row.total.unpricedCount > 0 ? '?' : ''
+                            }
+                            return money.format(Math.round(row.total.income))
+                          })()}
                         </td>
                       )}
                     </tr>

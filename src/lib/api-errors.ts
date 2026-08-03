@@ -104,6 +104,20 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // "bạn thiếu quyền Owner". Dùng chung một mã sẽ bảo Quản lý đi xin một quyền mà theo
   // thiết kế họ sẽ không bao giờ được cấp (chốt 2026-07-30). Agent Track C3 chỉ ra.
   'ORG_009',
+  /*
+   * 🆕 O5b — khoá sổ (`specs/org_period_lock/` W2). **Loại thứ BA**, sau `ORG_004`/
+   * `ORG_005` (403 phân quyền) và `ORG_009` (vai trò không bao giờ thấy tiền).
+   *
+   * 🔴 `ORG_010` phải ra một câu **hoàn toàn khác** hai loại kia: chúng nói *"bạn không
+   * có quyền"*, còn đây là *"kỳ đã chốt sổ"* — và **cùng người đó, cùng vai đó sẽ ghi
+   * được sau khi mở khoá**. Dùng chung câu chữ là chỉ người dùng đi xin một quyền họ đã
+   * có, trong khi việc cần làm là mở khoá kỳ.
+   *
+   * 📌 Cả hai là **409** (xung đột trạng thái), không phải 403 — nên đừng xếp chúng vào
+   * nhánh xử lý 403 nào ở tầng gọi.
+   */
+  'ORG_010', // ghi vào kỳ đã chốt sổ
+  'ORG_011', // chốt sổ một kỳ đã chốt rồi
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".
@@ -115,7 +129,6 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   //                  gộp một mã: tách ra là dựng lại đúng cái rò rỉ mà 404-thay-403 chặn
   'WORKPLACE_002', // trùng tên trong tổ chức (không phân biệt hoa/thường)
   // Do Server Action của `/org` tự kiểm — cùng lý do như 2 mã P10 ở trên.
-  WEB_ERROR_CODE.ORG_V2_REQUIRED,
   WEB_ERROR_CODE.ORG_NAME_REQUIRED,
   WEB_ERROR_CODE.ORG_CODE_TOO_SHORT,
   WEB_ERROR_CODE.ORG_USE_TRANSFER,
@@ -123,6 +136,7 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   WEB_ERROR_CODE.ORG_PERIOD_INVALID,
   WEB_ERROR_CODE.ORG_SALARY_BASE_REQUIRED,
   WEB_ERROR_CODE.ORG_ABSENCE_REASON_REQUIRED,
+  WEB_ERROR_CODE.ORG_UNLOCK_REASON_REQUIRED,
   WEB_ERROR_CODE.CLIPBOARD_BLOCKED,
 ])
 

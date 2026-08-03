@@ -4,7 +4,7 @@ import { Link } from '@/i18n/navigation'
 import { TimesheetPanel } from '@/components/TimesheetPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import { orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
+import type { OrgMember, OrgMembership } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -21,6 +21,7 @@ import {
   shiftMonthSpan,
   todayLocalIso,
 } from '@/lib/stats'
+import type { PeriodLock } from '@/lib/org-period-lock'
 import { OrgDayEntries } from './OrgDayEntries'
 import s from './OrgDayEntries.module.css'
 
@@ -236,15 +237,15 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
    * tính bằng đơn giá **chung** → sai với tổ chức đã khai đơn giá riêng.)
    */
   /*
-   * 🔴 Công trình (O12) — **BẮT BUỘC** nằm sau cờ `orgV2Enabled()`, cùng lý do đã ghi
-   * dài ở `(app)/settings/page.tsx`: backend **đang chạy** mà chưa deploy A5 trả
-   * **200 OK kèm công trình CÁ NHÂN của người gọi**, không 400, không 404. Ở màn này
-   * hậu quả nặng hơn màn Thiết lập — nó không chỉ *hiện sai*, nó **ghi sai**: người
-   * dùng gán một `workplace_id` thuộc về chính họ vào bản ghi công của cả đội.
+   * ⚠️ Tới 2026-08-03 lời gọi này nằm sau cờ `orgV2Enabled()`: backend **đang chạy** mà
+   * chưa deploy A5 trả **200 OK kèm công trình CÁ NHÂN của người gọi**, không 400, không
+   * 404. Cờ đã bị xoá ⇒ backend đang chạy **bắt buộc** phải có A5.
+   *
+   * 🔴 Ở màn này hậu quả nếu điều đó sai nặng hơn màn Thiết lập — nó không chỉ *hiện
+   * sai*, nó **ghi sai**: người dùng gán một `workplace_id` thuộc về chính họ vào bản ghi
+   * công của cả đội.
    */
-  const readWorkplaces = orgV2Enabled()
-
-  const [members, workTypes, entries, absences, workplaces] = await requireSession(locale, () =>
+  const [members, workTypes, entries, absences, workplaces, periodLock] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgMember[]>('/organizations/members'),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -263,9 +264,22 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
        * `<select>` tự nhảy sang mục khác và một lần Lưu bình thường sẽ **âm thầm đổi
        * công trình**. Nó tự lọc cho ô tạo-mới.
        */
-      readWorkplaces
-        ? apiFetch<OrgWorkplace[]>('/workplaces?scope=org')
-        : Promise.resolve([] as OrgWorkplace[]),
+      apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
+      /*
+       * Lời gọi **thứ sáu, thêm cho O5b** — trạng thái khoá sổ (REQ-6.1).
+       *
+       * 🔴 `anchor=${date}` chứ **không** phải ngày hôm nay: màn này xem **theo ngày**, và
+       * mở `/entries?date=` của tháng trước là chuyện bình thường. Lấy khoá của kỳ đang
+       * chạy sẽ cho ra câu trả lời cho **một kỳ khác** — nút vẫn hiện trên một ngày đã bị
+       * chốt, người dùng gõ xong mới nhận `ORG_010`.
+       *
+       * Server tự phân giải kỳ chứa `anchor`, nên truyền `date` là đủ — web không phải
+       * tính lại ranh giới kỳ ở đây.
+       *
+       * `.catch(() => null)` chỉ cho đường **đọc**: backend chưa deploy (404) và "kỳ này
+       * chưa khoá" phải cho cùng kết quả `null`, nếu không cả trang `/entries` vỡ.
+       */
+      apiFetch<PeriodLock | null>(`/period-locks/current?anchor=${date}`).catch(() => null),
     ]),
   )
 
@@ -282,6 +296,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
       selfMemberId={membership.member_id}
       absences={absences}
       workplaces={workplaces}
+      periodLock={periodLock}
     />
   )
 }

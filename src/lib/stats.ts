@@ -433,6 +433,22 @@ export function netIncomeFrom(input: {
  * | 13.000.000 | 26 | 40 | **0** — kẹp, không âm |
  * | 13.000.000 | **0** | 2 | **13.000.000** — không chia cho 0 |
  * | 0 | 26 | 2 | 0 |
+ *
+ * ## 🔴 KHÔNG CÒN LÀ BẢN DUY NHẤT — đã port sang backend 2026-08-03 (O5b T4)
+ *
+ * Bản thứ hai: `so_cham_cong_backend/src/modules/attendance/period_lock/period_lock.salary.ts`
+ * → `monthly_salary_income()`. Nó tồn tại vì O5b REQ-1.4 phải **chụp số tiền** của cả hai
+ * mô hình lương vào bản ghi khoá sổ, và nhóm lương tháng **không có bản ghi công** nên
+ * không suy ra được từ `entries` ở server.
+ *
+ * ⚠️ **Đổi hàm này thì phải đổi bản backend trong cùng một lượt** — và ngược lại. Hai bản
+ * ở hai repo, hai lần build độc lập: **không compiler nào bắt được chỗ lệch**, cả hai vẫn
+ * xanh. Thứ duy nhất còn giữ chúng khớp là **bảng ca giống nhau** — bảng trên được chép
+ * nguyên vào `period_lock_salary.test.ts` của backend, nên sửa số ở đây mà không sửa ở đó
+ * là một trong hai đang nói dối.
+ *
+ * Câu *"công thức chỉ tồn tại ở MỘT hàm"* (điều kiện của O17 Open Question 3) đã hoàn thành
+ * đúng việc nó tồn tại để làm: port là **một hàm**, không phải đi lùng mọi chỗ có phép nhân.
  */
 export function monthlySalaryIncome(input: {
   /** Lương cơ bản tháng. `null` = người này không hưởng lương tháng → trả `0`. */

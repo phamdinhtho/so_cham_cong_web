@@ -3,8 +3,6 @@
 import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
-import { WEB_ERROR_CODE } from '@/lib/api-types'
-import { orgV2Enabled } from '@/lib/org'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 
 /**
@@ -90,7 +88,6 @@ function revalidate_workplace_surfaces() {
 }
 
 export async function createOrgWorkplace(input: OrgWorkplaceInput): Promise<ActionResult> {
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     await apiFetch<OrgWorkplace>(`/workplaces?${ORG_SCOPE}`, {
@@ -108,7 +105,6 @@ export async function updateOrgWorkplace(
   id: string,
   input: Partial<OrgWorkplaceInput>,
 ): Promise<ActionResult> {
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     await apiFetch<OrgWorkplace>(`/workplaces/${id}?${ORG_SCOPE}`, {
@@ -130,7 +126,6 @@ export async function updateOrgWorkplace(
  * sẽ làm Owner đi tìm xem tại sao công trình vẫn còn trong bảng công tháng trước.
  */
 export async function deleteOrgWorkplace(id: string): Promise<DeleteOrgWorkplaceResult> {
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     const outcome = await apiFetch<{ archived: boolean }>(`/workplaces/${id}?${ORG_SCOPE}`, {

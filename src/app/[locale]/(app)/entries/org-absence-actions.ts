@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
 import { WEB_ERROR_CODE } from '@/lib/api-types'
-import { orgV2Enabled } from '@/lib/org'
 
 /**
  * **Ngày vắng bị trừ lương** — O17 REQ-3
@@ -46,7 +45,6 @@ export async function markAbsence(
 ): Promise<ActionResult> {
   const trimmed = reason.trim()
   if (!trimmed) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_ABSENCE_REASON_REQUIRED }
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     await apiFetch('/member-absences', {
@@ -63,7 +61,6 @@ export async function markAbsence(
 export async function updateAbsenceReason(id: string, reason: string): Promise<ActionResult> {
   const trimmed = reason.trim()
   if (!trimmed) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_ABSENCE_REASON_REQUIRED }
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     await apiFetch(`/member-absences/${id}`, { method: 'PUT', body: { reason: trimmed } })
@@ -75,7 +72,6 @@ export async function updateAbsenceReason(id: string, reason: string): Promise<A
 }
 
 export async function removeAbsence(id: string): Promise<ActionResult> {
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     await apiFetch(`/member-absences/${id}`, { method: 'DELETE' })

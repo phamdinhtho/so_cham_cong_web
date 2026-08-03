@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
 import { WEB_ERROR_CODE } from '@/lib/api-types'
-import { orgV2Enabled } from '@/lib/org'
 
 /**
  * Ngày chốt công **cấp tổ chức** (O13 — `../../../../../specs/org_pay_period/`).
@@ -56,17 +55,13 @@ export async function updateOrgPeriod(payPeriodEndDay: number): Promise<ActionRe
   }
 
   /*
-   * Chặn ở **server**, không phải chỉ ẩn nút ở client — cùng khuôn `assertV2()` của
+   * (Cửa chặn cờ bỏ 2026-08-03 cùng lúc xoá `orgV2Enabled()`.) Cùng khuôn `assertV2()` của
    * `org/actions.ts`. Server Action là một endpoint HTTP thật, gọi trực tiếp được.
    *
    * `PATCH /organizations` là **một trong 6 thứ nằm sau cờ** (xem `lib/org.ts`
    * `orgV2Enabled()`): CI chỉ deploy từ `main`, nên code đã ở `develop` không đồng nghĩa
    * với backend đang chạy đã có nó.
    */
-  if (!orgV2Enabled()) {
-    return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
-  }
-
   try {
     await apiFetch('/organizations', {
       method: 'PATCH',

@@ -30,10 +30,24 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   cài đặt tổ chức. Backend: 12 endpoint org trên `develop` + 6 endpoint mới ở
   `../specs/organization_foundation/`.
 
-  🔴 **Đọc `src/lib/org.ts` `orgV2Enabled()` trước khi thêm lời gọi API tổ chức.**
-  8 thứ (vai trò Kế toán, sửa cài đặt tổ chức, chuyển quyền Owner, mốc vào làm/nghỉ
-  việc, hồ sơ nhân sự, O12 công trình, O13 kỳ lương tổ chức, O17 lương tháng) nằm sau
-  env `ORG_V2_ENDPOINTS`.
+  🔴 **CỜ `orgV2Enabled()` / `ORG_V2_ENDPOINTS` ĐÃ BỊ XOÁ HẲN — 2026-08-03**
+  (quyết định chủ dự án: *"cho phép bật hoàn toàn luôn"*). Đừng đi tìm nó, và đừng
+  dựng lại một cờ thứ hai cùng loại mà không hỏi.
+
+  Trước đó **8 thứ** nằm sau cờ: vai trò Kế toán · sửa cài đặt tổ chức · chuyển quyền
+  Owner · mốc vào làm/nghỉ việc · hồ sơ nhân sự · O12 công trình · O13 kỳ lương tổ
+  chức · O17 lương tháng. Giờ web gọi thẳng cả 8.
+
+  ⚠️ **Hệ quả phải biết, vì nó không có gì báo:** cờ đó không nói về nhánh của web
+  (`develop` vs `main`) — nó trả lời *"**backend đang chạy** đã deploy nhóm endpoint đó
+  chưa?"*. CI của backend chỉ deploy từ **`main`**. Nên từ giờ:
+
+  | Endpoint | Backend chưa deploy ⇒ |
+  |---|---|
+  | `PATCH /organizations`, `transfer-ownership`, `members/:id/dates`, `members/:id/salary`, `/member-absences`, `/period-locks` | **404 thô** thay vì câu *"chưa có trên phiên bản đang chạy"* (mã `WEB_ORG_V2_REQUIRED` đã xoá cùng cờ) |
+  | `GET /organizations/members/:id` | `/org/[memberId]` ra **404** thay vì một câu giải thích |
+  | `GET /workplaces?scope=org` | 🔴 **`200 OK` kèm công trình CÁ NHÂN của người gọi** — hỏng **im lặng**, nguy hiểm nhất trong bảng này |
+  | `members/:id/dates` chưa có | mốc ngày hiện *"Chưa đặt"* thay vì ẩn mục ⇒ `org_member_profile` REQ-2.1 **mất hiệu lực** (đánh đổi đã chấp nhận) |
 
   ⚠️ **Bản trước ghi "5 thứ" và "repo này KHÔNG có hai nhánh" — SAI CẢ HAI, sửa
   2026-08-03.** Chỗ sai thứ hai nặng hơn, vì nó mô tả sai **mức rủi ro** của repo này:
@@ -172,7 +186,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   và `/slip` **loại** bản ghi của nhóm lương tháng khỏi phép tính tiền. Cộng cả hai là
   **trả lương hai lần**, và không có gì kêu vì cả hai con số đều đúng theo công thức của nó.
 
-  📌 4 endpoint mới đều **nằm sau cờ** `orgV2Enabled()` — danh sách sau cờ giờ là **8**, không phải 6.
+  📌 4 endpoint mới của O17 từng **nằm sau cờ** `orgV2Enabled()` (cờ đã xoá 2026-08-03).
 
   🔴 **Công trình / địa điểm cấp tổ chức (O12) — XONG 2026-08-02**
   (`../specs/org_workplaces/`, api 8/8 + web 10/11): danh mục ở `/settings`
@@ -194,7 +208,7 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   lặng biến mất. Đã đứt một lần thật, sửa 2026-08-02. Và hàng đang sửa **phải** nhận
   `workplace_id: entry.workplace_id`, thiếu nó là lần Lưu kế tiếp ghi `null` đè lên.
 
-  📌 O12 đặt **4** endpoint sau cờ `orgV2Enabled()` — `GET`/`POST /workplaces?scope=org`
+  📌 O12 từng đặt **4** endpoint sau cờ `orgV2Enabled()` (đã xoá) — `GET`/`POST /workplaces?scope=org`
   và `PUT`/`DELETE /workplaces/:id?scope=org`. (Backend A5 nhận `scope` trên **5** route;
   web chưa dùng `GET /workplaces/:id`.)
 
@@ -213,10 +227,42 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   `excludeFromTotalsMemberIds` của `buildTimesheetMatrix`, nên màn hình và CSV **không thể
   lệch nhau**. `org-timesheet.ts` giờ có test (18 ca) — trước đó **0**.
 
+  🔴 **Khoá sổ kỳ lương (O5b) — XONG 2026-08-03** (`../specs/org_period_lock/`, api 14/14 +
+  web 9/10, còn W10 = verify thủ công của chủ dự án). Backend có **4 endpoint mới**
+  `/period-locks` + guard `assert_period_not_locked` trên **11 đường ghi** của 3 module.
+  Web: `lib/org-period-lock.ts` · `OrgPeriodLockPanel` + `OrgPeriodLockActions` ở
+  `/overview` · Server Actions `overview/period-lock-actions.ts`.
+
+  ⚠️ **`ORG_010` là loại lỗi THỨ BA, đừng gộp với `ORG_004`/`ORG_005`.** Hai mã kia là
+  *"bạn không có quyền"*; `ORG_010` là *"kỳ đã chốt sổ"* và là **409** (xung đột trạng
+  thái) — **cùng người đó, cùng vai đó sẽ ghi được sau khi mở khoá**. Dùng chung câu chữ là
+  chỉ người dùng đi xin một quyền họ đã có.
+
+  🔴 **Kỳ đã chốt ⇒ cột `Tổng công`/`Thu nhập` đọc từ ẢNH CHỤP, nhưng ô từng ngày vẫn là số
+  tính lại.** Ảnh chụp chỉ có tổng theo người (chụp 31 ô × N người là nhân đôi cả bảng
+  công). Nên khi đơn giá đổi sau lúc chốt thì **Σ ô ngày có thể ≠ cột tổng** trên cùng một
+  bảng — đó là lý do dải cảnh báo lệch (`snapshotDrift`) là **bắt buộc**, không phải trang
+  trí. Và `snapshotDrift` **so cả `null`**: `null` một bên với `0` bên kia là *"lúc chốt
+  không tính được, giờ ra 0"* — đúng ca cần cảnh báo nhất.
+
+  ⚠️ **`<tfoot>` của ma trận CỐ Ý vẫn là số tính lại** kể cả khi đã chốt: nó là tổng của
+  **nhóm khoán** (loại nhóm lương tháng để không cộng trùng với `monthlySalaryIncome()`),
+  còn ảnh chụp gồm **cả hai** mô hình. "Sửa cho nhất quán" sẽ lặng lẽ đổi **nghĩa** dòng tổng.
+
+  ⚠️ **`/entries` dùng `isDateLocked`, `/reconcile` dùng `isPeriodLocked`** — không đổi chỗ.
+  `/entries` xem theo **ngày** và phải đọc khoá của **kỳ chứa ngày đó**
+  (`?anchor=${date}`), không phải kỳ đang chạy: mở `/entries?date=` của tháng trước là
+  chuyện bình thường.
+
+  📌 **`monthlySalaryIncome()` giờ có BẢN THỨ HAI ở backend**
+  (`period_lock/period_lock.salary.ts`) — REQ-1.4 cần công thức đó ở server để chụp số, và
+  nhóm lương tháng không có bản ghi công nên không suy ra được. **Không compiler nào bắt
+  được chỗ lệch**; thứ duy nhất giữ chúng khớp là **cùng bộ ca test**. Sửa một bên phải sửa
+  bên kia trong cùng một lượt.
+
   **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
-  **khoá sổ (O5b)** — spec đủ 3 gate, 0/24 (`../specs/org_period_lock/`) · **bảng công ký
-  được (O14)** — spec đủ 3 gate, 0/10 (`../specs/org_signable_timesheet/`) · **hồ sơ nhân
-  sự (O1)** — spec đủ 3 gate, 0/10 (`../specs/org_member_profile/`).
+  **bảng công ký được (O14)** — spec đủ 3 gate, 0/10 (`../specs/org_signable_timesheet/`) ·
+  **hồ sơ nhân sự (O1)** — spec đủ 3 gate, 0/10 (`../specs/org_member_profile/`).
 
   📌 **Xuất PNG thì web sẽ KHÔNG làm** — cần thư viện canvas ⇒ đổi ADR 001. Web dùng
   `@media print` → in ra PDF bằng chính trình duyệt; gạch đầu dòng PNG của O14 được thoả

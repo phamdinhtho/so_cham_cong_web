@@ -39,12 +39,10 @@ import s from './profile.module.css'
 export function MemberActionControls({
   member,
   role,
-  v2,
 }: {
   member: OrgMember
   /** Vai của **người đang xem**. */
   role: OrgRole
-  v2: boolean
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
@@ -95,7 +93,7 @@ export function MemberActionControls({
             disabled={pending}
             onChange={(e) => run(() => updateMemberRole(member.id, e.target.value as OrgRole))}
           >
-            {assignableRoles(v2).map((r) => (
+            {assignableRoles().map((r) => (
               <option key={r} value={r}>
                 {/*
                     ⚠️ Template literal ở đây là **cố ý và an toàn**: `<option>` phải sinh
@@ -130,7 +128,7 @@ export function MemberActionControls({
       ) : null}
 
       {/* Mốc ngày: **chỉ Chủ**, và chỉ khi backend đang chạy đã có `PATCH .../dates`. */}
-      {owner && v2 ? (
+      {owner ? (
         <>
           <label className={s.actionField}>
             {t('fieldJoinedAt')}

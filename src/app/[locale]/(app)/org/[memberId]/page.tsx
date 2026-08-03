@@ -9,7 +9,6 @@ import {
   canSeeMoney,
   orgPayPeriodEndDay,
   orgStandardWorkDays,
-  orgV2Enabled,
   type OrgMember,
   type OrgMembership,
 } from '@/lib/org'
@@ -114,7 +113,6 @@ export default async function OrgMemberProfilePage({
   }
 
   const role = membership.role
-  const v2 = orgV2Enabled()
 
   /*
    * ══════════════════════════════════════════════════════════════════════════════
@@ -154,24 +152,17 @@ export default async function OrgMemberProfilePage({
     fetched = await requireSession(locale, () =>
       Promise.all([
         /*
-         * 🔴 **Rẽ theo cờ v2, không gọi thẳng `GET /members/:id`.**
+         * ⚠️ **Trang này đòi backend đang chạy PHẢI có `GET /organizations/members/:id`.**
          *
-         * Endpoint đó nằm sau `orgV2Enabled()` (xem danh sách 8 thứ trong `lib/org.ts`),
-         * nên trên backend **đang chạy** nó có thể chưa tồn tại — và một route không tồn
-         * tại trả 404 của Express, tức không phân biệt được với `ORG_006` *"nhân sự này
-         * không thuộc tổ chức"*. Hai câu trả lời khác nhau cho cùng một mã.
+         * Tới 2026-08-03 lời gọi này rẽ theo cờ `orgV2Enabled()`, có nhánh dự phòng đọc
+         * cùng shape từ `GET /organizations/members` — vì endpoint chi tiết nằm sau cờ và
+         * một route chưa deploy trả **404 của Express**, không phân biệt được với `ORG_006`
+         * *"nhân sự này không thuộc tổ chức"*.
          *
-         * Nhánh dự phòng đọc **cùng một shape** từ `GET /organizations/members` — theo
-         * đúng đính chính tiền đề của `requirements.md`: `get_detail()` gọi cùng
-         * `to_member_response()` với một dòng của danh sách, **không** mang thêm field
-         * nào. Nên trang không mất dữ liệu gì khi rơi vào nhánh này; nó chỉ thôi được
-         * backend chặn hộ (REQ-1.1 đã tự lo ở trên).
+         * Cờ đã bị xoá (quyết định chủ dự án), nên nhánh dự phòng đi theo. Hệ quả còn lại:
+         * nếu backend chưa deploy thì trang này ra **404 thay vì một câu giải thích**.
          */
-        v2
-          ? apiFetch<OrgMember>(`/organizations/members/${memberId}`)
-          : apiFetch<OrgMember[]>('/organizations/members').then(
-              (list) => list.find((m) => m.id === memberId) ?? null,
-            ),
+        apiFetch<OrgMember>(`/organizations/members/${memberId}`),
         apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
         apiFetch<OrgWorkType[]>('/work-types?scope=org'),
         /*
@@ -245,7 +236,7 @@ export default async function OrgMemberProfilePage({
   const [member, entries, orgWorkTypes, memberRates, absences, advances, allowances, activity] =
     fetched
 
-  // Nhánh dự phòng trả `null` khi id không có trong danh sách — cùng nghĩa `ORG_006`.
+  // `apiFetch` da nem voi ORG_006; guard nay chi de kieu khong the la `null`.
   if (!member) notFound()
 
   /*
@@ -280,11 +271,11 @@ export default async function OrgMemberProfilePage({
         nextHref={`/org/${member.id}?anchor=${nextSpan.start}`}
       />
 
-      <MemberIdentityCard locale={locale} member={member} v2={v2} />
+      <MemberIdentityCard locale={locale} member={member} />
 
       {/* Chuyển quyền Chủ **cố ý không có** ở đây (cùng lý do nút gỡ): nó không đảo
           ngược được từ phía người bấm. Nó vẫn ở `/org`. */}
-      <MemberActions locale={locale} member={member} role={role} v2={v2} />
+      <MemberActions locale={locale} member={member} role={role} />
 
       <MemberPeriodWork
         locale={locale}

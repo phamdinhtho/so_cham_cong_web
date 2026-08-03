@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
 import { WEB_ERROR_CODE } from '@/lib/api-types'
-import { orgV2Enabled, type SalaryModel } from '@/lib/org'
+import type { SalaryModel } from '@/lib/org'
 
 /**
  * Mô hình lương của từng nhân sự + số ngày công chuẩn của tổ chức — O17
@@ -50,7 +50,6 @@ export async function updateMemberSalary(
   if (salaryModel === 'MONTHLY' && !(typeof baseSalary === 'number' && baseSalary > 0)) {
     return { ok: false, errorCode: WEB_ERROR_CODE.ORG_SALARY_BASE_REQUIRED }
   }
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     await apiFetch(`/organizations/members/${memberId}/salary`, {
@@ -77,7 +76,6 @@ export async function updateStandardWorkDays(days: number): Promise<ActionResult
   if (!Number.isInteger(days) || days < 1 || days > 31) {
     return { ok: false, errorCode: WEB_ERROR_CODE.ORG_PERIOD_INVALID }
   }
-  if (!orgV2Enabled()) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_V2_REQUIRED }
 
   try {
     await apiFetch('/organizations', {

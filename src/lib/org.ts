@@ -7,59 +7,14 @@
  */
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 🔴 Cờ v2 — đọc mục này TRƯỚC khi thêm bất kỳ lời gọi API tổ chức nào
-// ─────────────────────────────────────────────────────────────────────────────
-/**
- * 🔴 **Ý nghĩa của cờ này ĐÃ ĐỔI ngày 2026-07-31 — đọc lại nếu bạn nhớ bản cũ.**
- *
- * Bản cũ chia *"có trên `develop`"* vs *"chỉ có trên `v2`"*, vì web không có nhánh
- * v1/v2 nên chỉ gọi được thứ đã ở `develop`. **Ranh giới đó không còn tồn tại**: chủ dự
- * án đã chốt merge `v2` → `develop`, nên **mọi** endpoint tổ chức giờ đều ở `develop`.
- *
- * Nhưng cờ **vẫn cần**, và câu hỏi nó trả lời đã hẹp lại thành một câu chính xác hơn:
- *
- * > **Backend ĐANG CHẠY (đã deploy) có những endpoint đó chưa?**
- *
- * Lý do nó vẫn chưa vô nghĩa: `.gitlab-ci.yml` chỉ deploy từ **`main`**
- * (`rules: if $CI_COMMIT_BRANCH == 'main'`), mà `main` nghĩa là *"đã lên production"*
- * và ta **chưa** chạm tới nó. Nên code đã ở `develop` **không** đồng nghĩa với đang
- * chạy trên server mà web gọi tới.
- *
- * **8** thứ nằm sau cờ (was 6 — O17 thêm 2 vào 2026-08-02): vai trò `ACCOUNTANT` ·
- * `PATCH /organizations` · `POST /organizations/transfer-ownership` ·
- * `PATCH /members/:id/dates` · `GET /members/:id` · `GET /entry-audit-logs` ·
- * 🆕 `PATCH /members/:id/salary` · 🆕 **toàn bộ `/member-absences`** (endpoint MỚI,
- * nên backend đang chạy chắc chắn chưa có).
- *
- * ⚠️ **Không phải cờ bật/tắt tính năng cho người dùng.** Bật khi backend đang chạy thật
- * sự đã có chúng; bật sớm là hiện nút mà bấm vào **404 thật**.
- *
- * Vì sao **một** cờ chứ không phải sáu: cả 6 tới **cùng lúc** (cùng một lần deploy), nên
- * nhiều cờ chỉ tạo ra các tổ hợp trạng thái **không tồn tại trên thực tế** mà vẫn phải
- * test.
- *
- * 📌 Ba thứ của **O2** (loại công / đơn giá theo người / phụ cấp cấp tổ chức) **KHÔNG**
- * nằm sau cờ này — chúng dùng route đã có (`?scope=org`), nên nếu backend đang chạy
- * chưa có chúng thì lỗi là **400/404 của một route tồn tại**, không phải route thiếu.
- * Nếu về sau cần gate cả O2 thì phải là một cờ **thứ hai**, đừng mở rộng cờ này.
- *
- * Đọc `process.env` **phía server** (không `NEXT_PUBLIC_`): giá trị đi vào client qua
- * **prop**, để không có hai nguồn sự thật.
- */
-export function orgV2Enabled(): boolean {
-  return process.env.ORG_V2_ENDPOINTS === '1'
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Kiểu dữ liệu — khớp response của backend
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type OrgSize = 'SMALL' | 'MEDIUM' | 'LARGE'
 
 /**
- * `ACCOUNTANT` (Kế toán) **chỉ có trên backend `v2`** — xem `orgV2Enabled()`.
- * Vẫn khai ở đây để bảng đọc được dữ liệu cũ/mới bằng cùng một kiểu; chỗ **chọn**
- * vai trò mới là chỗ phải hỏi cờ.
+ * `ACCOUNTANT` (Kế toán) — trước 2026-08-03 vai này nằm sau cờ `orgV2Enabled()` vì
+ * backend đang chạy có thể chưa biết nó. Cờ đã bị xoá; vai này giờ luôn chọn được.
  */
 export type OrgRole = 'OWNER' | 'MANAGER' | 'ACCOUNTANT' | 'MEMBER'
 
@@ -240,9 +195,13 @@ export const isOwner = (role: OrgRole) => role === 'OWNER'
  * `OWNER` **không** có trong danh sách một cách cố ý — nâng người lên Owner phải
  * qua `POST /organizations/transfer-ownership` vì nó đổi **hai** hàng trong **một**
  * giao dịch. Cho chọn ở đây là mời gọi trạng thái *2 Owner hoặc 0 Owner*.
+ *
+ * 📌 **Bỏ tham số `v2: boolean` ngày 2026-08-03** cùng lúc xoá cờ `orgV2Enabled()` —
+ * `ACCOUNTANT` giờ luôn chọn được. Bản trước trả `['MEMBER','MANAGER']` khi cờ tắt, vì
+ * backend đang chạy có thể chưa biết vai Kế toán.
  */
-export function assignableRoles(v2: boolean): OrgRole[] {
-  return v2 ? ['MEMBER', 'MANAGER', 'ACCOUNTANT'] : ['MEMBER', 'MANAGER']
+export function assignableRoles(): OrgRole[] {
+  return ['MEMBER', 'MANAGER', 'ACCOUNTANT']
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -336,7 +295,6 @@ export function computeOrgAlerts(
   organization: Organization,
   /** Vai trò của **người đang xem** — Member không thấy cảnh báo quản lý nào. */
   role: OrgRole,
-  v2: boolean,
 ): OrgAlert[] {
   const alerts: OrgAlert[] = []
   if (!canManageMembers(role)) return alerts
@@ -354,11 +312,11 @@ export function computeOrgAlerts(
   if (expired.length > 0) alerts.push({ key: 'alertInviteExpired', count: expired.length })
 
   // Không ai đủ điều kiện nhận quyền Owner → tổ chức không có đường chuyển quyền
-  // nếu Owner rời đi. Chỉ đúng khi đã có `v2` (endpoint chuyển quyền ở đó).
+  // nếu Owner rời đi.
   const successors = members.filter(
     (m) => m.role !== 'OWNER' && m.has_account && m.status === 'ACTIVE',
   )
-  if (isOwner(role) && v2 && successors.length === 0) alerts.push({ key: 'alertNoSuccessor' })
+  if (isOwner(role) && successors.length === 0) alerts.push({ key: 'alertNoSuccessor' })
 
   return alerts
 }

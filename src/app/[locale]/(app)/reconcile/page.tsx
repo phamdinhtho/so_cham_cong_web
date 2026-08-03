@@ -11,6 +11,7 @@ import {
   type OrgMembership,
 } from '@/lib/org'
 import type { OrgAbsence } from '@/lib/org-absences'
+import type { PeriodLock } from '@/lib/org-period-lock'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
@@ -222,7 +223,7 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
    * bắt lỗi là ba bước để đạt cùng kết quả — và bước giữa ghi một dòng lỗi vào log mỗi
    * lần Quản lý mở trang, làm nhiễu đúng chỗ ta cần đọc khi có sự cố thật.
    */
-  const [members, entries, workTypes, memberRates, allowances, advances, absences] = await requireSession(
+  const [members, entries, workTypes, memberRates, allowances, advances, absences, periodLock] = await requireSession(
     locale,
     () =>
       Promise.all([
@@ -249,6 +250,18 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
          * *"người này vắng mấy ngày"*, thứ họ có quyền và có lý do để biết.
          */
         apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
+        /*
+         * Lời gọi **thứ tám, thêm cho O5b** — trạng thái khoá sổ của kỳ (REQ-6.1).
+         *
+         * ⚪ **KHÔNG** gate theo `withMoney`, cùng lý do như ngày vắng ngay trên: trạng thái
+         * khoá không phải dữ liệu tiền, và Quản lý cần biết để không gõ vào một kỳ đã chốt.
+         *
+         * `.catch(() => null)` chỉ cho đường **đọc** — backend chưa deploy (404) và "kỳ này
+         * chưa khoá" phải cho cùng kết quả `null`, nếu không cả trang `/reconcile` vỡ.
+         */
+        apiFetch<PeriodLock | null>(`/period-locks/current?anchor=${span.start}`).catch(
+          () => null,
+        ),
       ]),
   )
 
@@ -275,6 +288,7 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
       absences={absences}
       standardWorkDays={orgStandardWorkDays(membership)}
       defaultDate={defaultDate}
+      periodLock={periodLock}
     />
   )
 }

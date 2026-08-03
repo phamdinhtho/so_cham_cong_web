@@ -58,7 +58,6 @@ export function OrgPanel({
   role,
   members,
   todayIso,
-  v2,
 }: {
   locale: string
   organization: Organization
@@ -67,8 +66,6 @@ export function OrgPanel({
   members: OrgMember[]
   /** `yyyy-MM-dd` theo giờ địa phương, tính ở server để không lệch giữa 2 phía. */
   todayIso: string
-  /** Backend đang chạy đã có nhánh `v2` chưa — xem `src/lib/org.ts`. */
-  v2: boolean
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
@@ -138,7 +135,7 @@ export function OrgPanel({
    * cho dashboard sẽ làm hai bên trôi lệch: dashboard báo "3 người chưa được mời" mà
    * mở `/org` ra thấy số khác — hoặc tệ hơn, dashboard im lặng về việc `/org` đang báo.
    */
-  const alerts = computeOrgAlerts(members, organization, role, v2)
+  const alerts = computeOrgAlerts(members, organization, role)
 
   return (
     <div className={s.wrap}>
@@ -188,17 +185,10 @@ export function OrgPanel({
           <span className={s.metricValue}>{num.format(counts.pendingInvites)}</span>
           <span className={s.metricLabel}>{t('metricPending')}</span>
         </li>
-        {/*
-          Chỉ hiện khi có `v2`: trên `develop` backend **không trả** `left_at`, nên
-          con số này luôn là 0 — và một ô "Đã nghỉ: 0" trông như một sự thật, chứ
-          không như một trường chưa tồn tại.
-        */}
-        {v2 && (
-          <li>
-            <span className={s.metricValue}>{num.format(counts.leftCount)}</span>
-            <span className={s.metricLabel}>{t('metricLeft')}</span>
-          </li>
-        )}
+        <li>
+          <span className={s.metricValue}>{num.format(counts.leftCount)}</span>
+          <span className={s.metricLabel}>{t('metricLeft')}</span>
+        </li>
       </ul>
 
       {alerts.length > 0 && (
@@ -302,7 +292,7 @@ export function OrgPanel({
                 <th scope="col">{t('colMember')}</th>
                 <th scope="col">{t('colRole')}</th>
                 <th scope="col">{t('colStatus')}</th>
-                {v2 && <th scope="col">{t('colDates')}</th>}
+                <th scope="col">{t('colDates')}</th>
                 <th scope="col">{t('colInvite')}</th>
                 {canManage && <th scope="col">{t('colActions')}</th>}
               </tr>
@@ -360,7 +350,7 @@ export function OrgPanel({
                             run(m.id, () => updateMemberRole(m.id, e.target.value as OrgRole))
                           }
                         >
-                          {assignableRoles(v2).map((r) => (
+                          {assignableRoles().map((r) => (
                             <option key={r} value={r}>
                               {t(`role.${r}`)}
                             </option>
@@ -393,67 +383,65 @@ export function OrgPanel({
                       )}
                     </td>
 
-                    {v2 && (
-                      <td>
-                        {datesFor === m.id ? (
-                          <div className={s.datesEdit}>
-                            <label>
-                              {t('fieldJoinedAt')}
-                              <input
-                                type="date"
-                                value={joinedAt}
-                                onChange={(e) => setJoinedAt(e.target.value)}
-                              />
-                            </label>
-                            <label>
-                              {t('fieldLeftAt')}
-                              <input
-                                type="date"
-                                value={leftAt}
-                                onChange={(e) => setLeftAt(e.target.value)}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              className={s.primary}
-                              disabled={rowBusy}
-                              onClick={() =>
-                                run(
-                                  m.id,
-                                  () =>
-                                    updateMemberDates(m.id, {
-                                      // Ô rỗng = **xoá mốc** (`null`), không phải
-                                      // "không đổi". Người dùng xoá nội dung ô là
-                                      // đang cố ý bỏ mốc — gửi `undefined` ở đây
-                                      // biến hành động đó thành không-làm-gì.
-                                      joined_at: joinedAt || null,
-                                      left_at: leftAt || null,
-                                    }),
-                                  () => setDatesFor(null),
-                                )
-                              }
-                            >
-                              {t('save')}
-                            </button>
-                          </div>
-                        ) : (
+                    <td>
+                      {datesFor === m.id ? (
+                        <div className={s.datesEdit}>
+                          <label>
+                            {t('fieldJoinedAt')}
+                            <input
+                              type="date"
+                              value={joinedAt}
+                              onChange={(e) => setJoinedAt(e.target.value)}
+                            />
+                          </label>
+                          <label>
+                            {t('fieldLeftAt')}
+                            <input
+                              type="date"
+                              value={leftAt}
+                              onChange={(e) => setLeftAt(e.target.value)}
+                            />
+                          </label>
                           <button
                             type="button"
-                            className={s.linkish}
-                            disabled={!owner}
-                            onClick={() => {
-                              setJoinedAt(m.joined_at ?? '')
-                              setLeftAt(m.left_at ?? '')
-                              setDatesFor(m.id)
-                            }}
+                            className={s.primary}
+                            disabled={rowBusy}
+                            onClick={() =>
+                              run(
+                                m.id,
+                                () =>
+                                  updateMemberDates(m.id, {
+                                    // Ô rỗng = **xoá mốc** (`null`), không phải
+                                    // "không đổi". Người dùng xoá nội dung ô là
+                                    // đang cố ý bỏ mốc — gửi `undefined` ở đây
+                                    // biến hành động đó thành không-làm-gì.
+                                    joined_at: joinedAt || null,
+                                    left_at: leftAt || null,
+                                  }),
+                                () => setDatesFor(null),
+                              )
+                            }
                           >
-                            {m.joined_at || m.left_at
-                              ? `${m.joined_at ?? '—'} → ${m.left_at ?? '—'}`
-                              : t('datesUnset')}
+                            {t('save')}
                           </button>
-                        )}
-                      </td>
-                    )}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.linkish}
+                          disabled={!owner}
+                          onClick={() => {
+                            setJoinedAt(m.joined_at ?? '')
+                            setLeftAt(m.left_at ?? '')
+                            setDatesFor(m.id)
+                          }}
+                        >
+                          {m.joined_at || m.left_at
+                            ? `${m.joined_at ?? '—'} → ${m.left_at ?? '—'}`
+                            : t('datesUnset')}
+                        </button>
+                      )}
+                    </td>
 
                     <td>
                       {m.pending_invite ? (
@@ -530,7 +518,7 @@ export function OrgPanel({
                             >
                               {t('remove')}
                             </button>
-                            {owner && v2 && m.has_account && m.status === 'ACTIVE' && (
+                            {owner && m.has_account && m.status === 'ACTIVE' && (
                               <button
                                 type="button"
                                 className={s.linkish}
@@ -682,79 +670,68 @@ export function OrgPanel({
         <section className={s.section} aria-labelledby={`${uid}-settings`}>
           <h2 id={`${uid}-settings`}>{t('settingsTitle')}</h2>
 
-          {!v2 ? (
-            // Không hiện form vô dụng: mọi field ở đây đều đi qua `PATCH
-            // /organizations`, endpoint chỉ có trên `v2`. Hiện form rồi báo lỗi khi
-            // bấm Lưu là tệ hơn nói trước.
-            <p className={s.hint}>{t('settingsNeedsV2')}</p>
-          ) : (
-            <>
-              <label className={s.field} htmlFor={`${uid}-oname`}>
-                {t('fieldName')}
-                <input
-                  id={`${uid}-oname`}
-                  value={orgName}
-                  onChange={(e) => setOrgName(e.target.value)}
-                  maxLength={100}
-                />
-              </label>
+            <label className={s.field} htmlFor={`${uid}-oname`}>
+              {t('fieldName')}
+              <input
+                id={`${uid}-oname`}
+                value={orgName}
+                onChange={(e) => setOrgName(e.target.value)}
+                maxLength={100}
+              />
+            </label>
 
-              <label className={s.field} htmlFor={`${uid}-osize`}>
-                {t('fieldSize')}
-                <select
-                  id={`${uid}-osize`}
-                  value={orgSize}
-                  onChange={(e) => setOrgSize(e.target.value as OrgSize)}
-                >
-                  {SIZES.map((option) => (
-                    <option key={option} value={option}>
-                      {t(`size.${option}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <label className={s.field} htmlFor={`${uid}-osize`}>
+              {t('fieldSize')}
+              <select
+                id={`${uid}-osize`}
+                value={orgSize}
+                onChange={(e) => setOrgSize(e.target.value as OrgSize)}
+              >
+                {SIZES.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`size.${option}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-              <div className={s.rowButtons}>
-                <button
-                  type="button"
-                  className={s.primary}
-                  disabled={
-                    pending ||
-                    !orgName.trim() ||
-                    (orgName.trim() === organization.name && orgSize === organization.size)
-                  }
-                  onClick={() =>
-                    run('settings', () =>
-                      updateOrgSettings({
-                        // Chỉ gửi field thật sự đổi — xem ghi chú PATCH ở actions.ts.
-                        ...(orgName.trim() !== organization.name ? { name: orgName } : {}),
-                        ...(orgSize !== organization.size ? { size: orgSize } : {}),
-                      }),
-                    )
-                  }
-                >
-                  {t('save')}
-                </button>
-              </div>
+            <div className={s.rowButtons}>
+              <button
+                type="button"
+                className={s.primary}
+                disabled={
+                  pending ||
+                  !orgName.trim() ||
+                  (orgName.trim() === organization.name && orgSize === organization.size)
+                }
+                onClick={() =>
+                  run('settings', () =>
+                    updateOrgSettings({
+                      // Chỉ gửi field thật sự đổi — xem ghi chú PATCH ở actions.ts.
+                      ...(orgName.trim() !== organization.name ? { name: orgName } : {}),
+                      ...(orgSize !== organization.size ? { size: orgSize } : {}),
+                    }),
+                  )
+                }
+              >
+                {t('save')}
+              </button>
+            </div>
 
-              <label className={s.switchRow}>
-                <input
-                  type="checkbox"
-                  checked={organization.require_approval}
-                  disabled={busy === 'approval' && pending}
-                  onChange={(e) =>
-                    run('approval', () => updateOrgSettings({ require_approval: e.target.checked }))
-                  }
-                />
-                <span>{t('requireApprovalLabel')}</span>
-              </label>
-              <p className={s.hint}>{t('requireApprovalHint')}</p>
-            </>
-          )}
+            <label className={s.switchRow}>
+              <input
+                type="checkbox"
+                checked={organization.require_approval}
+                disabled={busy === 'approval' && pending}
+                onChange={(e) =>
+                  run('approval', () => updateOrgSettings({ require_approval: e.target.checked }))
+                }
+              />
+              <span>{t('requireApprovalLabel')}</span>
+            </label>
+            <p className={s.hint}>{t('requireApprovalHint')}</p>
         </section>
       )}
-
-      {!v2 && <p className={s.foot}>{t('v2Footnote')}</p>}
     </div>
   )
 }
