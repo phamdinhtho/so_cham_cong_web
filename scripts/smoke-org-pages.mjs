@@ -166,15 +166,28 @@ async function main() {
     throw new Error('Không có bản ghi công cấp tổ chức nào — hãy chạy seed-o19-demo.js trước')
 
   /*
+   * 🔴 `parseAnchor()` của web **chỉ** nhận đúng `yyyy-MM-dd`; mọi thứ khác nó **âm thầm**
+   * rơi về kỳ chứa hôm nay. Mà `pg` parse cột `date` thành **Date object**, nên
+   * `?anchor=${anchor}` gửi đi "Wed Jul 15 2026 00:00:00 GMT+0700 (…)" — không khớp regex,
+   * và ca kiểm chạy trên kỳ hôm nay thay vì kỳ có dữ liệu. Không đỏ, chỉ thôi kiểm gì nữa:
+   * đúng kiểu hỏng mà ghi chú "neo kỳ vào DỮ LIỆU" ở trên sinh ra để chống.
+   */
+  const anchorIso =
+    anchor instanceof Date
+      ? `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, '0')}-${String(
+          anchor.getDate(),
+        ).padStart(2, '0')}`
+      : String(anchor).slice(0, 10)
+
+  /*
    * O13 — ngày chốt công GỐC. Phải trả lại trong `finally`, cùng khuôn với việc trả
    * vai Owner: bỏ lại `25` trong UAT sẽ làm **mọi** ca kiểm khác của file này lệch kỳ,
    * và chúng sẽ đỏ ở những chỗ không liên quan gì tới O13.
    */
   /** Hoisted: `finally` phải dọn được dù `try` đã ném giữa chừng. */
   let subjectId = null
-  const originalPeriod = (
-    await db.query(`SELECT pay_period_end_day FROM organizations LIMIT 1`)
-  ).rows[0]?.pay_period_end_day
+  const originalPeriod = (await db.query(`SELECT pay_period_end_day FROM organizations LIMIT 1`))
+    .rows[0]?.pay_period_end_day
   const setPeriod = (day) => db.query(`UPDATE organizations SET pay_period_end_day = $1`, [day])
 
   /*
@@ -677,15 +690,25 @@ async function main() {
       ok('Chủ: tải được CSV (200)', owner_csv.status === 200, `status=${owner_csv.status}`)
       ok('…content-type là text/csv', owner_csv.type.includes('text/csv'), owner_csv.type)
       ok('…là một lượt TẢI FILE (attachment)', owner_csv.disp.includes('attachment'))
-      ok('…tên file không dấu, mang khoảng ngày', /bang-cong-\d{4}-\d{2}-\d{2}-den-/.test(owner_csv.disp), owner_csv.disp)
+      ok(
+        '…tên file không dấu, mang khoảng ngày',
+        /bang-cong-\d{4}-\d{2}-\d{2}-den-/.test(owner_csv.disp),
+        owner_csv.disp,
+      )
       ok('…có BOM UTF-8 (Excel Windows đọc đúng tiếng Việt)', owner_csv.bom)
-      ok('…có hàng "Tổng theo ngày" (REQ-8, thứ màn hình cố ý để dành cho O5)', owner_csv.text.includes('Tổng theo ngày'))
+      ok(
+        '…có hàng "Tổng theo ngày" (REQ-8, thứ màn hình cố ý để dành cho O5)',
+        owner_csv.text.includes('Tổng theo ngày'),
+      )
       ok('…có hàng "Tổng cộng"', owner_csv.text.includes('Tổng cộng'))
 
       // 🔴 Ca bảo mật — không có backend nào enforce hộ.
       await set_role('MANAGER')
       const ovMgr = textOf((await page(`/overview?anchor=${ANCHOR}`, token)).html)
-      ok('Quản lý: KHÔNG có nút xuất (không thuộc ROLES_THAT_CAN_EXPORT)', !ovMgr.includes('Xuất bảng công'))
+      ok(
+        'Quản lý: KHÔNG có nút xuất (không thuộc ROLES_THAT_CAN_EXPORT)',
+        !ovMgr.includes('Xuất bảng công'),
+      )
       const mgr_csv = await csvGet(`locale=vi&anchor=${ANCHOR}`)
       ok(
         '🔴 Quản lý gõ THẲNG URL → 403, KHÔNG tải được bảng công',
@@ -699,7 +722,11 @@ async function main() {
 
       await set_role('ACCOUNTANT')
       const acc_csv = await csvGet(`locale=vi&anchor=${ANCHOR}`)
-      ok('Kế toán: tải được (ROLES_THAT_CAN_EXPORT có ACCOUNTANT)', acc_csv.status === 200, `status=${acc_csv.status}`)
+      ok(
+        'Kế toán: tải được (ROLES_THAT_CAN_EXPORT có ACCOUNTANT)',
+        acc_csv.status === 200,
+        `status=${acc_csv.status}`,
+      )
 
       // REQ-1.2 — kỳ rỗng vẫn xuất được: "không ai làm" là sự thật cần chứng minh.
       await set_role('OWNER')
@@ -751,13 +778,19 @@ async function main() {
           const c = text[i]
           if (q) {
             if (c === '"') {
-              if (text[i + 1] === '"') { row[row.length - 1] += '"'; i++ } else q = false
+              if (text[i + 1] === '"') {
+                row[row.length - 1] += '"'
+                i++
+              } else q = false
             } else row[row.length - 1] += c
           } else if (c === '"') q = true
           else if (c === ',') row.push('')
-          else if (c === '\r') { /* bỏ */ }
-          else if (c === '\n') { rows.push(row); row = [''] }
-          else row[row.length - 1] += c
+          else if (c === '\r') {
+            /* bỏ */
+          } else if (c === '\n') {
+            rows.push(row)
+            row = ['']
+          } else row[row.length - 1] += c
         }
         if (row.length > 1 || row[0] !== '') rows.push(row)
         return rows
@@ -769,7 +802,11 @@ async function main() {
 
       const rows = parseCsv(csv.text).filter((r) => r.length > 1 || r[0] !== '')
       const widths = [...new Set(rows.map((r) => r.length))]
-      ok('…MỌI hàng cùng số cột — không lệch cột', widths.length === 1, `số cột thấy được: ${widths.join('/')}`)
+      ok(
+        '…MỌI hàng cùng số cột — không lệch cột',
+        widths.length === 1,
+        `số cột thấy được: ${widths.join('/')}`,
+      )
       ok('…đúng 10 cột theo design', rows[0]?.length === 10, `header có ${rows[0]?.length} cột`)
       ok(
         '…không rò chữ "undefined"/"null" vào file (dòng thiếu ngày/chủ thể phải ra ô TRỐNG)',
@@ -777,7 +814,11 @@ async function main() {
       )
 
       const bad = await rawGet('/bff/export/activity-csv?locale=vi')
-      ok('thiếu khoảng ngày → 400 chặn ở web, không để backend trả 400 thô', bad.status === 400, `status=${bad.status}`)
+      ok(
+        'thiếu khoảng ngày → 400 chặn ở web, không để backend trả 400 thô',
+        bad.status === 400,
+        `status=${bad.status}`,
+      )
     }
 
     // ── T20 · gác phiên ở (app) ───────────────────────────────────────────────
@@ -789,9 +830,136 @@ async function main() {
     {
       const noAuth = await fetch(`${WEB}/entries`, { redirect: 'manual' })
       const loc = noAuth.headers.get('location') ?? ''
-      ok('chưa đăng nhập vào /entries → bị đẩy đi, KHÔNG trả 200', [302, 307, 308].includes(noAuth.status), `status=${noAuth.status}`)
+      ok(
+        'chưa đăng nhập vào /entries → bị đẩy đi, KHÔNG trả 200',
+        [302, 307, 308].includes(noAuth.status),
+        `status=${noAuth.status}`,
+      )
       ok('…đích là /login', loc.includes('/login'), loc || '(không có Location)')
     }
+
+    // ── /overview/print — bản in bảng công ký được (O14) ─────────────────────
+    /*
+     * 🔴 **Ca đáng giá nhất của cả khối này là ca ẩn tiền**, và nó phải assert trên **HTML
+     * THÔ**, không trên `textOf()`: điều duy nhất phân biệt *che* với *không tính* là con
+     * số có nằm trong nguồn trang hay không. Ẩn ở tầng render thì `textOf` sạch mà HTML
+     * vẫn còn tiền — đúng cái rò rỉ mà công tắc này tồn tại để chặn.
+     *
+     * ⚠️ **Đừng assert "HTML không chứa chuỗi «Thu nhập»"** (đo được 2026-08-03): nhãn đó
+     * **luôn** có mặt ~5 lần trên **mọi** trang `(app)` vì nằm trong payload
+     * `clientMessages` của `[locale]/layout.tsx`. Ca như vậy sẽ đỏ mà không có bug nào.
+     * Cách đúng: lấy **chính những số tiền** xuất hiện ở bản đủ, rồi đòi chúng **biến mất**
+     * ở bản ẩn.
+     *
+     * ⚠️ **Mọi assert PHỦ ĐỊNH ở đây đều phải kèm `moneyInFull.length > 0`.** Nếu không,
+     * một trang trả 500 sẽ làm `moneyInFull` rỗng và **mọi** ca "không có số tiền" **xanh
+     * hết** — đã gặp thật ngay lượt chạy đầu 2026-08-03. Một ca kiểm xanh vì thôi kiểm gì
+     * nữa còn tệ hơn không có ca kiểm.
+     */
+    console.log('\n── /overview/print · Chủ ──')
+    await set_role('OWNER')
+    const printUrl = `/overview/print?anchor=${anchorIso}`
+    const doc = await page(printUrl, token)
+    const docText = textOf(doc.html)
+    ok('200', doc.status === 200, `status=${doc.status}`)
+    ok('có đầu phiếu "BẢNG CÔNG"', docText.includes('BẢNG CÔNG'))
+    ok('có kỳ + khoảng ngày (REQ-1.1)', /Kỳ:\s*\d/.test(docText))
+    // REQ-1.2 — chữ NẰM TRÊN CHỨNG TỪ (chốt OQ-3). Đổi nó là đổi tờ giấy hai bên đã ký.
+    ok('có chỗ ký "Bên giao việc"', docText.includes('Bên giao việc'))
+    ok('có chỗ ký "Bên nhận việc"', docText.includes('Bên nhận việc'))
+    ok('có dòng ngày tháng để ký', docText.includes('Ngày'))
+
+    // Những số tiền THẬT của bản đủ — dùng làm mồi cho ca ẩn tiền bên dưới.
+    const moneyInFull = [...new Set(docText.match(/\d{1,3}(?:\.\d{3})+/g) ?? [])]
+    ok('bản đủ CÓ số tiền', moneyInFull.length > 0, `tìm thấy ${moneyInFull.length} cụm`)
+    ok('bản đủ có cột "Thu nhập"', docText.includes('Thu nhập'))
+
+    console.log('\n── /overview/print · Chủ + ẩn tiền (?money=off) ──')
+    const off = await page(`${printUrl}&money=off`, token)
+    const offText = textOf(off.html)
+    ok('200', off.status === 200, `status=${off.status}`)
+    const leaked = moneyInFull.filter((m) => off.html.includes(m))
+    ok(
+      '🔴 số tiền KHÔNG TỒN TẠI trong HTML (không chỉ ẩn trên màn hình)',
+      moneyInFull.length > 0 && leaked.length === 0,
+      `còn sót: ${leaked.join(', ')}`,
+    )
+    // REQ-2 — ẩn tiền KHÔNG được kéo theo cột công: tờ giấy vẫn phải đối chiếu được ngày.
+    ok('vẫn còn dòng "Tổng cộng" (REQ-2)', offText.includes('Tổng cộng'))
+    ok('vẫn còn cột "Tổng công" (REQ-2)', offText.includes('Tổng công'))
+    // REQ-2.1 — nói ra, để người nhận không đọc thành "tổ chức trả 0 đồng".
+    ok('có câu "bản này không có số tiền" (REQ-2.1)', offText.includes('không có số tiền'))
+    ok('vẫn có chỗ ký', offText.includes('Bên giao việc'))
+
+    console.log('\n── /overview/print · Kế toán ──')
+    await set_role('ACCOUNTANT')
+    const docAcc = await page(printUrl, token)
+    ok('200', docAcc.status === 200, `status=${docAcc.status}`)
+    ok(
+      'Kế toán xem được bản ĐỦ (có tiền)',
+      moneyInFull.some((m) => docAcc.html.includes(m)),
+    )
+
+    console.log('\n── /overview/print · Quản lý ──')
+    await set_role('MANAGER')
+    /*
+     * 🔴 Chốt OQ-2: Quản lý **mở được** (họ là người đối soát ngày công với thợ), nhưng
+     * **cả hai** URL đều không được có tiền — kể cả URL **không** có `money=off`. Nếu chỉ
+     * kiểm URL có `money=off` thì một lỗi `withMoney: canSeeMoney(role)` sẽ **lọt**: nó
+     * chỉ rò ở đúng URL mặc định, tức URL mà link ở `/overview` sinh ra.
+     */
+    for (const [label, url] of [
+      ['URL mặc định', printUrl],
+      ['URL ?money=off', `${printUrl}&money=off`],
+    ]) {
+      const mgr = await page(url, token)
+      const mgrLeak = moneyInFull.filter((m) => mgr.html.includes(m))
+      ok(`Quản lý mở được (${label})`, mgr.status === 200, `status=${mgr.status}`)
+      ok(
+        `🔴 Quản lý: HTML không có số tiền (${label})`,
+        moneyInFull.length > 0 && mgrLeak.length === 0,
+        `còn sót: ${mgrLeak.join(', ')}`,
+      )
+      ok(`Quản lý vẫn thấy chỗ ký (${label})`, textOf(mgr.html).includes('Bên giao việc'))
+    }
+
+    console.log('\n── /overview/print · Nhân sự (REQ-8) ──')
+    await set_role('MEMBER')
+    const memDoc = await page(printUrl, token)
+    const memText = textOf(memDoc.html)
+    // Không phải trang trắng, cũng không phải 500: một câu đọc được.
+    ok('không phải lỗi 5xx', memDoc.status < 500, `status=${memDoc.status}`)
+    ok('có câu giải thích quyền', memText.includes('quyền Quản lý trở lên'))
+    ok('KHÔNG render tài liệu', !memText.includes('Bên giao việc'))
+    ok(
+      'KHÔNG có số tiền',
+      moneyInFull.length > 0 && moneyInFull.every((m) => !memDoc.html.includes(m)),
+    )
+
+    console.log('\n── /overview/print · kỳ rỗng (REQ Empty) ──')
+    await set_role('OWNER')
+    /*
+     * Kỳ chắc chắn không có bản ghi nào. Tờ giấy vẫn phải in được: *"một bảng công rỗng có
+     * chỗ ký là cách ghi nhận «kỳ này không ai làm», và đó là thứ đáng ký"*.
+     */
+    const emptyDoc = await page('/overview/print?anchor=2019-03-15', token)
+    const emptyText = textOf(emptyDoc.html)
+    ok('200', emptyDoc.status === 200, `status=${emptyDoc.status}`)
+    ok('nói rõ kỳ không có bản ghi', emptyText.includes('không có bản ghi công nào'))
+    ok('🔴 VẪN có chỗ ký (REQ Empty)', emptyText.includes('Bên giao việc'))
+    ok('vẫn có đầu phiếu', emptyText.includes('BẢNG CÔNG'))
+
+    console.log('\n── /overview · lối vào bản in (W7) ──')
+    const ovOwner = await page(`/overview?anchor=${anchorIso}`, token)
+    ok('Chủ thấy link "In bảng công"', textOf(ovOwner.html).includes('In bảng công'))
+    await set_role('MANAGER')
+    const ovMgr = await page(`/overview?anchor=${anchorIso}`, token)
+    // Quản lý IN ĐƯỢC ⇒ phải thấy link. Đây là chỗ dễ chép sai điều kiện của nút CSV sang.
+    ok('Quản lý CŨNG thấy link (chốt OQ-2)', textOf(ovMgr.html).includes('In bảng công'))
+    await set_role('MEMBER')
+    const ovMem = await page(`/overview?anchor=${anchorIso}`, token)
+    ok('Nhân sự KHÔNG thấy link', !textOf(ovMem.html).includes('In bảng công'))
+    await set_role('OWNER')
 
     // ── Tiếng Anh ────────────────────────────────────────────────────────────
     console.log('\n── /en · bản tiếng Anh ──')

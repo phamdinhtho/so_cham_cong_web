@@ -120,193 +120,209 @@ export async function OrgTimesheetDoc({
       </header>
 
       {/* ── 2 + 3. Ma trận theo khối, kèm tổng — REQ-1, REQ-3.1, REQ-6, REQ-7 ── */}
-      {chunks.length === 0 ? (
-        /*
-         * 🔴 Kỳ rỗng vẫn là **một tờ bảng công hợp lệ để ký** (REQ Empty: *"một bảng công
-         * rỗng có chỗ ký là cách ghi nhận «kỳ này không ai làm», và đó là thứ đáng ký"*).
-         * `chunkMatrixDays` trả `[]` cho kỳ rỗng, nên nếu chỉ `.map()` thì ra **trang
-         * trắng** — phải nói ra bằng chữ.
-         */
+
+      {/*
+        🔴 **REQ Empty — hai ca rỗng KHÁC nhau, và cả hai đều phải nói ra bằng chữ.**
+
+        1. `chunks.length === 0` — trục **ngày** rỗng (`anchor` bịa ra một kỳ ngược đầu).
+           `chunkMatrixDays` trả `[]`, nên nếu chỉ `.map()` thì ra **trang trắng**.
+        2. `entryCount === 0` — kỳ **có** ngày nhưng **không ai chấm gì**. Đây là ca thật:
+           bảng vẫn in ra đủ 31 cột ngày, chỉ toàn ô trắng. Không nói ra thì người đọc
+           **không phân biệt được** *"không ai làm"* với *"dữ liệu bị thiếu"* — mà họ đang
+           sắp ký vào tờ giấy đó.
+
+        ⚠️ Ca 2 do smoke bắt được (2026-08-03), không phải do đọc lại code: bản đầu chỉ
+        kiểm ca 1, nên `emptyPeriod` gần như là chuỗi chết.
+
+        📌 Vẫn **giữ nguyên bảng** ở ca 2 (khác `/overview`, nơi bảng bị thay bằng một câu):
+        trên giấy, cái grid đủ ngày **là** bằng chứng rằng mọi ngày đã được xét — câu chữ
+        chỉ giải thích nó.
+      */}
+      {chunks.length === 0 || matrix.totals.entryCount === 0 ? (
         <p className={s.empty}>{t('emptyPeriod')}</p>
-      ) : (
-        chunks.map((chunk, chunkIndex) => {
-          const isLast = chunkIndex === chunks.length - 1
-          const chunkDayTotals = dayColumnTotals(chunk)
+      ) : null}
 
-          return (
-            <table className={s.table} key={chunk.days[0] ?? chunkIndex}>
-              {/* `<thead>` lặp lại ở đầu mỗi trang khi in — luật đó ở W5
+      {chunks.length === 0
+        ? null
+        : chunks.map((chunk, chunkIndex) => {
+            const isLast = chunkIndex === chunks.length - 1
+            const chunkDayTotals = dayColumnTotals(chunk)
+
+            return (
+              <table className={s.table} key={chunk.days[0] ?? chunkIndex}>
+                {/* `<thead>` lặp lại ở đầu mỗi trang khi in — luật đó ở W5
                   (`thead { display: table-header-group }`), không khai ở đây. */}
-              <thead>
-                <tr>
-                  <th className={s.colMember} scope="col">
-                    {t('colMember')}
-                  </th>
-                  <th className={s.colModel} scope="col">
-                    {t('colSalaryModel')}
-                  </th>
-                  {chunk.days.map((day) => (
-                    <th key={day} scope="col">
-                      {dayHeadLabel(day, span)}
+                <thead>
+                  <tr>
+                    <th className={s.colMember} scope="col">
+                      {t('colMember')}
                     </th>
-                  ))}
-                  {/* Kỳ một khối: cột "tổng phụ" trùng đúng "tổng kỳ" ⇒ in cả hai là in
-                      cùng một con số hai lần, người đọc sẽ đi tìm chỗ chúng khác nhau. */}
-                  {singleChunk ? null : (
-                    <th className={s.colTotal} scope="col">
-                      {t('rowChunkSubtotal')}
+                    <th className={s.colModel} scope="col">
+                      {t('colSalaryModel')}
                     </th>
-                  )}
-                  {isLast ? (
-                    <th className={s.colTotal} scope="col">
-                      {t('colTotal')}
-                    </th>
-                  ) : null}
-                  {isLast && showMoney ? (
-                    <th className={s.colMoney} scope="col">
-                      {t('colIncome')}
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-
-              <tbody>
-                {chunk.rows.map((row) => {
-                  /*
-                   * 🔴 REQ-6 — nhóm lương tháng: thu nhập của họ **không đến từ bảng
-                   * này** (nó là `lương cơ bản − ngày vắng`, do `monthlySalaryIncome()`
-                   * sở hữu ở `/reconcile` + `/slip`). Một con số ở đây là con số **thứ
-                   * hai** cho cùng một người, cùng một kỳ.
-                   *
-                   * Ô ngày cũng khác nghĩa: với nhóm này, thông tin của một ngày không
-                   * phải *"làm bao nhiêu"* mà là *"có vắng không"* — cùng luật với
-                   * `/overview` và CSV.
-                   */
-                  const monthly = monthlyIds.has(row.id)
-                  const absentDays = monthly ? absentDaysByMember.get(row.id) : undefined
-                  const periodTotal = periodRowById.get(row.id)
-
-                  return (
-                    <tr key={row.id}>
-                      <th className={s.rowHead} scope="row">
-                        {memberLabel(row.id, row.memberName)}
+                    {chunk.days.map((day) => (
+                      <th key={day} scope="col">
+                        {dayHeadLabel(day, span)}
                       </th>
-                      <td>
-                        {monthly ? (
-                          <span className={s.monthly}>{tCsv('salaryModelMonthly')}</span>
-                        ) : (
-                          ''
-                        )}
-                      </td>
+                    ))}
+                    {/* Kỳ một khối: cột "tổng phụ" trùng đúng "tổng kỳ" ⇒ in cả hai là in
+                      cùng một con số hai lần, người đọc sẽ đi tìm chỗ chúng khác nhau. */}
+                    {singleChunk ? null : (
+                      <th className={s.colTotal} scope="col">
+                        {t('rowChunkSubtotal')}
+                      </th>
+                    )}
+                    {isLast ? (
+                      <th className={s.colTotal} scope="col">
+                        {t('colTotal')}
+                      </th>
+                    ) : null}
+                    {isLast && showMoney ? (
+                      <th className={s.colMoney} scope="col">
+                        {t('colIncome')}
+                      </th>
+                    ) : null}
+                  </tr>
+                </thead>
 
-                      {row.cells.map((cell, index) => {
-                        const day = chunk.days[index]
-                        if (monthly) {
-                          return <td key={day}>{absentDays?.has(day) ? tCsv('absentMark') : ''}</td>
-                        }
-                        return (
-                          <td key={day}>
-                            {/* Ba trạng thái, và `0` KHÁC cả hai cái còn lại: không có
+                <tbody>
+                  {chunk.rows.map((row) => {
+                    /*
+                     * 🔴 REQ-6 — nhóm lương tháng: thu nhập của họ **không đến từ bảng
+                     * này** (nó là `lương cơ bản − ngày vắng`, do `monthlySalaryIncome()`
+                     * sở hữu ở `/reconcile` + `/slip`). Một con số ở đây là con số **thứ
+                     * hai** cho cùng một người, cùng một kỳ.
+                     *
+                     * Ô ngày cũng khác nghĩa: với nhóm này, thông tin của một ngày không
+                     * phải *"làm bao nhiêu"* mà là *"có vắng không"* — cùng luật với
+                     * `/overview` và CSV.
+                     */
+                    const monthly = monthlyIds.has(row.id)
+                    const absentDays = monthly ? absentDaysByMember.get(row.id) : undefined
+                    const periodTotal = periodRowById.get(row.id)
+
+                    return (
+                      <tr key={row.id}>
+                        <th className={s.rowHead} scope="row">
+                          {memberLabel(row.id, row.memberName)}
+                        </th>
+                        <td>
+                          {monthly ? (
+                            <span className={s.monthly}>{tCsv('salaryModelMonthly')}</span>
+                          ) : (
+                            ''
+                          )}
+                        </td>
+
+                        {row.cells.map((cell, index) => {
+                          const day = chunk.days[index]
+                          if (monthly) {
+                            return (
+                              <td key={day}>{absentDays?.has(day) ? tCsv('absentMark') : ''}</td>
+                            )
+                          }
+                          return (
+                            <td key={day}>
+                              {/* Ba trạng thái, và `0` KHÁC cả hai cái còn lại: không có
                                 bản ghi ⇒ trống · có bản ghi mà không quy đổi được ⇒ `?`
                                 · quy đổi được ⇒ số (kể cả `0` khi hệ số 0). */}
-                            {cell === null
-                              ? ''
-                              : cell.workUnits === undefined
-                                ? tCsv('unconvertibleMark')
-                                : decimal.format(cell.workUnits)}
+                              {cell === null
+                                ? ''
+                                : cell.workUnits === undefined
+                                  ? tCsv('unconvertibleMark')
+                                  : decimal.format(cell.workUnits)}
+                            </td>
+                          )
+                        })}
+
+                        {singleChunk ? null : (
+                          <td>
+                            {monthly
+                              ? t('notApplicable')
+                              : row.total.workUnits === undefined
+                                ? ''
+                                : decimal.format(row.total.workUnits)}
                           </td>
-                        )
-                      })}
+                        )}
 
-                      {singleChunk ? null : (
-                        <td>
-                          {monthly
-                            ? t('notApplicable')
-                            : row.total.workUnits === undefined
-                              ? ''
-                              : decimal.format(row.total.workUnits)}
-                        </td>
-                      )}
+                        {isLast ? (
+                          <td>
+                            {monthly
+                              ? t('notApplicable')
+                              : periodTotal?.workUnits === undefined
+                                ? ''
+                                : decimal.format(periodTotal.workUnits)}
+                          </td>
+                        ) : null}
 
-                      {isLast ? (
-                        <td>
-                          {monthly
-                            ? t('notApplicable')
-                            : periodTotal?.workUnits === undefined
-                              ? ''
-                              : decimal.format(periodTotal.workUnits)}
-                        </td>
-                      ) : null}
+                        {isLast && showMoney ? (
+                          <td>
+                            {monthly
+                              ? t('notApplicable')
+                              : periodTotal?.income === undefined
+                                ? // Quy đổi được công nhưng thiếu đơn giá ⇒ `?`: tổng nhỏ
+                                  // hơn sự thật, và phải thấy được điều đó trên giấy.
+                                  (periodTotal?.unpricedCount ?? 0) > 0
+                                  ? tCsv('unconvertibleMark')
+                                  : ''
+                                : money.format(Math.round(periodTotal.income))}
+                          </td>
+                        ) : null}
+                      </tr>
+                    )
+                  })}
+                </tbody>
 
-                      {isLast && showMoney ? (
+                <tfoot>
+                  <tr className={s.footRow}>
+                    <th scope="row" colSpan={2}>
+                      {t('rowDayTotal')}
+                    </th>
+                    {chunkDayTotals.map((total, index) => (
+                      // `undefined` ≠ `0`: ngày không ai chấm ⇒ ô **trống**. `0` ở đó đọc
+                      // thành "cả đội làm 0 công" thay vì "không có gì để cộng".
+                      <td key={chunk.days[index]}>
+                        {total === undefined ? '' : decimal.format(total)}
+                      </td>
+                    ))}
+                    {singleChunk ? null : (
+                      <td>
+                        {chunk.totals.workUnits === undefined
+                          ? ''
+                          : decimal.format(chunk.totals.workUnits)}
+                      </td>
+                    )}
+                    {isLast ? <td /> : null}
+                    {isLast && showMoney ? <td /> : null}
+                  </tr>
+
+                  {isLast ? (
+                    <tr className={s.footRow}>
+                      <th scope="row" colSpan={2}>
+                        {t('rowGrandTotal')}
+                      </th>
+                      {chunk.days.map((day) => (
+                        <td key={day} />
+                      ))}
+                      {singleChunk ? null : <td />}
+                      <td>
+                        {matrix.totals.workUnits === undefined
+                          ? ''
+                          : decimal.format(matrix.totals.workUnits)}
+                      </td>
+                      {showMoney ? (
                         <td>
-                          {monthly
-                            ? t('notApplicable')
-                            : periodTotal?.income === undefined
-                              ? // Quy đổi được công nhưng thiếu đơn giá ⇒ `?`: tổng nhỏ
-                                // hơn sự thật, và phải thấy được điều đó trên giấy.
-                                (periodTotal?.unpricedCount ?? 0) > 0
-                                ? tCsv('unconvertibleMark')
-                                : ''
-                              : money.format(Math.round(periodTotal.income))}
+                          {matrix.totals.income === undefined
+                            ? ''
+                            : money.format(Math.round(matrix.totals.income))}
                         </td>
                       ) : null}
                     </tr>
-                  )
-                })}
-              </tbody>
-
-              <tfoot>
-                <tr className={s.footRow}>
-                  <th scope="row" colSpan={2}>
-                    {t('rowDayTotal')}
-                  </th>
-                  {chunkDayTotals.map((total, index) => (
-                    // `undefined` ≠ `0`: ngày không ai chấm ⇒ ô **trống**. `0` ở đó đọc
-                    // thành "cả đội làm 0 công" thay vì "không có gì để cộng".
-                    <td key={chunk.days[index]}>
-                      {total === undefined ? '' : decimal.format(total)}
-                    </td>
-                  ))}
-                  {singleChunk ? null : (
-                    <td>
-                      {chunk.totals.workUnits === undefined
-                        ? ''
-                        : decimal.format(chunk.totals.workUnits)}
-                    </td>
-                  )}
-                  {isLast ? <td /> : null}
-                  {isLast && showMoney ? <td /> : null}
-                </tr>
-
-                {isLast ? (
-                  <tr className={s.footRow}>
-                    <th scope="row" colSpan={2}>
-                      {t('rowGrandTotal')}
-                    </th>
-                    {chunk.days.map((day) => (
-                      <td key={day} />
-                    ))}
-                    {singleChunk ? null : <td />}
-                    <td>
-                      {matrix.totals.workUnits === undefined
-                        ? ''
-                        : decimal.format(matrix.totals.workUnits)}
-                    </td>
-                    {showMoney ? (
-                      <td>
-                        {matrix.totals.income === undefined
-                          ? ''
-                          : money.format(Math.round(matrix.totals.income))}
-                      </td>
-                    ) : null}
-                  </tr>
-                ) : null}
-              </tfoot>
-            </table>
-          )
-        })
-      )}
+                  ) : null}
+                </tfoot>
+              </table>
+            )
+          })}
 
       {/* ── 4. Chỗ ký — REQ-1.2 ────────────────────────────────────────────
           Nhãn **trung tính** (chốt OQ-3): dùng được cho cả ca phát cho thợ và ca gửi chủ

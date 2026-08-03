@@ -22,3 +22,7 @@ Thumbs.db
 # File tam cua phien lam viec (log server tu dung de verify) — khong bao gio commit
 _*.log
 _*.txt
+
+# PDF/HTML do scripts/print-check-timesheet.mjs sinh ra de xem ban in bang mat.
+# Tao lai moi luot chay, khong phai noi dung du an.
+.print-check/

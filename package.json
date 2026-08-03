@@ -19,7 +19,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:messages": "node scripts/check-messages.mjs",
-    "smoke:org-pages": "node scripts/smoke-org-pages.mjs"
+    "smoke:org-pages": "node scripts/smoke-org-pages.mjs",
+    "check:print": "node scripts/print-check-timesheet.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
