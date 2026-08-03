@@ -2,6 +2,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import type { ReactNode } from 'react'
 import { AppStoreMark, GooglePlayMark } from '@/components/BrandMarks'
 import { Footer, FooterColumns } from '@/components/Footer'
+import { HomeAuthCta } from '@/components/HomeAuthCta'
 import { HomeMotion } from '@/components/HomeMotion'
 import {
   IconBadgeCheck,
@@ -52,10 +53,17 @@ const PLAY_STORE_URL =
  *
  * Bản design: `so_cham_cong_design_system/ui_kits/web/landing.html`.
  *
- * Render tĩnh hoàn toàn (`dynamic = 'error'`) — cố ý không gọi
- * `/auth/me` để đổi CTA thành "Vào chấm công" khi đã đăng nhập: đọc cookie ở
- * đây là biến trang bán sản phẩm thành trang động, phải render lại cho từng
- * lượt xem. Người đã đăng nhập vào `/entries` qua nav của app, không qua đây.
+ * Render tĩnh hoàn toàn (`dynamic = 'error'`) — **phía server** cố ý không gọi
+ * `/auth/me`: đọc cookie ở đây là biến trang bán sản phẩm thành trang động,
+ * phải render lại cho từng lượt xem.
+ *
+ * ⚠️ **Sửa 2026-08-03.** Bản trước của comment này còn viết thêm *"Người đã đăng
+ * nhập vào `/entries` qua nav của app, không qua đây"* — câu đó **là bug**, không
+ * phải quyết định: chủ dự án bấm logo (`TopBar` → `href="/"`) để về trang chủ và
+ * thấy nút "Đăng nhập" dù đang có session. Trang chủ **có** là đường đi thật.
+ * Cụm nút giờ đi qua `HomeAuthCta` — Client Component hỏi `/bff/auth/me` **sau
+ * khi hydrate**, nên trang vẫn `● SSG`. Chi tiết + 2 cách bị loại:
+ * `docs/feature-status.md`.
  */
 export const dynamic = 'error'
 
@@ -167,12 +175,27 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <IconMail />
               {t('contact')}
             </Link>
-            <Link className={`${s.btnSecondary} ${s.btnTopbar}`} href="/login">
-              {t('ctaLogin')}
-            </Link>
-            <Link className={`${s.btnPrimary} ${s.btnTopbar}`} href="/register">
-              {t('ctaCreate')}
-            </Link>
+            {/* Cụm Đăng nhập/Tạo tài khoản đi qua `HomeAuthCta` — trang này SSG
+                nên bản thân nó KHÔNG biết người xem đã đăng nhập chưa (bug
+                2026-08-03). "Liên hệ" ở trên thì đứng ngoài: nó đúng cho cả hai
+                trạng thái, bọc vào chỉ làm nó biến mất một nhịp lúc chờ. */}
+            <HomeAuthCta
+              anonymous={
+                <>
+                  <Link className={`${s.btnSecondary} ${s.btnTopbar}`} href="/login">
+                    {t('ctaLogin')}
+                  </Link>
+                  <Link className={`${s.btnPrimary} ${s.btnTopbar}`} href="/register">
+                    {t('ctaCreate')}
+                  </Link>
+                </>
+              }
+              signedIn={
+                <Link className={`${s.btnPrimary} ${s.btnTopbar}`} href="/entries">
+                  {t('ctaApp')}
+                </Link>
+              }
+            />
           </>
         }
       />
@@ -191,13 +214,28 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </span>
               <h1 className={s.title}>{t('title')}</h1>
               <p className={s.lead}>{t('lead')}</p>
+              {/* Cụm nút hero PHẢI sửa cùng lúc với cụm ở topbar, không phải
+                  "làm thêm cho đủ": `cta` của TopBar tự ẩn ở ≤720px (xem
+                  TopBar.tsx), nên trên điện thoại đây là cụm nút DUY NHẤT thấy
+                  được. Sửa một chỗ là sửa bug chỉ trên desktop. */}
               <div className={s.ctaRow}>
-                <Link className={s.btnPrimary} href="/register">
-                  {t('ctaCreate')}
-                </Link>
-                <Link className={s.btnSecondary} href="/login">
-                  {t('ctaLogin')}
-                </Link>
+                <HomeAuthCta
+                  anonymous={
+                    <>
+                      <Link className={s.btnPrimary} href="/register">
+                        {t('ctaCreate')}
+                      </Link>
+                      <Link className={s.btnSecondary} href="/login">
+                        {t('ctaLogin')}
+                      </Link>
+                    </>
+                  }
+                  signedIn={
+                    <Link className={s.btnPrimary} href="/entries">
+                      {t('ctaApp')}
+                    </Link>
+                  }
+                />
               </div>
               <p className={s.ctaNote}>{t('ctaNote')}</p>
             </div>

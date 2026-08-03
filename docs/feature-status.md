@@ -212,10 +212,13 @@ _luật_.
 bảng ở `so_cham_cong_app/docs/feature-status.md` · mục lục ở `../../docs/workspace.md`.
 Khi sửa một chỗ, mở hai chỗ kia.
 
-## 🐛 Bug đang mở — trang chủ hiện nút "Đăng nhập" khi đã đăng nhập
+## ✅ Bug đã sửa 2026-08-03 — trang chủ hiện nút "Đăng nhập" khi đã đăng nhập
 
 Chủ dự án báo **2026-08-03**: chưa đăng xuất, bấm logo về trang chủ thì vẫn thấy nút
-**Đăng nhập** — sai.
+**Đăng nhập** — sai. **Đã sửa cùng ngày**, code ở
+[`src/components/HomeAuthCta.tsx`](../src/components/HomeAuthCta.tsx). Phần chẩn đoán bên
+dưới giữ nguyên vì nó là thứ dễ tái phạm: bất kỳ trang SSG nào thêm nút phụ thuộc phiên
+đăng nhập sẽ rơi vào **đúng** cái bẫy này.
 
 **Nguyên nhân gốc — không phải sơ suất, là hệ quả kiến trúc:**
 
@@ -241,3 +244,37 @@ tốc độ tải. **(C)** middleware redirect `/` → `/overview` ⇒ quá tay,
 🔴 **Một chi tiết phải làm đúng, nếu không sẽ thành bug thứ hai**: trong lúc chờ
 `/bff/auth/me` trả lời, **đừng render "Đăng nhập" rồi đổi** — người đã đăng nhập sẽ thấy
 nút nhấp nháy sai. Render **trạng thái trung tính** (ẩn hẳn cụm nút) tới khi biết đáp án.
+
+### Bản đã ship khác kế hoạch ba chỗ — đọc trước khi sửa tiếp
+
+| Kế hoạch | Đã ship | Lý do |
+|---|---|---|
+| "1 chỗ sửa" | **2 chỗ** — cụm ở topbar **và** cụm ở hero | `cta` của TopBar **tự ẩn ở ≤720px** (bug overflow đã đo, xem `TopBar.tsx`). Sửa riêng topbar là sửa bug **chỉ trên desktop** — trên điện thoại cụm hero là cụm duy nhất thấy được |
+| "đổi 2 nút thành *Vào ứng dụng* **+ menu tài khoản**" | Chỉ **"Vào ứng dụng"** → `/entries` | `AccountMenu` đòi `userName`/`email`/`avatar`/`mode`/`orgName` ⇒ thêm `/user-settings` + `/organizations/me` cho **mọi** lượt xem trang marketing. `/entries` đã **rẽ theo chế độ** nên một nút phục vụ đúng cả Cá nhân lẫn Tổ chức |
+| "ẩn hẳn cụm nút" lúc chờ | Ẩn bằng **`visibility: hidden` + `display: contents`**, vẫn chiếm chỗ | Ẩn hẳn thì hero **co lại rồi giãn ra** khi câu trả lời về — đổi một bug thấy được thành một cú nhảy layout ở khối quan trọng nhất trang. `contents` giữ 2 nút là 2 flex item y như lúc thật nên chỗ chiếm **khớp từng pixel** |
+
+**Còn 3 link `/register` + 1 link `/login` cố ý KHÔNG đổi**: link Đăng nhập/Tạo tài khoản ở
+**chân trang** (cột Liên hệ), CTA của khối Doanh nghiệp, và nút "Dùng trên web" ở khối cài
+đặt. Chúng là **mục lục + lời mời của trang bán sản phẩm**, không phải nút hành động ở
+đầu trang — chân trang liệt kê link đăng nhập là chuyện bình thường ngay cả khi đang đăng
+nhập. Kỹ thuật cũng chặn: `<span>` của trạng thái chờ nằm thẳng trong `<ul>` của chân
+trang là **HTML không hợp lệ**.
+
+**Đã verify** (2026-08-03, Chromium thật qua Playwright MCP, `next start` bản build
+production):
+
+- Chưa đăng nhập ⇒ topbar + hero hiện **Đăng nhập + Tạo tài khoản**, `visibility: visible`
+- Có cookie `access_token` hợp lệ ⇒ **cả hai** chỗ thành **"Vào ứng dụng"** → `/entries`;
+  không còn link `/login` nào ngoài chân trang
+- Trang chủ **vẫn `● SSG`** cả `/vi` và `/en` sau `npm run build` — đây là điều kiện của
+  cách (B), mất nó là đã vô tình làm cách (A)
+- HTML prerender chứa cụm nút bọc trong `.pending` (`visibility: hidden`) ⇒ **không có
+  nhịp nào** hiện "Đăng nhập" trước khi biết đáp án
+- `typecheck` · `build` · `lint` · `check:messages` · `npm test` (169 ca) sạch
+
+⚠️ **Chưa kiểm được**: nút nhìn thế nào khi `/bff/auth/me` trả lời **chậm** (mạng 3G, backend
+cold start) — cụm nút vô hình suốt khoảng chờ, và với người **chưa** đăng nhập (phần lớn
+lượt xem) thì đó là CTA chính của trang bán sản phẩm. Đo bằng máy thật/throttle trước khi
+kết luận khoảng chờ đó có chấp nhận được. Nếu không, chốt an toàn rẻ nhất là **hết ~400ms
+thì hiện cụm nút gốc** — đổi lại chấp nhận nhấp nháy đúng ở nhóm người đã đăng nhập mà
+mạng chậm.
