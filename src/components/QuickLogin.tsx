@@ -29,17 +29,23 @@ import s from './QuickLogin.module.css'
  *   (REQ-12.1), **không** báo lỗi kỹ thuật.
  * - **Facebook**: luôn "sắp ra mắt" — backend chưa có `/auth/facebook` (REQ-9).
  *
- * ## 🔴 Ô Google KHÔNG phải `<button>` của ta (T20, 2026-08-03)
+ * ## 🔴 Ô Google KHÔNG phải `<button>` của ta (T20, 2026-08-03 · overlay 2026-08-04)
  *
- * Khi Google đã cấu hình, ô đầu tiên là một `<div>` để **Google tự render nút vào**
- * (`mountGoogleButton`). Trước đó ta dùng nút của mình + One Tap `prompt()`, và nút **treo
- * vĩnh viễn** ở "Đang đăng nhập…" khi hộp thoại không hiện được — FedCM đã tắt
+ * Khi Google đã cấu hình, phần tử bấm thật của ô đầu tiên là **nút do Google render trong
+ * iframe** (`mountGoogleButton`). Trước đó ta dùng nút của mình + One Tap `prompt()`, và nút
+ * **treo vĩnh viễn** ở "Đang đăng nhập…" khi hộp thoại không hiện được — FedCM đã tắt
  * `isNotDisplayed()`, đường thoát duy nhất của ca đó. Chi tiết:
  * `docs/adr/004-google-identity-services.md` § "Cập nhật 2026-08-03".
  *
- * ⚠️ **Đừng bọc nút của Google trong `<button>` của mình** để "cho đồng bộ giao diện": lồng
- * hai phần tử bấm được là sai a11y, và nút thật nằm trong **iframe** của Google nên cú bấm
- * không đi qua handler của ta.
+ * **Từ 2026-08-04 ô này nhìn Y HỆT 2 ô kia**: lớp nhìn là chip + `GoogleMark` của ta, còn
+ * nút thật của Google được phóng to **trong suốt** phủ cả ô (`.googleHit`) — bấm bất kỳ đâu
+ * trong ô là bấm vào nút thật. Trước đó nút của Google hiển thị trần, vùng bấm chỉ là hình
+ * vuông 32px giữa ô — chủ dự án báo khó bấm.
+ *
+ * ⚠️ **Đừng bọc nút của Google trong `<button>` của mình**: lồng hai phần tử bấm được là sai
+ * a11y, và cú bấm trong iframe không đi qua handler của ta. Lớp bọc hiện tại là `<div>`
+ * KHÔNG-phải-control (không role, không tabindex) — nó chỉ mang giao diện; control thật và
+ * duy nhất vẫn là nút trong iframe.
  */
 
 type Provider = 'google' | 'zalo' | 'facebook'
@@ -273,17 +279,27 @@ export function QuickLogin() {
           const soon = isComingSoon(key)
           const busy = pending === key
 
-          // Ô của Google: chỉ là chỗ trống để Google render nút vào — xem ghi chú đầu file.
-          // Không `aria-label`/`title` ở đây: nút bên trong iframe đã có tên riêng của nó,
-          // thêm nhãn ở lớp cha là screen reader đọc hai lần.
+          // Ô của Google: nhìn y hệt 2 ô kia (chip + logo SVG), nhưng phần tử bấm thật
+          // là nút của Google trong iframe, phóng to trong suốt phủ cả ô — xem ghi chú
+          // đầu file và `.googleHit` trong CSS. Không `aria-label`/`title` ở lớp cha:
+          // nút bên trong iframe đã có tên riêng, thêm nhãn là screen reader đọc hai lần.
           if (key === 'google' && !soon) {
             return (
               <div
                 key={key}
-                ref={googleSlotRef}
-                className={busy ? `${s.slot} ${s.slotBusy}` : s.slot}
+                className={busy ? `${s.googleBtn} ${s.slotBusy}` : s.googleBtn}
                 aria-busy={busy ? 'true' : undefined}
-              />
+                // Sự kiện trong iframe KHÔNG nổi bọt ra đây — handler này chỉ chạy khi cú
+                // bấm rơi vào chỗ nút thật KHÔNG phủ, tức Google chưa/không render được
+                // (script bị chặn, origin chưa khai...). Không có nó, ô này thành một nút
+                // trông bấm được mà im lặng không làm gì — kiểu hỏng ADR 004 tồn tại để chặn.
+                onClick={() => setNotice(t('failed', { provider: label }))}
+              >
+                <span className={s.chip}>
+                  <Mark className={s.mark} />
+                </span>
+                <div ref={googleSlotRef} className={s.googleHit} />
+              </div>
             )
           }
 

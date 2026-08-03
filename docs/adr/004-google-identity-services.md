@@ -194,3 +194,35 @@ bật hay tắt, vì nó không chờ tín hiệu nào từ phía Google khi ng�
 `NEXT_PUBLIC_GOOGLE_CLIENT_ID` đang rỗng ⇒ `googleReady` = false ⇒ `renderButton` **không hề
 chạy**, ô Google vẫn là nút "sắp ra mắt" cũ. `typecheck`/`build`/`lint`/`test` xanh **không**
 nói gì về việc nút Google trông ra sao. Ca đó nằm ở `specs/social_login/` **T17**.
+
+### Cập nhật 2026-08-04 — overlay trong suốt: trả lại giao diện chip, giữ nguyên tính chất chống treo
+
+Đánh đổi *"nút Google không còn giống 2 chip"* của Hướng A **đã được giải**, sau khi chủ dự
+án dùng thật và báo hai điều: nút Google do Google vẽ **hơi xấu** so với 2 chip, và **vùng
+bấm chỉ là hình vuông ~32px giữa ô** trong khi 2 ô kia bấm được cả ô 48px.
+
+Cách giải — **overlay**: lớp nhìn là chip + `GoogleMark` SVG của ta (y hệt Zalo/Facebook),
+còn nút thật của Google render qua `renderButton` như cũ nhưng bị phóng to `scale(6)` và đặt
+`opacity: 0.001` phủ kín cả ô (`.googleHit` trong `QuickLogin.module.css`). Bấm bất kỳ đâu
+trong ô = bấm vào nút thật trong iframe của Google.
+
+**Vì sao điều này KHÔNG mở lại bug T20**: tính chất chống treo của Hướng A chưa bao giờ nằm
+ở việc nút *trông* như của Google — nó nằm ở chỗ **cú bấm xảy ra bên trong iframe của
+Google**, nên không có cờ nào của ta được bật lúc bấm. Overlay giữ nguyên điều đó: ta chỉ
+đổi *ai vẽ pixel*, không đổi *ai nhận cú bấm*. `prompt()` vẫn bị type chặn.
+
+Ba chi tiết giữ cho nó không thành bẫy mới:
+
+- **Sự kiện trong iframe không nổi bọt ra ngoài** — nên `onClick` trên ô cha *chỉ* chạy khi
+  nút thật vắng mặt (script bị chặn, origin chưa khai...). `QuickLogin` dùng đúng tính chất
+  đó làm lưới đỡ: ô-trông-bấm-được-mà-chết sẽ hiện thông báo thay vì im lặng.
+- **`:focus-within` trên ô** thay focus ring cho nút vô hình — không có nó, Tab dừng ở một
+  control không thấy được.
+- **`size: 'large'` (40px) là đầu vào của `scale(6)`** — đổi size phải tính lại hệ số,
+  đừng đổi một mình.
+
+⚪ Ghi chú "chưa verify được bằng mắt" ở trên **hết hiệu lực từ 2026-08-04**:
+`NEXT_PUBLIC_GOOGLE_CLIENT_ID` đã đặt, origin đã khai đủ ở Google Cloud Console (bài học
+kèm theo: với localhost phải khai **cả hai** `http://localhost` VÀ `http://localhost:3000`
+— thiếu bản không-port là `gsi/button` trả 403 "origin not allowed" dù danh sách trông đủ),
+và nút đã hiện + đăng nhập được trên máy chủ dự án.

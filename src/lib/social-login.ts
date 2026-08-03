@@ -169,13 +169,14 @@ export async function mountGoogleButton(
   google.accounts.id.renderButton(parent, {
     type: 'icon',
     shape: 'square',
-    // `outline` (nền trắng) ở **cả hai** theme là cố ý, khớp quyết định đã có ở
-    // `QuickLogin.module.css` § `.chip`: cả 3 logo cùng đứng trên một ô trắng, vì ảnh Zalo
-    // không có alpha. Dùng `outline_dark` cho theme tối sẽ làm riêng Google lệch khỏi 2 cái kia.
+    // ⚠️ Nút này KHÔNG hiển thị (từ 2026-08-04): `QuickLogin` phóng to nó trong suốt phủ
+    // cả ô để lấy vùng bấm — xem `.googleHit` trong `QuickLogin.module.css`. Nên `theme`
+    // không còn là quyết định thị giác; giữ `outline` chỉ vì cần MỘT giá trị ổn định.
     theme: 'outline',
-    // 32px — gần nhất với ô `.chip` 28px của 2 nút còn lại. `large` (40px) trong khung 48px
-    // chỉ còn 4px thở và lộ rõ hai lớp viền lồng nhau.
-    size: 'medium',
+    // `large` = 40px. Kích thước gốc này là ĐẦU VÀO của phép `scale(6)` bên CSS
+    // (40 × 6 = 240px, phủ mọi bề ngang ô hiện có ~118-127px) — đổi size thì phải
+    // tính lại hệ số scale, đừng đổi một mình.
+    size: 'large',
     ...(locale ? { locale } : {}),
   })
 }
