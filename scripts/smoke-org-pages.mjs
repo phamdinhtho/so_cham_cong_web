@@ -640,6 +640,159 @@ async function main() {
       }
     }
 
+    // ── O5a · xuất bảng công ─────────────────────────────────────────────────
+    /*
+     * `specs/org_timesheet_export/` W9. Toàn bộ khối này ở tầng HTTP nên **không cần mắt
+     * người** — khác hẳn phần bố cục/`@media print` của cùng task đó.
+     *
+     * 🔴 Ca quan trọng nhất là **403 cho Quản lý**. Route này khác `activity-csv`: không
+     * có endpoint backend nào enforce `ROLES_THAT_CAN_EXPORT` hộ (nó ghép từ 6 endpoint
+     * đọc thường mà Quản lý đọc được hợp lệ), nên route **tự kiểm**. Nếu assertion đó đỏ
+     * thì bảng công tổ chức đang rò qua URL gõ tay — và không có màn hình nào cho thấy.
+     */
+    console.log('\n── O5a · xuất bảng công (org_timesheet_export) ──')
+    {
+      const ANCHOR = '2026-07-05'
+      const csvGet = async (qs) => {
+        const res = await fetch(`${WEB}/bff/export/timesheet-csv?${qs}`, {
+          headers: { cookie: `access_token=${token}; scc_mode=org` },
+          redirect: 'manual',
+        })
+        const buf = Buffer.from(await res.arrayBuffer())
+        return {
+          status: res.status,
+          type: res.headers.get('content-type') ?? '',
+          disp: res.headers.get('content-disposition') ?? '',
+          // BOM UTF-8 — thiếu là Excel trên Windows đọc file như ANSI.
+          bom: buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf,
+          text: buf.subarray(3).toString('utf8'),
+        }
+      }
+
+      await set_role('OWNER')
+      const ovOwner = textOf((await page(`/overview?anchor=${ANCHOR}`, token)).html)
+      ok('Chủ: /overview CÓ nút "Xuất bảng công"', ovOwner.includes('Xuất bảng công'))
+
+      const owner_csv = await csvGet(`locale=vi&anchor=${ANCHOR}`)
+      ok('Chủ: tải được CSV (200)', owner_csv.status === 200, `status=${owner_csv.status}`)
+      ok('…content-type là text/csv', owner_csv.type.includes('text/csv'), owner_csv.type)
+      ok('…là một lượt TẢI FILE (attachment)', owner_csv.disp.includes('attachment'))
+      ok('…tên file không dấu, mang khoảng ngày', /bang-cong-\d{4}-\d{2}-\d{2}-den-/.test(owner_csv.disp), owner_csv.disp)
+      ok('…có BOM UTF-8 (Excel Windows đọc đúng tiếng Việt)', owner_csv.bom)
+      ok('…có hàng "Tổng theo ngày" (REQ-8, thứ màn hình cố ý để dành cho O5)', owner_csv.text.includes('Tổng theo ngày'))
+      ok('…có hàng "Tổng cộng"', owner_csv.text.includes('Tổng cộng'))
+
+      // 🔴 Ca bảo mật — không có backend nào enforce hộ.
+      await set_role('MANAGER')
+      const ovMgr = textOf((await page(`/overview?anchor=${ANCHOR}`, token)).html)
+      ok('Quản lý: KHÔNG có nút xuất (không thuộc ROLES_THAT_CAN_EXPORT)', !ovMgr.includes('Xuất bảng công'))
+      const mgr_csv = await csvGet(`locale=vi&anchor=${ANCHOR}`)
+      ok(
+        '🔴 Quản lý gõ THẲNG URL → 403, KHÔNG tải được bảng công',
+        mgr_csv.status === 403,
+        `status=${mgr_csv.status}`,
+      )
+
+      await set_role('MEMBER')
+      const mem_csv = await csvGet(`locale=vi&anchor=${ANCHOR}`)
+      ok('Nhân sự gõ thẳng URL → 403', mem_csv.status === 403, `status=${mem_csv.status}`)
+
+      await set_role('ACCOUNTANT')
+      const acc_csv = await csvGet(`locale=vi&anchor=${ANCHOR}`)
+      ok('Kế toán: tải được (ROLES_THAT_CAN_EXPORT có ACCOUNTANT)', acc_csv.status === 200, `status=${acc_csv.status}`)
+
+      // REQ-1.2 — kỳ rỗng vẫn xuất được: "không ai làm" là sự thật cần chứng minh.
+      await set_role('OWNER')
+      const empty_csv = await csvGet('locale=vi&anchor=2020-01-05')
+      ok('kỳ RỖNG vẫn tải được (REQ-1.2)', empty_csv.status === 200, `status=${empty_csv.status}`)
+      ok('…và vẫn có tiêu đề cột', empty_csv.text.includes('Nhân sự'))
+
+      // REQ-6 — nhóm lương tháng ra `—`, không phải `0`.
+      if (subjectId) {
+        await setSalary(subjectId, 'MONTHLY', 13000000)
+        const monthly_csv = await csvGet(`locale=vi&anchor=${ANCHOR}`)
+        await setSalary(subjectId, 'PIECE_RATE', null)
+        ok(
+          'nhân sự lương tháng: cột tổng ra "—" chứ không phải 0 (REQ-6)',
+          monthly_csv.text.includes('—'),
+        )
+      }
+    }
+
+    // ── W8 · CSV nhật ký không lệch cột ──────────────────────────────────────
+    /*
+     * `specs/org_activity_targets/` W8. Task đó ghi *"CSV mở bằng Excel không lệch cột"* —
+     * **mở bằng Excel** thì cần mắt người, nhưng **lệch cột** thì không: đếm số ô của mỗi
+     * hàng sau khi parse theo RFC 4180 là kiểm được chính xác.
+     *
+     * 🔴 Vì sao đáng kiểm: `reason` là **chữ người dùng tự viết**, nên nó sẽ có dấu phẩy.
+     * Một ô không escape làm lệch **toàn bộ** các cột phía sau trên mọi hàng còn lại — và
+     * người dùng chỉ phát hiện khi đang đối soát tranh chấp.
+     */
+    console.log('\n── W8 · CSV nhật ký (org_activity_targets) ──')
+    {
+      await set_role('OWNER')
+      const rawGet = async (url) => {
+        const res = await fetch(`${WEB}${url}`, {
+          headers: { cookie: `access_token=${token}; scc_mode=org` },
+          redirect: 'manual',
+        })
+        const buf = Buffer.from(await res.arrayBuffer())
+        const bom = buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf
+        return { status: res.status, bom, text: (bom ? buf.subarray(3) : buf).toString('utf8') }
+      }
+
+      /** Parse RFC 4180 — đủ để ĐẾM ô, gồm cả ô có dấu phẩy/xuống dòng trong ngoặc kép. */
+      const parseCsv = (text) => {
+        const rows = []
+        let row = ['']
+        let q = false
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i]
+          if (q) {
+            if (c === '"') {
+              if (text[i + 1] === '"') { row[row.length - 1] += '"'; i++ } else q = false
+            } else row[row.length - 1] += c
+          } else if (c === '"') q = true
+          else if (c === ',') row.push('')
+          else if (c === '\r') { /* bỏ */ }
+          else if (c === '\n') { rows.push(row); row = [''] }
+          else row[row.length - 1] += c
+        }
+        if (row.length > 1 || row[0] !== '') rows.push(row)
+        return rows
+      }
+
+      const csv = await rawGet('/bff/export/activity-csv?locale=vi&from=2026-07-01&to=2026-08-31')
+      ok('CSV nhật ký: 200', csv.status === 200, `status=${csv.status}`)
+      ok('…có BOM UTF-8', csv.bom)
+
+      const rows = parseCsv(csv.text).filter((r) => r.length > 1 || r[0] !== '')
+      const widths = [...new Set(rows.map((r) => r.length))]
+      ok('…MỌI hàng cùng số cột — không lệch cột', widths.length === 1, `số cột thấy được: ${widths.join('/')}`)
+      ok('…đúng 10 cột theo design', rows[0]?.length === 10, `header có ${rows[0]?.length} cột`)
+      ok(
+        '…không rò chữ "undefined"/"null" vào file (dòng thiếu ngày/chủ thể phải ra ô TRỐNG)',
+        !/(^|,|")(undefined|null)(,|"|$)/m.test(csv.text),
+      )
+
+      const bad = await rawGet('/bff/export/activity-csv?locale=vi')
+      ok('thiếu khoảng ngày → 400 chặn ở web, không để backend trả 400 thô', bad.status === 400, `status=${bad.status}`)
+    }
+
+    // ── T20 · gác phiên ở (app) ───────────────────────────────────────────────
+    /*
+     * `specs/personal_web_app/` T20 — ca *"đăng xuất → vào /entries phải bị đẩy về
+     * /login"*. Kiểm bằng cách **không gửi cookie**, tương đương phiên đã hết.
+     */
+    console.log('\n── T20 · gác phiên (chưa đăng nhập) ──')
+    {
+      const noAuth = await fetch(`${WEB}/entries`, { redirect: 'manual' })
+      const loc = noAuth.headers.get('location') ?? ''
+      ok('chưa đăng nhập vào /entries → bị đẩy đi, KHÔNG trả 200', [302, 307, 308].includes(noAuth.status), `status=${noAuth.status}`)
+      ok('…đích là /login', loc.includes('/login'), loc || '(không có Location)')
+    }
+
     // ── Tiếng Anh ────────────────────────────────────────────────────────────
     console.log('\n── /en · bản tiếng Anh ──')
     const en = await page('/en/activity', token)
