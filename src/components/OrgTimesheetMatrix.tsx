@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { canSeeMoney, type OrgMember, type OrgRole } from '@/lib/org'
+import { canExport, canSeeMoney, type OrgMember, type OrgRole } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import {
   buildTimesheetMatrix,
@@ -59,6 +59,8 @@ export async function OrgTimesheetMatrix({
   members,
   memberRates,
   absences = [],
+  anchor,
+  selectedWorkplace,
 }: {
   locale: string
   /** Vai trò của **người đang xem** — chỉ dùng để quyết định có cột tiền hay không. */
@@ -78,6 +80,19 @@ export async function OrgTimesheetMatrix({
    * Ngày vắng bị trừ lương của kỳ — O17. Mặc định rỗng để mọi chỗ gọi cũ vẫn chạy.
    */
   absences?: OrgAbsence[]
+  /**
+   * Neo kỳ (`span.start`) — **chỉ** dùng để dựng link xuất CSV.
+   *
+   * Không suy lại từ `span` ở đây: `/overview` đã có sẵn `anchorForLinks` và mọi link
+   * phát ra từ màn đó đều mang cùng một giá trị. Tính lại là mở đường cho hai link cạnh
+   * nhau trỏ về hai kỳ khác nhau.
+   */
+  anchor?: string
+  /**
+   * Bộ lọc công trình đang áp — `undefined` = tất cả · `null` = chưa gán · id = công
+   * trình đó. Chỉ dùng để dựng link xuất CSV, bảng đã nhận `entries` **đã lọc**.
+   */
+  selectedWorkplace?: string | null
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   const withMoney = canSeeMoney(role)
@@ -94,9 +109,23 @@ export async function OrgTimesheetMatrix({
     [...groupAbsencesByMember(absences)].map(([id, list]) => [id, new Set(list.map((a) => a.date))]),
   )
 
+  /*
+   * 🔴 Nhóm lương tháng KHÔNG được cộng vào dòng tổng — sửa 2026-08-03
+   * (`specs/org_timesheet_export/` W1+W3).
+   *
+   * Trước đó việc loại họ chỉ làm ở tầng render, **từng hàng một** (hai ô `—` phía
+   * dưới), còn `<tfoot>` in thẳng `matrix.totals` — tức tổng **đã gồm** họ. Hai hệ quả
+   * đều thấy được bằng mắt: **Σ các hàng ≠ dòng tổng**, và tổng thu nhập **cộng trùng**
+   * với `monthlySalaryIncome()` ở `/reconcile` + `/slip`, đúng cái "trả lương hai lần"
+   * mà CLAUDE.md cảnh báo.
+   *
+   * ⚠️ Đây là thay đổi **giá trị hiển thị**, không phải dọn code: tổ chức có nhân sự
+   * lương tháng đang có bản ghi công sẽ thấy dòng tổng nhỏ đi. Đó là số đúng.
+   */
   const matrix = buildTimesheetMatrix(entries, workTypes, members, span, {
     withMoney,
     memberRates,
+    excludeFromTotalsMemberIds: [...monthlyIds],
   })
 
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
@@ -105,6 +134,22 @@ export async function OrgTimesheetMatrix({
     from: formatIsoDate(span.start, locale),
     to: formatIsoDate(span.end, locale),
   })
+
+  /*
+   * Link xuất CSV — mang theo ĐÚNG kỳ và bộ lọc đang xem, để file tải về và bảng trên
+   * màn hình không mô tả hai tập dữ liệu khác nhau (REQ-4, REQ-5).
+   *
+   * `locale` đi qua query param chứ không qua path: đích nằm dưới `/bff/*`, **ngoài**
+   * locale routing của next-intl.
+   */
+  const exportParams = new URLSearchParams({ locale })
+  if (anchor) exportParams.set('anchor', anchor)
+  // `undefined` = không lọc ⇒ không gửi tham số. `null` = "chưa gán công trình", một
+  // lựa chọn THẬT của người dùng ⇒ phải gửi `none`, không được bỏ qua.
+  if (selectedWorkplace !== undefined) {
+    exportParams.set('workplace', selectedWorkplace ?? 'none')
+  }
+  const exportHref = `/bff/export/timesheet-csv?${exportParams.toString()}`
 
   /**
    * Ô công: 3 kết quả khác nhau, 3 cách hiện khác nhau.
@@ -123,6 +168,26 @@ export async function OrgTimesheetMatrix({
       <header className={s.head}>
         <h2>{t('timesheetTitle')}</h2>
         <p className={s.period}>{period}</p>
+        {/*
+          🔴 Vai không được xuất thì **không render** nút, không phải render rồi làm mờ:
+          nút mờ nói *"bạn bị cấm"*, không có nút nói *"việc này không thuộc vai của
+          bạn"*. Cùng cách `OrgReconcile` xử lý cột tiền.
+
+          ⚪ Đây chỉ là **bố cục**. Việc chặn thật nằm ở chính route
+          (`bff/export/timesheet-csv` tự kiểm `canExport` và trả 403) — vì không có
+          endpoint backend nào enforce hộ, khác `activity-csv`.
+
+          Đặt ở `<header>` nên nút **sống sót qua nhánh kỳ rỗng** phía dưới (REQ-1.2):
+          một kỳ không ai làm vẫn là sự thật cần xuất được.
+
+          Thẻ `<a>` thường, **không** `Link` của `@/i18n/navigation`: đích ở `/bff/*`,
+          nằm ngoài locale routing — thêm prefix locale vào là 404.
+        */}
+        {canExport(role) && (
+          <a className={s.exportBtn} href={exportHref} download>
+            {t('timesheetExport')}
+          </a>
+        )}
       </header>
 
       {workTypes.length === 0 ? (

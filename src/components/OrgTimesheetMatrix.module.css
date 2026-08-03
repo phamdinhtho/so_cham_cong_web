@@ -40,6 +40,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * `margin-left: auto` chứ không đổi `justify-content` của `.head`: lề tự động nuốt hết
+ * khoảng trống trước khi `space-between` chia, nên tiêu đề + kỳ nằm sát trái và nút bật
+ * sang phải. Quan trọng hơn: khi vai không được xuất thì nút **không render**, và bố cục
+ * hai phần tử cũ giữ **nguyên như trước** — không có vai nào thấy layout đổi vì một thứ
+ * họ không thấy.
+ */
+.exportBtn {
+  margin-left: auto;
+  padding: 0.34rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.exportBtn:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
 .empty,
 .note {
   margin: 0;

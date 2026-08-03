@@ -218,6 +218,11 @@ export async function OrgOverview({
             </nav>
           )}
 
+          {/*
+            `anchor` + `selectedWorkplace` chỉ dùng để dựng link xuất CSV: nút phải mang
+            ĐÚNG kỳ và bộ lọc đang xem, nếu không file tải về mô tả một tập dữ liệu khác
+            cái người dùng đang nhìn.
+          */}
           <OrgTimesheetMatrix
             locale={locale}
             role={role}
@@ -227,6 +232,8 @@ export async function OrgOverview({
             members={members}
             memberRates={memberRates}
             absences={absences}
+            anchor={anchorForLinks}
+            selectedWorkplace={selectedWorkplace}
           />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>

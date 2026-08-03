@@ -1255,6 +1255,7 @@
     "dashboardNoOrgCta": "Tạo hoặc tham gia tổ chức",
     "timesheetTitle": "Bảng công tổ chức",
     "timesheetPeriod": "Kỳ {from} – {to}",
+    "timesheetExport": "Xuất bảng công",
     "timesheetColMember": "Nhân sự",
     "timesheetColTotal": "Tổng công",
     "timesheetColIncome": "Thu nhập",
@@ -1540,6 +1541,24 @@
     "systemActor": "Hệ thống",
     "colTargetType": "Loại",
     "colTarget": "Đối tượng"
+  },
+  "csvTimesheet": {
+    "titleOrg": "Tổ chức",
+    "titlePeriod": "Kỳ công",
+    "titleWorkplace": "Công trình",
+    "workplaceAll": "Tất cả",
+    "workplaceNone": "Chưa gán công trình",
+    "colMember": "Nhân sự",
+    "colSalaryModel": "Mô hình lương",
+    "colTotalWorkUnits": "Tổng công",
+    "colIncome": "Thu nhập",
+    "rowDayTotal": "Tổng theo ngày",
+    "rowGrandTotal": "Tổng cộng",
+    "unknownMember": "Không rõ nhân sự",
+    "salaryModelMonthly": "Lương tháng",
+    "notApplicable": "—",
+    "absentMark": "V",
+    "unconvertibleMark": "?"
   },
   "orgWorkplace": {
     "title": "Công trình / địa điểm",

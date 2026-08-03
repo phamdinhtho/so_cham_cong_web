@@ -1255,6 +1255,7 @@
     "dashboardNoOrgCta": "Create or join an organization",
     "timesheetTitle": "Organization timesheet",
     "timesheetPeriod": "Period {from} – {to}",
+    "timesheetExport": "Export timesheet",
     "timesheetColMember": "Member",
     "timesheetColTotal": "Total units",
     "timesheetColIncome": "Income",
@@ -1540,6 +1541,24 @@
     "systemActor": "System",
     "colTargetType": "Type",
     "colTarget": "Target"
+  },
+  "csvTimesheet": {
+    "titleOrg": "Organisation",
+    "titlePeriod": "Pay period",
+    "titleWorkplace": "Site",
+    "workplaceAll": "All",
+    "workplaceNone": "No site assigned",
+    "colMember": "Member",
+    "colSalaryModel": "Salary model",
+    "colTotalWorkUnits": "Total work units",
+    "colIncome": "Income",
+    "rowDayTotal": "Daily total",
+    "rowGrandTotal": "Grand total",
+    "unknownMember": "Unknown member",
+    "salaryModelMonthly": "Monthly salary",
+    "notApplicable": "—",
+    "absentMark": "A",
+    "unconvertibleMark": "?"
   },
   "orgWorkplace": {
     "title": "Sites / locations",

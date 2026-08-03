@@ -177,6 +177,20 @@ export interface TimesheetMatrix {
   /** Một hàng mỗi nhân sự, **kể cả người không có bản ghi nào** (hàng toàn ô trống). */
   rows: TimesheetRow[]
   totals: TimesheetTotals
+  /**
+   * Những `row.id` **không** được cộng vào `totals` — bản sao của
+   * `BuildTimesheetOptions.excludeFromTotalsMemberIds`, do chính `buildTimesheetMatrix`
+   * ghi lại.
+   *
+   * 🔴 **Tồn tại để `dayColumnTotals()` không cần nhận lại danh sách đó.** Nếu nó nhận
+   * tham số thứ hai, nơi gọi phải truyền **cùng một danh sách hai lần** — và ngày nào đó
+   * hai chỗ sẽ lệch nhau, làm **tổng cột ≠ tổng cuối bảng** trong cùng một file. Đúng
+   * kiểu lỗi mà cả spec `org_timesheet_export` sinh ra để chặn, nên không để nó quay lại
+   * qua cửa sau.
+   *
+   * Rỗng khi không loại ai.
+   */
+  excludedFromTotals: ReadonlySet<string>
 }
 
 export interface BuildTimesheetOptions {
@@ -198,6 +212,39 @@ export interface BuildTimesheetOptions {
    * → Khi nơi gọi thêm lời gọi thứ ba, truyền vào đây; **không** cần sửa gì khác.
    */
   memberRates?: OrgWorkplaceRate[]
+  /**
+   * 🔴 Nhân sự **không được cộng vào `TimesheetMatrix.totals`** — trên thực tế là nhóm
+   * **lương tháng cố định** (O17). Hàng của họ vẫn dựng đầy đủ (`cells` + `total`) để
+   * nơi gọi render `—`; chỉ **tổng của cả bảng** là không nhận.
+   *
+   * ## Vì sao tuỳ chọn này tồn tại
+   *
+   * Hai mô hình lương chạy **ngược chiều** và không cộng chung được. Thu nhập thật của
+   * nhóm lương tháng là `lương cơ bản − ngày vắng`, do `monthlySalaryIncome()` sở hữu và
+   * hiện ở `/reconcile` + `/slip`. Bản ghi công cũ của họ **vẫn còn** (người chuyển từ
+   * khoán sang lương tháng không bị xoá lịch sử), nên cộng thêm thu nhập suy từ bản ghi
+   * là **trả lương hai lần** — và không có gì kêu, vì cả hai con số đều đúng theo công
+   * thức của nó.
+   *
+   * Trước 2026-08-03 việc loại nhóm này **chỉ làm ở tầng render, từng hàng một**, nên
+   * `<tfoot>` của `OrgTimesheetMatrix` in một tổng đã gồm họ: **Σ các hàng ≠ dòng tổng**
+   * ngay khi tổ chức có một nhân sự lương tháng có bản ghi. Đặt luật ở đây là để màn
+   * hình và file CSV không thể lệch nhau (`specs/org_timesheet_export/` W1).
+   *
+   * ## ⚠️ `entryCount` VẪN được cộng, ba field còn lại thì không
+   *
+   * `entryCount` là **đếm bản ghi**, không phải cộng tiền — docstring của nó ghi rõ
+   * *"`0` ở đây là đếm thật"*. Nó cũng là thứ `OrgTimesheetMatrix` dùng để quyết định
+   * hiện bảng hay hiện "kỳ này chưa có bản ghi": trừ nó ra thì một tổ chức **toàn**
+   * nhân sự lương tháng sẽ thấy chữ "chưa có bản ghi" trong khi bảng có đủ hàng.
+   *
+   * `unconvertibleCount`/`unpricedCount` thì **không** cộng: chúng có nghĩa *"số bản ghi
+   * đáng lẽ vào tổng nhưng không vào được"* — dùng để cảnh báo tổng nhỏ hơn sự thật. Bản
+   * ghi bị loại có chủ đích không thuộc loại đó, đếm vào là báo động giả.
+   *
+   * Mặc định (không truyền) ⇒ **không loại ai** — mọi chỗ gọi cũ giữ nguyên hành vi.
+   */
+  excludeFromTotalsMemberIds?: readonly string[]
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -385,6 +432,9 @@ export function buildTimesheetMatrix(
   const dayIndex = new Map(days.map((day, index) => [day, index]))
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
   const ratesByPair = buildMemberRateLookup(opts.memberRates ?? [])
+  // `Set` chứ không `.includes()` trong vòng lặp: bảng có thể ~50 người × 31 ngày, và
+  // vòng lặp dưới chạy một lần cho MỖI bản ghi.
+  const excludedFromTotals = new Set(opts.excludeFromTotalsMemberIds ?? [])
 
   const rowById = new Map<string, TimesheetRow>()
   const newRow = (id: string, memberName: string | null): TimesheetRow => ({
@@ -429,11 +479,51 @@ export function buildTimesheetMatrix(
     row.cells[index] = cell
 
     addToTotals(row.total, priced, opts.withMoney)
-    addToTotals(totals, priced, opts.withMoney)
+    if (excludedFromTotals.has(row.id)) {
+      // Chỉ đếm bản ghi, không cộng công/tiền — xem `excludeFromTotalsMemberIds` để
+      // biết vì sao `entryCount` là ngoại lệ duy nhất.
+      totals.entryCount += 1
+    } else {
+      addToTotals(totals, priced, opts.withMoney)
+    }
   }
 
   // Hàng "không rõ nhân sự" xuống cuối: nó là ngoại lệ, không phải một người.
-  return { days, rows: unknownRow ? [...rows, unknownRow] : rows, totals }
+  return {
+    days,
+    rows: unknownRow ? [...rows, unknownRow] : rows,
+    totals,
+    excludedFromTotals,
+  }
+}
+
+/**
+ * Σ công của **từng ngày** — song song `TimesheetMatrix.days` (REQ-8 của
+ * `specs/org_timesheet_export/`).
+ *
+ * Bảng trên màn hình cố ý để trống hàng này (`<tfoot>` của `OrgTimesheetMatrix` có một
+ * ô `colSpan` rỗng, kèm ghi chú *"tổng theo từng ngày là của O5"*). Đây là O5.
+ *
+ * 🔴 **`undefined` ≠ `0`**, đúng luật 2 của file này:
+ * - ngày **không ai chấm** ⇒ `undefined` ⇒ ô CSV **trống** (REQ-3.1)
+ * - ngày chỉ có bản ghi **không quy đổi được** ⇒ cũng `undefined` — không có gì cộng
+ *   được, và `0` ở đó sẽ đọc thành *"cả đội làm 0 công"* thay vì *"không tính được"*
+ * - ngày có `0` công thật (hệ số 0) ⇒ `0`, một sự thật đã đo
+ *
+ * ⚪ Bỏ qua đúng những hàng `matrix.excludedFromTotals` bỏ qua, nên **Σ tổng cột = tổng
+ * cuối bảng** — hai con số cạnh nhau trong cùng một file không được phép lệch.
+ */
+export function dayColumnTotals(matrix: TimesheetMatrix): (number | undefined)[] {
+  return matrix.days.map((_day, index) => {
+    let sum: number | undefined
+    for (const row of matrix.rows) {
+      if (matrix.excludedFromTotals.has(row.id)) continue
+      const workUnits = row.cells[index]?.workUnits
+      if (workUnits === undefined) continue
+      sum = (sum ?? 0) + workUnits
+    }
+    return sum
+  })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
