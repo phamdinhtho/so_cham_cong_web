@@ -16,6 +16,7 @@ import {
   updateOrgSettings,
   type ActionResult,
 } from '@/app/[locale]/(app)/org/actions'
+import { Link } from '@/i18n/navigation'
 import { OrgBulkImport } from './OrgBulkImport'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import {
@@ -313,7 +314,30 @@ export function OrgPanel({
                 return (
                   <tr key={m.id} className={m.status === 'INACTIVE' ? s.inactiveRow : undefined}>
                     <th scope="row" className={s.memberCell}>
-                      <span className={s.memberName}>{m.display_name}</span>
+                      {/*
+                        ══════════════════════════════════════════════════════════════
+                        🔴 O1 REQ-1 — CHỈ **TÊN** LÀ LINK, KHÔNG PHẢI CẢ HÀNG
+                        ══════════════════════════════════════════════════════════════
+
+                        Hàng này chứa 4–6 nút thao tác ngay trên dòng, **trong đó có gỡ
+                        khỏi tổ chức**. Một hàng vừa là link vừa chứa nút là cái bẫy bấm
+                        nhầm cổ điển — và ở đây cái nút bấm nhầm được đó **không hoàn tác
+                        được**.
+
+                        ⚠️ `Link` của **`@/i18n/navigation`**, không `next/link`: bản
+                        `next/*` không giữ prefix locale, nên người đang ở `/en/org` sẽ bị
+                        đá về tiếng Việt.
+
+                        Vai **Nhân sự**: không render link (REQ-1.1) — backend ném 403 cho
+                        họ, nên một link chắc chắn dẫn tới câu lỗi là link không nên có.
+                      */}
+                      {role === 'MEMBER' ? (
+                        <span className={s.memberName}>{m.display_name}</span>
+                      ) : (
+                        <Link className={s.memberName} href={`/org/${m.id}`}>
+                          {m.display_name}
+                        </Link>
+                      )}
                       <span className={s.memberSub}>
                         {/*
                           "Chấm hộ" là thông tin quan trọng nhất về một dòng sau

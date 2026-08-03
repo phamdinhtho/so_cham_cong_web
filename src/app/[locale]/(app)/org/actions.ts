@@ -24,14 +24,23 @@ export interface ActionResult {
 }
 
 /**
- * Một trang duy nhất tiêu thụ toàn bộ dữ liệu tổ chức, nên chỉ cần revalidate nó.
- *
- * ⚠️ Đường dẫn phải là **`/[locale]/org`** (khuôn route), không phải `/org` —
+ * ⚠️ Đường dẫn phải là **khuôn route** (`/[locale]/org`), không phải `/org` —
  * `revalidatePath('/org')` khớp **không** route nào vì mọi trang đều nằm dưới
  * `[locale]`, và nó thất bại **im lặng**: action trả `ok`, dữ liệu cũ vẫn hiện.
+ *
+ * 🔴 **HAI route, thêm 2026-08-03 (O1 — hồ sơ nhân sự).** Bản trước chỉ revalidate
+ * `/[locale]/org` với lý do *"một trang duy nhất tiêu thụ toàn bộ dữ liệu tổ chức"* —
+ * câu đó **hết đúng** từ khi có `/org/[memberId]`, nơi gọi **cùng** các action này. Thiếu
+ * dòng thứ hai thì đổi vai trò ngay tại trang hồ sơ trả `ok` mà **giá trị không hiện
+ * lại**, và người dùng bấm lại lần nữa.
+ *
+ * 📌 Với route động, `revalidatePath('/[locale]/org/[memberId]', 'page')` làm mới **mọi**
+ * hồ sơ đã cache, không chỉ người vừa sửa. Đó là ý muốn: một lần đổi vai trò cũng đổi
+ * dòng nhật ký của người đó, mà nhật ký hiện ở hồ sơ.
  */
 function revalidateOrg() {
   revalidatePath('/[locale]/org', 'page')
+  revalidatePath('/[locale]/org/[memberId]', 'page')
 }
 
 /**

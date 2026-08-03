@@ -223,6 +223,24 @@
   font-weight: 600;
 }
 
+/*
+ * Cùng class dùng cho `<span>` (vai Nhân sự) và `<a>` (mọi vai khác) — O1 REQ-1.
+ *
+ * Gạch chân **chỉ khi hover**: cả cột này là tên người, nên 30 dòng gạch chân biến bảng
+ * nhân sự thành một danh sách link. Nhưng màu thương hiệu thì giữ **luôn** — không có tín
+ * hiệu nào khác cho biết tên bấm được, và một link chỉ lộ ra khi rê chuột thì trên điện
+ * thoại là link không tồn tại.
+ */
+a.memberName {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+a.memberName:hover,
+a.memberName:focus-visible {
+  text-decoration: underline;
+}
+
 .memberSub {
   display: flex;
   flex-wrap: wrap;

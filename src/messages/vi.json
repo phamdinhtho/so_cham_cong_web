@@ -1615,7 +1615,6 @@
     "metaTitle": "Hồ sơ nhân sự",
     "backToOrg": "Danh sách nhân sự",
     "forbidden": "Chỉ Chủ tổ chức, Quản lý và Kế toán xem được hồ sơ nhân sự.",
-    "openProfile": "Xem hồ sơ của {name}",
     "identityTitle": "Thông tin nhân sự",
     "fieldAccount": "Tài khoản",
     "accountNone": "Chưa có tài khoản — tổ chức chấm công hộ",

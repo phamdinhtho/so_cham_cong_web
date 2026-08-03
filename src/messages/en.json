@@ -1615,7 +1615,6 @@
     "metaTitle": "Member profile",
     "backToOrg": "Member list",
     "forbidden": "Only the owner, managers and accountants can view member profiles.",
-    "openProfile": "View {name}'s profile",
     "identityTitle": "Member details",
     "fieldAccount": "Account",
     "accountNone": "No account yet — the organisation logs work for them",
