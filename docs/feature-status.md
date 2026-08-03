@@ -184,13 +184,21 @@ nằm trong repo, chờ ai đó dùng lại.
 | Mã              | Tên                                      | Trạng thái                           | Code chính                                                                                               |
 | --------------- | ---------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | **S1**          | Xác thực                                 | ✅                                   | `(auth)/`, `LoginForm`, `RegisterForm`, `ForgotPasswordForm`, `VerifyDeviceForm`, `bff/auth/*` (7 route) |
-| **S1** (social) | Google / Zalo                            | 🟡 code xong, **chưa test máy thật** | `QuickLogin.tsx`, `lib/social-login.ts`, `bff/auth/{google,zalo}`                                        |
+| **S1** (social) | Google / Zalo                            | 🔴 **đã test 03/08 — Google TREO**, xem ghi chú dưới bảng | `QuickLogin.tsx`, `lib/social-login.ts`, `bff/auth/{google,zalo}`                                        |
 | **S2**          | Chuyển đổi chế độ Cá nhân ⇄ Doanh nghiệp | ✅                                   | `AccountMenu.tsx` (công tắc), `lib/mode.ts`, `lib/mode-server.ts`, `(app)/mode-actions.ts`               |
 | **S3**          | Yêu cầu xoá tài khoản                    | ✅                                   | `(app)/account/`, `AccountPanel.tsx`, `/delete-account` (công khai)                                      |
 | **S4**          | Migration tiền đề Doanh nghiệp           | ➖ không áp                          | Web không có DB                                                                                          |
 | **S5**          | Đa ngôn ngữ vi/en                        | ✅                                   | next-intl, `src/messages/{vi,en}.json`, **`scripts/check-messages.mjs`** (5 kiểm tra)                    |
 | **S6**          | Khoá ứng dụng                            | ➖ không áp                          | Không có khái niệm khoá app trên web                                                                     |
 | **S7**          | Thông tin cá nhân                        | ✅                                   | `AccountPanel.tsx`                                                                                       |
+
+🔴 **S1 (social) — nút Google treo vĩnh viễn ở "Đang đăng nhập…", báo 2026-08-03.** Dòng
+trên trước đây ghi *"chưa test máy thật"*; giờ **đã test**, và nó hỏng. Nguyên nhân gốc là
+FedCM tắt `isNotDisplayed()` — đường thoát **duy nhất** của ca "hộp thoại không hiện" trong
+`getGoogleIdToken()`. Chẩn đoán đầy đủ, bằng chứng, 2 hướng sửa (chưa chọn — hướng A đổi
+giao diện `/login`): [`docs/adr/004-google-identity-services.md`](adr/004-google-identity-services.md)
+§ "Cập nhật 2026-08-03". Việc: `../../specs/social_login/tasks.md` **T20**.
+Zalo **không** bị ảnh hưởng (luồng redirect, không dùng GSI).
 
 ## Chỉ có ở web (không có mã Px/Ox/Sx)
 

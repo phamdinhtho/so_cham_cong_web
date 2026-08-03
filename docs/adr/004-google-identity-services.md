@@ -74,3 +74,95 @@ lỗi nói rõ "sai client ID" — rất khó đoán ra nguyên nhân.
 thêm CSP sau này, phải cho phép `https://accounts.google.com` trong `script-src` và
 `frame-src`, nếu không nút Google im lặng không hoạt động — và triệu chứng sẽ là "bấm không
 có gì xảy ra", rất khó lần ra CSP.
+
+---
+
+## 🔴 Cập nhật 2026-08-03 — ràng buộc 3 bị chính code vi phạm, và FedCM đã làm nó hỏng thật
+
+**Trạng thái: quyết định gốc vẫn đúng, phần implement thì lệch.** Chủ dự án báo lỗi console
+`[GSI_LOGGER]: FedCM get() rejects with AbortError: signal is aborted without reason`, và
+**nút Google đứng vĩnh viễn ở "Đang đăng nhập…"**, phải tải lại trang.
+
+Đây là **lần đầu có người bấm nút Google thật** — `specs/social_login/tasks.md` lượt 4b ghi
+đúng: *"chưa có ai đăng nhập Google thành công một lần nào"*.
+
+### Chỗ lệch
+
+| Ràng buộc 3 của ADR này | Code thật |
+|---|---|
+| *"**Không dùng One Tap** / auto-select. Chỉ khởi tạo khi người dùng **bấm nút**."* | `src/lib/social-login.ts` gọi **`google.accounts.id.prompt()`** — đó **chính là** API One Tap |
+
+Nửa sau của ràng buộc ("chỉ khi bấm nút") thì code **giữ đúng**: `initialize()` + `prompt()`
+chỉ chạy trong `onClick`, không chạy lúc tải trang. Nên hệ quả riêng tư mà ADR này lo — *"gửi
+tín hiệu tới Google cho **mọi** người mở trang đăng nhập"* — **không** xảy ra.
+
+Nhưng nửa đầu bị vi phạm, và từ Chrome 117 nó có hậu quả kỹ thuật: **One Tap chạy trên
+FedCM**, tức `prompt()` gọi `navigator.credentials.get()` của trình duyệt.
+
+### Vì sao nút treo — cơ chế chính xác
+
+`getGoogleIdToken()` trả về một `Promise` chỉ có **ba** đường thoát, cả ba nằm trong listener
+của `prompt()`: `isNotDisplayed()` · `isSkippedMoment()` · `isDismissedMoment()`.
+
+Theo [FedCM migration guide](https://developers.google.com/identity/gsi/web/guides/fedcm-migration)
+của Google (đọc 2026-08-03):
+
+| Hàm | Dưới FedCM |
+|---|---|
+| `isNotDisplayed()` | ⛔ **ngừng hoạt động** |
+| `getNotDisplayedReason()` | ⛔ ngừng hoạt động |
+| `getSkippedReason()` | ⛔ ngừng hoạt động |
+| `isSkippedMoment()` | ✅ còn gọi, nhưng **không còn lý do** |
+| `isDismissedMoment()` | ✅ không đổi |
+
+Guide nói thẳng: *"the callback no longer returns any display moment notification"*, và
+**không đưa ra hàm thay thế** — chỉ yêu cầu *"remove any code that depends on the display
+moment related methods"*.
+
+🔴 **`isNotDisplayed()` là đường thoát DUY NHẤT của ca "hộp thoại không bao giờ hiện".** Khi
+FedCM `get()` bị abort/lỗi (chưa đăng nhập Google trong trình duyệt, người dùng tắt quyền
+third-party sign-in, origin chưa khai, hoặc request bị abort vì `initialize()` gọi lần hai),
+hộp thoại **không hiện** và Google **không gọi callback nào cả**. Promise không settle ⇒
+`finally { setPending(null) }` trong `QuickLogin` **không bao giờ chạy** ⇒ nút khoá vĩnh viễn.
+
+⚠️ Chính vì vậy đừng dựa vào docstring hiện có của `getGoogleIdToken()`: nó viết *"Hàm này
+resolve khi Google gọi callback hoặc khi Google báo hộp thoại bị đóng/không hiện được"* —
+mệnh đề cuối **không còn đúng** kể từ khi FedCM thành bắt buộc.
+
+### Bằng chứng đo được
+
+Tái hiện trên Chromium thật (Playwright, `localhost:3000`, 2026-08-03) — Google tự cảnh báo
+đúng hai hàm mà code này dùng:
+
+```
+[GSI_LOGGER]: Your client application uses one of the Google One Tap prompt UI status
+methods that may stop functioning when FedCM becomes mandatory. … #display_moment and
+#skipped_moment
+Not signed in with the identity provider.
+[GSI_LOGGER]: FedCM get() rejects with NetworkError: Error retrieving a token.
+```
+
+⚠️ **Lượt tái hiện đó nút KHÔNG treo** (trở về Idle) vì trình duyệt test **chưa đăng nhập
+Google** nên rơi vào `NetworkError` và `isSkippedMoment()` — hàm **còn sống** — vẫn bắn.
+Máy chủ dự án thì ra `AbortError`, và ca đó **không** có moment nào bắn.
+
+📌 Ghi lại điều này để lần sau không ai "không tái hiện được" rồi đóng bug: **triệu chứng
+phụ thuộc vào FedCM reject bằng lỗi gì**, mà cái đó phụ thuộc trạng thái đăng nhập Google
+của trình duyệt. Muốn tái hiện đúng thì phải **đã đăng nhập Google** trong trình duyệt test.
+
+### Hai hướng sửa — CHƯA CHỌN (chủ dự án chốt "chẩn đoán xong rồi quyết", 2026-08-03)
+
+| Hướng | Được | Mất |
+|---|---|---|
+| **A. `google.accounts.id.renderButton()`** — luồng popup, Google officially support | Đúng ràng buộc 3 của ADR này (không phải One Tap) · **không bị ảnh hưởng bởi FedCM** — guide ghi migration cho Button flow là *"optional"* · kết quả tất định, có callback | Google **tự render** nút trong iframe ⇒ nút Google **không còn giống** 2 chip tròn Zalo/Facebook. Đây là đổi giao diện **thấy được** ở `/login`, không phải refactor nội bộ |
+| **B. Giữ One Tap, bỏ phụ thuộc 3 hàm deprecated** | Giữ nguyên giao diện | Vẫn ngược ràng buộc 3 · và **Google không cung cấp** hàm thay thế cho display moment, nên "hộp thoại không hiện" **về nguyên tắc không phát hiện được** — chốt an toàn duy nhất là timeout, mà chính ADR/docstring này đã cấm (*"Không đặt timeout rồi báo lỗi"*) |
+
+⚪ **Không xét luồng OAuth code/access-token**: backend đòi **ID token** thật
+(`social_identity.verifier.ts` gọi `verifyIdToken({ idToken, audience })`), nên mọi hướng
+phải vẫn sinh ID token. Điều này loại `initCodeClient`/`initTokenClient`.
+
+### Việc phải làm dù chọn hướng nào
+
+`specs/social_login/` **T20** — xem file đó. Và khi sửa, **cập nhật lại docstring của
+`getGoogleIdToken()`**: câu "hoặc khi Google báo hộp thoại bị đóng/không hiện được" là mô tả
+của thời trước FedCM, để nguyên là để lại một lời hứa mà code không giữ được.
