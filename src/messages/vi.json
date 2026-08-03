@@ -1610,5 +1610,28 @@
     "filterAll": "Tất cả",
     "filterUnassigned": "Chưa gán công trình",
     "pickerNone": "Không gán công trình"
+  },
+  "orgMemberProfile": {
+    "metaTitle": "Hồ sơ nhân sự",
+    "backToOrg": "Danh sách nhân sự",
+    "forbidden": "Chỉ Chủ tổ chức, Quản lý và Kế toán xem được hồ sơ nhân sự.",
+    "openProfile": "Xem hồ sơ của {name}",
+    "identityTitle": "Thông tin nhân sự",
+    "fieldAccount": "Tài khoản",
+    "accountNone": "Chưa có tài khoản — tổ chức chấm công hộ",
+    "noteEmpty": "Không có ghi chú",
+    "workTitle": "Công trong kỳ",
+    "workEmpty": "Chưa có bản ghi công nào trong kỳ này.",
+    "moneyTitle": "Tiền trong kỳ",
+    "moneyEmpty": "Chưa có số tiền nào trong kỳ này.",
+    "moneyHidden": "Vai Quản lý không xem được số tiền, nên hồ sơ này chỉ hiện số công — đó là cố ý, không phải thiếu dữ liệu.",
+    "moneyMonthlyNote": "Người này hưởng lương tháng cố định: thu nhập là lương cơ bản trừ ngày vắng, không cộng từ bản ghi công.",
+    "activityTitle": "Hoạt động gần đây",
+    "activityEmpty": "Chưa có hoạt động nào được ghi lại cho người này.",
+    "activityLimitNote": "{count} dòng gần nhất.",
+    "activityViewAll": "Xem tất cả",
+    "actionsTitle": "Thao tác",
+    "actionsReadOnly": "Bạn không có quyền đổi vai trò, trạng thái hay mốc ngày của nhân sự.",
+    "actionsRemoveHint": "Gỡ nhân sự khỏi tổ chức chỉ làm được ở danh sách nhân sự — thao tác đó không hoàn tác được nên cố ý chỉ có một chỗ."
   }
 }

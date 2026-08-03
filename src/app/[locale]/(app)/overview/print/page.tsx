@@ -9,18 +9,15 @@ import {
   type OrgMember,
   type OrgMembership,
 } from '@/lib/org'
+import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
-import {
-  buildTimesheetMatrix,
-  dayColumnTotals,
-  dayHeadLabel,
-  formatIsoDate,
-  type OrgEntry,
-} from '@/lib/org-timesheet'
+import { buildTimesheetMatrix, type OrgEntry } from '@/lib/org-timesheet'
 import { filterEntriesByWorkplace, type OrgWorkplace } from '@/lib/org-workplaces'
 import { requireSession } from '@/lib/require-session'
 import { parseAnchor, resolveMonthSpan } from '@/lib/stats'
+import { OrgTimesheetDoc } from './OrgTimesheetDoc'
+import { PrintOptionsBar } from './PrintOptionsBar'
 import s from '../overview.module.css'
 
 /**
@@ -148,7 +145,7 @@ export default async function OrgTimesheetPrintPage({
   const canSeeFullDoc = canExport(role)
   const showMoney = canSeeFullDoc && money !== 'off'
 
-  const [members, entries, orgWorkTypes, memberRates, workplaces] = await requireSession(
+  const [members, entries, orgWorkTypes, memberRates, absences, workplaces] = await requireSession(
     locale,
     () =>
       Promise.all([
@@ -167,6 +164,16 @@ export default async function OrgTimesheetPrintPage({
         showMoney && canReadOrgRates(role)
           ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
           : Promise.resolve([] as OrgWorkplaceRate[]),
+        /*
+         * Ngày vắng của nhóm **lương tháng cố định** (O17) — lời gọi thứ 6, thêm ở W4
+         * đúng lúc có chỗ đọc nó.
+         *
+         * 🔴 **Không suy ra ngày vắng từ việc thiếu bản ghi công.** Với nhóm khoán, ngày
+         * không có bản ghi nghĩa là *"không làm, không tiền"*; với nhóm lương tháng nó
+         * nghĩa là *"chưa ai xác nhận gì"*. Suy ra thì mọi kế toán và bảo vệ **mất sạch
+         * lương** ngay hôm bật tính năng, và số `0` trông y hệt một số đã tính đúng.
+         */
+        apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
         // Chỉ để đặt TÊN công trình lên đầu phiếu (REQ-1.1); việc lọc không cần danh
         // sách này. Sau cờ `orgV2Enabled()` như mọi lời gọi O12.
         orgV2Enabled()
@@ -197,103 +204,80 @@ export default async function OrgTimesheetPrintPage({
     memberRates,
     excludeFromTotalsMemberIds: monthlyIds,
   })
-  const columnTotals = dayColumnTotals(matrix)
 
-  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
-  const money0 = new Intl.NumberFormat(locale)
+  /*
+   * `Set`/`Map` chứ không `.find()` trong vòng lặp render: bảng có thể ~50 hàng × 31 ngày,
+   * nên một phép tìm tuyến tính trong ô sẽ thành O(n × m). Cùng khuôn `OrgTimesheetMatrix`.
+   */
+  const monthlyIdSet = new Set(monthlyIds)
+  const absentDaysByMember = new Map(
+    [...groupAbsencesByMember(absences)].map(([id, list]) => [
+      id,
+      new Set(list.map((a) => a.date)),
+    ]),
+  )
 
-  const workplaceName =
+  /*
+   * Tên bộ lọc công trình, resolve **ở trang** chứ không trong tài liệu: tài liệu chỉ nhận
+   * một chuỗi đã sẵn sàng in, nó không tra danh sách công trình. `undefined` = không lọc
+   * ⇒ dòng đó vắng hẳn khỏi đầu phiếu (REQ-1.1).
+   *
+   * ⚪ `orgWorkplace.filterUnassigned` là đúng chuỗi mà **ô lọc** ở `/overview` dùng cho
+   * nhóm "chưa gán", nên đầu phiếu gọi bộ lọc đang áp bằng cùng cái tên người dùng vừa
+   * bấm. (`csvTimesheet.workplaceNone` cùng nội dung nhưng thuộc bề mặt CSV.)
+   */
+  const workplaceLabel =
     selectedWorkplace === undefined
       ? undefined
       : selectedWorkplace === null
-        ? null
+        ? tWorkplace('filterUnassigned')
         : (workplaces.find((w) => w.id === selectedWorkplace)?.name ?? selectedWorkplace)
 
   /*
-   * ⚠️ **Phần render dưới đây là bộ xương của W3, không phải tài liệu cuối.**
+   * URL của trạng thái **đối nghịch** cho công tắc ẩn tiền (W6) — dựng ở server để thanh
+   * tuỳ chọn không phải đọc `useSearchParams`, và để `anchor`/`workplace` đang áp **không
+   * bị rơi** khi bật/tắt tiền: rơi một trong hai là người dùng đang xem tháng 7 bấm công
+   * tắc rồi âm thầm nhảy về tháng 8.
+   */
+  const toggleParams = new URLSearchParams()
+  if (rawAnchor) toggleParams.set('anchor', rawAnchor)
+  if (rawWorkplace) toggleParams.set('workplace', rawWorkplace)
+  if (showMoney) toggleParams.set('money', 'off')
+  const toggleQuery = toggleParams.toString()
+
+  /*
+   * Trang **chỉ** lo dữ liệu + quyền; mọi thứ lên giấy nằm trong `OrgTimesheetDoc` (W4)
+   * và luật in nằm trong `OrgTimesheetDoc.module.css` (W5).
    *
-   * `OrgTimesheetDoc.tsx` (**W4**) + `.module.css` (**W5**) là chỗ chứa cái lên giấy:
-   * chia khối theo `chunkMatrixDays`, tổng phụ từng khối, hàng từng nhân sự, `—` + nhãn
-   * mô hình cho nhóm lương tháng, và **chỗ ký hai bên**.
-   *
-   * 🔴 **W4 phải CHUYỂN khối này vào component, không thêm bảng thứ hai** — hai bảng
-   * cho cùng một kỳ trên cùng tờ giấy là lỗi không ai phát hiện trước khi in.
-   *
-   * 📌 Lời gọi `/member-absences` **cố ý chưa có ở đây** (`design.web.md` kê 6, đây mới
-   * 5): nó chỉ phục vụ dấu "vắng" của nhóm lương tháng, mà dấu đó do W4 render. Fetch
-   * trước khi có ai đọc là thêm một lượt gọi API vào mọi lần mở trang để lấy dữ liệu
-   * không dùng. W4 thêm lời gọi thứ 6 cùng lúc với chỗ đọc nó.
+   * ⚠️ Đừng render thêm bảng nào ở đây: hai bảng cho cùng một kỳ trên cùng tờ giấy là
+   * lỗi không ai phát hiện trước khi đã tốn một tờ giấy.
    */
   return (
-    <div>
-      <header>
-        <h1>{t('docTitle')}</h1>
-        <p>{membership.organization.name}</p>
-        <p>
-          {t('period', {
-            start: formatIsoDate(span.start, locale),
-            end: formatIsoDate(span.end, locale),
-          })}
-        </p>
-        {/* Tên công trình chỉ lên đầu phiếu khi ĐANG lọc (REQ-1.1) — không lọc thì dòng
-            này vắng hẳn, chứ không ghi "Tất cả": tờ giấy nói về cả tổ chức là trạng thái
-            mặc định, không phải một bộ lọc cần khai báo.
-
-            ⚪ `orgWorkplace.filterUnassigned` là đúng chuỗi mà **ô lọc** ở `/overview`
-            dùng cho nhóm "chưa gán", nên đầu phiếu gọi bộ lọc đang áp bằng cùng cái tên
-            người dùng vừa bấm. (`csvTimesheet.workplaceNone` cùng nội dung nhưng thuộc
-            bề mặt CSV.) */}
-        {selectedWorkplace !== undefined ? (
-          <p>{t('workplace', { name: workplaceName ?? tWorkplace('filterUnassigned') })}</p>
-        ) : null}
-        {/* REQ-2.1 — bản ẩn tiền phải NÓI RA. Trống không giải thích sẽ đọc thành "tổ
-            chức trả 0 đồng". */}
-        {showMoney ? null : <p>{t('noMoneyNotice')}</p>}
-      </header>
-
-      <table>
-        <thead>
-          <tr>
-            <th>{t('colMember')}</th>
-            <th>{t('colSalaryModel')}</th>
-            {matrix.days.map((day) => (
-              <th key={day}>{dayHeadLabel(day, span)}</th>
-            ))}
-            <th>{t('colTotal')}</th>
-            {/* Cột tiền **không tồn tại** khi ẩn — không render rồi để trống: một cột
-                "Thu nhập" toàn ô rỗng đọc thành "chưa ai có thu nhập". */}
-            {showMoney ? <th>{t('colIncome')}</th> : null}
-          </tr>
-        </thead>
-        <tfoot>
-          <tr>
-            <th colSpan={2}>{t('rowDayTotal')}</th>
-            {columnTotals.map((total, index) => (
-              // `undefined` ≠ `0`: ngày không ai chấm ⇒ ô **trống**. `0` ở đó đọc thành
-              // "cả đội làm 0 công" thay vì "không có gì để cộng".
-              <td key={matrix.days[index]}>{total === undefined ? '' : decimal.format(total)}</td>
-            ))}
-            <td />
-            {showMoney ? <td /> : null}
-          </tr>
-          <tr>
-            <th colSpan={2}>{t('rowGrandTotal')}</th>
-            {matrix.days.map((day) => (
-              <td key={day} />
-            ))}
-            <td>
-              {matrix.totals.workUnits === undefined ? '' : decimal.format(matrix.totals.workUnits)}
-            </td>
-            {showMoney ? (
-              <td>
-                {matrix.totals.income === undefined
-                  ? ''
-                  : money0.format(Math.round(matrix.totals.income))}
-              </td>
-            ) : null}
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+    <OrgTimesheetDoc
+      locale={locale}
+      orgName={membership.organization.name}
+      span={span}
+      matrix={matrix}
+      showMoney={showMoney}
+      workplaceLabel={workplaceLabel}
+      monthlyIds={monthlyIdSet}
+      absentDaysByMember={absentDaysByMember}
+      bar={
+        <PrintOptionsBar
+          printLabel={t('printButton')}
+          toggleLabel={t('moneyToggle')}
+          lockedLabel={t('moneyLockedForManager')}
+          moneyHidden={!showMoney}
+          /*
+           * 🔴 Khoá theo **`!canSeeFullDoc`**, không theo `!showMoney`: Chủ đang xem bản
+           * ẩn tiền cũng có `showMoney === false`, nhưng họ **bật lại được**. Lẫn hai thứ
+           * này là khoá luôn công tắc của Chủ ngay khi họ tắt tiền một lần — và họ không
+           * có đường quay lại nào ngoài sửa URL bằng tay.
+           */
+          locked={!canSeeFullDoc}
+          toggleHref={toggleQuery ? `/overview/print?${toggleQuery}` : '/overview/print'}
+        />
+      }
+    />
   )
 }

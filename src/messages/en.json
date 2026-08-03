@@ -1610,5 +1610,28 @@
     "filterAll": "All",
     "filterUnassigned": "No site assigned",
     "pickerNone": "No site"
+  },
+  "orgMemberProfile": {
+    "metaTitle": "Member profile",
+    "backToOrg": "Member list",
+    "forbidden": "Only the owner, managers and accountants can view member profiles.",
+    "openProfile": "View {name}'s profile",
+    "identityTitle": "Member details",
+    "fieldAccount": "Account",
+    "accountNone": "No account yet — the organisation logs work for them",
+    "noteEmpty": "No note",
+    "workTitle": "Work this period",
+    "workEmpty": "No work records in this pay period yet.",
+    "moneyTitle": "Money this period",
+    "moneyEmpty": "No amounts recorded in this pay period yet.",
+    "moneyHidden": "Managers do not see money, so this profile shows work units only — that is deliberate, not missing data.",
+    "moneyMonthlyNote": "This member is on a fixed monthly salary: income is the base salary minus deducted absences, not summed from work records.",
+    "activityTitle": "Recent activity",
+    "activityEmpty": "No activity has been logged for this member yet.",
+    "activityLimitNote": "{count} most recent entries.",
+    "activityViewAll": "View all",
+    "actionsTitle": "Actions",
+    "actionsReadOnly": "You are not allowed to change a member's role, status or dates.",
+    "actionsRemoveHint": "Removing a member from the organisation is only possible from the member list — that action cannot be undone, so it deliberately lives in one place only."
   }
 }

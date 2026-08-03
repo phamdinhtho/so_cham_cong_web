@@ -1,0 +1,198 @@
+/* Luật in của **bảng công ký được** (O14 W5) — `specs/org_signable_timesheet/`.
+ *
+ * 🔴 **File này giữ TOÀN BỘ `@media print` của tài liệu này.** `PrintOptionsBar.module.css`
+ * cố ý **không có** luật in nào; nó bị ẩn bằng `.bar { display: none }` **ở đây**.
+ *
+ * Đây là khuôn `/slip` đã chia và lý do có thật, `slip.module.css` tự ghi: *"hai chỗ khai
+ * luật in cho cùng một tờ giấy là cách chắc chắn để chúng lệch nhau, và lệch luật in chỉ
+ * phát hiện được **sau khi đã tốn một tờ giấy**"*.
+ *
+ * ⚠️ **Ô bảng phân biệt bằng VIỀN, không bằng màu nền.** Máy in đen trắng biến mọi nền xám
+ * thành một màu — một bảng dựa vào nền để phân biệt hàng/cột sẽ in ra thành một khối xám
+ * đồng nhất. Cùng lý do, nhãn mô hình lương là **chữ**, không phải chip màu.
+ */
+
+/* `@page` nằm NGOÀI `@media print` có chủ đích: nó là khai báo khổ giấy, chỉ có tác dụng
+   khi in, và một số engine bỏ qua `@page` lồng trong `@media`.
+
+   🔴 `A4 landscape`: 31 cột ngày không vừa khổ dọc. Đây cũng là lý do tài liệu này KHÔNG
+   dùng lại `WorkSlip.module.css` — phiếu một người in dọc, bảng cả đội in ngang. */
+@page {
+  size: A4 landscape;
+  margin: 12mm 10mm;
+}
+
+.doc {
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* ── Đầu phiếu ─────────────────────────────────────────────────────────────── */
+
+.head {
+  margin-bottom: 14px;
+}
+
+.org {
+  margin: 0;
+  font-weight: 700;
+}
+
+.title {
+  margin: 2px 0 6px;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Câu "bản này không có số tiền" (REQ-2.1) — có **viền**, không dựa vào màu: người nhận
+   bản in đen trắng vẫn phải thấy đây là một ghi chú, không phải một dòng dữ liệu. */
+.noMoney {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.empty {
+  margin: 18px 0;
+  padding: 12px;
+  border: 1px dashed var(--border);
+}
+
+/* ── Bảng ma trận ──────────────────────────────────────────────────────────── */
+
+.table {
+  width: 100%;
+  margin-bottom: 16px;
+  border-collapse: collapse;
+  /* `fixed` để 31 cột ngày chia đều thay vì co giãn theo nội dung — bảng in phải có cột
+     thẳng hàng giữa các khối, nếu không hai bảng cạnh nhau trông như hai bảng khác nhau. */
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  border: 1px solid var(--border);
+  padding: 3px 4px;
+  text-align: center;
+  /* Số công/tiền cắt chữ thì thành một con số KHÁC — thà tràn ra còn hơn in sai. */
+  overflow-wrap: anywhere;
+}
+
+.colMember {
+  width: 130px;
+  text-align: left;
+}
+
+.colModel {
+  width: 74px;
+}
+
+.colTotal {
+  width: 62px;
+}
+
+.colMoney {
+  width: 96px;
+}
+
+.rowHead {
+  text-align: left;
+  font-weight: 600;
+}
+
+/* Nhãn "Lương tháng" — **chữ**, không chip màu (xem đầu file). */
+.monthly {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.footRow th,
+.footRow td {
+  font-weight: 700;
+}
+
+/* ── Chỗ ký — REQ-1.2 ──────────────────────────────────────────────────────── */
+
+.sign {
+  display: flex;
+  justify-content: space-between;
+  gap: 40px;
+  margin-top: 22px;
+}
+
+.signBox {
+  flex: 1;
+  text-align: center;
+}
+
+.signRole {
+  margin: 0;
+  font-weight: 700;
+}
+
+.signDate {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* 🔴 Khoảng trắng để ký tay là một yêu cầu ĐO ĐƯỢC (REQ-1.2: *"một khoảng trắng đủ để ký
+   tay"*), không phải khoảng cách thẩm mỹ. Thiếu nó thì hai bên không có chỗ đặt bút và tờ
+   giấy phải in lại. */
+.signSpace {
+  height: 64px;
+}
+
+.signLine {
+  border-top: 1px solid var(--text);
+  margin: 0 12px;
+}
+
+/* ── Thanh tuỳ chọn (W6) — KHÔNG bao giờ lên giấy ──────────────────────────── */
+
+.bar {
+  margin-bottom: 14px;
+}
+
+/* ── Luật in ───────────────────────────────────────────────────────────────── */
+
+@media print {
+  /* Khung app không thuộc chứng từ. `:global` vì `header` là của `AppShell`, không phải
+     module này — cùng cách `WorkSlip.module.css` đã làm. */
+  :global(header),
+  .bar {
+    display: none !important;
+  }
+
+  /* 🔴 `table-header-group` là cách **duy nhất** để lặp hàng tiêu đề ngày ở đầu mỗi
+     trang (REQ-3). Không phải thủ thuật — đó là hành vi chuẩn của `<thead>` khi in.
+     Thiếu nó, trang thứ hai là một rừng số không có ngày nào ở trên. */
+  .table thead {
+    display: table-header-group;
+  }
+
+  /* Không hàng nào bị cắt đôi giữa hai trang giấy (REQ-3). */
+  .table tr,
+  .sign {
+    break-inside: avoid;
+  }
+
+  /* Chỗ ký không được rơi sang một trang trắng: tờ giấy chỉ có chỗ ký mà không có con số
+     nào là vô nghĩa khi đối soát. */
+  .sign {
+    break-before: avoid;
+  }
+
+  /* Viền phải in được: một số trình duyệt bỏ màu viền theo token khi in. */
+  .table th,
+  .table td {
+    border-color: #000;
+  }
+}

@@ -95,6 +95,9 @@ export async function OrgTimesheetMatrix({
   selectedWorkplace?: string | null
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
+  /* Chỉ dùng cho nhãn link sang bản in (O14 W7) — chuỗi đó thuộc tài liệu in, nên nó ở
+     namespace `orgTimesheetDoc` chứ không nhân bản một khoá thứ hai vào `org`. */
+  const tDoc = await getTranslations({ locale, namespace: 'orgTimesheetDoc' })
   const withMoney = canSeeMoney(role)
   /*
    * O17 — hai bang tra cho hang cua nhom luong thang.
@@ -102,11 +105,12 @@ export async function OrgTimesheetMatrix({
    * `Set` chu khong `.find()` trong vong lap render: bang nay co the co ~50 hang x 31
    * ngay, nen mot phep tim tuyen tinh trong o se thanh O(n x m).
    */
-  const monthlyIds = new Set(
-    members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id),
-  )
+  const monthlyIds = new Set(members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id))
   const absentDaysByMember = new Map(
-    [...groupAbsencesByMember(absences)].map(([id, list]) => [id, new Set(list.map((a) => a.date))]),
+    [...groupAbsencesByMember(absences)].map(([id, list]) => [
+      id,
+      new Set(list.map((a) => a.date)),
+    ]),
   )
 
   /*
@@ -151,6 +155,22 @@ export async function OrgTimesheetMatrix({
   }
   const exportHref = `/bff/export/timesheet-csv?${exportParams.toString()}`
 
+  /*
+   * Lối vào **bản in** (O14 W7). Mang theo `anchor` + `workplace` đang áp — REQ-4/REQ-5:
+   * bản in phải nói về **đúng kỳ và đúng bộ lọc** người dùng đang xem. Rơi một trong hai
+   * là họ đang xem tháng 7, bấm In, rồi nhận tờ giấy của tháng 8 mà không có gì báo.
+   *
+   * ⚠️ Không có `locale` trong query (khác `exportHref`): đích là **route có locale**, và
+   * `Link` của `@/i18n/navigation` tự giữ prefix.
+   */
+  const printParams = new URLSearchParams()
+  if (anchor) printParams.set('anchor', anchor)
+  if (selectedWorkplace !== undefined) {
+    printParams.set('workplace', selectedWorkplace ?? 'none')
+  }
+  const printQuery = printParams.toString()
+  const printHref = printQuery ? `/overview/print?${printQuery}` : '/overview/print'
+
   /**
    * Ô công: 3 kết quả khác nhau, 3 cách hiện khác nhau.
    *
@@ -187,6 +207,20 @@ export async function OrgTimesheetMatrix({
           <a className={s.exportBtn} href={exportHref} download>
             {t('timesheetExport')}
           </a>
+        )}
+        {/*
+          🔴 Điều kiện là **`role !== 'MEMBER'`**, KHÔNG phải `canExport(role)` như nút
+          xuất CSV bên trên (chốt OQ-2 của O14): Quản lý **in được**, chỉ là bản luôn ẩn
+          cột tiền. Chép điều kiện của nút CSV sang đây là ẩn oan bản in khỏi đúng người
+          đứng ở công trường đối soát ngày công với thợ.
+
+          `Link` của `@/i18n/navigation` (khác `<a>` của nút CSV): đích là route **có
+          locale**, không phải `/bff/*`.
+        */}
+        {role !== 'MEMBER' && (
+          <Link className={s.exportBtn} href={printHref}>
+            {tDoc('entryLink')}
+          </Link>
         )}
       </header>
 
