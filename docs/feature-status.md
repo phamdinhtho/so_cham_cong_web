@@ -211,3 +211,33 @@ _luật_.
 ⚠️ **Ba thứ không được để lệch nhau, và không compiler nào bắt được:** trạng thái ở đây ·
 bảng ở `so_cham_cong_app/docs/feature-status.md` · mục lục ở `../../docs/workspace.md`.
 Khi sửa một chỗ, mở hai chỗ kia.
+
+## 🐛 Bug đang mở — trang chủ hiện nút "Đăng nhập" khi đã đăng nhập
+
+Chủ dự án báo **2026-08-03**: chưa đăng xuất, bấm logo về trang chủ thì vẫn thấy nút
+**Đăng nhập** — sai.
+
+**Nguyên nhân gốc — không phải sơ suất, là hệ quả kiến trúc:**
+
+| Bằng chứng | |
+|---|---|
+| `src/app/[locale]/page.tsx:60` | `export const dynamic = 'error'` ⇒ trang chủ **SSG hoàn toàn** |
+| `src/app/[locale]/page.tsx:170` | `<Link href="/login">` render **vô điều kiện** |
+
+Trang chủ prerender **một lần lúc build**, không đọc cookie, nên **không thể biết** có
+session hay không. Nút "Đăng nhập" là chuỗi tĩnh nằm trong HTML. Đây là đánh đổi có chủ
+đích (*"trang chủ + 3 trang pháp lý — hoàn toàn prerender, không gọi backend"*) nhưng
+**chưa lường** ca người đã đăng nhập bấm logo quay về.
+
+**Cách sửa đã chọn (B)** — Client Component nhỏ gọi **`/bff/auth/me`** (route **đã tồn
+tại**) sau hydrate, rồi đổi 2 nút thành *"Vào ứng dụng"* + menu tài khoản. Giữ nguyên SSG
+của trang marketing. Tiền lệ: `AccountMenu.tsx` đã là Client Component xử lý phiên.
+Không endpoint mới ⇒ **code thẳng được, không cần spec** (`CLAUDE.md`).
+
+Hai cách bị loại: **(A)** bỏ `dynamic = 'error'` ⇒ mất SSG của trang quan trọng nhất về
+tốc độ tải. **(C)** middleware redirect `/` → `/overview` ⇒ quá tay, người đã đăng nhập
+**vẫn có quyền** xem trang chủ (đọc điều khoản, giới thiệu cho người khác).
+
+🔴 **Một chi tiết phải làm đúng, nếu không sẽ thành bug thứ hai**: trong lúc chờ
+`/bff/auth/me` trả lời, **đừng render "Đăng nhập" rồi đổi** — người đã đăng nhập sẽ thấy
+nút nhấp nháy sai. Render **trạng thái trung tính** (ẩn hẳn cụm nút) tới khi biết đáp án.
