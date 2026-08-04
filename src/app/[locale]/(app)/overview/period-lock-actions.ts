@@ -54,15 +54,12 @@ function revalidateLockScreens() {
  */
 export async function lockPeriod(anchor: string): Promise<ActionResult> {
   /*
-   * 🔴 **Cửa chặn cờ `orgV2Enabled()` KHÔNG ở đây — nó ở nơi render.**
+   * (Trước 2026-08-03 cửa chặn cờ `orgV2Enabled()` nằm ở nơi render — `overview/page.tsx`
+   * không dựng `OrgPeriodLockPanel` khi cờ tắt. Cờ đã bị xoá toàn dự án.)
    *
-   * `overview/page.tsx` không dựng `OrgPeriodLockPanel` khi cờ tắt, nên không có nút nào
-   * để bấm và hai hàm trong file này không tới lượt chạy. Một cửa, ở chỗ quyết định
-   * *"người dùng có thấy tính năng này không"*.
-   *
-   * ⚠️ Hệ quả phải biết: gọi hai hàm này từ một nơi **không** gate cờ (một component mới,
-   * một route khác) sẽ đi thẳng tới backend và nhận **404 thô** khi cờ tắt — người dùng
-   * thấy "lỗi không rõ". Thêm nơi gọi thì thêm gate ở nơi gọi đó.
+   * ⚠️ Hệ quả còn lại: backend đang chạy chưa deploy `/period-locks` thì lời gọi này nhận
+   * **404 thô** — người dùng thấy "lỗi không rõ". Đánh đổi đã chấp nhận khi xoá cờ; đừng
+   * dựng lại một cờ thứ hai (xem CLAUDE.md của repo).
    */
   try {
     await apiFetch('/period-locks', { method: 'POST', body: { anchor } })

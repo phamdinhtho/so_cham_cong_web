@@ -49,7 +49,8 @@ export async function OrgPeriodLockPanel({
   locale: string
   /** Vai trò của **người đang xem**. */
   role: OrgRole
-  /** `null` = kỳ chưa khoá, **hoặc** cờ `orgV2Enabled()` tắt / backend chưa deploy. */
+  /** `null` = kỳ chưa khoá, **hoặc** backend đang chạy chưa deploy `/period-locks`
+   * (cờ `orgV2Enabled()` đã xoá 2026-08-03 — hai trạng thái này nhìn y hệt nhau). */
   lock: PeriodLock | null
   span: { start: string; end: string }
   /** Ngày neo của kỳ đang xem — gửi lên `POST /period-locks`. */

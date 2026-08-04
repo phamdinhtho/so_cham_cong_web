@@ -55,12 +55,12 @@ export async function updateOrgPeriod(payPeriodEndDay: number): Promise<ActionRe
   }
 
   /*
-   * (Cửa chặn cờ bỏ 2026-08-03 cùng lúc xoá `orgV2Enabled()`.) Cùng khuôn `assertV2()` của
-   * `org/actions.ts`. Server Action là một endpoint HTTP thật, gọi trực tiếp được.
+   * (Cửa chặn cờ bỏ 2026-08-03 cùng lúc xoá `orgV2Enabled()` và `assertV2()` — giờ không
+   * còn cửa chặn client nào.) Server Action là một endpoint HTTP thật, gọi trực tiếp được.
    *
-   * `PATCH /organizations` là **một trong 6 thứ nằm sau cờ** (xem `lib/org.ts`
-   * `orgV2Enabled()`): CI chỉ deploy từ `main`, nên code đã ở `develop` không đồng nghĩa
-   * với backend đang chạy đã có nó.
+   * ⚠️ Vẫn đúng: CI backend chỉ deploy từ `main`, nên code đã ở `develop` không đồng
+   * nghĩa backend đang chạy đã có `PATCH /organizations` — chưa deploy thì lời gọi này
+   * nhận 404 thô. Đánh đổi đã chấp nhận khi xoá cờ.
    */
   try {
     await apiFetch('/organizations', {

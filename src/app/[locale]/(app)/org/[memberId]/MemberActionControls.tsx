@@ -29,8 +29,8 @@ import s from './profile.module.css'
  * ## ⛔ KHÔNG viết Server Action mới, và KHÔNG có nút gỡ khỏi tổ chức
  *
  * Bốn action dưới đây **đã tồn tại** ở `org/actions.ts` và đã enforce allowlist vai trò
- * (`assertV2`, `role === 'OWNER'`, backend chặn lần nữa). Viết bản thứ hai ở đây là nhân
- * đôi allowlist, và bản thứ hai sẽ là bản nới lỏng hơn.
+ * (kiểm tra ở action + backend chặn lần nữa — `assertV2` đã bị xoá cùng cờ 2026-08-03).
+ * Viết bản thứ hai ở đây là nhân đôi allowlist, và bản thứ hai sẽ là bản nới lỏng hơn.
  *
  * Gỡ khỏi tổ chức thì **cố ý vắng** (chốt OQ-3): `/org` đã có, và nhân đôi một thao tác
  * **không hoàn tác được** ra hai nơi là nhân đôi cơ hội bấm nhầm. Ở đây chỉ có thao tác

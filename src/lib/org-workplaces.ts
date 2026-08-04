@@ -7,10 +7,12 @@ import { isOwner, type OrgRole } from './org'
  * sở hữu: cá nhân dùng `user_id`, tổ chức dùng `organization_id`. Backend enforce bằng
  * CHECK `chk_workplaces_owner` — **không bao giờ** cả hai.
  *
- * 🔴 Đọc `orgV2Enabled()` ở `org.ts` trước khi gọi bất kỳ endpoint nào ở đây. Backend
- * **đang chạy** mà chưa deploy sẽ trả **200 OK kèm công trình CÁ NHÂN** của người gọi —
- * không phải 400, không phải 404. Đây là suy giảm **nguy hiểm**, khác hẳn O13/O17 nơi
- * vắng field chỉ dẫn tới mặc định cũ.
+ * 🔴 Cờ `orgV2Enabled()` đã bị xoá 2026-08-03 — KHÔNG còn cửa chặn nào trước các
+ * endpoint ở đây, và rủi ro cũ vẫn nguyên: backend **đang chạy** mà chưa deploy A5 sẽ
+ * trả **200 OK kèm công trình CÁ NHÂN** của người gọi — không phải 400, không phải 404.
+ * Đây là suy giảm **nguy hiểm** và **im lặng**, khác hẳn O13/O17 nơi vắng field chỉ dẫn
+ * tới mặc định cũ. Đánh đổi đã chấp nhận khi xoá cờ; gặp nó thì deploy backend, đừng
+ * dựng lại một cờ thứ hai (xem CLAUDE.md của repo).
  */
 
 export interface OrgWorkplace {

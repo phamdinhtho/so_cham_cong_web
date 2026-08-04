@@ -36,15 +36,10 @@ import type { OrgWorkplace } from '@/lib/org-workplaces'
  * `scope=org` (nó đã là giá trị hợp lệ từ 31/07) nhưng **không xử lý** nó — request đi
  * qua, trả `201`, và hàng vừa tạo là một **"Nơi làm việc" cá nhân** của Owner.
  *
- * Vì thế cả ba action ghi đều gác `orgV2Enabled()` **trước** khi gọi, đúng khuôn
- * `org-salary-actions.ts` và `org-period-actions.ts`.
- *
- * ⚠️ Đường đọc (`GET`) **không** gác ở đây — nó nằm ở nơi fetch (`settings/page.tsx`,
- * `entries/page.tsx`, `overview/page.tsx`), vì trang cần biết cờ để quyết định **render
- * hay không** chứ không chỉ để chặn lời gọi.
- *
- * 📌 Gác ở đây **không thừa** dù `OrgWorkplaceManager` chỉ render sau cờ: Server Action
- * là một endpoint `POST` thật, gọi thẳng được, không đi qua lớp render nào.
+ * Trước 2026-08-03 cả ba action ghi đều gác `orgV2Enabled()` trước khi gọi. Cờ đã bị
+ * xoá toàn dự án (quyết định chủ dự án — bật hoàn toàn), nên giờ **không còn cửa chặn
+ * client nào**: rủi ro trên là đánh đổi đã chấp nhận, và câu trả lời đúng khi gặp nó là
+ * *"deploy backend"*, không phải dựng lại một cờ thứ hai (xem CLAUDE.md của repo).
  */
 
 const ORG_SCOPE = 'scope=org'

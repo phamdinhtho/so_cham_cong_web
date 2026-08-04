@@ -8,9 +8,10 @@ import type { TimesheetMatrix } from './org-timesheet'
  * Server Component và RTL không render được async RSC. Cùng lý do `dayColumnTotals()` của
  * O5a sống ở đây.
  *
- * ⚠️ Mọi lời gọi API khoá sổ nằm **sau cờ `orgV2Enabled()`** — 4 endpoint chưa có trên
- * backend production. Khi cờ tắt, web suy giảm về *"không có khoá sổ"*: `lock` là `null`,
- * và mọi hàm dưới đây nhận `null` một cách bình thường.
+ * ⚠️ Cờ `orgV2Enabled()` đã bị xoá 2026-08-03 — lời gọi API khoá sổ chạy thẳng, không
+ * còn cửa chặn nào. Nếu **backend đang chạy** chưa deploy 4 endpoint `/period-locks`,
+ * `lock` là `null` và mọi hàm dưới đây nhận `null` một cách bình thường — nhìn y hệt
+ * *"kỳ chưa khoá"*, tức lỗi bị nuốt **im lặng** (đúng ca thay thế của W10 trong spec).
  */
 
 /** Một hàng **ảnh chụp** — số đã chốt của một nhân sự tại thời điểm khoá. */
