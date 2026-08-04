@@ -242,6 +242,18 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
     <>
       <h1>{tOrg('workTypeTitle')}</h1>
 
+      {/*
+        org_plan_tier REQ-4 — dòng gói, TRƯỚC mọi form cấu hình. Vắng field
+        (backend chưa deploy) đối xử như 'free'; giá trị lạ (bậc tương lai
+        chưa có tên dịch) hiện thô — thà xấu còn hơn nói sai gói của người ta.
+      */}
+      <p className={s.planLine}>
+        {tPeriod('planLabel')}:{' '}
+        {!membership.organization.plan || membership.organization.plan === 'free'
+          ? tPeriod('planFree')
+          : membership.organization.plan}
+      </p>
+
       <div className={s.sections}>
         {/*
           Kỳ chốt công đứng **ĐẦU** — cùng lý do với nhánh Cá nhân: nó đổi ranh giới kỳ

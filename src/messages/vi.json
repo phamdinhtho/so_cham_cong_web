@@ -1501,6 +1501,8 @@
     "reconcileOrgTitle": "Đối soát",
     "reconcileOrgLead": "Số công, thu nhập và thực nhận của kỳ này. Con số ở đây phải khớp với phiếu công in ra — nếu lệch, đừng ký.",
     "periodTitle": "Kỳ chốt công",
+    "planLabel": "Gói",
+    "planFree": "Miễn phí — bản ra mắt, đầy đủ tính năng",
     "periodOrgLabel": "Của tổ chức",
     "periodOrgHint": "Áp dụng cho bảng công, phiếu công và đối soát của CẢ tổ chức.",
     "periodSelfLabel": "Của riêng bạn",

@@ -71,6 +71,14 @@ export interface Organization {
    */
   out_of_window_policy?: 'pending' | 'block'
 
+  /**
+   * Bậc gói (`specs/org_plan_tier/`). `'free'` là giá trị duy nhất đang tồn
+   * tại; kiểu là `string` MỞ vì bậc trả phí chưa chốt — đừng thu hẹp thành
+   * union khi backend còn chưa khắc enum. `?` vì backend đang chạy có thể
+   * chưa deploy; vắng ⇒ đối xử như `'free'`.
+   */
+  plan?: string
+
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
   invite_enabled?: boolean

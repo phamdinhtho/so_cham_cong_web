@@ -1501,6 +1501,8 @@
     "reconcileOrgTitle": "Reconcile",
     "reconcileOrgLead": "Work units, income and net pay for this period. These figures must match the printed work slip — if they differ, do not sign.",
     "periodTitle": "Pay period",
+    "planLabel": "Plan",
+    "planFree": "Free — launch edition, all features included",
     "periodOrgLabel": "Organisation",
     "periodOrgHint": "Applies to the timesheet, work slips and reconciliation of the WHOLE organisation.",
     "periodSelfLabel": "Just for you",
