@@ -217,6 +217,18 @@ export async function ActivityLogList({
     // in thẳng thì người dùng đọc chuỗi máy trên tài liệu đối soát. Cùng
     // formatter với `created_at` nên hai loại giờ trên một dòng không lệch kiểu.
     if (field === 'clock_in' || field === 'clock_out') return stamp.format(new Date(value))
+    /*
+     * 🔴 O23 — `hours` giờ có thể LẺ VÔ HẠN, không còn là 8 / 0.5 như khi người
+     * dùng tự nhập: nó = số phút / 60, nên một ca 1 phút ra
+     * `0.016666666666666666`. Server format bằng `String(number)` nên nhật ký in
+     * nguyên 18 ký tự đó — phát hiện khi verify W13 trên trình duyệt thật.
+     *
+     * Làm tròn **chỉ ở hiển thị**: giá trị lưu giữ nguyên độ chính xác (OQ-3 chốt
+     * không làm tròn, vì tiền của O22 sẽ nhân với số này).
+     */
+    if (field === 'hours' && Number.isFinite(Number(value))) {
+      return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Number(value))
+    }
     // O12 — `role`/`status`/`salary_model`/`is_archived` là chuỗi enum, in thẳng ra
     // "MEMBER → MANAGER". Không nhận ra thì giữ giá trị thô (thà xấu còn hơn giấu).
     return enumValueLabel(t, field, value) ?? value

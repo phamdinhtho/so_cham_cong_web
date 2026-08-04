@@ -100,7 +100,21 @@ export function OrgEntryRowForm({
    * `''` không phải một `workplace_id` hợp lệ và backend sẽ trả 404.
    */
   const [workplaceId, setWorkplaceId] = useState(entry?.workplace_id ?? '')
-  const [hours, setHours] = useState(String(entry?.hours ?? 8))
+  /*
+   * 🔴 O23 — làm tròn hiển thị khi bản ghi CÓ cặp mốc: `hours` lúc đó = phút/60
+   * nên một ca 1 phút ra `0.016666666666666666` và ô nhập hiện 18 ký tự không
+   * đọc được (phát hiện khi verify W13 trên trình duyệt thật).
+   *
+   * An toàn vì ô này **bị khoá và KHÔNG được gửi** khi có cặp mốc (xem
+   * `hasClockPair`): giá trị làm tròn không bao giờ đi ngược lên server. Với
+   * bản ghi kiểu tick thì `hours` do người dùng nhập nên vốn đã đẹp — giữ
+   * nguyên `String()` để không đổi hành vi đang chạy.
+   */
+  const [hours, setHours] = useState(
+    entry?.clock_in && entry?.clock_out
+      ? String(Math.round((entry.hours ?? 0) * 100) / 100)
+      : String(entry?.hours ?? 8),
+  )
   const [note, setNote] = useState(entry?.note ?? '')
   const [reason, setReason] = useState('')
 
