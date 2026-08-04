@@ -118,6 +118,18 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
    */
   'ORG_010', // ghi vào kỳ đã chốt sổ
   'ORG_011', // chốt sổ một kỳ đã chốt rồi
+  /*
+   * 🆕 O23 — chấm giờ vào–ra (`specs/clock_in_out/` W2). Ba mã 409 đầu là xung
+   * đột TRẠNG THÁI (cùng loại `ORG_010`, không phải thiếu quyền).
+   *
+   * 📌 `ORG_013` có copy generic ở đây làm LƯỚI ĐỠ; `OrgClockCard` xử lý nó
+   * TẠI CHỖ với copy của namespace `orgClock` để in được khung giờ từ
+   * `details` (K7) — cùng khuôn `ContactForm` xử lý `AUTH_007` tại chỗ.
+   */
+  'ORG_012', // đang có ca mở — tan ca trước đã
+  'ORG_013', // mốc vào ngoài khung giờ + policy chặn
+  'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
+  'ORG_015', // không có ca đang mở
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".

@@ -74,6 +74,15 @@ export interface OrgWorkType {
    */
   is_archived: boolean
   /**
+   * O23 — khung giờ ca (`specs/clock_in_out/`). NULL cả cặp = loại công không
+   * có khung (mặc định, và là trạng thái của mọi hàng trước 2026-08-04).
+   * `shift_end <= shift_start` = ca qua đêm. KHÔNG phải trường tiền — mọi
+   * vai đọc được. Khai `?` để dữ liệu cache/kiểm thử cũ không vỡ kiểu.
+   */
+  shift_start?: string | null
+  shift_end?: string | null
+  shift_margin_minutes?: number
+  /**
    * Số trường tiền bị ẩn với vai trò của người xem. Có ở **mọi** response, kể cả
    * Owner (khi đó bằng `0`).
    *

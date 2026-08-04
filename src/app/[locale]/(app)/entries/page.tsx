@@ -23,6 +23,8 @@ import {
 } from '@/lib/stats'
 import type { PeriodLock } from '@/lib/org-period-lock'
 import { OrgDayEntries } from './OrgDayEntries'
+import { OrgClockCard } from './OrgClockCard'
+import { hhmmFromIso } from '@/lib/org-shift'
 import s from './OrgDayEntries.module.css'
 
 export async function generateMetadata({
@@ -245,7 +247,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
    * sai*, nó **ghi sai**: người dùng gán một `workplace_id` thuộc về chính họ vào bản ghi
    * công của cả đội.
    */
-  const [members, workTypes, entries, absences, workplaces, periodLock] = await requireSession(locale, () =>
+  const [members, workTypes, entries, absences, workplaces, periodLock, recentEntries] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgMember[]>('/organizations/members'),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -280,23 +282,60 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
        * chưa khoá" phải cho cùng kết quả `null`, nếu không cả trang `/entries` vỡ.
        */
       apiFetch<PeriodLock | null>(`/period-locks/current?anchor=${date}`).catch(() => null),
+      /*
+       * Lời gọi **thứ bảy, thêm cho O23** — ca đang mở của CHÍNH người xem.
+       *
+       * 🔴 Khoảng `hôm-qua → hôm-nay` chứ không dùng lại `entries` của ngày
+       * đang xem, vì hai lý do độc lập: (1) người dùng có thể đang xem một
+       * ngày quá khứ mà thẻ Vào/Tan ca thì luôn nói về HÔM NAY; (2) ca qua
+       * đêm mở từ 22:00 hôm qua có `date` = hôm qua (REQ-1.4) — chỉ tải hôm
+       * nay là thẻ tưởng không có ca mở và mời người dùng vào ca lần hai
+       * (server sẽ chặn bằng ORG_012, nhưng đó là trải nghiệm tồi).
+       */
+      apiFetch<OrgEntry[]>(
+        `/entries?scope=org&from=${new Date(Date.parse(`${todayLocalIso()}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)}&to=${todayLocalIso()}`,
+      ),
     ]),
   )
 
+  // O23 — ca đang mở của chính người xem (nếu có), cho thẻ Vào/Tan ca.
+  const openEntry =
+    recentEntries.find((e) => e.member_id === membership.member_id && e.is_open) ?? null
+
   return (
-    <OrgDayEntries
-      locale={locale}
-      role={membership.role}
-      date={date}
-      todayIso={todayIso}
-      members={members}
-      workTypes={workTypes}
-      entries={entries}
-      futureBlocked={futureBlocked}
-      selfMemberId={membership.member_id}
-      absences={absences}
-      workplaces={workplaces}
-      periodLock={periodLock}
-    />
+    <>
+      {/* Kế toán là vai QUAN SÁT — không có nút chấm (ma trận quyền O1). */}
+      {membership.role !== 'ACCOUNTANT' ? (
+        <OrgClockCard
+          openShift={
+            openEntry
+              ? {
+                  id: openEntry.id,
+                  clockInHhmm: hhmmFromIso(openEntry.clock_in),
+                  lateMinutes: openEntry.late_minutes ?? 0,
+                  missingClockOut: openEntry.missing_clock_out ?? false,
+                }
+              : null
+          }
+          workTypes={workTypes
+            .filter((w) => !w.is_archived)
+            .map((w) => ({ id: w.id, name: w.name }))}
+        />
+      ) : null}
+      <OrgDayEntries
+        locale={locale}
+        role={membership.role}
+        date={date}
+        todayIso={todayIso}
+        members={members}
+        workTypes={workTypes}
+        entries={entries}
+        futureBlocked={futureBlocked}
+        selfMemberId={membership.member_id}
+        absences={absences}
+        workplaces={workplaces}
+        periodLock={periodLock}
+      />
+    </>
   )
 }

@@ -180,6 +180,12 @@ export default async function LocaleLayout({
     // ⚠️ Cố ý KHÔNG nhét vào `orgCatalog`: namespace đó đang **75 key**, đã vượt ngưỡng
     // của chính nó, và mọi thứ trong `clientMessages` đi vào payload của MỌI trang.
     orgWorkplace: messages.orgWorkplace,
+    // O23 — 3 Client Component dùng chung: `OrgClockCard` (nút Vào/Tan ca),
+    // `OrgShiftPolicyForm`, và phần ô giờ của `OrgEntryRowForm`/khung giờ của
+    // `OrgWorkTypeManager`. ~31 key. Cần ở client vì có nội suy runtime
+    // ({start}–{end} của ORG_013, {time} của "đang trong ca") — truyền chuỗi
+    // tĩnh qua props không nội suy được.
+    orgClock: messages.orgClock,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.

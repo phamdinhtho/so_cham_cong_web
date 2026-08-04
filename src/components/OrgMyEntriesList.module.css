@@ -115,3 +115,11 @@
 .statusWarn {
   background: color-mix(in srgb, #f2b8105c 40%, transparent);
 }
+
+/* O23 — dòng mốc vào–ra nhỏ dưới số giờ. */
+.clockNote {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}

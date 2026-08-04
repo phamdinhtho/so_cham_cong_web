@@ -102,6 +102,21 @@ export interface OrgEntry {
    * hàng), `strip_money` chỉ xoá field tiền, nên `note` luôn về.
    */
   note?: string | null
+  /**
+   * O23 — chấm giờ vào–ra (`specs/clock_in_out/`). Tất cả khai `?` vì bản
+   * ghi kiểu tick (toàn bộ dữ liệu cũ) không có, và test cũ dựng `OrgEntry`
+   * không cần biết tới chúng.
+   *
+   * 🔴 `is_open`/`missing_clock_out` do SERVER tính (ngưỡng 16h sống ở một
+   * chỗ duy nhất — `shift_window.ts` phía backend). Web chỉ đọc, không tự
+   * suy từ `clock_in`/`clock_out`.
+   */
+  clock_in?: string | null
+  clock_out?: string | null
+  late_minutes?: number | null
+  early_leave_minutes?: number | null
+  is_open?: boolean
+  missing_clock_out?: boolean
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -464,6 +479,21 @@ export function buildTimesheetMatrix(
     if (!row) {
       unknownRow ??= newRow(UNKNOWN_MEMBER_ROW_ID, null)
       row = unknownRow
+    }
+
+    /*
+     * O23 — bản ghi ĐANG MỞ (vào ca, chưa tan ca) không có số giờ thật
+     * (REQ-5): `hours = 0` nên cộng vào tổng không sai SỐ, nhưng nó cộng
+     * `entryCount` của tổng ⇒ "số buổi trong kỳ" đếm cả một ca chưa xong.
+     * Ô của ngày đó vẫn được đánh dấu (cell.entryCount) để bảng không trông
+     * như "chưa chấm" — người ta ĐANG trong ca. Chỉ tổng là không nhận.
+     * CSV export dùng chung hàm này nên màn hình và file không thể lệch.
+     */
+    if (entry.is_open) {
+      const openCell = row.cells[index] ?? { entryCount: 0 }
+      openCell.entryCount += 1
+      row.cells[index] = openCell
+      continue
     }
 
     const priced = priceEntry(

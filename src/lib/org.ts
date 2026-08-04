@@ -63,6 +63,14 @@ export interface Organization {
    */
   standard_work_days?: number
 
+  /**
+   * O23 REQ-3.2 — mốc VÀO ngoài khung giờ ca: `'pending'` = ghi nhận + chờ
+   * duyệt (mặc định), `'block'` = chặn (ORG_013). Trả cho **mọi vai** —
+   * người bấm Vào ca cần hiểu vì sao mình bị chặn/chờ duyệt. `?` vì backend
+   * đang chạy có thể chưa deploy O23; vắng ⇒ coi như `'pending'`.
+   */
+  out_of_window_policy?: 'pending' | 'block'
+
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
   invite_enabled?: boolean

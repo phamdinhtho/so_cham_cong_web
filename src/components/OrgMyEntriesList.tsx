@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { canSeeMoney, type OrgRole } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
+import { hhmmFromIso } from '@/lib/org-shift'
 import { buildEntryRows, formatIsoDate, type OrgEntry } from '@/lib/org-timesheet'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { DateSpan } from '@/lib/stats'
@@ -66,8 +67,13 @@ export async function OrgMyEntriesList({
   memberRates?: OrgWorkplaceRate[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
+  // O23 — mốc giờ + badge đang-trong-ca. Tên khác `t`: check-messages dò biến ↔ namespace.
+  const tClock = await getTranslations({ locale, namespace: 'orgClock' })
   const withMoney = canSeeMoney(role)
   const { rows, totals } = buildEntryRows(entries, workTypes, span, { withMoney, memberRates })
+  // Tra ngược bản ghi gốc theo `id` để đọc field O23 — `buildEntryRows` không
+  // mang chúng (nó phục vụ số công/tiền, không phục vụ mốc giờ).
+  const entryById = new Map(entries.map((e) => [e.id, e]))
 
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const money = new Intl.NumberFormat(locale)
@@ -123,7 +129,26 @@ export async function OrgMyEntriesList({
                         <span className={s.gone}>{t('myEntriesUnknownWorkType')}</span>
                       )}
                     </td>
-                    <td className={s.num}>{decimal.format(row.hours)}</td>
+                    <td className={s.num}>
+                      {decimal.format(row.hours)}
+                      {/* O23 — mốc vào–ra + muộn/sớm ngay dưới số giờ: đây là
+                          nơi người chấm đối chiếu "giờ này ở đâu ra". Bản ghi
+                          kiểu tick không có gì thêm (REQ-3.1). */}
+                      {(() => {
+                        const e = entryById.get(row.id)
+                        if (!e?.clock_in) return null
+                        const range = e.is_open
+                          ? tClock(e.missing_clock_out ? 'missingOut' : 'openBadge')
+                          : `${hhmmFromIso(e.clock_in)}–${hhmmFromIso(e.clock_out)}`
+                        const late = e.late_minutes
+                          ? ` · ${tClock('lateBadge', { n: e.late_minutes })}`
+                          : ''
+                        const early = e.early_leave_minutes
+                          ? ` · ${tClock('earlyBadge', { n: e.early_leave_minutes })}`
+                          : ''
+                        return <small className={s.clockNote}>{`${range}${late}${early}`}</small>
+                      })()}
+                    </td>
                     <td className={s.num}>
                       {/* `?` = có bản ghi nhưng không quy đổi được — không phải `0`. */}
                       {row.workUnits === undefined ? '?' : decimal.format(row.workUnits)}

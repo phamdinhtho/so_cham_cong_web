@@ -10,6 +10,7 @@ import {
   type OrgEntry,
 } from '@/lib/org-timesheet'
 import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
+import { formatShiftMinutes, lateEarlyTotals } from '@/lib/org-shift'
 import { snapshotDrift, type PeriodLockSnapshotRow } from '@/lib/org-period-lock'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { DateSpan } from '@/lib/stats'
@@ -155,6 +156,18 @@ export async function OrgTimesheetMatrix({
 
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const money = new Intl.NumberFormat(locale)
+
+  /*
+   * O23 REQ-4.1 — tổng phút muộn / về sớm theo người trong kỳ.
+   *
+   * Hai cột CHỈ render khi kỳ có ít nhất một số ≠ 0: tổ chức không đặt khung
+   * giờ ca thì bảng trông y hệt trước feature (REQ-3.1) — không tha hai cột
+   * trống vào một bảng vốn đã 31+ cột.
+   */
+  const lateEarly = lateEarlyTotals(entries)
+  const showLateEarly = lateEarly.size > 0
+  // Tên khác `t`/`tLock` — check-messages dò cặp biến ↔ namespace bằng regex.
+  const tClock = await getTranslations({ locale, namespace: 'orgClock' })
 
   /*
    * ══════════════════════════════════════════════════════════════════════════════
@@ -374,6 +387,16 @@ export async function OrgTimesheetMatrix({
                   <th scope="col" className={s.totalHead}>
                     {t('timesheetColTotal')}
                   </th>
+                  {showLateEarly && (
+                    <>
+                      <th scope="col" className={s.totalHead}>
+                        {tClock('totalsLate')}
+                      </th>
+                      <th scope="col" className={s.totalHead}>
+                        {tClock('totalsEarly')}
+                      </th>
+                    </>
+                  )}
                   {withMoney && (
                     <th scope="col" className={s.totalHead}>
                       {t('timesheetColIncome')}
@@ -443,6 +466,24 @@ export async function OrgTimesheetMatrix({
                           return decimal.format(row.total.workUnits)
                         })()}
                       </td>
+                      {showLateEarly && (
+                        <>
+                          {/* Ô trống ≠ 0: người không muộn phút nào không phải
+                              "muộn 0 phút" — cùng luật ô trống của cả bảng. */}
+                          <td className={s.total}>
+                            {(() => {
+                              const le = lateEarly.get(row.id)
+                              return le?.late ? formatShiftMinutes(le.late) : ''
+                            })()}
+                          </td>
+                          <td className={s.total}>
+                            {(() => {
+                              const le = lateEarly.get(row.id)
+                              return le?.early ? formatShiftMinutes(le.early) : ''
+                            })()}
+                          </td>
+                        </>
+                      )}
                       {withMoney && (
                         <td className={s.total}>
                           {(() => {
@@ -484,6 +525,24 @@ export async function OrgTimesheetMatrix({
                       ? ''
                       : decimal.format(matrix.totals.workUnits)}
                   </td>
+                  {showLateEarly && (
+                    <>
+                      <td className={s.total}>
+                        {(() => {
+                          let sum = 0
+                          for (const v of lateEarly.values()) sum += v.late
+                          return sum ? formatShiftMinutes(sum) : ''
+                        })()}
+                      </td>
+                      <td className={s.total}>
+                        {(() => {
+                          let sum = 0
+                          for (const v of lateEarly.values()) sum += v.early
+                          return sum ? formatShiftMinutes(sum) : ''
+                        })()}
+                      </td>
+                    </>
+                  )}
                   {withMoney && (
                     <td className={s.total}>
                       {matrix.totals.income === undefined

@@ -103,6 +103,39 @@ describe('buildTimesheetMatrix — tổng khi KHÔNG loại ai (hành vi cũ)', 
   })
 })
 
+describe('O23 — bản ghi ĐANG MỞ (is_open) không vào tổng, nhưng ô vẫn được đánh dấu', () => {
+  it('không cộng entryCount/công/tiền của bản ghi mở vào tổng hàng lẫn tổng bảng', () => {
+    const matrix = buildTimesheetMatrix(
+      [
+        entry({ id: 'e-done', hours: 8 }),
+        // Đang trong ca: hours=0 (server đặt), is_open=true.
+        entry({ id: 'e-open', hours: 0, is_open: true }),
+      ],
+      [workType()],
+      [member()],
+      SPAN,
+      { withMoney: true },
+    )
+
+    // Chỉ bản ghi ĐÃ ĐÓNG được đếm — "số buổi trong kỳ" không tính ca chưa xong.
+    expect(matrix.totals.entryCount).toBe(1)
+    expect(matrix.rows[0].total.entryCount).toBe(1)
+    expect(matrix.totals.workUnits).toBe(1)
+    // Nhưng Ô của ngày đó vẫn đánh dấu CÓ bản ghi — người ta đang trong ca,
+    // ô trống sẽ đọc thành "chưa chấm" và mời chấm lần hai.
+    const dayIdx = matrix.days.indexOf('2026-07-01')
+    expect(matrix.rows[0].cells[dayIdx]?.entryCount).toBe(2)
+  })
+
+  it('bản ghi kiểu tick (không có is_open) giữ nguyên hành vi cũ', () => {
+    const matrix = buildTimesheetMatrix([entry()], [workType()], [member()], SPAN, {
+      withMoney: true,
+    })
+    expect(matrix.totals.entryCount).toBe(1)
+    expect(matrix.totals.workUnits).toBe(1)
+  })
+})
+
 describe('🔴 excludeFromTotalsMemberIds — nhóm lương tháng không được cộng vào tổng', () => {
   const MEMBERS = [
     member({ id: 'm-piece', display_name: 'Thợ khoán' }),

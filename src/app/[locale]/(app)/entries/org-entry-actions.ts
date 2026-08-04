@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
+import { ApiError } from '@/lib/api-types'
 import { apiErrorCode } from '@/lib/api-errors'
 
 /**
@@ -48,6 +49,13 @@ export interface CreateOrgEntryInput {
    * luật quyền nào, ở web hay backend, đọc field này.
    */
   workplace_id?: string | null
+  /**
+   * O23 — nhập hộ trọn ca bằng cặp mốc ISO. **Cả hai hoặc không cái nào**
+   * (server enforce); có cặp thì `hours` gửi kèm bị server bỏ qua và tính
+   * lại từ cặp mốc.
+   */
+  clock_in?: string
+  clock_out?: string
 }
 
 export interface UpdateOrgEntryInput {
@@ -64,6 +72,9 @@ export interface UpdateOrgEntryInput {
    * REQ-9.3 nói rõ không được để người dùng bấm Lưu rồi mới nhận 400.
    */
   reason?: string
+  /** O23 — sửa/điền cặp mốc (đường xử lý "thiếu giờ ra"). Cùng luật với Create. */
+  clock_in?: string
+  clock_out?: string
 }
 
 /**
@@ -114,6 +125,8 @@ export async function createOrgEntry(input: CreateOrgEntryInput): Promise<Action
         // rỗng", còn `null` là "không có ghi chú".
         note: input.note?.trim() ? input.note.trim() : null,
         ...(input.workplace_id !== undefined && { workplace_id: input.workplace_id }),
+        ...(input.clock_in !== undefined && { clock_in: input.clock_in }),
+        ...(input.clock_out !== undefined && { clock_out: input.clock_out }),
       },
     })
     revalidateAttendance()
@@ -152,6 +165,8 @@ export async function updateOrgEntry(
         // thao tác hợp lệ và khác hẳn "không gửi gì".
         ...(input.workplace_id !== undefined && { workplace_id: input.workplace_id }),
         ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
+        ...(input.clock_in !== undefined && { clock_in: input.clock_in }),
+        ...(input.clock_out !== undefined && { clock_out: input.clock_out }),
       },
     })
     revalidateAttendance()
@@ -184,5 +199,66 @@ export async function deleteOrgEntry(id: string, reason?: string): Promise<Actio
     return { ok: true }
   } catch (error) {
     return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// O23 — chấm giờ vào–ra (`specs/clock_in_out/` W5)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * `ActionResult` + `details` của lỗi backend.
+ *
+ * Cần cho đúng một chỗ: `ORG_013` mang khung giờ (`shift_start`/`shift_end`)
+ * để `OrgClockCard` in được *"Ngoài khung giờ chấm (08:00–17:30)"* thay vì
+ * một câu chung chung — K7, và là lý do `details` tồn tại ở mã lỗi đó.
+ * `ActionResult` thường không mang details; đừng mở rộng ngược các action cũ.
+ */
+export interface ClockActionResult extends ActionResult {
+  details?: Record<string, unknown>
+}
+
+function clockFailure(error: unknown): ClockActionResult {
+  return {
+    ok: false,
+    errorCode: apiErrorCode(error) ?? undefined,
+    details:
+      error instanceof ApiError && typeof error.details === 'object' && error.details !== null
+        ? (error.details as Record<string, unknown>)
+        : undefined,
+  }
+}
+
+/**
+ * Vào ca — cho CHÍNH người đang đăng nhập. **Không gửi mốc giờ nào**: giờ là
+ * của server (REQ-1.3); client gửi được giờ thì "vào ca lúc 8h" chỉ là lời khai.
+ */
+export async function clockIn(
+  workTypeId: string,
+  workplaceId?: string | null,
+): Promise<ClockActionResult> {
+  try {
+    await apiFetch(`/entries/clock-in?${ORG_SCOPE}`, {
+      method: 'POST',
+      body: {
+        work_type_id: workTypeId,
+        ...(workplaceId ? { workplace_id: workplaceId } : {}),
+      },
+    })
+    revalidateAttendance()
+    return { ok: true }
+  } catch (error) {
+    return clockFailure(error)
+  }
+}
+
+/** Tan ca — đóng bản ghi mở của chính mình. Quá 16h server trả `ORG_014`. */
+export async function clockOut(entryId: string): Promise<ClockActionResult> {
+  try {
+    await apiFetch(`/entries/${entryId}/clock-out?${ORG_SCOPE}`, { method: 'POST' })
+    revalidateAttendance()
+    return { ok: true }
+  } catch (error) {
+    return clockFailure(error)
   }
 }

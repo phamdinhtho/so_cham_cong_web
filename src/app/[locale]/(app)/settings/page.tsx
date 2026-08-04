@@ -6,6 +6,7 @@ import { WorkTypeManager } from '@/components/WorkTypeManager'
 import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { OrgAllowanceManager } from '@/components/OrgAllowanceManager'
 import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
+import { OrgShiftPolicyForm } from '@/components/OrgShiftPolicyForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
 import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
@@ -269,6 +270,17 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
                 lockedPeriodsNotice={
                   periodLocks.length > 0 ? tLock('settingsHasLockedPeriods') : null
                 }
+              />
+              {/*
+                O23 — policy ngoài khung giờ ca, đặt cùng cột "tổ chức": nó là
+                cấu hình cấp tổ chức đi qua cùng `PATCH /organizations`, và
+                người đọc cột này đang ở đúng mạch "luật chấm công của cả đội".
+                Vắng field (backend chưa deploy O23) ⇒ 'pending' — đúng mặc
+                định của migration, form vẫn hiện và lần Lưu đầu sẽ ghi thật.
+              */}
+              <OrgShiftPolicyForm
+                initialPolicy={membership.organization.out_of_window_policy ?? 'pending'}
+                canEdit={isOwner(role)}
               />
             </div>
 

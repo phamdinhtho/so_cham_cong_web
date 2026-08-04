@@ -10,7 +10,30 @@ import { OrgEntryHistory } from './OrgEntryHistory'
 import type { OrgAbsence } from '@/lib/org-absences'
 import { OrgAbsenceRow } from './OrgAbsenceRow'
 import { OrgEntryRowForm } from './OrgEntryRowForm'
+import { hhmmFromIso } from '@/lib/org-shift'
 import s from './OrgDayEntries.module.css'
+
+/**
+ * O23 — dòng mốc giờ + muộn/sớm của MỘT bản ghi, dùng chung cho cả nhánh sửa
+ * được lẫn nhánh chỉ-đọc. Bản ghi kiểu tick (không mốc) → `null`, không
+ * render gì: màn hình phải trông y hệt trước feature (REQ-3.1).
+ */
+function clockLine(
+  entry: OrgEntry,
+  tClock: Awaited<ReturnType<typeof getTranslations>>,
+): string | null {
+  if (!entry.clock_in) return null
+  const range = entry.is_open
+    ? tClock(entry.missing_clock_out ? 'missingOut' : 'openSince', {
+        time: hhmmFromIso(entry.clock_in),
+      })
+    : `${hhmmFromIso(entry.clock_in)} – ${hhmmFromIso(entry.clock_out)}`
+  const late = entry.late_minutes ? ` · ${tClock('lateBadge', { n: entry.late_minutes })}` : ''
+  const early = entry.early_leave_minutes
+    ? ` · ${tClock('earlyBadge', { n: entry.early_leave_minutes })}`
+    : ''
+  return `${range}${late}${early}`
+}
 
 /**
  * **Chấm công đội** — một **ngày** × nhiều người. REQ-1, REQ-5, REQ-8.
@@ -83,6 +106,8 @@ export async function OrgDayEntries({
   periodLock?: PeriodLock | null
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
+  // O23 — badge vào–ra. Tên khác `t`/`tLock`: check-messages dò biến ↔ namespace.
+  const tClock = await getTranslations({ locale, namespace: 'orgClock' })
   /* Chuỗi khoá sổ ở namespace riêng — xem `OrgPeriodLockPanel`. */
   const tLock = await getTranslations({ locale, namespace: 'orgPeriodLock' })
 
@@ -290,6 +315,11 @@ export async function OrgDayEntries({
                 mine.map((entry) =>
                   canWrite ? (
                     <div key={entry.id}>
+                      {/* O23 — mốc giờ hiện TRÊN form: form chỉ mang ô nhập,
+                          còn "đang trong ca"/muộn-sớm là trạng thái đọc. */}
+                      {clockLine(entry, tClock) ? (
+                        <p className={s.clockLine}>{clockLine(entry, tClock)}</p>
+                      ) : null}
                       <OrgEntryRowForm
                         memberId={member.id}
                         date={date}
@@ -301,6 +331,14 @@ export async function OrgDayEntries({
                           hours: entry.hours,
                           note: entry.note ?? null,
                           status: entry.status,
+                          // O23 — thiếu 2 dòng này là cùng lớp lỗi với
+                          // `workplace_id` ngay dưới: ô giờ khởi tạo rỗng cho
+                          // một bản ghi ĐANG CÓ mốc, lần Lưu kế tiếp coi như
+                          // "không đổi mốc" (may là không mất dữ liệu vì
+                          // clockPayload chỉ gửi khi đổi — nhưng người dùng
+                          // không thấy mốc để sửa, tức REQ-5.1 chết).
+                          clock_in: entry.clock_in ?? null,
+                          clock_out: entry.clock_out ?? null,
                           /*
                            * 🔴 Thiếu dòng này là **mất dữ liệu**, không phải thiếu tính
                            * năng: `workplaceId` khởi tạo từ `entry?.workplace_id ?? ''`,
@@ -327,6 +365,7 @@ export async function OrgDayEntries({
                           t('attendanceUnknownWorkType')}{' '}
                         · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
                         {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
+                        {clockLine(entry, tClock) ? ` · ${clockLine(entry, tClock)}` : ''}
                       </p>
                       <OrgEntryHistory
                         locale={locale}

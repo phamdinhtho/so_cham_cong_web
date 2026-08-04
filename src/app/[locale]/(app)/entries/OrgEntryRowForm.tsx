@@ -8,6 +8,7 @@ import type { OrgEntryStatus } from '@/lib/org-timesheet'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { createOrgEntry, deleteOrgEntry, updateOrgEntry } from './org-entry-actions'
 import { OrgReasonPrompt, reasonMissing } from './OrgReasonPrompt'
+import { combineClock, hhmmFromIso, isNextDay } from '@/lib/org-shift'
 import s from './OrgDayEntries.module.css'
 
 /**
@@ -51,6 +52,9 @@ export function OrgEntryRowForm({
     note: string | null
     status: OrgEntryStatus
     workplace_id?: string | null
+    /** O23 — cặp mốc vào–ra (ISO). Bản ghi kiểu tick không có. */
+    clock_in?: string | null
+    clock_out?: string | null
   }
   /** Chủ → lý do **bắt buộc** (REQ-9.1). Quản lý → tuỳ chọn (REQ-9.2). */
   isOwner: boolean
@@ -60,6 +64,7 @@ export function OrgEntryRowForm({
   const tErrors = useTranslations('errors')
   // Tên khác `t`/`tErrors` — `check-messages.mjs` dò cặp biến ↔ namespace bằng regex.
   const tWorkplace = useTranslations('orgWorkplace')
+  const tClock = useTranslations('orgClock')
   const [pending, startTransition] = useTransition()
   const [errorCode, setErrorCode] = useState<string | null>(null)
 
@@ -100,6 +105,18 @@ export function OrgEntryRowForm({
   const [reason, setReason] = useState('')
 
   /*
+   * O23 — cặp mốc vào–ra (W7). State là 'HH:mm' giờ VN (khớp `<input
+   * type="time">`), ghép thành ISO bằng `combineClock` lúc gửi.
+   *
+   * Đây là đường NHẬP HỘ + đường xử lý "thiếu giờ ra" (REQ-2, REQ-5.1) —
+   * và cũng là đường DUY NHẤT đóng một ca đã mở quá 16 giờ (nút Tan ca ở
+   * `OrgClockCard` bị server từ chối bằng ORG_014 khi quá trần).
+   */
+  const [clockInHm, setClockInHm] = useState(hhmmFromIso(entry?.clock_in))
+  const [clockOutHm, setClockOutHm] = useState(hhmmFromIso(entry?.clock_out))
+  const [outNextDay, setOutNextDay] = useState(isNextDay(date, entry?.clock_out))
+
+  /*
    * 🔴 Không gửi `PUT` khi người dùng **chưa đổi gì**.
    *
    * `assert_reason_when_owner_edits` chạy **trước** `compute_changes` ở server, nên
@@ -107,11 +124,26 @@ export function OrgEntryRowForm({
    * nào được ghi. Server không biết "người dùng có chạm ô nào không" — chỗ duy nhất
    * biết là đây.
    */
+  /*
+   * O23 — cặp mốc là "cả hai hoặc không cái nào" (server enforce, UI chặn
+   * TRƯỚC — cùng triết lý với `reason`). `hasClockPair` quyết định luôn việc
+   * ô giờ bị khoá: có cặp mốc thì `hours` do server tính, sửa tay là gửi một
+   * con số sẽ bị bỏ qua.
+   */
+  const hasClockPair = clockInHm !== '' && clockOutHm !== ''
+  const clockPairBad = (clockInHm === '') !== (clockOutHm === '')
+  const clockDirty =
+    editing &&
+    (clockInHm !== hhmmFromIso(entry.clock_in) ||
+      clockOutHm !== hhmmFromIso(entry.clock_out) ||
+      outNextDay !== isNextDay(date, entry.clock_out))
+
   const dirty =
     editing &&
     (workTypeId !== entry.work_type_id ||
       Number(hours) !== entry.hours ||
       (note.trim() || null) !== (entry.note?.trim() || null) ||
+      clockDirty ||
       // Chuẩn hoá cả hai vế về `null` trước khi so: state dùng `''` cho "không gán",
       // còn bản ghi dùng `null`. Thiếu dòng này thì đổi mỗi công trình sẽ **không**
       // làm nút Lưu bật lên — người dùng đổi xong bấm không được và không hiểu vì sao.
@@ -119,8 +151,18 @@ export function OrgEntryRowForm({
 
   const reasonBad = editing && dirty && reasonMissing(reason, isOwner)
   const hoursNum = Number(hours)
-  const hoursBad = !Number.isFinite(hoursNum) || hoursNum < 0
-  const blocked = pending || !workTypeId || hoursBad || reasonBad || (editing && !dirty)
+  const hoursBad = !hasClockPair && (!Number.isFinite(hoursNum) || hoursNum < 0)
+  const blocked =
+    pending || !workTypeId || hoursBad || clockPairBad || reasonBad || (editing && !dirty)
+
+  /** Cặp mốc ISO gửi lên — chỉ khi đủ cả hai VÀ (tạo mới, hoặc có đổi). */
+  const clockPayload = () =>
+    hasClockPair && (!editing || clockDirty)
+      ? {
+          clock_in: combineClock(date, clockInHm),
+          clock_out: combineClock(date, clockOutHm, outNextDay),
+        }
+      : {}
 
   function run(action: () => Promise<{ ok: boolean; errorCode?: string }>) {
     setErrorCode(null)
@@ -192,8 +234,45 @@ export function OrgEntryRowForm({
         step={0.5}
         value={hours}
         onChange={(e) => setHours(e.target.value)}
+        // O23: có cặp mốc thì giờ do server tính từ mốc — khoá ô để không mời
+        // người dùng gõ một con số sẽ bị bỏ qua.
+        disabled={pending || hasClockPair}
+      />
+
+      {/*
+        O23 — cặp ô giờ vào–ra (W7). Để trống cả hai = bản ghi kiểu tick,
+        không đổi gì so với trước feature (REQ-2.2). Cờ "sang ngày kế" cho ca
+        đêm (REQ-1.4) chỉ hiện khi đã có giờ ra.
+      */}
+      <input
+        className={s.fieldNarrow}
+        aria-label={tClock('clockInLabel')}
+        title={tClock('clockInLabel')}
+        type="time"
+        value={clockInHm}
+        onChange={(e) => setClockInHm(e.target.value)}
         disabled={pending}
       />
+      <input
+        className={s.fieldNarrow}
+        aria-label={tClock('clockOutLabel')}
+        title={tClock('clockOutLabel')}
+        type="time"
+        value={clockOutHm}
+        onChange={(e) => setClockOutHm(e.target.value)}
+        disabled={pending}
+      />
+      {clockOutHm !== '' ? (
+        <label className={s.statusChip}>
+          <input
+            type="checkbox"
+            checked={outNextDay}
+            onChange={(e) => setOutNextDay(e.target.checked)}
+            disabled={pending}
+          />{' '}
+          {tClock('nextDay')}
+        </label>
+      ) : null}
 
       <input
         className={s.field}
@@ -224,12 +303,14 @@ export function OrgEntryRowForm({
               editing
                 ? updateOrgEntry(entry.id, {
                     work_type_id: workTypeId,
-                    hours: hoursNum,
+                    // Có cặp mốc thì KHÔNG gửi `hours` — server tính từ mốc.
+                    ...(hasClockPair ? {} : { hours: hoursNum }),
                     note,
                     // `''` (mục "không gán") → `null`. Để `''` lọt xuống API là gửi
                     // một `workplace_id` không hợp lệ và nhận 404.
                     workplace_id: workplaceId === '' ? null : workplaceId,
                     reason,
+                    ...clockPayload(),
                   })
                 : createOrgEntry({
                     member_id: memberId,
@@ -238,6 +319,7 @@ export function OrgEntryRowForm({
                     hours: hoursNum,
                     note,
                     workplace_id: workplaceId === '' ? null : workplaceId,
+                    ...clockPayload(),
                   }),
             )
           }

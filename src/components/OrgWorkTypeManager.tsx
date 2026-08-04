@@ -61,6 +61,14 @@ export function OrgWorkTypeManager({
   const tErrors = useTranslations('errors')
 
   const { canWrite, canSeeRate } = orgWorkTypePermissions(role)
+  /*
+   * O23 — khung giờ ca là cấu hình **chỉ Owner** (REQ-6.1): nó quyết định bản
+   * ghi của cả đội bị chặn hay rơi vào chờ duyệt — cùng lớp quyền với bật/tắt
+   * duyệt công, KHÔNG suy từ `canSeeRate` (Kế toán thấy tiền nhưng không đặt
+   * được khung). Quản lý gửi field này là backend 403, nên ô nhập không được
+   * tồn tại ở nhánh của họ — cùng khuôn ô đơn giá.
+   */
+  const canEditShift = role === 'OWNER'
 
   // `null` = không mở form; `'new'` = thêm mới; còn lại = id đang sửa.
   const [editing, setEditing] = useState<'new' | string | null>(null)
@@ -210,6 +218,7 @@ export function OrgWorkTypeManager({
                   <td colSpan={columnCount}>
                     <CatalogRowForm
                       canSeeRate={canSeeRate}
+                      canEditShift={canEditShift}
                       submitting={pending}
                       onSubmit={submit}
                       onCancel={closeForm}
@@ -309,6 +318,7 @@ export function OrgWorkTypeManager({
                       key={editingItem.id}
                       existing={editingItem}
                       canSeeRate={canSeeRate}
+                      canEditShift={canEditShift}
                       submitting={pending}
                       onSubmit={submit}
                       onCancel={closeForm}
@@ -365,6 +375,7 @@ function parseNonNegative(raw: string): number | null {
 function CatalogRowForm({
   existing,
   canSeeRate,
+  canEditShift,
   submitting,
   onSubmit,
   onCancel,
@@ -372,11 +383,15 @@ function CatalogRowForm({
   existing?: OrgWorkType
   /** `false` ⇒ **không render ô đơn giá**, và không gửi `unit_rate`. */
   canSeeRate: boolean
+  /** O23 — `false` ⇒ không render 3 ô khung giờ, không gửi field (chỉ Owner). */
+  canEditShift: boolean
   submitting: boolean
   onSubmit: (values: OrgWorkTypeInput) => void
   onCancel: () => void
 }) {
   const t = useTranslations('orgCatalog')
+  // O23 — nhãn khung giờ. Tên khác `t`: check-messages dò biến ↔ namespace.
+  const tClock = useTranslations('orgClock')
   const uid = useId()
 
   const [name, setName] = useState(existing?.name ?? '')
@@ -393,6 +408,10 @@ function CatalogRowForm({
   const [iconCodePoint, setIconCodePoint] = useState(
     existing?.icon_code_point ?? WORK_TYPE_ICONS[0].codePoint,
   )
+  // O23 — 'HH:mm' hoặc '' (không khung). Biên mặc định 15 (OQ-4, điền sẵn).
+  const [shiftStart, setShiftStart] = useState(existing?.shift_start ?? '')
+  const [shiftEnd, setShiftEnd] = useState(existing?.shift_end ?? '')
+  const [shiftMargin, setShiftMargin] = useState(String(existing?.shift_margin_minutes ?? 15))
   const [localErrorKey, setLocalErrorKey] = useState<string | null>(null)
 
   function handleSubmit(event: React.FormEvent) {
@@ -428,6 +447,29 @@ function CatalogRowForm({
       parsedUnitRate = value
     }
 
+    /*
+     * O23 — cặp khung giờ "cả hai hoặc không cái nào" (server enforce bằng
+     * 400 + CHECK; UI chặn TRƯỚC). Rỗng cả cặp = gửi `null` cả cặp (gỡ
+     * khung khi sửa, không-có-khung khi tạo).
+     */
+    let shiftFields: Pick<OrgWorkTypeInput, 'shift_start' | 'shift_end' | 'shift_margin_minutes'> = {}
+    if (canEditShift) {
+      if ((shiftStart === '') !== (shiftEnd === '')) {
+        setLocalErrorKey('workTypeNumberInvalid')
+        return
+      }
+      const margin = parseNonNegative(shiftMargin)
+      if (shiftStart !== '' && (margin === null || margin > 120)) {
+        setLocalErrorKey('workTypeNumberInvalid')
+        return
+      }
+      shiftFields = {
+        shift_start: shiftStart === '' ? null : shiftStart,
+        shift_end: shiftEnd === '' ? null : shiftEnd,
+        ...(shiftStart !== '' ? { shift_margin_minutes: margin! } : {}),
+      }
+    }
+
     setLocalErrorKey(null)
     onSubmit({
       name: trimmedName,
@@ -436,6 +478,7 @@ function CatalogRowForm({
       icon_code_point: iconCodePoint,
       standard_hours: parsedStandardHours,
       ...(parsedUnitRate !== undefined ? { unit_rate: parsedUnitRate } : {}),
+      ...shiftFields,
     })
   }
 
@@ -497,6 +540,45 @@ function CatalogRowForm({
               onChange={(e) => setUnitRate(e.target.value)}
             />
           </label>
+        )}
+
+        {/* O23 — khung giờ ca, CHỈ Owner (xem `canEditShift`). Để trống cả hai
+            = không có khung; xoá cả hai khi sửa = gỡ khung. */}
+        {canEditShift && (
+          <>
+            <label htmlFor={`${uid}-shift-start`}>
+              {tClock('shiftStart')}
+              <input
+                id={`${uid}-shift-start`}
+                type="time"
+                value={shiftStart}
+                onChange={(e) => setShiftStart(e.target.value)}
+              />
+            </label>
+            <label htmlFor={`${uid}-shift-end`}>
+              {tClock('shiftEnd')}
+              <input
+                id={`${uid}-shift-end`}
+                type="time"
+                value={shiftEnd}
+                onChange={(e) => setShiftEnd(e.target.value)}
+              />
+            </label>
+            {shiftStart !== '' && (
+              <label htmlFor={`${uid}-shift-margin`}>
+                {tClock('shiftMargin')}
+                <input
+                  id={`${uid}-shift-margin`}
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max="120"
+                  value={shiftMargin}
+                  onChange={(e) => setShiftMargin(e.target.value)}
+                />
+              </label>
+            )}
+          </>
         )}
       </div>
 

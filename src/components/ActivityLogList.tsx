@@ -48,6 +48,14 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldDate')
     case 'work_type_id':
       return t('activityFieldWorkType')
+    // ── O23: mốc giờ vào–ra ─────────────────────────────────────────────────
+    // 🔴 Hai case này phải có TRƯỚC khi backend mở rộng `audit_snapshot`
+    // (spec clock_in_out, W3 trước T9) — thiếu là `/activity` hiện tên cột DB,
+    // đúng bug đã sửa 2026-07-31.
+    case 'clock_in':
+      return t('activityFieldClockIn')
+    case 'clock_out':
+      return t('activityFieldClockOut')
     // ── O12: trường của dòng NHÂN SỰ ────────────────────────────────────────
     case 'role':
       return t('activityFieldRole')
@@ -205,6 +213,10 @@ export async function ActivityLogList({
   const showValue = (field: string, value: string | null): string => {
     if (value === null) return '—'
     if (field === 'work_type_id') return workTypeNames?.get(value) ?? value
+    // O23 — mốc giờ là ISO timestamp (server `format_value` gọi toISOString):
+    // in thẳng thì người dùng đọc chuỗi máy trên tài liệu đối soát. Cùng
+    // formatter với `created_at` nên hai loại giờ trên một dòng không lệch kiểu.
+    if (field === 'clock_in' || field === 'clock_out') return stamp.format(new Date(value))
     // O12 — `role`/`status`/`salary_model`/`is_archived` là chuỗi enum, in thẳng ra
     // "MEMBER → MANAGER". Không nhận ra thì giữ giá trị thô (thà xấu còn hơn giấu).
     return enumValueLabel(t, field, value) ?? value

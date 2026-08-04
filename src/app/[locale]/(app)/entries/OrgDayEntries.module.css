@@ -147,6 +147,14 @@
   line-height: 1.55;
 }
 
+/* O23 — dòng mốc giờ vào–ra + muộn/sớm phía trên form của một bản ghi. */
+.clockLine {
+  margin: 0 0 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 /* ── Một hàng nhập ──────────────────────────────────────────────────────── */
 
 .rowForm {
