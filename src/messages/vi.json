@@ -60,7 +60,10 @@
     "ORG_012": "Bạn đang trong ca — tan ca trước rồi mới vào ca mới được.",
     "ORG_013": "Ngoài khung giờ chấm của ca này nên không ghi nhận được.",
     "ORG_014": "Ca đã mở quá 16 giờ nên không tự tan ca được — nhờ quản lý điền giờ ra giúp.",
-    "ORG_015": "Không có ca nào đang mở."
+    "ORG_015": "Không có ca nào đang mở.",
+    "ORG_016": "Bản ghi này đã được xử lý rồi — danh sách vừa được tải lại.",
+    "ORG_017": "Kỳ này còn bản ghi chờ duyệt — xử lý hết trước khi chốt sổ.",
+    "WEB_ORG_REASON_REQUIRED": "Phải nhập lý do từ chối — công của một người không được tính thì phải có lời giải thích."
   },
   "auth": {
     "shared": {
@@ -1579,7 +1582,23 @@
     "activitySalaryMonthly": "Lương tháng cố định",
     "activitySalaryHourly": "Lương theo giờ",
     "activityBoolTrue": "Có",
-    "activityBoolFalse": "Không"
+    "activityBoolFalse": "Không",
+    "approvalModeTitle": "Chế độ duyệt công",
+    "approvalModeAuto": "Tự động xác nhận",
+    "approvalModeManager": "Quản lý hoặc Chủ duyệt",
+    "approvalModeOwner": "Chỉ Chủ duyệt",
+    "approvalModeAutoHint": "Tự động: bản ghi tự chấm có hiệu lực ngay. Vào–ra ngoài khung giờ ca vẫn chờ duyệt.",
+    "approvalQueueTitle": "Chờ duyệt ({count})",
+    "approvalSourceSelf": "Tự chấm, chờ duyệt",
+    "approvalSourceOutOfWindow": "Ngoài khung giờ ca",
+    "approvalSourceUnknown": "Chờ duyệt",
+    "approvalApprove": "Duyệt",
+    "approvalReject": "Từ chối",
+    "approvalRejectConfirm": "Xác nhận từ chối",
+    "approvalRejectReasonLabel": "Lý do từ chối",
+    "approvalRejectReasonRequired": "Phải nhập lý do từ chối",
+    "attendanceRejected": "Đã từ chối",
+    "attendanceUnknownMember": "Nhân sự không còn trong tổ chức"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",

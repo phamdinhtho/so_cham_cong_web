@@ -365,6 +365,10 @@ export async function OrgDayEntries({
                           t('attendanceUnknownWorkType')}{' '}
                         · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
                         {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
+                        {/* org_entry_approval REQ-5 — trạng thái từ chối + lý do. */}
+                        {entry.status === 'rejected'
+                          ? ` · ${t('attendanceRejected')}${entry.status_reason ? ` — ${entry.status_reason}` : ''}`
+                          : ''}
                         {clockLine(entry, tClock) ? ` · ${clockLine(entry, tClock)}` : ''}
                       </p>
                       <OrgEntryHistory

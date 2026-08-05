@@ -20,6 +20,11 @@ import { Link } from '@/i18n/navigation'
 import { OrgBulkImport } from './OrgBulkImport'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import {
+  approvalModeLabelKey,
+  effectiveApprovalMode,
+} from '@/lib/org-approval'
+import type { ApprovalMode } from '@/lib/org'
+import {
   assignableRoles,
   canManageMembers,
   computeHeadcount,
@@ -146,7 +151,7 @@ export function OrgPanel({
             <span className={s.badge}>{t(`size.${organization.size}`)}</span>
             <span className={`${s.badge} ${s.roleBadge}`}>{t(`role.${role}`)}</span>
             <span className={s.badge}>
-              {organization.require_approval ? t('approvalOn') : t('approvalOff')}
+              {t(approvalModeLabelKey(effectiveApprovalMode(organization)))}
             </span>
           </p>
         </div>
@@ -718,18 +723,27 @@ export function OrgPanel({
               </button>
             </div>
 
-            <label className={s.switchRow}>
-              <input
-                type="checkbox"
-                checked={organization.require_approval}
-                disabled={busy === 'approval' && pending}
-                onChange={(e) =>
-                  run('approval', () => updateOrgSettings({ require_approval: e.target.checked }))
-                }
-              />
-              <span>{t('requireApprovalLabel')}</span>
-            </label>
-            <p className={s.hint}>{t('requireApprovalHint')}</p>
+            {/*
+              `org_entry_approval` REQ-1.4 — 3 mức thay checkbox nhị phân cũ.
+              Radio bấm-là-lưu, cùng cơ chế `run` với checkbox trước đó.
+            */}
+            <p className={s.hint}>{t('approvalModeTitle')}</p>
+            {(['auto', 'manager', 'owner'] as ApprovalMode[]).map((mode) => (
+              <label key={mode} className={s.switchRow}>
+                <input
+                  type="radio"
+                  name="approval_mode"
+                  checked={effectiveApprovalMode(organization) === mode}
+                  disabled={busy === 'approval' && pending}
+                  onChange={() =>
+                    run('approval', () => updateOrgSettings({ approval_mode: mode }))
+                  }
+                />
+                <span>{t(approvalModeLabelKey(mode))}</span>
+              </label>
+            ))}
+            {/* REQ-2.2 — nói trước để khỏi hiểu nhầm "tự động" là tắt luật khung giờ ca. */}
+            <p className={s.hint}>{t('approvalModeAutoHint')}</p>
         </section>
       )}
     </div>

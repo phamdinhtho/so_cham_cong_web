@@ -60,7 +60,10 @@
     "ORG_012": "You're already on a shift — clock out before starting a new one.",
     "ORG_013": "Outside this shift's time window, so it wasn't recorded.",
     "ORG_014": "This shift has been open for over 16 hours, so it can't be closed here — ask a manager to fill in the clock-out time.",
-    "ORG_015": "There is no open shift."
+    "ORG_015": "There is no open shift.",
+    "ORG_016": "This entry was already handled — the list has been refreshed.",
+    "ORG_017": "This period still has entries awaiting approval — handle them before closing.",
+    "WEB_ORG_REASON_REQUIRED": "A reason is required to reject — an uncounted entry needs an explanation."
   },
   "auth": {
     "shared": {
@@ -1579,7 +1582,23 @@
     "activitySalaryMonthly": "Fixed monthly",
     "activitySalaryHourly": "Hourly pay",
     "activityBoolTrue": "Yes",
-    "activityBoolFalse": "No"
+    "activityBoolFalse": "No",
+    "approvalModeTitle": "Approval mode",
+    "approvalModeAuto": "Auto-confirm",
+    "approvalModeManager": "Manager or Owner approves",
+    "approvalModeOwner": "Owner only",
+    "approvalModeAutoHint": "Auto: self check-ins take effect immediately. Clock-ins outside the shift window still need approval.",
+    "approvalQueueTitle": "Awaiting approval ({count})",
+    "approvalSourceSelf": "Self check-in, awaiting approval",
+    "approvalSourceOutOfWindow": "Outside shift window",
+    "approvalSourceUnknown": "Awaiting approval",
+    "approvalApprove": "Approve",
+    "approvalReject": "Reject",
+    "approvalRejectConfirm": "Confirm reject",
+    "approvalRejectReasonLabel": "Rejection reason",
+    "approvalRejectReasonRequired": "A reason is required to reject",
+    "attendanceRejected": "Rejected",
+    "attendanceUnknownMember": "No longer in the organization"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

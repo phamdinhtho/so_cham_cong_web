@@ -7,7 +7,7 @@ import { apiErrorCode } from '@/lib/api-errors'
 // nó lặng lẽ thành `unknown` và người dùng thấy 'lỗi không xác định' cho một lỗi
 // hoàn toàn rõ. Đã xảy ra thật với 2 mã của P10.
 import { WEB_ERROR_CODE } from '@/lib/api-types'
-import type { MemberStatus, OrgRole, OrgSize } from '@/lib/org'
+import type { ApprovalMode, MemberStatus, OrgRole, OrgSize } from '@/lib/org'
 
 /**
  * Server Actions cho chế độ **Doanh nghiệp** (O1 + `specs/organization_foundation/`).
@@ -317,7 +317,12 @@ export async function setInviteEnabled(enabled: boolean): Promise<ActionResult> 
 export async function updateOrgSettings(input: {
   name?: string
   size?: OrgSize
-  require_approval?: boolean
+  /**
+   * `org_entry_approval` REQ-1.4 — thay `require_approval?: boolean` cũ.
+   * Web và backend lên cùng đợt nên KHÔNG giữ alias ở phía này; alias legacy
+   * cho client cũ là việc của DTO backend (đã có).
+   */
+  approval_mode?: ApprovalMode
 }): Promise<ActionResult> {
   const name = input.name?.trim()
   if (input.name !== undefined && !name)
@@ -330,8 +335,8 @@ export async function updateOrgSettings(input: {
       body: {
         ...(name !== undefined ? { name } : {}),
         ...(input.size !== undefined ? { size: input.size } : {}),
-        ...(input.require_approval !== undefined
-          ? { require_approval: input.require_approval }
+        ...(input.approval_mode !== undefined
+          ? { approval_mode: input.approval_mode }
           : {}),
       },
     })

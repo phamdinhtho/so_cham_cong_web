@@ -33,11 +33,32 @@ export type SalaryModel = 'PIECE_RATE' | 'MONTHLY' | 'HOURLY'
 
 export type MemberStatus = 'ACTIVE' | 'INACTIVE'
 
+/**
+ * Chế độ duyệt công 3 mức do Chủ chọn — `../../specs/org_entry_approval/` REQ-1,
+ * thay cờ nhị phân `require_approval` từ 2026-08-05.
+ *
+ * `auto` KHÔNG tắt luật khung giờ ca: vào–ra ngoài khung vẫn rơi vào `pending`
+ * (REQ-2.2) — nên `auto` vẫn có người duyệt (Chủ + Quản lý).
+ */
+export type ApprovalMode = 'auto' | 'manager' | 'owner'
+
 export interface Organization {
   id: string
   name: string
   size: OrgSize
+  /**
+   * ⚠️ LEGACY từ 2026-08-05 — server đã xoá cột thật, giá trị này SUY RA từ
+   * `approval_mode` (`mode !== 'auto'`). Giữ để code cũ không gãy; logic mới
+   * đọc `approval_mode` qua `effectiveApprovalMode()` (lib/org-approval.ts).
+   */
   require_approval: boolean
+  /**
+   * Nguồn sự thật mới của luật duyệt. `?` vì DEPLOY — cùng lý do
+   * `pay_period_end_day` ngay dưới: backend **đang chạy** production có thể là
+   * bản chưa có field này. Vắng → `effectiveApprovalMode()` suy từ
+   * `require_approval` cũ, không đoán mò.
+   */
+  approval_mode?: ApprovalMode
   /**
    * Ngày chốt công của **cả tổ chức** — O13 (`../../../specs/org_pay_period/`).
    *

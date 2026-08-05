@@ -215,7 +215,9 @@ export async function OrgMyEntriesList({
                         {row.status === 'pending'
                           ? t('myEntriesStatusPending')
                           : row.status === 'rejected'
-                            ? t('myEntriesStatusRejected')
+                            ? /* REQ-5 — nhân sự đọc được VÌ SAO ngay tại dòng bị loại,
+                                 không phải đi đào nhật ký. */
+                              `${t('myEntriesStatusRejected')}${row.statusReason ? ` — ${row.statusReason}` : ''}`
                             : t('myEntriesStatusApproved')}
                       </span>
                     </td>

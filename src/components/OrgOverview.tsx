@@ -12,6 +12,7 @@ import {
   type OrgRole,
   type Organization,
 } from '@/lib/org'
+import { approvalModeLabelKey, effectiveApprovalMode } from '@/lib/org-approval'
 import type { PeriodLock } from '@/lib/org-period-lock'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { WorkplaceFilterOption } from '@/lib/org-workplaces'
@@ -309,7 +310,7 @@ export async function OrgOverview({
               </div>
               <div>
                 <dt>{t('dashboardApprovalFact')}</dt>
-                <dd>{organization.require_approval ? t('approvalOn') : t('approvalOff')}</dd>
+                <dd>{t(approvalModeLabelKey(effectiveApprovalMode(organization)))}</dd>
               </div>
               {/*
                 Chỉ hiện 2 mốc khi tìm được đúng hàng của mình trong danh sách.

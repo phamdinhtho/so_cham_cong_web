@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
-import { WEB_ERROR_CODE } from '@/lib/api-types'
+import { ApiError, WEB_ERROR_CODE } from '@/lib/api-types'
 
 /**
  * Server Actions **khoá / mở khoá sổ kỳ lương** — O5b
@@ -26,6 +26,12 @@ import { WEB_ERROR_CODE } from '@/lib/api-types'
 export interface ActionResult {
   ok: boolean
   errorCode?: string
+  /**
+   * `org_entry_approval` REQ-6 — chỉ có khi `errorCode = ORG_017`: số bản ghi
+   * còn chờ duyệt trong kỳ (từ `details.pending_count` của backend), để UI nói
+   * được *"còn N bản ghi"* thay vì một câu lỗi trống.
+   */
+  pendingCount?: number
 }
 
 /**
@@ -66,7 +72,14 @@ export async function lockPeriod(anchor: string): Promise<ActionResult> {
     revalidateLockScreens()
     return { ok: true }
   } catch (error) {
-    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+    const errorCode = apiErrorCode(error) ?? undefined
+    // ORG_017 mang `details.pending_count` — chuyển tiếp cho UI (REQ-6).
+    const pendingCount =
+      errorCode === 'ORG_017' && error instanceof ApiError
+        ? Number((error.details as { pending_count?: number } | undefined)?.pending_count) ||
+          undefined
+        : undefined
+    return { ok: false, errorCode, pendingCount }
   }
 }
 

@@ -93,6 +93,12 @@ export const WEB_ERROR_CODE = {
    */
   ORG_UNLOCK_REASON_REQUIRED: 'WEB_ORG_UNLOCK_REASON_REQUIRED',
   /**
+   * `org_entry_approval` REQ-3.2 — từ chối một bản ghi chờ mà không ghi lý do.
+   * Mã RIÊNG, cùng lý lẽ với hai mã "lý do" ở trên: từ chối công của một người
+   * là quyết định cần giải trình, và câu lỗi phải trỏ đúng ô nhập của màn duyệt.
+   */
+  ORG_REASON_REQUIRED: 'WEB_ORG_REASON_REQUIRED',
+  /**
    * `navigator.clipboard` không dùng được — nó là **secure-context only**, nên trên
    * HTTP thuần (vd. mở bằng IP trong mạng nội bộ) nó không tồn tại.
    *

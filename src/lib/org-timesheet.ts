@@ -91,6 +91,18 @@ export interface OrgEntry {
    */
   status: OrgEntryStatus
   /**
+   * Lý do của TRẠNG THÁI HIỆN TẠI (`org_entry_approval` REQ-5) — server set khi
+   * từ chối, `null` khi duyệt. Nhân sự đọc nó ngay tại dòng bản ghi của mình.
+   * `?` vì deploy-tolerance, cùng lý do `approval_mode` bên `org.ts`.
+   */
+  status_reason?: string | null
+  /**
+   * Vì sao bản ghi `pending` (REQ-4): `'self'` = tự chấm chờ duyệt ·
+   * `'out_of_window'` = vào/ra ngoài khung giờ ca · `null`/vắng = pending cũ
+   * trước migration — hiện nhãn "chờ duyệt" chung, không đoán.
+   */
+  pending_source?: 'self' | 'out_of_window' | null
+  /**
    * Ghi chú của bản ghi.
    *
    * Ma trận **không** dùng field này (một ô 40px không chứa được câu ghi chú), nhưng
@@ -411,6 +423,8 @@ export interface OrgEntryRow {
   date: string
   hours: number
   status: OrgEntryStatus
+  /** Lý do từ chối (`org_entry_approval` REQ-5) — chỉ có khi `status = rejected`. */
+  statusReason: string | null
   /** `null` = loại công không còn trong danh mục (đã xoá) — nơi gọi tự lấy chữ i18n. */
   workTypeName: string | null
   /** `undefined` = không quy đổi được. Xem `TimesheetCell.workUnits`. */
@@ -773,6 +787,7 @@ export function buildEntryRows(
         date: entry.date,
         hours: entry.hours,
         status: entry.status,
+        statusReason: entry.status_reason ?? null,
         workTypeName: workType?.name ?? null,
         note: entry.note ?? null,
         ...priced,

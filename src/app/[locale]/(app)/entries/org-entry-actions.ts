@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
-import { ApiError } from '@/lib/api-types'
+import { ApiError, WEB_ERROR_CODE } from '@/lib/api-types'
 import { apiErrorCode } from '@/lib/api-errors'
 
 /**
@@ -260,5 +260,48 @@ export async function clockOut(entryId: string): Promise<ClockActionResult> {
     return { ok: true }
   } catch (error) {
     return clockFailure(error)
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Duyệt / từ chối bản ghi chờ — `../../specs/org_entry_approval/` REQ-3
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Quyền theo `approval_mode` enforce ở **server** (`assert_can_approve_entries`):
+ * `owner` → chỉ Chủ (403 `ORG_004`) · `manager`/`auto` → Chủ + Quản lý (`ORG_005`).
+ * Web chỉ quyết render (xem `lib/org-approval.ts`) — bố cục, không phải bảo mật.
+ *
+ * `ORG_016` (409) = bản ghi đã được xử lý rồi — người khác vừa duyệt trước;
+ * revalidate không chạy ở nhánh lỗi nên nơi gọi phải tự `router.refresh()` để
+ * danh sách hết cũ.
+ */
+export async function approveOrgEntry(entryId: string): Promise<ActionResult> {
+  try {
+    await apiFetch(`/entries/${entryId}/approve?${ORG_SCOPE}`, { method: 'POST' })
+    revalidateAttendance()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/**
+ * `reason` BẮT BUỘC (REQ-3.2) — chặn ở đây ngoài việc UI đã chặn: action là
+ * đường mọi lời gọi phải đi qua. Đi trong body, không query param — chữ viết
+ * về quyết định trên công của người khác không được nằm trong access log.
+ */
+export async function rejectOrgEntry(entryId: string, reason: string): Promise<ActionResult> {
+  const trimmed = reason.trim()
+  if (!trimmed) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_REASON_REQUIRED }
+  try {
+    await apiFetch(`/entries/${entryId}/reject?${ORG_SCOPE}`, {
+      method: 'POST',
+      body: { reason: trimmed },
+    })
+    revalidateAttendance()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
   }
 }

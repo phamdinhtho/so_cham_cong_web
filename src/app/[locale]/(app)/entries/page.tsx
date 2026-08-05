@@ -4,7 +4,9 @@ import { Link } from '@/i18n/navigation'
 import { TimesheetPanel } from '@/components/TimesheetPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import type { OrgMember, OrgMembership } from '@/lib/org'
+import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
+import { canApproveEntries, effectiveApprovalMode } from '@/lib/org-approval'
+import { OrgApprovalQueue, type ApprovalQueueItem } from './OrgApprovalQueue'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -298,6 +300,43 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
     ]),
   )
 
+  /*
+   * Lời gọi **thứ tám** — `org_entry_approval` REQ-4: mọi bản ghi `pending` của
+   * **kỳ chứa ngày đang xem** (không riêng ngày — bản ghi chờ của tuần trước
+   * vẫn phải hiện, nếu không nó chỉ được thấy khi ai đó mở đúng ngày đó).
+   *
+   * Đây là nơi DUY NHẤT dùng filter `status` của contract (app lọc client-side
+   * từ danh sách kỳ đã tải — design.mobile.md). Chỉ fetch khi vai được duyệt
+   * (REQ-4.2): Member/Kế toán không thấy khối này thì đừng tốn một vòng mạng.
+   */
+  const approvalMode = effectiveApprovalMode(membership.organization)
+  const canApprove = canApproveEntries(membership.role, approvalMode)
+  const [py, pm, pd] = date.split('-').map(Number)
+  const periodSpan = resolveMonthSpan(new Date(py, pm - 1, pd), orgPayPeriodEndDay(membership))
+  const pendingEntries = canApprove
+    ? await requireSession(locale, () =>
+        apiFetch<OrgEntry[]>(
+          `/entries?scope=org&status=pending&from=${periodSpan.start}&to=${periodSpan.end}`,
+        ),
+      )
+    : []
+
+  const memberNameById = new Map(members.map((m) => [m.id, m.display_name]))
+  const workTypeNameById = new Map(workTypes.map((w) => [w.id, w.name]))
+  const approvalItems: ApprovalQueueItem[] = pendingEntries
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((entry) => ({
+      id: entry.id,
+      date: entry.date,
+      memberName:
+        (entry.member_id ? memberNameById.get(entry.member_id) : undefined) ??
+        tOrg('attendanceUnknownMember'),
+      workTypeName: workTypeNameById.get(entry.work_type_id) ?? tOrg('attendanceUnknownWorkType'),
+      hours: entry.hours,
+      pendingSource: entry.pending_source ?? null,
+    }))
+
   // O23 — ca đang mở của chính người xem (nếu có), cho thẻ Vào/Tan ca.
   const openEntry =
     recentEntries.find((e) => e.member_id === membership.member_id && e.is_open) ?? null
@@ -322,6 +361,8 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
             .map((w) => ({ id: w.id, name: w.name }))}
         />
       ) : null}
+      {/* REQ-4.2 — vai không được duyệt thì KHÔNG render, không disable. */}
+      {canApprove && <OrgApprovalQueue items={approvalItems} />}
       <OrgDayEntries
         locale={locale}
         role={membership.role}

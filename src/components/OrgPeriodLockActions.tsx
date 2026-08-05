@@ -50,6 +50,8 @@ export function OrgPeriodLockActions({
   const [dialog, setDialog] = useState<'none' | 'lock' | 'unlock'>('none')
   const [reason, setReason] = useState('')
   const [errorKey, setErrorKey] = useState<string | null>(null)
+  /** ORG_017 — số bản ghi chờ duyệt chặn chốt sổ (org_entry_approval REQ-6). */
+  const [pendingCount, setPendingCount] = useState<number | null>(null)
   /**
    * Lỗi "chưa nhập lý do" giữ **riêng**, không dùng `errorKey`.
    *
@@ -66,10 +68,14 @@ export function OrgPeriodLockActions({
 
   const runLock = () => {
     setErrorKey(null)
+    setPendingCount(null)
     startTransition(async () => {
       const res = await lockPeriod(anchor)
       if (res.ok) close()
-      else setErrorKey(errorMessageKeyForCode(res.errorCode))
+      else {
+        setErrorKey(errorMessageKeyForCode(res.errorCode))
+        setPendingCount(res.pendingCount ?? null)
+      }
     })
   }
 
@@ -112,7 +118,11 @@ export function OrgPeriodLockActions({
 
       {errorKey && (
         <p className={s.error} role="alert">
+          {/* ORG_017 kèm số lượng — copy của `errors` là câu chung, số đính sau
+              để không phải luồn label interpolate qua props (labels là chuỗi
+              server dựng sẵn, count chỉ biết lúc runtime). */}
           {tErrors(errorKey)}
+          {pendingCount != null ? ` (${pendingCount})` : ''}
         </p>
       )}
 
