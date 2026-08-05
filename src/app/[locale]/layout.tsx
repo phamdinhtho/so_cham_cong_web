@@ -186,6 +186,9 @@ export default async function LocaleLayout({
     // ({start}–{end} của ORG_013, {time} của "đang trong ca") — truyền chuỗi
     // tĩnh qua props không nội suy được.
     orgClock: messages.orgClock,
+    // org_qr_clock — `OrgQrDisplay` (màn hiện mã trên tablet) cần nội suy
+    // runtime ({seconds} đếm ngược). ~8 key ngắn, chi phí payload không đáng kể.
+    orgQr: messages.orgQr,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.

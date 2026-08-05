@@ -74,6 +74,8 @@ export interface OrgWorkTypeInput {
   shift_start?: string | null
   shift_end?: string | null
   shift_margin_minutes?: number
+  /** org_qr_clock REQ-1 — chi Owner (backend 403 vai khac, OWNER_ONLY_SHIFT_FIELDS). */
+  require_qr?: boolean
 }
 
 /**
@@ -186,5 +188,7 @@ function buildBody(input: Partial<OrgWorkTypeInput>): Record<string, unknown> {
   if (input.shift_end !== undefined) body.shift_end = input.shift_end
   if (input.shift_margin_minutes !== undefined)
     body.shift_margin_minutes = input.shift_margin_minutes
+  // org_qr_clock — cung khuon.
+  if (input.require_qr !== undefined) body.require_qr = input.require_qr
   return body
 }

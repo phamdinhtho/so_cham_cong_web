@@ -133,6 +133,10 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.
   'ORG_016', // duyệt/từ chối một bản ghi đã được xử lý rồi
   'ORG_017', // chốt sổ khi kỳ còn bản ghi chờ duyệt (details.pending_count)
+  // org_qr_clock — copy của WEB nói thẳng "quét trên ứng dụng di động":
+  // web không có camera flow (REQ-5), câu chung chung sẽ làm người ta đi tìm
+  // một nút quét không tồn tại trên trang này.
+  'ORG_018', // ca yêu cầu quét QR — thiếu hoặc sai mã
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".

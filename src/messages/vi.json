@@ -63,7 +63,8 @@
     "ORG_015": "Không có ca nào đang mở.",
     "ORG_016": "Bản ghi này đã được xử lý rồi — danh sách vừa được tải lại.",
     "ORG_017": "Kỳ này còn bản ghi chờ duyệt — xử lý hết trước khi chốt sổ.",
-    "WEB_ORG_REASON_REQUIRED": "Phải nhập lý do từ chối — công của một người không được tính thì phải có lời giải thích."
+    "WEB_ORG_REASON_REQUIRED": "Phải nhập lý do từ chối — công của một người không được tính thì phải có lời giải thích.",
+    "ORG_018": "Ca này yêu cầu quét mã QR tại chỗ làm — dùng ứng dụng di động để quét, trang web không chấm được ca này."
   },
   "auth": {
     "shared": {
@@ -1763,7 +1764,8 @@
     "filterLabel": "Công trình",
     "filterAll": "Tất cả",
     "filterUnassigned": "Chưa gán công trình",
-    "pickerNone": "Không gán công trình"
+    "pickerNone": "Không gán công trình",
+    "qrCode": "Mã QR"
   },
   "orgMemberProfile": {
     "metaTitle": "Hồ sơ nhân sự",
@@ -1817,7 +1819,8 @@
     "policyPending": "Ghi nhận và chờ duyệt",
     "policyBlock": "Chặn, không cho chấm",
     "policySave": "Lưu",
-    "policySaved": "Đã lưu"
+    "policySaved": "Đã lưu",
+    "requireQrLabel": "Yêu cầu quét QR khi vào–tan ca (chấm hộ không cần)"
   },
   "orgPeriodLock": {
     "title": "Chốt sổ kỳ",
@@ -1838,5 +1841,16 @@
     "emptyPeriodHint": "Kỳ chưa có bản ghi nào vẫn chốt được — đó là một tuyên bố có nghĩa (\"kỳ này không ai làm\").",
     "snapshotNote": "Cột Tổng công và Thu nhập đang hiện số đã chốt. Ô từng ngày vẫn là số tính lại, nên khi có lệch thì tổng các ô có thể không bằng cột tổng.",
     "lockedNoWrite": "Kỳ đã chốt sổ — không sửa được số liệu của kỳ này."
+  },
+  "orgQr": {
+    "metaTitle": "Mã QR chấm công",
+    "noOrg": "Tài khoản chưa thuộc tổ chức nào.",
+    "denied": "Chỉ Chủ tổ chức hoặc Quản lý mở được màn mã này.",
+    "notFound": "Không tìm thấy điểm chấm công.",
+    "back": "← Về Thiết lập",
+    "expiresIn": "Mã tự đổi sau {seconds} giây",
+    "scanHint": "Nhân viên mở ứng dụng Sổ Chấm Công, bấm Vào ca / Tan ca rồi quét mã này.",
+    "rotate": "Đổi mã (mã cũ vô hiệu ngay)",
+    "rotateConfirm": "Đổi mã? Mã đang hiển thị ở mọi nơi sẽ vô hiệu ngay lập tức — dùng khi nghi mã bị chụp lại hoặc lộ ra ngoài."
   }
 }

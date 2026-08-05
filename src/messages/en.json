@@ -63,7 +63,8 @@
     "ORG_015": "There is no open shift.",
     "ORG_016": "This entry was already handled — the list has been refreshed.",
     "ORG_017": "This period still has entries awaiting approval — handle them before closing.",
-    "WEB_ORG_REASON_REQUIRED": "A reason is required to reject — an uncounted entry needs an explanation."
+    "WEB_ORG_REASON_REQUIRED": "A reason is required to reject — an uncounted entry needs an explanation.",
+    "ORG_018": "This shift requires scanning the QR code at the workplace — use the mobile app; this shift cannot be clocked from the web."
   },
   "auth": {
     "shared": {
@@ -1763,7 +1764,8 @@
     "filterLabel": "Site",
     "filterAll": "All",
     "filterUnassigned": "No site assigned",
-    "pickerNone": "No site"
+    "pickerNone": "No site",
+    "qrCode": "QR code"
   },
   "orgMemberProfile": {
     "metaTitle": "Member profile",
@@ -1817,7 +1819,8 @@
     "policyPending": "Record and mark pending",
     "policyBlock": "Block the clock-in",
     "policySave": "Save",
-    "policySaved": "Saved"
+    "policySaved": "Saved",
+    "requireQrLabel": "Require QR scan for clock in/out (manager-recorded entries exempt)"
   },
   "orgPeriodLock": {
     "title": "Period close",
@@ -1838,5 +1841,16 @@
     "emptyPeriodHint": "A period with no records can still be closed — that is a meaningful statement (\"nobody worked this period\").",
     "snapshotNote": "The Total units and Income columns show the closed figures. Individual day cells are still recomputed, so when they drift the cells may not add up to the column total.",
     "lockedNoWrite": "Period closed — its figures can't be changed."
+  },
+  "orgQr": {
+    "metaTitle": "Attendance QR code",
+    "noOrg": "This account does not belong to an organization.",
+    "denied": "Only the Owner or a Manager can open this screen.",
+    "notFound": "Workplace not found.",
+    "back": "← Back to Settings",
+    "expiresIn": "Code changes in {seconds}s",
+    "scanHint": "Employees open the Sổ Chấm Công app, tap Clock in / Clock out, then scan this code.",
+    "rotate": "Rotate code (old code dies immediately)",
+    "rotateConfirm": "Rotate the code? The code currently displayed everywhere becomes invalid immediately — use this if you suspect it was photographed or leaked."
   }
 }

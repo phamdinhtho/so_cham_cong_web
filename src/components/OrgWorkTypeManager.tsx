@@ -412,6 +412,8 @@ function CatalogRowForm({
   const [shiftStart, setShiftStart] = useState(existing?.shift_start ?? '')
   const [shiftEnd, setShiftEnd] = useState(existing?.shift_end ?? '')
   const [shiftMargin, setShiftMargin] = useState(String(existing?.shift_margin_minutes ?? 15))
+  // org_qr_clock REQ-1 — chi Owner (cung `canEditShift`).
+  const [requireQr, setRequireQr] = useState(existing?.require_qr ?? false)
   const [localErrorKey, setLocalErrorKey] = useState<string | null>(null)
 
   function handleSubmit(event: React.FormEvent) {
@@ -479,6 +481,9 @@ function CatalogRowForm({
       standard_hours: parsedStandardHours,
       ...(parsedUnitRate !== undefined ? { unit_rate: parsedUnitRate } : {}),
       ...shiftFields,
+      // org_qr_clock — chi Owner co checkbox; Quan ly khong gui field nay
+      // (cung ly do voi `unit_rate`: backend 403 chu khong bo qua im lang).
+      ...(canEditShift ? { require_qr: requireQr } : {}),
     })
   }
 
@@ -578,6 +583,16 @@ function CatalogRowForm({
                 />
               </label>
             )}
+            {/* org_qr_clock REQ-1/REQ-6 — cung lop chi-Owner voi khung gio. */}
+            <label htmlFor={`${uid}-require-qr`}>
+              <input
+                id={`${uid}-require-qr`}
+                type="checkbox"
+                checked={requireQr}
+                onChange={(e) => setRequireQr(e.target.checked)}
+              />{' '}
+              {tClock('requireQrLabel')}
+            </label>
           </>
         )}
       </div>

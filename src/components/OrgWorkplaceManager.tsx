@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
+import { Link } from '@/i18n/navigation'
 import {
   createOrgWorkplace,
   deleteOrgWorkplace,
@@ -174,6 +175,11 @@ export function OrgWorkplaceManager({
                     </td>
                     {canWrite && (
                       <td className={s.actionsCell}>
+                        {/* org_qr_clock REQ-2 — loi vao man hien ma cua diem nay.
+                            Khong render cho hang da luu tru: khong ai cham o do nua. */}
+                        {!item.is_archived && (
+                          <Link href={`/org/qr/${item.id}`}>{t('qrCode')}</Link>
+                        )}
                         <button
                           type="button"
                           onClick={() => setEditing(item.id)}
