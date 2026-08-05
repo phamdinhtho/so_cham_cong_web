@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server'
-import { canSeeMoney, type OrgRole } from '@/lib/org'
+import { canSeeMoney, type OrgMember, type OrgRole } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { hhmmFromIso } from '@/lib/org-shift'
 import { buildEntryRows, formatIsoDate, type OrgEntry } from '@/lib/org-timesheet'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
-import type { DateSpan } from '@/lib/stats'
+import { hourlyIncome, isWithinSpan, type DateSpan } from '@/lib/stats'
 import s from './OrgMyEntriesList.module.css'
 
 /**
@@ -50,6 +50,9 @@ export async function OrgMyEntriesList({
   entries,
   workTypes,
   memberRates,
+  selfMember,
+  otThresholdHours = 8,
+  otMultiplier = 1.5,
 }: {
   locale: string
   /** Vai trò của **người đang xem**. Xem khối 🔴 ở trên trước khi thêm điều kiện nào. */
@@ -65,6 +68,15 @@ export async function OrgMyEntriesList({
    * chung**, tức sai với chính người đang có đơn giá riêng.
    */
   memberRates?: OrgWorkplaceRate[]
+  /**
+   * O22 REQ-5 — hàng nhân sự của **chính người xem**, để biết họ hưởng mô hình nào.
+   * Người HOURLY đọc **giờ + tiền theo giờ** thay vì công quy đổi × đơn giá. Vắng ⇒
+   * hành vi khoán như cũ.
+   */
+  selfMember?: OrgMember
+  /** O22 — luật làm-thêm của tổ chức. Mặc định 8 / 1.5 (default migration). */
+  otThresholdHours?: number
+  otMultiplier?: number
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   // O23 — mốc giờ + badge đang-trong-ca. Tên khác `t`: check-messages dò biến ↔ namespace.
@@ -74,6 +86,35 @@ export async function OrgMyEntriesList({
   // Tra ngược bản ghi gốc theo `id` để đọc field O23 — `buildEntryRows` không
   // mang chúng (nó phục vụ số công/tiền, không phục vụ mốc giờ).
   const entryById = new Map(entries.map((e) => [e.id, e]))
+
+  /*
+   * O22 REQ-5 — người xem hưởng lương GIỜ: cột công quy đổi / tiền theo dòng không áp
+   * dụng (tiền tính theo NGÀY qua `hourlyIncome()` — MỘT hàm với matrix + reconcile +
+   * slip). Từng dòng hiện `—`, hai ô tổng hiện tổng giờ + tổng tiền theo giờ.
+   *
+   * Không dùng `hourlyMemberHours` (lọc theo `member_id`): backend đã lọc entries còn
+   * của chính người xem, và `membership.member_id` có thể `null` với tài khoản cũ.
+   */
+  const viewerHourly = selfMember?.salary_model === 'HOURLY'
+  let hourlyTotalHours = 0
+  const hourlyHoursByDay = new Map<string, number>()
+  if (viewerHourly) {
+    for (const e of entries) {
+      if (!isWithinSpan(e.date, span)) continue
+      if (e.is_open) continue
+      hourlyHoursByDay.set(e.date, (hourlyHoursByDay.get(e.date) ?? 0) + e.hours)
+      hourlyTotalHours += e.hours
+    }
+  }
+  const hourlyTotalIncome =
+    viewerHourly && withMoney && typeof selfMember?.hourly_rate === 'number'
+      ? hourlyIncome({
+          entries: [...hourlyHoursByDay].map(([date, dayHours]) => ({ date, hours: dayHours })),
+          hourlyRate: selfMember.hourly_rate,
+          otThresholdHours,
+          otMultiplier,
+        })
+      : null
 
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const money = new Intl.NumberFormat(locale)
@@ -150,12 +191,23 @@ export async function OrgMyEntriesList({
                       })()}
                     </td>
                     <td className={s.num}>
-                      {/* `?` = có bản ghi nhưng không quy đổi được — không phải `0`. */}
-                      {row.workUnits === undefined ? '?' : decimal.format(row.workUnits)}
+                      {/* `?` = có bản ghi nhưng không quy đổi được — không phải `0`.
+                          Người lương giờ: `—` — công quy đổi không áp dụng cho họ. */}
+                      {viewerHourly
+                        ? '—'
+                        : row.workUnits === undefined
+                          ? '?'
+                          : decimal.format(row.workUnits)}
                     </td>
                     {withMoney && (
                       <td className={s.num}>
-                        {row.income === undefined ? '?' : money.format(Math.round(row.income))}
+                        {/* Người lương giờ: tiền tính theo NGÀY (làm-thêm gộp cả
+                            ngày), không chia ngược về từng dòng — xem ô tổng. */}
+                        {viewerHourly
+                          ? '—'
+                          : row.income === undefined
+                            ? '?'
+                            : money.format(Math.round(row.income))}
                       </td>
                     )}
                     <td>
@@ -180,15 +232,27 @@ export async function OrgMyEntriesList({
                       tổng thật khó thấy hơn. */}
                   <td />
                   <td className={s.num}>
-                    {totals.workUnits === undefined ? '' : decimal.format(totals.workUnits)}
+                    {/* Người lương giờ: tổng GIỜ đã đóng — đơn vị khác cột công. */}
+                    {viewerHourly
+                      ? hourlyTotalHours === 0
+                        ? ''
+                        : t('hoursUnit', { n: decimal.format(hourlyTotalHours) })
+                      : totals.workUnits === undefined
+                        ? ''
+                        : decimal.format(totals.workUnits)}
                   </td>
                   {withMoney && (
                     <td className={s.num}>
-                      {totals.income === undefined
-                        ? totals.unpricedCount > 0
-                          ? '?'
-                          : ''
-                        : money.format(Math.round(totals.income))}
+                      {/* `null` = chưa có đơn giá để tính — `—`, không phải `0`. */}
+                      {viewerHourly
+                        ? hourlyTotalIncome === null
+                          ? '—'
+                          : money.format(Math.round(hourlyTotalIncome))
+                        : totals.income === undefined
+                          ? totals.unpricedCount > 0
+                            ? '?'
+                            : ''
+                          : money.format(Math.round(totals.income))}
                     </td>
                   )}
                   <td />

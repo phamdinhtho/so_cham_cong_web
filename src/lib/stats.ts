@@ -485,6 +485,75 @@ export function monthlySalaryIncome(input: {
   return Math.max(0, income)
 }
 
+/**
+ * **Thu nhập kỳ của nhân sự hưởng lương theo GIỜ** — O22 REQ-3
+ * (`specs/hourly_pay_model/`).
+ *
+ *     mỗi ngày: min(tổng giờ, ngưỡng) × đơn giá + max(0, tổng giờ − ngưỡng) × đơn giá × hệ số
+ *
+ * 🔴 **NƠI DUY NHẤT có công thức này trên web** — matrix / `/reconcile` / `/slip` /
+ * `OrgMyEntriesList` đều gọi hàm này, cùng luật `netIncomeFrom`.
+ *
+ * ## Làm-thêm tính theo NGÀY, không theo bản ghi
+ *
+ * Hai ca 5h + 4h cùng ngày là 9h ⇒ 1h vượt. Tính theo từng bản ghi thì không ca nào
+ * vượt và luật làm-thêm thành trang trí — đó là lý do hàm nhận **danh sách bản ghi**
+ * chứ không phải một tổng giờ.
+ *
+ * - Bản ghi **ĐANG MỞ** (`is_open` — có giờ vào, chưa có giờ ra, O23) không đóng góp:
+ *   chưa tan ca thì chưa có số. Bản ghi kiểu tick đóng góp bằng `hours` của nó.
+ * - **Không đọc hệ số / đơn giá / giờ chuẩn của loại công** (REQ-3.1) — với người
+ *   HOURLY, loại công chỉ là nhãn ca.
+ * - `pending` vẫn tính (OQ-3) — cùng luật khoán.
+ * - Ngưỡng `0` ⇒ MỌI giờ là làm-thêm (hợp lệ).
+ *
+ * ## Bảng ca — chép nguyên vào test của CẢ HAI bên
+ *
+ * | ngày (giờ) | rate | ngưỡng | hệ số | → |
+ * |---|---|---|---|---|
+ * | [8] | 25.000 | 8 | 1,5 | 200.000 |
+ * | [5, 4] cùng ngày | 25.000 | 8 | 1,5 | **237.500** |
+ * | [4] | 25.000 | 8 | 1,5 | 100.000 |
+ * | [10] | 20.000 | 8 | 2 | 240.000 |
+ * | [3] ngưỡng 0 | 25.000 | 0 | 1,5 | 112.500 |
+ * | rate null | — | — | — | 0 |
+ *
+ * ## 🔴 CÓ BẢN THỨ HAI Ở BACKEND — cùng số phận `monthlySalaryIncome` ngay trên
+ *
+ * `so_cham_cong_backend/src/modules/attendance/period_lock/period_lock.salary.ts`
+ * → `hourly_income_for_span()` (khoá sổ chụp số ở server). Hai repo, hai lần build
+ * độc lập, không compiler nào bắt được chỗ lệch — **đổi hàm này thì đổi bản backend
+ * + bảng ca ở cả hai bên trong cùng một lượt**.
+ */
+export function hourlyIncome(input: {
+  /** Bản ghi công của MỘT nhân sự trong kỳ — chỉ cần 3 trường này. */
+  entries: { date: string; hours: number; is_open?: boolean }[]
+  /** Đơn giá 1 giờ. `null`/vắng = không được xem hoặc chưa đặt → trả `0`. */
+  hourlyRate: number | null | undefined
+  /** `organizations.ot_threshold_hours` — ngưỡng làm-thêm theo NGÀY. */
+  otThresholdHours: number
+  /** `organizations.ot_multiplier` — hệ số phần giờ vượt. */
+  otMultiplier: number
+}): number {
+  const rate = input.hourlyRate ?? 0
+  if (rate <= 0) return 0
+
+  const hoursByDay = new Map<string, number>()
+  for (const e of input.entries) {
+    if (e.is_open) continue
+    hoursByDay.set(e.date, (hoursByDay.get(e.date) ?? 0) + e.hours)
+  }
+
+  const threshold = Math.max(0, input.otThresholdHours)
+  let income = 0
+  for (const dayHours of hoursByDay.values()) {
+    const normal = Math.min(dayHours, threshold)
+    const overtime = Math.max(0, dayHours - threshold)
+    income += normal * rate + overtime * rate * input.otMultiplier
+  }
+  return income
+}
+
 export function computePeriodStats(
   entries: Entry[],
   workTypes: WorkType[],

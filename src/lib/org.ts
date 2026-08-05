@@ -24,10 +24,12 @@ export type OrgRole = 'OWNER' | 'MANAGER' | 'ACCOUNTANT' | 'MEMBER'
  * Hai mô hình **chạy ngược chiều**: khoán **cộng** lên từ số công, lương tháng **trừ**
  * xuống từ lương đủ. Đừng tìm cách gộp chúng vào một công thức.
  *
- * O22 (lương theo giờ) sẽ là giá trị **thứ ba** — cột bên backend là `STRING(20)` chứ
- * không phải Postgres ENUM đúng vì lý do đó.
+ * `HOURLY` là giá trị **thứ ba** (O22, 2026-08-04) — cột bên backend là `STRING(20)` chứ
+ * không phải Postgres ENUM đúng vì lý do đó. Nhóm này **cộng** như khoán nhưng từ
+ * `giờ × đơn giá giờ` (làm-thêm theo NGÀY), không đọc hệ số/đơn giá loại công —
+ * công thức ở `stats.ts#hourlyIncome()`.
  */
-export type SalaryModel = 'PIECE_RATE' | 'MONTHLY'
+export type SalaryModel = 'PIECE_RATE' | 'MONTHLY' | 'HOURLY'
 
 export type MemberStatus = 'ACTIVE' | 'INACTIVE'
 
@@ -78,6 +80,17 @@ export interface Organization {
    * chưa deploy; vắng ⇒ đối xử như `'free'`.
    */
   plan?: string
+
+  /**
+   * Cấu hình làm-thêm của mô hình lương GIỜ — O22 REQ-2. Ngưỡng theo **NGÀY**
+   * (tổng giờ trong một ngày vượt ngưỡng thì phần vượt nhân hệ số).
+   *
+   * Trả cho **mọi vai** (không phải trường tiền — người bấm Vào ca cần biết luật
+   * giờ của mình). `?` vì backend đang chạy có thể chưa deploy O22; vắng ⇒ 8 / 1.5
+   * — đọc qua `orgOvertimeConfig(membership)`, đừng viết lại hằng.
+   */
+  ot_threshold_hours?: number
+  ot_multiplier?: number
 
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
@@ -150,6 +163,12 @@ export interface OrgMember {
    * xem" thành "lương 0 đồng" — một con số sai mà màn hình sẽ hiện như thật.
    */
   base_salary?: number
+  /**
+   * 🔴 **TRƯỜNG TIỀN** — đơn giá 1 GIỜ của nhóm `HOURLY` (O22). Cùng luật với
+   * `base_salary` ngay trên: key **biến mất** khi người xem không được thấy,
+   * và ⛔ đừng viết `?? 0` — `0` là một đơn giá hợp lệ.
+   */
+  hourly_rate?: number
   pending_invite: PendingInvite | null
 }
 
@@ -384,4 +403,23 @@ export function orgStandardWorkDays(membership: OrgMembership): number {
 /** Nhân sự này tính lương theo tháng cố định? Vắng `salary_model` ⇒ khoán (mặc định). */
 export function isMonthlySalary(member: Pick<OrgMember, 'salary_model'>): boolean {
   return member.salary_model === 'MONTHLY'
+}
+
+/** Nhân sự này tính lương theo GIỜ (O22)? Vắng `salary_model` ⇒ khoán (mặc định). */
+export function isHourlySalary(member: Pick<OrgMember, 'salary_model'>): boolean {
+  return member.salary_model === 'HOURLY'
+}
+
+/**
+ * Cấu hình làm-thêm của tổ chức — O22 REQ-2. Vắng (backend chưa deploy) ⇒ 8 / 1.5,
+ * đúng default của migration. Cùng khuôn `orgStandardWorkDays` ngay trên.
+ */
+export function orgOvertimeConfig(membership: OrgMembership): {
+  thresholdHours: number
+  multiplier: number
+} {
+  return {
+    thresholdHours: membership.organization.ot_threshold_hours ?? 8,
+    multiplier: membership.organization.ot_multiplier ?? 1.5,
+  }
 }

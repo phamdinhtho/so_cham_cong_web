@@ -63,6 +63,7 @@ export async function OrgOverview({
   memberRates,
   absences,
   periodLock,
+  selfMember,
 }: {
   locale: string
   organization: Organization
@@ -114,6 +115,12 @@ export async function OrgOverview({
    * 2026-08-03.)
    */
   periodLock: PeriodLock | null
+  /**
+   * O22 — hàng nhân sự của **chính người xem** (`membership.member_id`), cho danh
+   * sách công của Nhân sự lương giờ. `undefined` = không xác định được (tài khoản cũ
+   * `member_id: null`) ⇒ hành vi khoán như cũ.
+   */
+  selfMember?: OrgMember
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   // Tên khác `t` — check-messages dò cặp biến ↔ namespace bằng regex.
@@ -262,6 +269,9 @@ export async function OrgOverview({
             anchor={anchorForLinks}
             selectedWorkplace={selectedWorkplace}
             lockedSnapshots={periodLock?.snapshots}
+            /* O22 — luật làm-thêm cho cột tiền của nhóm lương giờ. Vắng ⇒ 8 / 1.5. */
+            otThresholdHours={organization.ot_threshold_hours}
+            otMultiplier={organization.ot_multiplier}
           />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>
@@ -348,6 +358,10 @@ export async function OrgOverview({
             entries={entries}
             workTypes={orgWorkTypes}
             memberRates={memberRates}
+            /* O22 REQ-5 — hàng của chính người xem + luật làm-thêm, cho nhóm lương giờ. */
+            selfMember={selfMember}
+            otThresholdHours={organization.ot_threshold_hours}
+            otMultiplier={organization.ot_multiplier}
           />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>

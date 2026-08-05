@@ -8,6 +8,7 @@ import {
   hasCustomPayPeriod,
   isWithinSpan,
   monthSpanLabelParts,
+  hourlyIncome,
   monthlySalaryIncome,
   netIncomeFrom,
   parseAnchor,
@@ -365,6 +366,97 @@ describe('monthlySalaryIncome', () => {
     expect(
       monthlySalaryIncome({ baseSalary: 13_000_000, deductedDays: 100, standardWorkDays: 26 }),
     ).toBe(0)
+  })
+})
+
+/**
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 BỘ CA NÀY LÀ BẢN CHÉP CỦA `period_lock_salary.test.ts` BÊN BACKEND (O22)
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * `hourlyIncome()` có bản thứ hai — `hourly_income_for_span()` (khoá sổ chụp số ở
+ * server). Hai repo, hai lần build độc lập, không compiler nào bắt được chỗ lệch.
+ * Sửa hàm ở một bên ⇒ sửa hàm + bảng ca ở CẢ HAI bên trong cùng một lượt.
+ */
+describe('hourlyIncome', () => {
+  const entry = (date: string, hours: number) => ({ date, hours })
+  const config = { otThresholdHours: 8, otMultiplier: 1.5 }
+
+  // Bảng ca lấy nguyên từ docstring của hàm (cả hai bên).
+  it.each([
+    {
+      name: '[8] đủ giờ chuẩn',
+      entries: [entry('2026-08-03', 8)],
+      hourlyRate: 25_000,
+      otThresholdHours: 8,
+      otMultiplier: 1.5,
+      expected: 200_000,
+    },
+    {
+      name: '[5, 4] CÙNG ngày → 9h ⇒ 1h vượt (làm-thêm theo NGÀY, không theo bản ghi)',
+      entries: [entry('2026-08-03', 5), entry('2026-08-03', 4)],
+      hourlyRate: 25_000,
+      otThresholdHours: 8,
+      otMultiplier: 1.5,
+      expected: 237_500,
+    },
+    {
+      name: '[4] dưới ngưỡng',
+      entries: [entry('2026-08-03', 4)],
+      hourlyRate: 25_000,
+      otThresholdHours: 8,
+      otMultiplier: 1.5,
+      expected: 100_000,
+    },
+    {
+      name: '[10] hệ số 2',
+      entries: [entry('2026-08-03', 10)],
+      hourlyRate: 20_000,
+      otThresholdHours: 8,
+      otMultiplier: 2,
+      expected: 240_000,
+    },
+    {
+      name: 'ngưỡng 0 → MỌI giờ là làm-thêm',
+      entries: [entry('2026-08-03', 3)],
+      hourlyRate: 25_000,
+      otThresholdHours: 0,
+      otMultiplier: 1.5,
+      expected: 112_500,
+    },
+  ])('$name → $expected', ({ entries, hourlyRate, otThresholdHours, otMultiplier, expected }) => {
+    expect(hourlyIncome({ entries, hourlyRate, otThresholdHours, otMultiplier })).toBe(expected)
+  })
+
+  it('hai ngày KHÁC nhau không gộp giờ — 5h + 4h hai ngày đều dưới ngưỡng', () => {
+    expect(
+      hourlyIncome({
+        entries: [entry('2026-08-03', 5), entry('2026-08-04', 4)],
+        hourlyRate: 25_000,
+        ...config,
+      }),
+    ).toBe(225_000)
+  })
+
+  it('không có đơn giá (`null`/`undefined`/`0` — gồm cả "không được xem") → 0', () => {
+    const entries = [entry('2026-08-03', 8)]
+    expect(hourlyIncome({ entries, hourlyRate: null, ...config })).toBe(0)
+    expect(hourlyIncome({ entries, hourlyRate: undefined, ...config })).toBe(0)
+    expect(hourlyIncome({ entries, hourlyRate: 0, ...config })).toBe(0)
+  })
+
+  it('🔴 bản ghi ĐANG MỞ (`is_open`) không đóng góp — chưa tan ca thì chưa có số', () => {
+    expect(
+      hourlyIncome({
+        entries: [entry('2026-08-03', 8), { date: '2026-08-03', hours: 0, is_open: true }],
+        hourlyRate: 25_000,
+        ...config,
+      }),
+    ).toBe(200_000)
+  })
+
+  it('kỳ rỗng → 0', () => {
+    expect(hourlyIncome({ entries: [], hourlyRate: 25_000, ...config })).toBe(0)
   })
 })
 

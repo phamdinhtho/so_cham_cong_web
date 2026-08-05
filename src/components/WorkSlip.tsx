@@ -53,6 +53,24 @@ export interface WorkSlipMonthly {
   absences: { id: string; date: string; reason: string }[]
 }
 
+/**
+ * Biến thể **lương theo GIỜ** (O22 REQ-6) — cùng triết lý `WorkSlipMonthly`: đổi bảng
+ * và khối tổng, giữ nguyên khung.
+ *
+ * Bảng của họ vẫn là ngày × ca × giờ (bản ghi công **là** căn cứ tiền của họ, khác
+ * nhóm lương tháng), nhưng **không có** cột công quy đổi / thành tiền theo dòng —
+ * loại công với họ chỉ là nhãn ca, và tiền tính theo NGÀY (làm-thêm gộp giờ cả ngày)
+ * nên không chia ngược về từng dòng được.
+ */
+export interface WorkSlipHourly {
+  /** Đơn giá 1 giờ. `undefined` = không được xem / chưa đặt → in dấu gạch. */
+  hourlyRate?: number
+  /** Tổng giờ vượt ngưỡng của kỳ (theo NGÀY). `0` → không render dòng làm-thêm. */
+  overtimeHours: number
+  /** Hệ số phần giờ vượt — chỉ để in dòng "Làm thêm X giờ ×m". */
+  otMultiplier: number
+}
+
 export interface WorkSlipRow {
   id: string
   date: string
@@ -101,6 +119,7 @@ export function WorkSlip({
   backLabel,
   toolbarExtra,
   monthly,
+  hourly,
 }: {
   locale: string
   personName: string
@@ -152,6 +171,8 @@ export function WorkSlip({
   toolbarExtra?: ReactNode
   /** Biến thể **lương tháng cố định** — O17 REQ-4.2. Vắng ⇒ phiếu khoán như cũ. */
   monthly?: WorkSlipMonthly
+  /** Biến thể **lương theo giờ** — O22 REQ-6. Không truyền cùng lúc với `monthly`. */
+  hourly?: WorkSlipHourly
 }) {
   const t = useTranslations('slip')
   /*
@@ -256,6 +277,35 @@ export function WorkSlip({
               ))}
             </tbody>
           </table>
+        ) : hourly ? (
+          /*
+           * 🔴 Bảng của nhóm **lương giờ** — O22 REQ-6. Vẫn ngày × ca × giờ (bản ghi
+           * công LÀ căn cứ tiền của họ), nhưng KHÔNG có cột công quy đổi / thành tiền
+           * theo dòng: tiền tính theo NGÀY (làm-thêm gộp giờ cả ngày), chia ngược về
+           * từng dòng là in một con số bịa.
+           */
+          <table className={s.table}>
+            <thead>
+              <tr>
+                <th scope="col">{t('colDate')}</th>
+                <th scope="col">{t('colWorkType')}</th>
+                <th scope="col" className={s.numCol}>
+                  {t('colHours')}
+                </th>
+                <th scope="col">{t('colNote')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{ddMM(row.date)}</td>
+                  <td>{row.workTypeName}</td>
+                  <td className={s.numCol}>{decimal.format(row.hours)}</td>
+                  <td className={s.noteCol}>{row.note ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <table className={s.table}>
             <thead>
@@ -328,6 +378,39 @@ export function WorkSlip({
                     : tOrg('absenceCount', { count: monthly.absences.length })}
                 </strong>
               </div>
+            </>
+          ) : hourly ? (
+            /*
+             * 🔴 Nhóm lương giờ **không có** "tổng công" (công quy đổi không tham gia
+             * tiền của họ — in nó lên là mời người đọc nhân với một đơn giá nào đó).
+             * Thay bằng: tổng giờ, đơn giá giờ, và dòng làm-thêm khi có (REQ-6).
+             */
+            <>
+              <div className={s.totalRow}>
+                <span>{t('totalHours')}</span>
+                <strong>{decimal.format(stats.totalHours)}</strong>
+              </div>
+              {hideMoney ? null : (
+                <div className={s.totalRow}>
+                  <span>{tOrg('hourlyRateLabel')}</span>
+                  <strong>
+                    {hourly.hourlyRate === undefined
+                      ? DASH
+                      : money.format(Math.round(hourly.hourlyRate))}
+                  </strong>
+                </div>
+              )}
+              {hourly.overtimeHours > 0 ? (
+                <div className={s.totalRow}>
+                  <span>{tOrg('otTitle')}</span>
+                  <strong>
+                    {tOrg('otLineSlip', {
+                      n: decimal.format(hourly.overtimeHours),
+                      m: decimal.format(hourly.otMultiplier),
+                    })}
+                  </strong>
+                </div>
+              ) : null}
             </>
           ) : (
             <>

@@ -4,6 +4,7 @@ import { Link } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import {
   canExport,
+  orgOvertimeConfig,
   orgPayPeriodEndDay,
   type OrgMember,
   type OrgMembership,
@@ -11,10 +12,15 @@ import {
 import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
-import { buildTimesheetMatrix, type OrgEntry } from '@/lib/org-timesheet'
+import {
+  buildTimesheetMatrix,
+  hourlyMemberHours,
+  nonPieceRateMemberIds,
+  type OrgEntry,
+} from '@/lib/org-timesheet'
 import { filterEntriesByWorkplace, type OrgWorkplace } from '@/lib/org-workplaces'
 import { requireSession } from '@/lib/require-session'
-import { parseAnchor, resolveMonthSpan } from '@/lib/stats'
+import { hourlyIncome, parseAnchor, resolveMonthSpan } from '@/lib/stats'
 import { OrgTimesheetDoc } from './OrgTimesheetDoc'
 import { PrintOptionsBar } from './PrintOptionsBar'
 import s from '../overview.module.css'
@@ -196,10 +202,35 @@ export default async function OrgTimesheetPrintPage({
    */
   const monthlyIds = members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id)
 
+  /*
+   * O22 — nhóm lương GIỜ cũng bị loại (`nonPieceRateMemberIds` — MỘT hàm với
+   * `/overview` + CSV): tiền của họ là `giờ × đơn giá giờ`, tính sẵn ở đây rồi đưa
+   * xuống tài liệu. `income: null` = không thấy đơn giá ⇒ in `—`.
+   */
+  const ot = orgOvertimeConfig(membership)
+  const hourlyData = new Map<
+    string,
+    { totalHours: number; hoursByDay: Map<string, number>; income: number | null }
+  >()
+  for (const member of members) {
+    if (member.salary_model !== 'HOURLY') continue
+    const { totalHours, hoursByDay } = hourlyMemberHours(visibleEntries, member.id, span)
+    const income =
+      showMoney && typeof member.hourly_rate === 'number'
+        ? hourlyIncome({
+            entries: [...hoursByDay].map(([date, hours]) => ({ date, hours })),
+            hourlyRate: member.hourly_rate,
+            otThresholdHours: ot.thresholdHours,
+            otMultiplier: ot.multiplier,
+          })
+        : null
+    hourlyData.set(member.id, { totalHours, hoursByDay, income })
+  }
+
   const matrix = buildTimesheetMatrix(visibleEntries, orgWorkTypes, members, span, {
     withMoney: showMoney,
     memberRates,
-    excludeFromTotalsMemberIds: monthlyIds,
+    excludeFromTotalsMemberIds: nonPieceRateMemberIds(members),
   })
 
   /*
@@ -258,6 +289,7 @@ export default async function OrgTimesheetPrintPage({
       showMoney={showMoney}
       workplaceLabel={workplaceLabel}
       monthlyIds={monthlyIdSet}
+      hourlyData={hourlyData}
       absentDaysByMember={absentDaysByMember}
       bar={
         <PrintOptionsBar

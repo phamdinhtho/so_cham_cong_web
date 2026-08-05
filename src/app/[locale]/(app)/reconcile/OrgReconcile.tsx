@@ -10,9 +10,10 @@ import { isPeriodLocked, type PeriodLock } from '@/lib/org-period-lock'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
-import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
+import { buildEntryRows, hourlyMemberHours, nonPieceRateMemberIds, type OrgEntry } from '@/lib/org-timesheet'
 import {
   allowanceDailyRate,
+  hourlyIncome,
   monthlySalaryIncome,
   netIncomeFrom,
   spanDays,
@@ -58,6 +59,8 @@ export async function OrgReconcile({
   advances,
   defaultDate,
   periodLock = null,
+  otThresholdHours = 8,
+  otMultiplier = 1.5,
 }: {
   locale: string
   role: OrgRole
@@ -86,6 +89,13 @@ export async function OrgReconcile({
    * **cả kỳ**, không theo từng ngày.
    */
   periodLock?: PeriodLock | null
+  /**
+   * O22 — luật làm-thêm của tổ chức, cho tiền của nhóm lương GIỜ. Mặc định 8 / 1.5
+   * (default của migration) để chỗ gọi cũ vẫn chạy; page truyền từ
+   * `orgOvertimeConfig(membership)`.
+   */
+  otThresholdHours?: number
+  otMultiplier?: number
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   /* Chuỗi khoá sổ ở namespace riêng — xem `OrgPeriodLockPanel`. */
@@ -132,13 +142,38 @@ export async function OrgReconcile({
    * Bản ghi công của họ **không biến mất**: nó vẫn ở `/entries` và trong bảng công của
    * `/overview`. Chỉ màn **tiền** này thôi đếm nó, vì với họ tiền không đến từ đó.
    */
-  const monthlyIds = new Set(members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id))
-  const pieceEntries = entries.filter((e) => !e.member_id || !monthlyIds.has(e.member_id))
+  const nonPieceIds = new Set(nonPieceRateMemberIds(members))
+  const pieceEntries = entries.filter((e) => !e.member_id || !nonPieceIds.has(e.member_id))
 
   const { rows, totals } = buildEntryRows(pieceEntries, workTypes, span, {
     withMoney,
     memberRates,
   })
+
+  /*
+   * O22 — nhóm lương GIỜ: giờ + tiền qua `hourlyIncome()` (MỘT hàm với matrix +
+   * `/slip`). Cùng lý do loại họ khỏi `pieceEntries` như nhóm lương tháng: tiền của
+   * họ là `giờ × đơn giá giờ`, cộng thêm `công quy đổi × đơn giá loại công` từ chính
+   * những bản ghi đó là trả lương hai lần.
+   *
+   * ⚠️ `hourly_rate` **vắng key** khi không được xem (từng hàng) — chỉ cộng khi thật
+   * sự có số, không `?? 0`.
+   */
+  let hourlyHoursTotal = 0
+  let hourlyIncomeTotal = 0
+  for (const member of members) {
+    if (member.salary_model !== 'HOURLY') continue
+    const { totalHours: memberHours, hoursByDay } = hourlyMemberHours(entries, member.id, span)
+    hourlyHoursTotal += memberHours
+    if (withMoney && typeof member.hourly_rate === 'number') {
+      hourlyIncomeTotal += hourlyIncome({
+        entries: [...hoursByDay].map(([date, dayHours]) => ({ date, hours: dayHours })),
+        hourlyRate: member.hourly_rate,
+        otThresholdHours,
+        otMultiplier,
+      })
+    }
+  }
 
   /*
    * Thu nhập của nhóm lương tháng — qua **`monthlySalaryIncome()`**, hàm duy nhất có
@@ -173,7 +208,9 @@ export async function OrgReconcile({
    * cấm nhân bản là `coefficient × (hours / standard_hours)`, và số đó vẫn lấy từ
    * `totals.workUnits`. Cùng cách phiếu công O19 đã làm.
    */
-  const totalHours = rows.reduce((sum, r) => sum + r.hours, 0)
+  // Giờ của nhóm lương giờ VẪN vào ô "tổng giờ": đó là số lượng, không phải tiền —
+  // chỉ phép tiền khoán mới loại họ.
+  const totalHours = rows.reduce((sum, r) => sum + r.hours, 0) + hourlyHoursTotal
 
   /*
    * 🔴 Phụ cấp **KHÔNG cộng thẳng** — công thức thật là
@@ -219,7 +256,7 @@ export async function OrgReconcile({
      * nhóm (REQ-2.5). Viết một phép trừ riêng cho nhóm lương tháng là tạo ra hai cách
      * áp tạm ứng — và chỉ một trong hai được ai đó nhớ cập nhật lần sau.
      */
-    entriesIncome: (totals.income ?? 0) + monthlyIncome,
+    entriesIncome: (totals.income ?? 0) + monthlyIncome + hourlyIncomeTotal,
     allowanceIncome,
     totalAdvances,
     totalDeductions,
@@ -290,7 +327,11 @@ export async function OrgReconcile({
                   lương tháng — hai ô cạnh nhau nói hai điều mâu thuẫn, và người đọc sẽ
                   tin ô nào tuỳ lúc.
                 */}
-                {money.format(Math.round((totals.income ?? 0) + monthlyIncome + allowanceIncome))}
+                {money.format(
+                  Math.round(
+                    (totals.income ?? 0) + monthlyIncome + hourlyIncomeTotal + allowanceIncome,
+                  ),
+                )}
               </span>
             </div>
             <div className={s.tile}>

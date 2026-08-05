@@ -71,6 +71,8 @@ export const WEB_ERROR_CODE = {
   ORG_PERIOD_INVALID: 'WEB_ORG_PERIOD_INVALID',
   /** O17 — chon luong thang ma khong nhap luong co ban > 0 (REQ-1.3). */
   ORG_SALARY_BASE_REQUIRED: 'WEB_ORG_SALARY_BASE_REQUIRED',
+  /** O22 — chon luong theo GIO ma khong nhap don gia gio > 0 (REQ-1.1). */
+  ORG_HOURLY_RATE_REQUIRED: 'WEB_ORG_HOURLY_RATE_REQUIRED',
   /**
    * O17 — danh dau vang ma khong ghi ly do (REQ-3.2).
    *

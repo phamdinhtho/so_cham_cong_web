@@ -18,8 +18,14 @@ import type { TimesheetMatrix } from './org-timesheet'
 export interface PeriodLockSnapshotRow {
   member_id: string | null
   member_display_name: string
-  salary_model: 'PIECE_RATE' | 'MONTHLY'
-  /** `null` với nhóm lương tháng — họ không có bản ghi công, nên "tổng công" không áp dụng. */
+  salary_model: 'PIECE_RATE' | 'MONTHLY' | 'HOURLY'
+  /**
+   * `null` với nhóm lương tháng — họ không có bản ghi công, nên "tổng công" không áp dụng.
+   *
+   * ⚠️ O22: với `salary_model = 'HOURLY'` số này là **GIỜ**, với khoán là **công quy
+   * đổi** — hai đơn vị trong cùng một cột (chốt OQ-1), phân biệt bằng `salary_model`
+   * của chính hàng ảnh chụp. Nơi render phải thêm hậu tố "giờ" theo nó.
+   */
   total_work_units: number | null
   /**
    * 🔴 `null` **≠** `0`. `0` là mức thu nhập **hợp lệ** (làm không lương); `null` là

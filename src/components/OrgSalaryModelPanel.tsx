@@ -57,10 +57,10 @@ export function OrgSalaryModelPanel({
    */
   const hasMonthly = members.some((m) => m.salary_model === 'MONTHLY')
 
-  function saveModel(member: OrgMember, next: SalaryModel, base?: number) {
+  function saveModel(member: OrgMember, next: SalaryModel, base?: number, rate?: number) {
     setMessage(null)
     startTransition(async () => {
-      const r = await updateMemberSalary(member.id, next, base)
+      const r = await updateMemberSalary(member.id, next, base, rate)
       setMessage(r.ok ? t('salarySaved') : tErrors(errorMessageKeyForCode(r.errorCode)))
     })
   }
@@ -85,7 +85,10 @@ export function OrgSalaryModelPanel({
             <tr>
               <th scope="col">{t('advancePickMember')}</th>
               <th scope="col">{t('salaryModelColumn')}</th>
-              {withMoney && <th scope="col">{t('salaryBaseLabel')}</th>}
+              {/* Một cột cho CẢ HAI trường tiền: lương cơ bản (tháng) / đơn giá giờ
+                  (O22) — mỗi hàng chỉ có một trong hai, thêm cột riêng là một cột
+                  toàn dấu gạch. */}
+              {withMoney && <th scope="col">{t('salaryMoneyColumn')}</th>}
               {withMoney && hasMonthly && <th scope="col">{t('salaryPerDay')}</th>}
             </tr>
           </thead>
@@ -156,13 +159,31 @@ function SalaryRow({
   showPerDay: boolean
   standardWorkDays: number
   money: Intl.NumberFormat
-  onSave: (m: OrgMember, next: SalaryModel, base?: number) => void
+  onSave: (m: OrgMember, next: SalaryModel, base?: number, rate?: number) => void
 }) {
   const t = useTranslations('org')
-  const model: SalaryModel = member.salary_model === 'MONTHLY' ? 'MONTHLY' : 'PIECE_RATE'
+  const savedModel: SalaryModel =
+    member.salary_model === 'MONTHLY'
+      ? 'MONTHLY'
+      : member.salary_model === 'HOURLY'
+        ? 'HOURLY'
+        : 'PIECE_RATE'
+  /*
+   * 🔴 `model` là LỰA CHỌN ĐANG GÕ DỞ, không phải mô hình đã lưu (`savedModel`).
+   *
+   * Trước 2026-08-04 select đọc thẳng từ `member.salary_model` — nghĩa là ô tiền chỉ
+   * hiện SAU khi đã lưu được mô hình, mà lưu MONTHLY/HOURLY lại đòi số tiền > 0:
+   * người dùng không có cách nào nhập tiền cho người đang ở khoán. Chọn xong mô hình
+   * thì ô tiền hiện ra ngay, gõ số rồi rời ô là lưu.
+   */
+  const [model, setModel] = useState<SalaryModel>(savedModel)
   const [base, setBase] = useState(member.base_salary ?? 0)
+  // ⚠️ `?? 0` ở đây là STATE Ô NHẬP, không phải hiển thị tiền: ô này chỉ render cho
+  // người `canSeeMoney` (cột đã ẩn với Quản lý), nên key vắng nghĩa là "chưa đặt".
+  const [rate, setRate] = useState(member.hourly_rate ?? 0)
 
   const isMonthly = model === 'MONTHLY'
+  const isHourly = model === 'HOURLY'
   /*
    * ⚠️ `base_salary` có thể **vắng key** (Quản lý) chứ không phải bằng 0. Chỉ tính lương
    * ngày khi thật sự có số — nếu không sẽ hiện "0 đ/ngày" như một sự thật đã đo được.
@@ -183,11 +204,25 @@ function SalaryRow({
           aria-label={`${t('salaryModelColumn')} — ${member.display_name}`}
           onChange={(e) => {
             const next = e.target.value as SalaryModel
-            onSave(member, next, next === 'MONTHLY' ? base : undefined)
+            setModel(next)
+            /*
+             * Chọn mô hình cần tiền mà chưa có số > 0: KHÔNG gửi (server sẽ 400) —
+             * ô tiền vừa hiện ra, nhập xong rời ô là lưu. Có sẵn số (đổi qua lại
+             * giữa các mô hình) thì lưu ngay.
+             */
+            if (next === 'MONTHLY' && base <= 0) return
+            if (next === 'HOURLY' && rate <= 0) return
+            onSave(
+              member,
+              next,
+              next === 'MONTHLY' ? base : undefined,
+              next === 'HOURLY' ? rate : undefined,
+            )
           }}
         >
           <option value="PIECE_RATE">{t('salaryModelPieceRate')}</option>
           <option value="MONTHLY">{t('salaryModelMonthly')}</option>
+          <option value="HOURLY">{t('salaryModelHourly')}</option>
         </select>
       </td>
       {withMoney && (
@@ -204,7 +239,25 @@ function SalaryRow({
               aria-label={`${t('salaryBaseLabel')} — ${member.display_name}`}
               onChange={(e) => setBase(Number.parseInt(e.target.value, 10) || 0)}
               onBlur={() => {
-                if (base > 0 && base !== member.base_salary) onSave(member, 'MONTHLY', base)
+                // Lưu cả khi SỐ không đổi nhưng MÔ HÌNH chưa lưu (vừa chuyển từ khoán).
+                if (base > 0 && (base !== member.base_salary || savedModel !== 'MONTHLY'))
+                  onSave(member, 'MONTHLY', base)
+              }}
+            />
+          ) : isHourly ? (
+            <input
+              className={s.input}
+              type="number"
+              inputMode="numeric"
+              min="1"
+              step="1000"
+              value={rate}
+              disabled={!editable || pending}
+              aria-label={`${t('hourlyRateLabel')} — ${member.display_name}`}
+              onChange={(e) => setRate(Number.parseInt(e.target.value, 10) || 0)}
+              onBlur={() => {
+                if (rate > 0 && (rate !== member.hourly_rate || savedModel !== 'HOURLY'))
+                  onSave(member, 'HOURLY', undefined, rate)
               }}
             />
           ) : (

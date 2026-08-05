@@ -46,9 +46,14 @@ export async function updateMemberSalary(
   memberId: string,
   salaryModel: SalaryModel,
   baseSalary?: number,
+  /** O22 — đơn giá 1 giờ, bắt buộc khi `salaryModel = 'HOURLY'` (REQ-1.1). */
+  hourlyRate?: number,
 ): Promise<ActionResult> {
   if (salaryModel === 'MONTHLY' && !(typeof baseSalary === 'number' && baseSalary > 0)) {
     return { ok: false, errorCode: WEB_ERROR_CODE.ORG_SALARY_BASE_REQUIRED }
+  }
+  if (salaryModel === 'HOURLY' && !(typeof hourlyRate === 'number' && hourlyRate > 0)) {
+    return { ok: false, errorCode: WEB_ERROR_CODE.ORG_HOURLY_RATE_REQUIRED }
   }
 
   try {
@@ -57,11 +62,12 @@ export async function updateMemberSalary(
       body: {
         salary_model: salaryModel,
         /*
-         * Chuyển về khoán thì **không gửi** `base_salary`. Backend tự xoá nó về `null`
-         * (`update_member_salary`) — gửi kèm một số ở đây chỉ tạo ra câu hỏi *"số này
-         * để làm gì"* cho người đọc log.
+         * Chỉ gửi trường tiền của MÔ HÌNH ĐANG CHỌN. Backend tự NULL-hoá trường của
+         * mô hình cũ (`update_member_salary`) — gửi kèm một số thừa ở đây chỉ tạo ra
+         * câu hỏi *"số này để làm gì"* cho người đọc log.
          */
         ...(salaryModel === 'MONTHLY' ? { base_salary: baseSalary } : {}),
+        ...(salaryModel === 'HOURLY' ? { hourly_rate: hourlyRate } : {}),
       },
     })
     revalidateSalary()

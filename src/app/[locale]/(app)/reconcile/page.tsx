@@ -6,6 +6,7 @@ import { resolveAppMode } from '@/lib/mode-server'
 import {
   canSeeMoney,
   orgPayPeriodEndDay,
+  orgOvertimeConfig,
   orgStandardWorkDays,
   type OrgMember,
   type OrgMembership,
@@ -289,6 +290,9 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
       standardWorkDays={orgStandardWorkDays(membership)}
       defaultDate={defaultDate}
       periodLock={periodLock}
+      /* O22 — luật làm-thêm cho tiền của nhóm lương giờ. */
+      otThresholdHours={orgOvertimeConfig(membership).thresholdHours}
+      otMultiplier={orgOvertimeConfig(membership).multiplier}
     />
   )
 }

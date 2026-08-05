@@ -6,9 +6,12 @@ import {
   buildTimesheetMatrix,
   dayHeadLabel,
   formatIsoDate,
+  hourlyMemberHours,
+  nonPieceRateMemberIds,
   UNKNOWN_MEMBER_ROW_ID,
   type OrgEntry,
 } from '@/lib/org-timesheet'
+import { hourlyIncome } from '@/lib/stats'
 import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import { formatShiftMinutes, lateEarlyTotals } from '@/lib/org-shift'
 import { snapshotDrift, type PeriodLockSnapshotRow } from '@/lib/org-period-lock'
@@ -64,6 +67,8 @@ export async function OrgTimesheetMatrix({
   anchor,
   selectedWorkplace,
   lockedSnapshots,
+  otThresholdHours,
+  otMultiplier,
 }: {
   locale: string
   /** Vai trò của **người đang xem** — chỉ dùng để quyết định có cột tiền hay không. */
@@ -112,6 +117,12 @@ export async function OrgTimesheetMatrix({
    * trí — không có nó thì người đối soát thấy một bảng tự mâu thuẫn mà không có lời giải.
    */
   lockedSnapshots?: PeriodLockSnapshotRow[]
+  /**
+   * O22 — luật làm-thêm của tổ chức, cho cột tiền của nhóm lương GIỜ. Vắng ⇒ 8 / 1.5
+   * (default của migration). Truyền từ `orgOvertimeConfig(membership)` ở page.
+   */
+  otThresholdHours?: number
+  otMultiplier?: number
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   /* Chỉ dùng cho nhãn link sang bản in (O14 W7) — chuỗi đó thuộc tài liệu in, nên nó ở
@@ -128,6 +139,7 @@ export async function OrgTimesheetMatrix({
    * ngay, nen mot phep tim tuyen tinh trong o se thanh O(n x m).
    */
   const monthlyIds = new Set(members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id))
+  const hourlyIds = new Set(members.filter((m) => m.salary_model === 'HOURLY').map((m) => m.id))
   const absentDaysByMember = new Map(
     [...groupAbsencesByMember(absences)].map(([id, list]) => [
       id,
@@ -136,22 +148,49 @@ export async function OrgTimesheetMatrix({
   )
 
   /*
-   * 🔴 Nhóm lương tháng KHÔNG được cộng vào dòng tổng — sửa 2026-08-03
-   * (`specs/org_timesheet_export/` W1+W3).
+   * O22 — số của nhóm lương GIỜ: giờ theo ngày (ô), tổng giờ (cột công) và tiền
+   * (`hourlyIncome` — MỘT hàm với `/reconcile` + `/slip`).
+   *
+   * `income: null` = người xem không thấy `hourly_rate` (key bị strip) hoặc chưa đặt —
+   * render `—`, KHÔNG phải `0`: `hourlyIncome` với rate vắng trả `0`, và `0` ở cột
+   * tiền là nói sai "người này thu nhập 0 đồng".
+   */
+  const hourlyData = new Map<
+    string,
+    { totalHours: number; hoursByDay: Map<string, number>; income: number | null }
+  >()
+  for (const member of members) {
+    if (!hourlyIds.has(member.id)) continue
+    const { totalHours, hoursByDay } = hourlyMemberHours(entries, member.id, span)
+    const income =
+      withMoney && typeof member.hourly_rate === 'number'
+        ? hourlyIncome({
+            entries: [...hoursByDay].map(([date, hours]) => ({ date, hours })),
+            hourlyRate: member.hourly_rate,
+            otThresholdHours: otThresholdHours ?? 8,
+            otMultiplier: otMultiplier ?? 1.5,
+          })
+        : null
+    hourlyData.set(member.id, { totalHours, hoursByDay, income })
+  }
+
+  /*
+   * 🔴 Nhóm lương tháng + lương giờ KHÔNG được cộng vào dòng tổng — sửa 2026-08-03
+   * (`specs/org_timesheet_export/` W1+W3), mở rộng cho O22 ngày 2026-08-04.
    *
    * Trước đó việc loại họ chỉ làm ở tầng render, **từng hàng một** (hai ô `—` phía
    * dưới), còn `<tfoot>` in thẳng `matrix.totals` — tức tổng **đã gồm** họ. Hai hệ quả
    * đều thấy được bằng mắt: **Σ các hàng ≠ dòng tổng**, và tổng thu nhập **cộng trùng**
-   * với `monthlySalaryIncome()` ở `/reconcile` + `/slip`, đúng cái "trả lương hai lần"
-   * mà CLAUDE.md cảnh báo.
+   * với `monthlySalaryIncome()`/`hourlyIncome()` ở `/reconcile` + `/slip`, đúng cái
+   * "trả lương hai lần" mà CLAUDE.md cảnh báo.
    *
-   * ⚠️ Đây là thay đổi **giá trị hiển thị**, không phải dọn code: tổ chức có nhân sự
-   * lương tháng đang có bản ghi công sẽ thấy dòng tổng nhỏ đi. Đó là số đúng.
+   * Danh sách loại lấy từ `nonPieceRateMemberIds` — MỘT hàm cho cả màn hình, CSV và
+   * bản in, để ba bề mặt không thể lệch nhau.
    */
   const matrix = buildTimesheetMatrix(entries, workTypes, members, span, {
     withMoney,
     memberRates,
-    excludeFromTotalsMemberIds: [...monthlyIds],
+    excludeFromTotalsMemberIds: nonPieceRateMemberIds(members),
   })
 
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
@@ -418,6 +457,14 @@ export async function OrgTimesheetMatrix({
                    * một ngày không phải *"làm bao nhiêu"* mà là *"có vắng không"*.
                    */
                   const monthly = monthlyIds.has(row.id)
+                  /*
+                   * O22 REQ-4.1 — hàng của nhân sự **lương giờ** hiện GIỜ, không phải
+                   * công quy đổi: với họ loại công chỉ là nhãn ca, và "công quy đổi ×
+                   * đơn giá loại công" không phải tiền của họ. Chip cạnh tên nói rõ
+                   * đơn vị của hàng này khác các hàng khoán.
+                   */
+                  const hourly = hourlyIds.has(row.id)
+                  const hourlyRow = hourly ? hourlyData.get(row.id) : undefined
                   const absentDays = monthly ? absentDaysByMember.get(row.id) : undefined
                   return (
                     <tr key={row.id}>
@@ -431,6 +478,9 @@ export async function OrgTimesheetMatrix({
                         {monthly ? (
                           <span className={s.monthlyChip}>{t('salaryModelMonthly')}</span>
                         ) : null}
+                        {hourly ? (
+                          <span className={s.monthlyChip}>{t('salaryModelHourly')}</span>
+                        ) : null}
                       </th>
                       {row.cells.map((cell, index) => (
                         <td key={matrix.days[index]} className={s.cell}>
@@ -438,7 +488,9 @@ export async function OrgTimesheetMatrix({
                             ? absentDays?.has(matrix.days[index])
                               ? 'V'
                               : ''
-                            : cellText(cell?.workUnits, cell !== null)}
+                            : hourly
+                              ? cellText(hourlyRow?.hoursByDay.get(matrix.days[index]), cell !== null)
+                              : cellText(cell?.workUnits, cell !== null)}
                         </td>
                       ))}
                       {/*
@@ -454,13 +506,26 @@ export async function OrgTimesheetMatrix({
                         {(() => {
                           const snapRow = snapshotByMember.get(row.id)
                           if (snapRow) {
-                            return snapRow.total_work_units === null ? (
-                              <span className={s.unknown}>—</span>
-                            ) : (
-                              decimal.format(snapRow.total_work_units)
-                            )
+                            if (snapRow.total_work_units === null) {
+                              return <span className={s.unknown}>—</span>
+                            }
+                            /*
+                             * O22 OQ-1 — `total_work_units` của ảnh chụp HOURLY là
+                             * GIỜ, của khoán là công quy đổi. Hậu tố "giờ" theo
+                             * `salary_model` CỦA ẢNH CHỤP (không phải mô hình hiện
+                             * tại của người đó — họ có thể đã chuyển mô hình sau
+                             * khi chốt).
+                             */
+                            return snapRow.salary_model === 'HOURLY'
+                              ? t('hoursUnit', { n: decimal.format(snapRow.total_work_units) })
+                              : decimal.format(snapRow.total_work_units)
                           }
                           if (monthly) return <span className={s.unknown}>—</span>
+                          if (hourly) {
+                            /* Không có bản ghi đã đóng nào: ô TRỐNG, không "0 giờ". */
+                            if (!hourlyRow || hourlyRow.totalHours === 0) return ''
+                            return t('hoursUnit', { n: decimal.format(hourlyRow.totalHours) })
+                          }
                           /* Người không có bản ghi nào: ô TRỐNG, không `0`. */
                           if (row.total.workUnits === undefined) return ''
                           return decimal.format(row.total.workUnits)
@@ -501,6 +566,20 @@ export async function OrgTimesheetMatrix({
                                  `/reconcile` và phiếu công. Hiện một con số ở đây sẽ là
                                  con số thứ hai cho cùng một người, cùng một kỳ. */
                               return <span className={s.unknown}>—</span>
+                            }
+                            if (hourly) {
+                              /*
+                               * O22 — tiền của nhóm giờ ĐẾN TỪ bảng này (giờ × đơn
+                               * giá), khác nhóm tháng: `hourlyIncome` là cùng hàm với
+                               * `/reconcile` + `/slip` nên ba màn ra một số.
+                               * `null` = không thấy đơn giá ⇒ `—`, không phải `0`.
+                               */
+                              const income = hourlyRow?.income ?? null
+                              return income === null ? (
+                                <span className={s.unknown}>—</span>
+                              ) : (
+                                money.format(Math.round(income))
+                              )
                             }
                             if (row.total.income === undefined) {
                               return row.total.unpricedCount > 0 ? '?' : ''

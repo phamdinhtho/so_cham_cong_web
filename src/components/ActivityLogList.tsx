@@ -65,6 +65,8 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldSalaryModel')
     case 'base_salary':
       return t('activityFieldBaseSalary')
+    case 'hourly_rate':
+      return t('activityFieldHourlyRate')
     case 'display_name':
       return t('activityFieldDisplayName')
     case 'owner_display_name':
@@ -115,6 +117,7 @@ function enumValueLabel(t: LabelT, field: string, value: string): string | null 
   if (field === 'salary_model') {
     if (value === 'PIECE_RATE') return t('activitySalaryPieceRate')
     if (value === 'MONTHLY') return t('activitySalaryMonthly')
+    if (value === 'HOURLY') return t('activitySalaryHourly')
   }
   if (field === 'is_archived') {
     if (value === 'true') return t('activityBoolTrue')

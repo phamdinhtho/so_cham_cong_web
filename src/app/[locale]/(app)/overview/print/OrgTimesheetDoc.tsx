@@ -48,6 +48,7 @@ export async function OrgTimesheetDoc({
   showMoney,
   workplaceLabel,
   monthlyIds,
+  hourlyData,
   absentDaysByMember,
   bar,
 }: {
@@ -65,6 +66,15 @@ export async function OrgTimesheetDoc({
   workplaceLabel: string | undefined
   /** `row.id` của nhóm **lương tháng cố định** (O17) — REQ-6. */
   monthlyIds: ReadonlySet<string>
+  /**
+   * O22 — số của nhóm **lương giờ**, trang tính sẵn (cùng `hourlyMemberHours` +
+   * `hourlyIncome` với `/overview`): giờ theo ngày, tổng giờ kỳ, và tiền
+   * (`null` = không thấy đơn giá ⇒ in `—`, không phải `0`). Vắng ⇒ không ai lương giờ.
+   */
+  hourlyData?: ReadonlyMap<
+    string,
+    { totalHours: number; hoursByDay: ReadonlyMap<string, number>; income: number | null }
+  >
   /** `row.id` → những ngày được đánh vắng tường minh (`member_absences`). */
   absentDaysByMember: ReadonlyMap<string, ReadonlySet<string>>
   /**
@@ -198,8 +208,21 @@ export async function OrgTimesheetDoc({
                      * `/overview` và CSV.
                      */
                     const monthly = monthlyIds.has(row.id)
+                    /*
+                     * O22 — nhóm lương GIỜ: ô ngày là GIỜ THÔ, tổng là "X giờ", tiền từ
+                     * `hourlyIncome` (trang tính sẵn) — cùng luật với `/overview` + CSV.
+                     * Đây là tờ giấy sắp ký: in công quy đổi × đơn giá loại công cho họ
+                     * là in SAI TIỀN.
+                     */
+                    const hourlyRow = hourlyData?.get(row.id)
                     const absentDays = monthly ? absentDaysByMember.get(row.id) : undefined
                     const periodTotal = periodRowById.get(row.id)
+                    const chunkHours = hourlyRow
+                      ? chunk.days.reduce(
+                          (sum, day) => sum + (hourlyRow.hoursByDay.get(day) ?? 0),
+                          0,
+                        )
+                      : 0
 
                     return (
                       <tr key={row.id}>
@@ -209,6 +232,8 @@ export async function OrgTimesheetDoc({
                         <td>
                           {monthly ? (
                             <span className={s.monthly}>{tCsv('salaryModelMonthly')}</span>
+                          ) : hourlyRow ? (
+                            <span className={s.monthly}>{tCsv('salaryModelHourly')}</span>
                           ) : (
                             ''
                           )}
@@ -219,6 +244,18 @@ export async function OrgTimesheetDoc({
                           if (monthly) {
                             return (
                               <td key={day}>{absentDays?.has(day) ? tCsv('absentMark') : ''}</td>
+                            )
+                          }
+                          if (hourlyRow) {
+                            const dayHours = hourlyRow.hoursByDay.get(day)
+                            return (
+                              <td key={day}>
+                                {cell === null
+                                  ? ''
+                                  : dayHours === undefined
+                                    ? tCsv('unconvertibleMark')
+                                    : decimal.format(dayHours)}
+                              </td>
                             )
                           }
                           return (
@@ -239,9 +276,13 @@ export async function OrgTimesheetDoc({
                           <td>
                             {monthly
                               ? t('notApplicable')
-                              : row.total.workUnits === undefined
-                                ? ''
-                                : decimal.format(row.total.workUnits)}
+                              : hourlyRow
+                                ? chunkHours === 0
+                                  ? ''
+                                  : tCsv('hoursUnit', { n: decimal.format(chunkHours) })
+                                : row.total.workUnits === undefined
+                                  ? ''
+                                  : decimal.format(row.total.workUnits)}
                           </td>
                         )}
 
@@ -249,9 +290,13 @@ export async function OrgTimesheetDoc({
                           <td>
                             {monthly
                               ? t('notApplicable')
-                              : periodTotal?.workUnits === undefined
-                                ? ''
-                                : decimal.format(periodTotal.workUnits)}
+                              : hourlyRow
+                                ? hourlyRow.totalHours === 0
+                                  ? ''
+                                  : tCsv('hoursUnit', { n: decimal.format(hourlyRow.totalHours) })
+                                : periodTotal?.workUnits === undefined
+                                  ? ''
+                                  : decimal.format(periodTotal.workUnits)}
                           </td>
                         ) : null}
 
@@ -259,13 +304,17 @@ export async function OrgTimesheetDoc({
                           <td>
                             {monthly
                               ? t('notApplicable')
-                              : periodTotal?.income === undefined
-                                ? // Quy đổi được công nhưng thiếu đơn giá ⇒ `?`: tổng nhỏ
-                                  // hơn sự thật, và phải thấy được điều đó trên giấy.
-                                  (periodTotal?.unpricedCount ?? 0) > 0
-                                  ? tCsv('unconvertibleMark')
-                                  : ''
-                                : money.format(Math.round(periodTotal.income))}
+                              : hourlyRow
+                                ? hourlyRow.income === null
+                                  ? t('notApplicable')
+                                  : money.format(Math.round(hourlyRow.income))
+                                : periodTotal?.income === undefined
+                                  ? // Quy đổi được công nhưng thiếu đơn giá ⇒ `?`: tổng nhỏ
+                                    // hơn sự thật, và phải thấy được điều đó trên giấy.
+                                    (periodTotal?.unpricedCount ?? 0) > 0
+                                    ? tCsv('unconvertibleMark')
+                                    : ''
+                                  : money.format(Math.round(periodTotal.income))}
                           </td>
                         ) : null}
                       </tr>

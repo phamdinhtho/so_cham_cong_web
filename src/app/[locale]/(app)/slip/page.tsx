@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import {
   canSeeMoney,
+  orgOvertimeConfig,
   orgPayPeriodEndDay,
   orgStandardWorkDays,
   type OrgMember,
@@ -16,7 +17,7 @@ import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import { deductedDayCount, groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
-import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
+import { buildEntryRows, hourlyMemberHours, type OrgEntry } from '@/lib/org-timesheet'
 import type { OrgAdvance } from '../reconcile/org-advance-types'
 import { requireSession } from '@/lib/require-session'
 import s from './slip.module.css'
@@ -36,6 +37,7 @@ import {
   buildRateLookup,
   computePeriodStats,
   hasCustomPayPeriod,
+  hourlyIncome,
   isWithinSpan,
   monthlySalaryIncome,
   monthSpanLabelParts,
@@ -449,6 +451,7 @@ async function OrgSlipSection({
    * một tờ chứng từ; để `undefined` thì nhánh dưới không chạy và phiếu không có dòng đó.
    */
   const isMonthly = target.salary_model === 'MONTHLY'
+  const isHourly = target.salary_model === 'HOURLY'
   const memberAbsences = groupAbsencesByMember(absences).get(target.id) ?? []
   const monthlyBlock =
     isMonthly && typeof target.base_salary === 'number'
@@ -497,6 +500,46 @@ async function OrgSlipSection({
     withMoney,
     memberRates,
   })
+
+  /*
+   * ══════════════════════════════════════════════════════════════════════════════
+   * 🔴 O22 REQ-6 — người này hưởng lương GIỜ thì tiền đến từ `hourlyIncome()`
+   * ══════════════════════════════════════════════════════════════════════════════
+   *
+   * MỘT hàm với `/reconcile` + ma trận `/overview` — ba màn phải ra cùng một số cho
+   * cùng người, cùng kỳ. `totals.income` của họ (công quy đổi × đơn giá loại công)
+   * KHÔNG được lên phiếu: với họ loại công chỉ là nhãn ca.
+   *
+   * ⚠️ `hourly_rate` **vắng key** khi không được xem — không `?? 0`; phiếu in dấu gạch.
+   */
+  const ot = orgOvertimeConfig(membership)
+  const hourlyBlock = (() => {
+    if (!isHourly) return undefined
+    const { totalHours: hourlyHours, hoursByDay } = hourlyMemberHours(
+      memberEntries,
+      target.id,
+      span,
+    )
+    let overtimeHours = 0
+    for (const dayHours of hoursByDay.values()) {
+      overtimeHours += Math.max(0, dayHours - ot.thresholdHours)
+    }
+    const income =
+      typeof target.hourly_rate === 'number'
+        ? hourlyIncome({
+            entries: [...hoursByDay].map(([date, dayHours]) => ({ date, hours: dayHours })),
+            hourlyRate: target.hourly_rate,
+            otThresholdHours: ot.thresholdHours,
+            otMultiplier: ot.multiplier,
+          })
+        : 0
+    return {
+      totalHours: hourlyHours,
+      overtimeHours,
+      income,
+      hourlyRate: typeof target.hourly_rate === 'number' ? target.hourly_rate : undefined,
+    }
+  })()
 
   const slipRows: WorkSlipRow[] = rows.map((row) => ({
     id: row.id,
@@ -571,7 +614,8 @@ async function OrgSlipSection({
        */
       stats={{
         totalWorkUnits: totals.workUnits ?? 0,
-        totalHours,
+        /* Nhóm lương giờ: chỉ đếm giờ ĐÃ ĐÓNG (ca đang mở chưa có số — O23 REQ-5). */
+        totalHours: hourlyBlock ? hourlyBlock.totalHours : totalHours,
         /*
          * 🔴 Nhóm lương tháng: thu nhập là `monthlyIncome`, **không** phải tổng bản ghi
          * công. Họ có thể còn bản ghi cũ từ hồi hưởng khoán — cộng cả hai là in **hai
@@ -580,17 +624,25 @@ async function OrgSlipSection({
          * `WorkSlip` không render "Tổng thu nhập" cho biến thể lương tháng (nó hiện
          * "Lương cơ bản" thay), nhưng vẫn truyền đúng để `netIncome` bên dưới đúng.
          */
-        totalIncome: monthlyBlock ? monthlyIncome : (totals.income ?? 0),
+        totalIncome: monthlyBlock
+          ? monthlyIncome
+          : hourlyBlock
+            ? hourlyBlock.income
+            : (totals.income ?? 0),
         ...(withMoney
           ? {
               totalAdvances: slipAdvances,
               totalDeductions: slipDeductions,
               /*
-               * **Cùng** `netIncomeFrom` cho cả hai nhóm (REQ-2.5) — chỉ khác nguồn
+               * **Cùng** `netIncomeFrom` cho cả BA nhóm (REQ-2.5) — chỉ khác nguồn
                * `entriesIncome`. Tạm ứng và khoản trừ áp giống hệt nhau.
                */
               netIncome: netIncomeFrom({
-                entriesIncome: monthlyBlock ? monthlyIncome : (totals.income ?? 0),
+                entriesIncome: monthlyBlock
+                  ? monthlyIncome
+                  : hourlyBlock
+                    ? hourlyBlock.income
+                    : (totals.income ?? 0),
                 allowanceIncome: slipAllowanceIncome,
                 totalAdvances: slipAdvances,
                 totalDeductions: slipDeductions,
@@ -599,6 +651,15 @@ async function OrgSlipSection({
           : {}),
       }}
       monthly={monthlyBlock}
+      hourly={
+        hourlyBlock
+          ? {
+              hourlyRate: withMoney ? hourlyBlock.hourlyRate : undefined,
+              overtimeHours: hourlyBlock.overtimeHours,
+              otMultiplier: ot.multiplier,
+            }
+          : undefined
+      }
       hideMoney={!withMoney}
       showWorkplaceColumn={false}
       /* Quản lý không thấy tiền ở bất kỳ trạng thái nào → không render nút bật/tắt. */

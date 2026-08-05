@@ -40,3 +40,34 @@ export async function updateOutOfWindowPolicy(
     return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
   }
 }
+
+/**
+ * O22 REQ-2 — cấu hình làm-thêm của nhóm lương GIỜ. Cùng file với policy
+ * ngoài-khung vì cùng mối quan tâm "luật giờ của tổ chức", cùng đi qua
+ * `PATCH /organizations`.
+ *
+ * Kiểm ở đây chỉ để người dùng nhận câu tiếng Việt — luật thật ở DTO backend
+ * (`@Min`/`@Max`) + CHECK `organizations_ot_chk`.
+ */
+export async function updateOvertimeConfig(
+  thresholdHours: number,
+  multiplier: number,
+): Promise<ActionResult> {
+  try {
+    await apiFetch('/organizations', {
+      method: 'PATCH',
+      body: { ot_threshold_hours: thresholdHours, ot_multiplier: multiplier },
+    })
+    /*
+     * Đổi luật làm-thêm là đổi SỐ TIỀN của mọi nhân sự lương giờ — làm mới cả
+     * 4 màn có tiền, cùng danh sách với `revalidateSalary` bên
+     * `org-salary-actions.ts`, cộng `/overview` (ma trận bảng công).
+     */
+    for (const route of ['settings', 'overview', 'entries', 'reconcile', 'slip']) {
+      revalidatePath(`/[locale]/${route}`, 'page')
+    }
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}

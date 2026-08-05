@@ -415,6 +415,8 @@ async function OrgOverviewSection({
       absences={absences}
       todayIso={todayLocalIso()}
       periodLock={periodLock}
+      /* O22 — hàng của chính người xem, cho danh sách công của Nhân sự lương giờ. */
+      selfMember={members.find((m) => m.id === membership.member_id)}
     />
   )
 }

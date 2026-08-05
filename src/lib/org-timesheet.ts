@@ -262,6 +262,53 @@ export interface BuildTimesheetOptions {
   excludeFromTotalsMemberIds?: readonly string[]
 }
 
+/**
+ * `member_id` của những nhân sự **không tính tiền theo khoán** — nhóm lương tháng
+ * (O17) + nhóm lương giờ (O22). Đây là danh sách để đưa vào
+ * `excludeFromTotalsMemberIds`.
+ *
+ * 🔴 MỘT hàm cho CẢ BA nơi gọi (`OrgTimesheetMatrix` · CSV export · bản in) — trước
+ * O22 mỗi nơi tự lọc `salary_model === 'MONTHLY'`, và thêm giá trị thứ ba nghĩa là
+ * sửa ba chỗ mà quên một chỗ sẽ làm màn hình và file CSV lệch nhau đúng kiểu lỗi
+ * `specs/org_timesheet_export/` sinh ra để chặn.
+ *
+ * Tiền của hai nhóm này do `monthlySalaryIncome()` / `hourlyIncome()` sở hữu — cộng
+ * thêm thu nhập khoán suy từ bản ghi công của họ là **trả lương hai lần**.
+ */
+export function nonPieceRateMemberIds(
+  members: readonly Pick<OrgMember, 'id' | 'salary_model'>[],
+): string[] {
+  return members
+    .filter((m) => m.salary_model === 'MONTHLY' || m.salary_model === 'HOURLY')
+    .map((m) => m.id)
+}
+
+/**
+ * Tổng GIỜ + thu nhập theo giờ của MỘT nhân sự lương giờ trong kỳ — O22 REQ-4.
+ *
+ * Trả về dữ liệu cho hai cột tổng của hàng HOURLY trên ma trận, và cho `/reconcile`
+ * + `/slip`. Bản ghi ĐANG MỞ không đóng góp (cùng luật `hourlyIncome`).
+ *
+ * `hours` là **giờ thô** — không phải công quy đổi. Hai đơn vị này khác nhau và cột
+ * `salary_model` của người đọc là thứ phân biệt (chốt OQ-1 của O22).
+ */
+export function hourlyMemberHours(
+  entries: readonly OrgEntry[],
+  memberId: string,
+  span: DateSpan,
+): { totalHours: number; hoursByDay: Map<string, number> } {
+  const hoursByDay = new Map<string, number>()
+  let totalHours = 0
+  for (const entry of entries) {
+    if (entry.member_id !== memberId) continue
+    if (!isWithinSpan(entry.date, span)) continue
+    if (entry.is_open) continue
+    hoursByDay.set(entry.date, (hoursByDay.get(entry.date) ?? 0) + entry.hours)
+    totalHours += entry.hours
+  }
+  return { totalHours, hoursByDay }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Ngày của kỳ
 // ─────────────────────────────────────────────────────────────────────────────

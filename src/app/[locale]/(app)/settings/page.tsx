@@ -7,6 +7,7 @@ import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { OrgAllowanceManager } from '@/components/OrgAllowanceManager'
 import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
 import { OrgShiftPolicyForm } from '@/components/OrgShiftPolicyForm'
+import { OrgOvertimeForm } from '@/components/OrgOvertimeForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
 import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
@@ -292,6 +293,16 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
               */}
               <OrgShiftPolicyForm
                 initialPolicy={membership.organization.out_of_window_policy ?? 'pending'}
+                canEdit={isOwner(role)}
+              />
+              {/*
+                O22 — luật làm-thêm của nhóm lương giờ, cùng cột "luật giờ của tổ
+                chức". Vắng field (backend chưa deploy O22) ⇒ 8 / 1.5 — đúng mặc
+                định của migration, lần Lưu đầu sẽ ghi thật.
+              */}
+              <OrgOvertimeForm
+                initialThresholdHours={membership.organization.ot_threshold_hours ?? 8}
+                initialMultiplier={membership.organization.ot_multiplier ?? 1.5}
                 canEdit={isOwner(role)}
               />
             </div>

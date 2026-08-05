@@ -2,7 +2,14 @@ import { getTranslations } from 'next-intl/server'
 import { NextResponse, type NextRequest } from 'next/server'
 import { apiFetch } from '@/lib/api'
 import { ApiError } from '@/lib/api-types'
-import { canExport, canSeeMoney, orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
+import {
+  canExport,
+  canSeeMoney,
+  orgOvertimeConfig,
+  orgPayPeriodEndDay,
+  type OrgMember,
+  type OrgMembership,
+} from '@/lib/org'
 import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
@@ -12,10 +19,12 @@ import {
   dayColumnTotals,
   dayHeadLabel,
   formatIsoDate,
+  hourlyMemberHours,
+  nonPieceRateMemberIds,
   type OrgEntry,
 } from '@/lib/org-timesheet'
 import { filterEntriesByWorkplace, type OrgWorkplace } from '@/lib/org-workplaces'
-import { parseAnchor, resolveMonthSpan } from '@/lib/stats'
+import { hourlyIncome, parseAnchor, resolveMonthSpan } from '@/lib/stats'
 
 /**
  * Xuất CSV **bảng công ma trận** của tổ chức — người × ngày (O5 US-5.3,
@@ -114,15 +123,40 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     )
 
     /*
+     * O22 — nhóm lương GIỜ: giờ theo ngày + tổng giờ + tiền (`hourlyIncome`, cùng hàm
+     * với màn hình và `/reconcile`/`/slip`). Cùng cấu trúc với `OrgTimesheetMatrix`.
+     */
+    const ot = orgOvertimeConfig(membership)
+    const hourlyData = new Map<
+      string,
+      { totalHours: number; hoursByDay: Map<string, number>; income: number | null }
+    >()
+    for (const member of members) {
+      if (member.salary_model !== 'HOURLY') continue
+      const { totalHours, hoursByDay } = hourlyMemberHours(visibleEntries, member.id, span)
+      const income =
+        withMoney && typeof member.hourly_rate === 'number'
+          ? hourlyIncome({
+              entries: [...hoursByDay].map(([date, hours]) => ({ date, hours })),
+              hourlyRate: member.hourly_rate,
+              otThresholdHours: ot.thresholdHours,
+              otMultiplier: ot.multiplier,
+            })
+          : null
+      hourlyData.set(member.id, { totalHours, hoursByDay, income })
+    }
+
+    /*
      * 🔴 `buildTimesheetMatrix` là NGUỒN DUY NHẤT của mọi con số trong file này — không
      * cộng lại một bản thứ hai ở đây. Tự tính là cách chắc chắn nhất để CSV và màn hình
      * ra hai con số khác nhau, và người dùng phát hiện đúng lúc mang file đi đối soát.
-     * Cùng bài học đã ghi ở `entries-csv`.
+     * Cùng bài học đã ghi ở `entries-csv`. Danh sách loại khỏi tổng dùng
+     * `nonPieceRateMemberIds` — cùng hàm với màn hình.
      */
     const matrix = buildTimesheetMatrix(visibleEntries, orgWorkTypes, members, span, {
       withMoney,
       memberRates,
-      excludeFromTotalsMemberIds: [...monthlyIds],
+      excludeFromTotalsMemberIds: nonPieceRateMemberIds(members),
     })
     const columnTotals = dayColumnTotals(matrix)
 
@@ -155,11 +189,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     for (const row of matrix.rows) {
       const monthly = monthlyIds.has(row.id)
+      const hourlyRow = hourlyData.get(row.id)
       const absentDays = monthly ? absentDaysByMember.get(row.id) : undefined
 
       rows.push([
         row.id === UNKNOWN_MEMBER_ROW_ID ? t('unknownMember') : (row.memberName ?? ''),
-        monthly ? t('salaryModelMonthly') : '',
+        monthly ? t('salaryModelMonthly') : hourlyRow ? t('salaryModelHourly') : '',
         ...row.cells.map((cell, index) => {
           /*
            * Với nhóm lương tháng, thông tin của một ngày không phải *"làm bao nhiêu"* mà
@@ -167,6 +202,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
            */
           if (monthly) return absentDays?.has(matrix.days[index]) ? t('absentMark') : ''
           if (cell === null) return '' // không có bản ghi ⇒ TRỐNG, không `0` (REQ-3.1)
+          if (hourlyRow) {
+            /* O22 — ô của nhóm giờ là GIỜ THÔ, không phải công quy đổi. */
+            const dayHours = hourlyRow.hoursByDay.get(matrix.days[index])
+            return dayHours === undefined ? t('unconvertibleMark') : decimal.format(dayHours)
+          }
           return cell.workUnits === undefined
             ? t('unconvertibleMark') // có bản ghi nhưng không quy đổi được (REQ-3.2)
             : decimal.format(cell.workUnits)
@@ -175,21 +215,32 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
          * 🔴 Nhóm lương tháng ⇒ `—`, không phải `0`: thu nhập của họ **không đến từ bảng
          * này** (nó là `lương cơ bản − ngày vắng`, do `monthlySalaryIncome()` sở hữu).
          * Một con số ở đây là con số **thứ hai** cho cùng một người, cùng một kỳ.
+         *
+         * Nhóm lương giờ ⇒ "X giờ" — đơn vị KHÁC cột công quy đổi (OQ-1 của O22), nói
+         * ra ngay trong ô để người mở file không cộng giờ với công.
          */
         monthly
           ? NA
-          : row.total.workUnits === undefined
-            ? ''
-            : decimal.format(row.total.workUnits),
+          : hourlyRow
+            ? hourlyRow.totalHours === 0
+              ? ''
+              : t('hoursUnit', { n: decimal.format(hourlyRow.totalHours) })
+            : row.total.workUnits === undefined
+              ? ''
+              : decimal.format(row.total.workUnits),
         ...(withMoney
           ? [
               monthly
                 ? NA
-                : row.total.income === undefined
-                  ? row.total.unpricedCount > 0
-                    ? t('unconvertibleMark')
-                    : ''
-                  : money.format(Math.round(row.total.income)),
+                : hourlyRow
+                  ? hourlyRow.income === null
+                    ? NA
+                    : money.format(Math.round(hourlyRow.income))
+                  : row.total.income === undefined
+                    ? row.total.unpricedCount > 0
+                      ? t('unconvertibleMark')
+                      : ''
+                    : money.format(Math.round(row.total.income)),
             ]
           : []),
       ])
