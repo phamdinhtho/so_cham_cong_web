@@ -138,3 +138,34 @@ function sameMoney(a: number | null, b: number | null): boolean {
   if (a === null || b === null) return a === b
   return Math.round(a) === Math.round(b)
 }
+
+/**
+ * O25 REQ-3 (`../specs/org_missing_attendance/`) — những ngày LÀM VIỆC đã
+ * qua trong kỳ mà **cả đội không có một bản ghi nào**: gần như chắc chắn là
+ * quên chấm, và chốt sổ trên dữ liệu thủng là thứ không sửa lại được rẻ.
+ *
+ * - Chỉ đếm ngày `<= todayIso` — ngày tương lai trống là bình thường.
+ * - Bỏ Chủ nhật (📌 đã chốt): ngày nghỉ phổ biến nhất VN; đếm cả CN là 4–5
+ *   cảnh báo oan mỗi kỳ và người ta sẽ học cách bỏ qua cảnh báo.
+ * - `rejected` không tính là "có bản ghi" — công bị từ chối không lấp lỗ.
+ *
+ * Trả mảng `yyyy-MM-dd` tăng dần; RỖNG = không có gì đáng ngại.
+ */
+export function emptyTeamDays(
+  entries: readonly { date: string; status?: string }[],
+  span: { start: string; end: string },
+  todayIso: string,
+): string[] {
+  const covered = new Set(
+    entries.filter((e) => e.status !== 'rejected').map((e) => e.date),
+  )
+  const result: string[] = []
+  const cursor = new Date(`${span.start}T00:00:00Z`)
+  for (;;) {
+    const iso = cursor.toISOString().slice(0, 10)
+    if (iso > span.end || iso > todayIso) break
+    if (cursor.getUTCDay() !== 0 && !covered.has(iso)) result.push(iso)
+    cursor.setUTCDate(cursor.getUTCDate() + 1)
+  }
+  return result
+}

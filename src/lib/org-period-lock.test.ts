@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  emptyTeamDays,
   isDateLocked,
   isPeriodLocked,
   snapshotDrift,
@@ -184,5 +185,41 @@ describe('snapshotDrift', () => {
       ]),
     )
     expect(out.map((d) => d.memberName)).toEqual(['B'])
+  })
+})
+
+describe('emptyTeamDays — O25 REQ-3', () => {
+  const span = { start: '2026-08-03', end: '2026-08-09' } // T2..CN
+
+  it('ngay da qua khong co ban ghi nao -> bao; tuong lai + CN bo qua', () => {
+    expect(
+      emptyTeamDays([{ date: '2026-08-03' }], span, '2026-08-06'),
+    ).toEqual(['2026-08-04', '2026-08-05', '2026-08-06'])
+  })
+
+  it('rejected khong lap lo', () => {
+    expect(
+      emptyTeamDays(
+        [{ date: '2026-08-03' }, { date: '2026-08-04', status: 'rejected' }],
+        span,
+        '2026-08-04',
+      ),
+    ).toEqual(['2026-08-04'])
+  })
+
+  it('CN (2026-08-09) khong bao gio bi dem', () => {
+    expect(emptyTeamDays([], span, '2026-08-31')).toEqual([
+      '2026-08-03',
+      '2026-08-04',
+      '2026-08-05',
+      '2026-08-06',
+      '2026-08-07',
+      '2026-08-08',
+    ])
+  })
+
+  it('ky phu day du -> rong', () => {
+    const all = ['2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06'].map((d) => ({ date: d }))
+    expect(emptyTeamDays(all, span, '2026-08-06')).toEqual([])
   })
 })

@@ -13,7 +13,7 @@ import {
   workplaceFilterOptions,
   type OrgWorkplace,
 } from '@/lib/org-workplaces'
-import type { PeriodLock } from '@/lib/org-period-lock'
+import { emptyTeamDays, type PeriodLock } from '@/lib/org-period-lock'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -437,6 +437,8 @@ async function OrgOverviewSection({
       selectedWorkplace={selectedWorkplace}
       anchorForLinks={span.start}
       shiftStats={shiftStats}
+      /* O25 REQ-3 — trên entries ĐẦY ĐỦ (chưa lọc công trình), cùng lý do shiftStats. */
+      emptyDays={emptyTeamDays(entries, span, todayLocalIso())}
       orgWorkTypes={orgWorkTypes}
       memberRates={memberRates}
       absences={absences}

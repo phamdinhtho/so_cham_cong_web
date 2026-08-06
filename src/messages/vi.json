@@ -1860,7 +1860,8 @@
     "settingsHasLockedPeriods": "Tổ chức đang có kỳ đã chốt sổ. Đổi ngày chốt KHÔNG làm thay đổi ranh giới của các kỳ đó.",
     "emptyPeriodHint": "Kỳ chưa có bản ghi nào vẫn chốt được — đó là một tuyên bố có nghĩa (\"kỳ này không ai làm\").",
     "snapshotNote": "Cột Tổng công và Thu nhập đang hiện số đã chốt. Ô từng ngày vẫn là số tính lại, nên khi có lệch thì tổng các ô có thể không bằng cột tổng.",
-    "lockedNoWrite": "Kỳ đã chốt sổ — không sửa được số liệu của kỳ này."
+    "lockedNoWrite": "Kỳ đã chốt sổ — không sửa được số liệu của kỳ này.",
+    "lockWarnEmptyDays": "⚠️ Kỳ này có {count} ngày làm việc mà cả đội không có bản ghi nào ({days}…) — gần như chắc chắn là quên chấm. Chốt sổ trên dữ liệu thiếu sẽ ra bảng lương thiếu."
   },
   "orgQr": {
     "metaTitle": "Mã QR chấm công",

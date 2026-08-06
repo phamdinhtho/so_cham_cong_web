@@ -40,12 +40,15 @@ import s from './OrgPeriodLockPanel.module.css'
  * ⚠️ Đây là **bố cục**, chặn thật ở backend (3 allowlist của `design.api.md`).
  */
 export async function OrgPeriodLockPanel({
+  emptyDays = [],
   locale,
   role,
   lock,
   span,
   anchor,
 }: {
+  /** O25 REQ-3 — ngày làm việc đã qua mà cả đội 0 bản ghi (tính ở page). */
+  emptyDays?: string[]
   locale: string
   /** Vai trò của **người đang xem**. */
   role: OrgRole
@@ -102,6 +105,17 @@ export async function OrgPeriodLockPanel({
             unlockAction: t('unlockAction'),
             lockConfirmTitle: t('lockConfirmTitle', { period: periodLabel }),
             lockConfirmBody: t('lockConfirmBody'),
+            /* O25 REQ-3 — cảnh báo, không chặn: ngày nghỉ chung cả đội là hợp lệ. */
+            lockWarnEmptyDays:
+              emptyDays.length > 0
+                ? t('lockWarnEmptyDays', {
+                    count: emptyDays.length,
+                    days: emptyDays
+                      .slice(0, 5)
+                      .map((d) => d.slice(8, 10) + '/' + d.slice(5, 7))
+                      .join(', '),
+                  })
+                : undefined,
             unlockConfirmTitle: t('unlockConfirmTitle', { period: periodLabel }),
             unlockConfirmBody: t('unlockConfirmBody'),
             unlockReasonLabel: t('unlockReasonLabel'),

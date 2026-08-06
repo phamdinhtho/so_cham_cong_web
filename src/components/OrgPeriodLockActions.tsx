@@ -38,6 +38,8 @@ export function OrgPeriodLockActions({
     unlockAction: string
     lockConfirmTitle: string
     lockConfirmBody: string
+    /** O25 REQ-3 — có giá trị = kỳ có ngày cả đội trống; hiện ĐỎ trong dialog chốt. */
+    lockWarnEmptyDays?: string
     unlockConfirmTitle: string
     unlockConfirmBody: string
     unlockReasonLabel: string
@@ -130,6 +132,13 @@ export function OrgPeriodLockActions({
         <div className={s.dialog} role="dialog" aria-modal="true" aria-label={labels.lockConfirmTitle}>
           <p className={s.dialogTitle}>{labels.lockConfirmTitle}</p>
           <p className={s.dialogBody}>{labels.lockConfirmBody}</p>
+          {/* O25 REQ-3 — kỳ có ngày cả đội trống: gần như chắc là quên chấm.
+              CẢNH BÁO, không chặn (ngày nghỉ chung cả đội là hợp lệ). */}
+          {labels.lockWarnEmptyDays && (
+            <p className={s.dialogWarn} role="alert">
+              {labels.lockWarnEmptyDays}
+            </p>
+          )}
           <div className={s.dialogActions}>
             <button type="button" className={s.primary} disabled={pending} onClick={runLock}>
               {labels.lockAction}

@@ -1860,7 +1860,8 @@
     "settingsHasLockedPeriods": "This organisation has closed periods. Changing the cut-off day does NOT move the boundaries of those periods.",
     "emptyPeriodHint": "A period with no records can still be closed — that is a meaningful statement (\"nobody worked this period\").",
     "snapshotNote": "The Total units and Income columns show the closed figures. Individual day cells are still recomputed, so when they drift the cells may not add up to the column total.",
-    "lockedNoWrite": "Period closed — its figures can't be changed."
+    "lockedNoWrite": "Period closed — its figures can't be changed.",
+    "lockWarnEmptyDays": "⚠️ This period has {count} working days with no records from anyone ({days}…) — almost certainly forgotten. Locking on incomplete data produces an incomplete payroll."
   },
   "orgQr": {
     "metaTitle": "Attendance QR code",

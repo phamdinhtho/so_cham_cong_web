@@ -63,6 +63,7 @@ export async function OrgOverview({
   selectedWorkplace,
   anchorForLinks,
   shiftStats,
+  emptyDays,
   orgWorkTypes,
   memberRates,
   absences,
@@ -107,6 +108,12 @@ export async function OrgOverview({
    * (đội chưa dùng tính năng thì 0/0/0/0 là nhiễu).
    */
   shiftStats: ShiftReconcile | null
+  /**
+   * O25 REQ-3 — ngày làm việc đã qua trong kỳ mà CẢ ĐỘI 0 bản ghi. Tính ở
+   * `overview/page.tsx` trên entries CHƯA lọc công trình (`entries` prop ở
+   * đây ĐÃ lọc — tự tính tại chỗ sẽ báo "ngày trống" oan khi đang lọc).
+   */
+  emptyDays: string[]
   orgWorkTypes: OrgWorkType[]
   /**
    * Đơn giá riêng theo người. **Rỗng với Quản lý** — backend trả 403 cho họ ở
@@ -265,6 +272,7 @@ export async function OrgOverview({
             lock={periodLock}
             span={span}
             anchor={anchorForLinks}
+            emptyDays={emptyDays}
           />
 
           {/*
