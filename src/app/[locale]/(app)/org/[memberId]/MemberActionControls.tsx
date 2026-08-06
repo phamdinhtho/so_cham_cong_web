@@ -10,6 +10,7 @@ import {
   type ActionResult,
 } from '../actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
+import { setKioskPin } from '../kiosk-actions'
 import { assignableRoles, canManageMembers, isOwner, type OrgMember, type OrgRole } from '@/lib/org'
 import s from './profile.module.css'
 
@@ -45,6 +46,7 @@ export function MemberActionControls({
   role: OrgRole
 }) {
   const t = useTranslations('org')
+  const tKiosk = useTranslations('kiosk')
   const tErrors = useTranslations('errors')
 
   const [error, setError] = useState<string | null>(null)
@@ -59,6 +61,8 @@ export function MemberActionControls({
    */
   const [joinedAt, setJoinedAt] = useState(member.joined_at ?? '')
   const [leftAt, setLeftAt] = useState(member.left_at ?? '')
+  // O24 — PIN đang gõ (không bao giờ hiển thị PIN cũ — chỉ có hash trên server).
+  const [pinDraft, setPinDraft] = useState('')
 
   /*
    * ⚠️ Dùng **đúng hai hàm** của `lib/org.ts`, không viết lại điều kiện vai trò ở đây —
@@ -169,6 +173,41 @@ export function MemberActionControls({
             {t('save')}
           </button>
         </>
+      ) : null}
+
+      {/* O24 REQ-4 — PIN kiosk: chỉ Chủ. Đặt 4 số hoặc xoá; kiosk chỉ hỏi
+          PIN với người CÓ PIN. */}
+      {owner ? (
+        <label className={s.actionField}>
+          {tKiosk('pinLabel')}
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            placeholder={member.has_kiosk_pin ? '••••' : tKiosk('pinEmpty')}
+            value={pinDraft}
+            disabled={pending}
+            onChange={(e) => setPinDraft(e.target.value.replace(/D/g, ''))}
+          />
+          <button
+            type="button"
+            className={s.actionBtn}
+            disabled={pending || pinDraft.length !== 4}
+            onClick={() => run(() => setKioskPin(member.id, pinDraft).then((r) => { setPinDraft(''); return r }))}
+          >
+            {tKiosk('pinSet')}
+          </button>
+          {member.has_kiosk_pin ? (
+            <button
+              type="button"
+              className={s.actionBtn}
+              disabled={pending}
+              onClick={() => run(() => setKioskPin(member.id, null))}
+            >
+              {tKiosk('pinClear')}
+            </button>
+          ) : null}
+        </label>
       ) : null}
 
       {/*

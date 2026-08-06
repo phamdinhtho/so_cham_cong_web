@@ -192,6 +192,8 @@ export default async function LocaleLayout({
     // org_shift_schedule — `OrgShiftMatrix` (bảng xếp ca tuần) cần nội suy
     // runtime ({copied}/{skipped} của kết quả chép tuần). ~18 key ngắn.
     orgShifts: messages.orgShifts,
+    // org_kiosk — KioskBoard + OrgKioskPanel + MemberActionControls đều client.
+    kiosk: messages.kiosk,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.

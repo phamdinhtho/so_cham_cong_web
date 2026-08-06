@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { OrgOnboarding } from '@/components/OrgOnboarding'
 import { OrgPanel } from '@/components/OrgPanel'
+import { OrgKioskPanel } from '@/components/OrgKioskPanel'
 import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
 import type { OrgMember, OrgMembership } from '@/lib/org'
@@ -60,6 +61,7 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
   )
 
   return (
+    <>
     <OrgPanel
       locale={locale}
       organization={membership.organization}
@@ -78,5 +80,11 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
        */
       todayIso={todayLocalIso()}
     />
+    {/* O24 — khối "Thiết bị kiosk", CHỈ Chủ (bố cục; backend mới là nơi chặn).
+        Section độc lập dưới OrgPanel thay vì prop thứ N vào một component đã lớn. */}
+    {membership.role === 'OWNER' && (
+      <OrgKioskPanel enabled={membership.organization.kiosk_enabled === true} />
+    )}
+    </>
   )
 }

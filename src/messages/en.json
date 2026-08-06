@@ -69,7 +69,9 @@
     "ORG_020": "This shift is already open for that day — edit the slot count instead.",
     "ORG_021": "This opening is already full.",
     "WEB_SHIFT_CAPACITY_INVALID": "Slots must be a whole number of at least 1.",
-    "ORG_022": "This shift requires sending your location at clock in/out. If the organization has no check-in point coordinates yet, the Owner sets them under Workplaces first."
+    "ORG_022": "This shift requires sending your location at clock in/out. If the organization has no check-in point coordinates yet, the Owner sets them under Workplaces first.",
+    "ORG_023": "The kiosk code is invalid or has been revoked — paste a new code created by the Owner.",
+    "ORG_024": "The kiosk PIN is wrong or missing."
   },
   "auth": {
     "shared": {
@@ -1898,5 +1900,43 @@
     "register": "Sign up",
     "withdraw": "Withdraw",
     "full": "Full"
+  },
+  "kiosk": {
+    "metaTitle": "Time clock kiosk",
+    "gateTitle": "Time clock kiosk",
+    "gateHint": "Paste the organization's kiosk code (the Owner creates it on the Organization page) to turn this device into the counter time clock.",
+    "gateSubmit": "Activate",
+    "loading": "Loading…",
+    "loadError": "Could not load the board — check the network; it retries automatically.",
+    "subtitle": "Tap your name to clock in or out.",
+    "tapToClockIn": "Tap to clock in",
+    "openSince": "On shift since {time} — tap to clock out",
+    "pinBadge": "PIN",
+    "empty": "No active members yet.",
+    "clockInAction": "Clock in",
+    "clockOutAction": "Clock out",
+    "pinRequired": "This person has a PIN — enter it to continue.",
+    "pinWrong": "Wrong PIN — try again.",
+    "alreadyOpen": "Already on shift — tap the card again to clock out.",
+    "outOfWindow": "Outside this shift's clocking window.",
+    "actionError": "Could not record — try again.",
+    "cancel": "Cancel",
+    "adminTitle": "Kiosk device (counter time clock)",
+    "adminLead": "A shop tablet showing the staff list — everyone taps their name to clock in/out, no personal phone needed. The device can only clock time: no money, no edits.",
+    "statusOn": "Active — a device code is currently valid.",
+    "statusOff": "Not activated.",
+    "create": "Create kiosk code",
+    "rotate": "Rotate code (old one dies immediately)",
+    "rotateConfirm": "Rotate the code? Devices using the old code are kicked out immediately.",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke the kiosk code? All kiosk devices stop working immediately.",
+    "tokenOnce": "The code is shown ONCE — copy it now and paste it into the counter device.",
+    "copy": "Copy code",
+    "copied": "Copied ✓",
+    "openKiosk": "Open the kiosk screen (on the counter device)",
+    "pinLabel": "Kiosk PIN",
+    "pinEmpty": "not set",
+    "pinSet": "Set PIN",
+    "pinClear": "Clear PIN"
   }
 }

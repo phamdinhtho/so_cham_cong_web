@@ -52,6 +52,8 @@ export interface Organization {
    * đọc `approval_mode` qua `effectiveApprovalMode()` (lib/org-approval.ts).
    */
   require_approval: boolean
+  /** O24 — tổ chức đang có mã kiosk hoạt động. `?` vì deploy (backend cũ chưa có). */
+  kiosk_enabled?: boolean
   /**
    * Nguồn sự thật mới của luật duyệt. `?` vì DEPLOY — cùng lý do
    * `pay_period_end_day` ngay dưới: backend **đang chạy** production có thể là
@@ -149,6 +151,8 @@ export interface PendingInvite {
 export interface OrgMember {
   id: string
   display_name: string
+  /** O24 — người này có PIN kiosk (kiosk sẽ hỏi trước khi chấm). `?` vì deploy. */
+  has_kiosk_pin?: boolean
   phone_number: string | null
   note: string | null
   role: OrgRole

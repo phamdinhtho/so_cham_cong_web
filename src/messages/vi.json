@@ -69,7 +69,9 @@
     "ORG_020": "Ca này của ngày đó đã mở đăng ký rồi — sửa số chỗ thay vì mở lại.",
     "ORG_021": "Suất này đã đủ người.",
     "WEB_SHIFT_CAPACITY_INVALID": "Số chỗ phải là số nguyên từ 1 trở lên.",
-    "ORG_022": "Ca này yêu cầu gửi vị trí khi vào–tan ca. Nếu tổ chức chưa khai toạ độ điểm chấm công, Chủ khai ở mục Công trình trước."
+    "ORG_022": "Ca này yêu cầu gửi vị trí khi vào–tan ca. Nếu tổ chức chưa khai toạ độ điểm chấm công, Chủ khai ở mục Công trình trước.",
+    "ORG_023": "Mã kiosk không hợp lệ hoặc đã bị thu hồi — dán mã mới do Chủ tổ chức tạo.",
+    "ORG_024": "PIN kiosk sai hoặc còn thiếu."
   },
   "auth": {
     "shared": {
@@ -1898,5 +1900,43 @@
     "register": "Đăng ký",
     "withdraw": "Rút",
     "full": "Hết chỗ"
+  },
+  "kiosk": {
+    "metaTitle": "Kiosk chấm công",
+    "gateTitle": "Kiosk chấm công",
+    "gateHint": "Dán mã kiosk của tổ chức (Chủ tạo ở trang Tổ chức trên web) để biến thiết bị này thành máy chấm công ở quầy.",
+    "gateSubmit": "Kích hoạt",
+    "loading": "Đang tải…",
+    "loadError": "Không tải được bảng chấm công — kiểm tra mạng rồi máy sẽ tự thử lại.",
+    "subtitle": "Chạm tên bạn để vào ca hoặc tan ca.",
+    "tapToClockIn": "Chạm để vào ca",
+    "openSince": "Trong ca từ {time} — chạm để tan ca",
+    "pinBadge": "PIN",
+    "empty": "Chưa có nhân sự đang hoạt động.",
+    "clockInAction": "Vào ca",
+    "clockOutAction": "Tan ca",
+    "pinRequired": "Người này có PIN — nhập PIN để chấm.",
+    "pinWrong": "PIN sai — nhập lại.",
+    "alreadyOpen": "Đang trong ca rồi — bấm lại thẻ để tan ca.",
+    "outOfWindow": "Ngoài khung giờ chấm của ca này.",
+    "actionError": "Không chấm được — thử lại.",
+    "cancel": "Huỷ",
+    "adminTitle": "Thiết bị kiosk (chấm công ở quầy)",
+    "adminLead": "Một tablet của quán chạy màn danh sách nhân sự — cả đội chạm tên mình để vào/tan ca, không cần điện thoại riêng. Thiết bị chỉ chấm được công: không thấy tiền, không sửa được ai.",
+    "statusOn": "Đang bật — thiết bị có mã đang dùng được.",
+    "statusOff": "Chưa kích hoạt.",
+    "create": "Tạo mã kiosk",
+    "rotate": "Đổi mã (mã cũ vô hiệu ngay)",
+    "rotateConfirm": "Đổi mã? Thiết bị đang dùng mã cũ sẽ văng ngay và cần dán mã mới.",
+    "revoke": "Thu hồi",
+    "revokeConfirm": "Thu hồi mã kiosk? Mọi thiết bị kiosk sẽ ngừng hoạt động ngay.",
+    "tokenOnce": "Mã chỉ hiện MỘT LẦN — copy ngay và dán vào thiết bị ở quầy.",
+    "copy": "Copy mã",
+    "copied": "Đã copy ✓",
+    "openKiosk": "Mở màn kiosk (trên thiết bị ở quầy)",
+    "pinLabel": "PIN kiosk",
+    "pinEmpty": "chưa đặt",
+    "pinSet": "Đặt PIN",
+    "pinClear": "Xoá PIN"
   }
 }
