@@ -84,6 +84,8 @@ export interface OrgWorkType {
   shift_margin_minutes?: number
   /** org_qr_clock REQ-1 — ca doi quet QR khi tu vao/tan ca. Vang (backend cu) = false. */
   require_qr?: boolean
+  /** O6a `org_gps_clock` REQ-2 — cùng khuôn `require_qr`. */
+  require_location?: boolean
   /**
    * Số trường tiền bị ẩn với vai trò của người xem. Có ở **mọi** response, kể cả
    * Owner (khi đó bằng `0`).

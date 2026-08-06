@@ -27,6 +27,14 @@ export interface OrgWorkplace {
    */
   color_value: number | string
   note: string | null
+  /**
+   * O6a (`org_gps_clock` REQ-1) — toạ độ + bán kính điểm chấm công. CẢ BA
+   * cùng có hoặc cùng `null` (CHECK ở DB). `undefined` = backend chưa deploy
+   * O6a — UI đọc bằng `!= null`, không phân biệt hai trường hợp.
+   */
+  latitude?: number | null
+  longitude?: number | null
+  radius_m?: number | null
   /** Đã lưu trữ — vẫn trả về vì bản ghi công cũ còn trỏ tới. */
   is_archived: boolean
   sort_order: number

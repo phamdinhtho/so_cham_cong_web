@@ -236,6 +236,10 @@ function clockFailure(error: unknown): ClockActionResult {
 export async function clockIn(
   workTypeId: string,
   workplaceId?: string | null,
+  /** O6a — vị trí trình duyệt (ca bật `require_location`). Web không có API
+   *  phát hiện mock nên `location_mocked` luôn `false` — lớp bán kính + người
+   *  duyệt xử phần còn lại (REQ-5). */
+  geo?: { lat: number; lng: number; accuracy_m: number } | null,
 ): Promise<ClockActionResult> {
   try {
     await apiFetch(`/entries/clock-in?${ORG_SCOPE}`, {
@@ -243,6 +247,7 @@ export async function clockIn(
       body: {
         work_type_id: workTypeId,
         ...(workplaceId ? { workplace_id: workplaceId } : {}),
+        ...(geo ? { ...geo, location_mocked: false } : {}),
       },
     })
     revalidateAttendance()
@@ -253,9 +258,15 @@ export async function clockIn(
 }
 
 /** Tan ca — đóng bản ghi mở của chính mình. Quá 16h server trả `ORG_014`. */
-export async function clockOut(entryId: string): Promise<ClockActionResult> {
+export async function clockOut(
+  entryId: string,
+  geo?: { lat: number; lng: number; accuracy_m: number } | null,
+): Promise<ClockActionResult> {
   try {
-    await apiFetch(`/entries/${entryId}/clock-out?${ORG_SCOPE}`, { method: 'POST' })
+    await apiFetch(`/entries/${entryId}/clock-out?${ORG_SCOPE}`, {
+      method: 'POST',
+      body: geo ? { ...geo, location_mocked: false } : {},
+    })
     revalidateAttendance()
     return { ok: true }
   } catch (error) {

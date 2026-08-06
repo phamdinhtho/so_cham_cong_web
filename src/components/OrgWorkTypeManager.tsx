@@ -414,6 +414,7 @@ function CatalogRowForm({
   const [shiftMargin, setShiftMargin] = useState(String(existing?.shift_margin_minutes ?? 15))
   // org_qr_clock REQ-1 — chi Owner (cung `canEditShift`).
   const [requireQr, setRequireQr] = useState(existing?.require_qr ?? false)
+  const [requireLocation, setRequireLocation] = useState(existing?.require_location ?? false)
   const [localErrorKey, setLocalErrorKey] = useState<string | null>(null)
 
   function handleSubmit(event: React.FormEvent) {
@@ -483,7 +484,7 @@ function CatalogRowForm({
       ...shiftFields,
       // org_qr_clock — chi Owner co checkbox; Quan ly khong gui field nay
       // (cung ly do voi `unit_rate`: backend 403 chu khong bo qua im lang).
-      ...(canEditShift ? { require_qr: requireQr } : {}),
+      ...(canEditShift ? { require_qr: requireQr, require_location: requireLocation } : {}),
     })
   }
 
@@ -592,6 +593,16 @@ function CatalogRowForm({
                 onChange={(e) => setRequireQr(e.target.checked)}
               />{' '}
               {tClock('requireQrLabel')}
+            </label>
+            {/* O6a org_gps_clock REQ-2 — cung lop chi-Owner. */}
+            <label htmlFor={`${uid}-require-location`}>
+              <input
+                id={`${uid}-require-location`}
+                type="checkbox"
+                checked={requireLocation}
+                onChange={(e) => setRequireLocation(e.target.checked)}
+              />{' '}
+              {tClock('requireLocationLabel')}
             </label>
           </>
         )}

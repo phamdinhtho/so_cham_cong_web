@@ -68,7 +68,8 @@
     "ORG_019": "This shift is already assigned to them on this day — two different shifts on the same day are still allowed.",
     "ORG_020": "This shift is already open for that day — edit the slot count instead.",
     "ORG_021": "This opening is already full.",
-    "WEB_SHIFT_CAPACITY_INVALID": "Slots must be a whole number of at least 1."
+    "WEB_SHIFT_CAPACITY_INVALID": "Slots must be a whole number of at least 1.",
+    "ORG_022": "This shift requires sending your location at clock in/out. If the organization has no check-in point coordinates yet, the Owner sets them under Workplaces first."
   },
   "auth": {
     "shared": {
@@ -1771,7 +1772,15 @@
     "filterAll": "All",
     "filterUnassigned": "No site assigned",
     "pickerNone": "No site",
-    "qrCode": "QR code"
+    "qrCode": "QR code",
+    "geoLat": "Latitude",
+    "geoLng": "Longitude",
+    "geoRadius": "Radius (m, min 10)",
+    "geoUseCurrent": "Use current position",
+    "geoUnavailable": "This browser does not support geolocation.",
+    "geoDenied": "Location permission not granted for this site — allow it in the address bar and retry.",
+    "geoIncomplete": "Coordinates need all three fields (latitude, longitude, radius) — or leave all three empty.",
+    "geoRadiusInvalid": "Radius must be a whole number of at least 10 meters."
   },
   "orgMemberProfile": {
     "metaTitle": "Member profile",
@@ -1826,7 +1835,10 @@
     "policyBlock": "Block the clock-in",
     "policySave": "Save",
     "policySaved": "Saved",
-    "requireQrLabel": "Require QR scan for clock in/out (manager-recorded entries exempt)"
+    "requireQrLabel": "Require QR scan for clock in/out (manager-recorded entries exempt)",
+    "geoUnavailable": "This browser does not support geolocation — use the mobile app for this shift.",
+    "geoDenied": "This shift needs your location: allow Location for this site in the address bar and try again.",
+    "requireLocationLabel": "Require location at clock in/out"
   },
   "orgPeriodLock": {
     "title": "Period close",

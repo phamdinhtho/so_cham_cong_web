@@ -65,6 +65,10 @@ export interface OrgWorkplaceInput {
   note?: string | null
   is_archived?: boolean
   sort_order?: number
+  // O6a — bộ ba cùng gửi hoặc cùng null (xoá toạ độ); UI chặn lẻ bộ trước.
+  latitude?: number | null
+  longitude?: number | null
+  radius_m?: number | null
 }
 
 /**

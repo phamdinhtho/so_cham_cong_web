@@ -139,6 +139,8 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_018', // ca yêu cầu quét QR — thiếu hoặc sai mã
   // org_shift_schedule — xếp trùng đúng (người, ca, ngày). Cùng họ 409.
   'ORG_019',
+  // org_gps_clock (O6a) — ca đòi vị trí: thiếu toạ độ / tổ chức chưa khai điểm.
+  'ORG_022',
   // vòng 2 — suất ca mở: mở trùng (ca, ngày) · suất đã đủ người.
   'ORG_020',
   'ORG_021',

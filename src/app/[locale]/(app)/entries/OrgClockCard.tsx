@@ -33,10 +33,14 @@ import s from './OrgClockCard.module.css'
 export interface ClockWorkTypeOption {
   id: string
   name: string
+  /** O6a — ca này đòi gửi vị trí trình duyệt khi Vào/Tan ca. */
+  requireLocation?: boolean
 }
 
 export interface OpenShiftInfo {
   id: string
+  /** O6a — ca đang mở có đòi vị trí ở chiều RA không (tra từ loại công). */
+  requireLocation?: boolean
   /** 'HH:mm' giờ VN — server trả ISO, cha đổi qua `hhmmFromIso`. */
   clockInHhmm: string
   lateMinutes: number
@@ -71,11 +75,44 @@ export function OrgClockCard({
     setError(tErrors(errorMessageKeyForCode(errorCode)))
   }
 
+  /**
+   * O6a REQ-5 — vị trí trình duyệt cho ca bật cờ. Trả `null` khi bị chặn/
+   * timeout (đã setError — người dùng cần câu "bật vị trí cho trang" chứ
+   * không phải 400 chung chung của server).
+   */
+  const getGeo = () =>
+    new Promise<{ lat: number; lng: number; accuracy_m: number } | null>((resolve) => {
+      if (!navigator.geolocation) {
+        setError(t('geoUnavailable'))
+        resolve(null)
+        return
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy_m: Math.round(pos.coords.accuracy),
+          }),
+        () => {
+          setError(t('geoDenied'))
+          resolve(null)
+        },
+        { enableHighAccuracy: true, timeout: 12_000 },
+      )
+    })
+
   const onClockIn = () => {
     if (!workTypeId) return
     setError(null)
     startTransition(async () => {
-      const r = await clockIn(workTypeId)
+      const needGeo = workTypes.find((w) => w.id === workTypeId)?.requireLocation === true
+      let geo: { lat: number; lng: number; accuracy_m: number } | null = null
+      if (needGeo) {
+        geo = await getGeo()
+        if (!geo) return
+      }
+      const r = await clockIn(workTypeId, null, geo)
       if (!r.ok) fail(r.errorCode, r.details)
     })
   }
@@ -84,7 +121,12 @@ export function OrgClockCard({
     if (!openShift) return
     setError(null)
     startTransition(async () => {
-      const r = await clockOut(openShift.id)
+      let geo: { lat: number; lng: number; accuracy_m: number } | null = null
+      if (openShift.requireLocation === true) {
+        geo = await getGeo()
+        if (!geo) return
+      }
+      const r = await clockOut(openShift.id, geo)
       if (!r.ok) fail(r.errorCode, r.details)
     })
   }

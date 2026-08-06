@@ -350,6 +350,10 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
             openEntry
               ? {
                   id: openEntry.id,
+                  // O6a — chiều Tan ca cũng đòi vị trí nếu ca bật cờ.
+                  requireLocation:
+                    workTypes.find((w) => w.id === openEntry.work_type_id)
+                      ?.require_location === true,
                   clockInHhmm: hhmmFromIso(openEntry.clock_in),
                   lateMinutes: openEntry.late_minutes ?? 0,
                   missingClockOut: openEntry.missing_clock_out ?? false,
@@ -358,7 +362,11 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
           }
           workTypes={workTypes
             .filter((w) => !w.is_archived)
-            .map((w) => ({ id: w.id, name: w.name }))}
+            .map((w) => ({
+              id: w.id,
+              name: w.name,
+              requireLocation: w.require_location === true,
+            }))}
         />
       ) : null}
       {/* REQ-4.2 — vai không được duyệt thì KHÔNG render, không disable. */}

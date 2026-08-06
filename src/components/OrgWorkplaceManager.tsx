@@ -167,7 +167,16 @@ export function OrgWorkplaceManager({
                         {item.name}
                       </span>
                     </td>
-                    <td>{item.note ?? '—'}</td>
+                    <td>
+                      {item.note ?? '—'}
+                      {/* O6a — điểm đã khai toạ độ: dấu 📍 kèm toạ độ trong title. */}
+                      {item.latitude != null && (
+                        <span title={`${item.latitude}, ${item.longitude} · ${item.radius_m}m`}>
+                          {' '}
+                          📍
+                        </span>
+                      )}
+                    </td>
                     <td>
                       <span className={item.is_archived ? s.tagArchived : s.tagActive}>
                         {item.is_archived ? t('archived') : '—'}
@@ -236,12 +245,65 @@ function WorkplaceForm({
     initial ? argbToNumber(initial.color_value) : DEFAULT_ENTITY_COLOR,
   )
   const [archived, setArchived] = useState(initial?.is_archived ?? false)
+  /*
+   * O6a (`org_gps_clock` REQ-1) — toạ độ dưới dạng CHUỖI trong form: ô số
+   * trống phải phân biệt được với 0, và người dán "21,0285" (dấu phẩy VN)
+   * cần được chấp nhận. Parse một chỗ ở submit.
+   */
+  const [lat, setLat] = useState(initial?.latitude != null ? String(initial.latitude) : '')
+  const [lng, setLng] = useState(initial?.longitude != null ? String(initial.longitude) : '')
+  const [radius, setRadius] = useState(
+    initial?.radius_m != null ? String(initial.radius_m) : '',
+  )
+  const [geoError, setGeoError] = useState<string | null>(null)
+
+  const parseNum = (v: string) => {
+    const trimmed = v.trim().replace(',', '.')
+    if (trimmed === '') return null
+    const n = Number(trimmed)
+    return Number.isFinite(n) ? n : NaN
+  }
+
+  function useMyPosition() {
+    if (!navigator.geolocation) {
+      setGeoError(t('geoUnavailable'))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGeoError(null)
+        setLat(pos.coords.latitude.toFixed(6))
+        setLng(pos.coords.longitude.toFixed(6))
+        if (radius.trim() === '') setRadius('50')
+      },
+      () => setGeoError(t('geoDenied')),
+      { enableHighAccuracy: true, timeout: 12_000 },
+    )
+  }
 
   return (
     <form
       className={s.form}
       onSubmit={(event) => {
         event.preventDefault()
+        /*
+         * O6a — bộ ba toạ độ cùng có hoặc cùng trống; chặn LẺ BỘ và số rác
+         * TRƯỚC khi gửi (backend cũng chặn, nhưng 400 chung chung không nói
+         * được "bạn thiếu ô bán kính").
+         */
+        const latN = parseNum(lat)
+        const lngN = parseNum(lng)
+        const radiusN = parseNum(radius)
+        const given = [latN, lngN, radiusN].filter((v) => v !== null).length
+        if ([latN, lngN, radiusN].some((v) => Number.isNaN(v)) || (given !== 0 && given !== 3)) {
+          setGeoError(t('geoIncomplete'))
+          return
+        }
+        if (radiusN !== null && (!Number.isInteger(radiusN) || radiusN < 10)) {
+          setGeoError(t('geoRadiusInvalid'))
+          return
+        }
+        setGeoError(null)
         onSubmit({
           name: name.trim(),
           color_value: color,
@@ -249,6 +311,9 @@ function WorkplaceForm({
           // không phải "ghi chú là chuỗi rỗng".
           note: note.trim() === '' ? null : note.trim(),
           is_archived: archived,
+          latitude: latN,
+          longitude: lngN,
+          radius_m: radiusN,
         })
       }}
     >
@@ -285,6 +350,42 @@ function WorkplaceForm({
               style={{ background: cssColor(value) }}
             />
           ))}
+        </div>
+
+        {/* O6a — toạ độ điểm chấm công (đủ bộ ba hoặc để trống cả ba). */}
+        <label htmlFor={`${id}-lat`}>{t('geoLat')}</label>
+        <input
+          id={`${id}-lat`}
+          value={lat}
+          onChange={(event) => setLat(event.target.value)}
+          inputMode="decimal"
+          placeholder="21.028500"
+        />
+
+        <label htmlFor={`${id}-lng`}>{t('geoLng')}</label>
+        <input
+          id={`${id}-lng`}
+          value={lng}
+          onChange={(event) => setLng(event.target.value)}
+          inputMode="decimal"
+          placeholder="105.854200"
+        />
+
+        <label htmlFor={`${id}-radius`}>{t('geoRadius')}</label>
+        <input
+          id={`${id}-radius`}
+          value={radius}
+          onChange={(event) => setRadius(event.target.value)}
+          inputMode="numeric"
+          placeholder="50"
+        />
+
+        <span />
+        <div>
+          <button type="button" onClick={useMyPosition}>
+            {t('geoUseCurrent')}
+          </button>
+          {geoError && <p className={s.hint}>{geoError}</p>}
         </div>
 
         {initial && (

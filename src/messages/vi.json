@@ -68,7 +68,8 @@
     "ORG_019": "Ca này đã được xếp cho nhân sự trong ngày — hai ca khác nhau cùng ngày vẫn xếp được.",
     "ORG_020": "Ca này của ngày đó đã mở đăng ký rồi — sửa số chỗ thay vì mở lại.",
     "ORG_021": "Suất này đã đủ người.",
-    "WEB_SHIFT_CAPACITY_INVALID": "Số chỗ phải là số nguyên từ 1 trở lên."
+    "WEB_SHIFT_CAPACITY_INVALID": "Số chỗ phải là số nguyên từ 1 trở lên.",
+    "ORG_022": "Ca này yêu cầu gửi vị trí khi vào–tan ca. Nếu tổ chức chưa khai toạ độ điểm chấm công, Chủ khai ở mục Công trình trước."
   },
   "auth": {
     "shared": {
@@ -1771,7 +1772,15 @@
     "filterAll": "Tất cả",
     "filterUnassigned": "Chưa gán công trình",
     "pickerNone": "Không gán công trình",
-    "qrCode": "Mã QR"
+    "qrCode": "Mã QR",
+    "geoLat": "Vĩ độ",
+    "geoLng": "Kinh độ",
+    "geoRadius": "Bán kính (m, từ 10)",
+    "geoUseCurrent": "Dùng vị trí hiện tại",
+    "geoUnavailable": "Trình duyệt này không hỗ trợ định vị.",
+    "geoDenied": "Trang chưa được cấp quyền vị trí — cho phép trong thanh địa chỉ rồi thử lại.",
+    "geoIncomplete": "Toạ độ phải điền đủ cả ba ô (vĩ độ, kinh độ, bán kính) hoặc để trống cả ba.",
+    "geoRadiusInvalid": "Bán kính phải là số nguyên từ 10 mét trở lên."
   },
   "orgMemberProfile": {
     "metaTitle": "Hồ sơ nhân sự",
@@ -1826,7 +1835,10 @@
     "policyBlock": "Chặn, không cho chấm",
     "policySave": "Lưu",
     "policySaved": "Đã lưu",
-    "requireQrLabel": "Yêu cầu quét QR khi vào–tan ca (chấm hộ không cần)"
+    "requireQrLabel": "Yêu cầu quét QR khi vào–tan ca (chấm hộ không cần)",
+    "geoUnavailable": "Trình duyệt này không hỗ trợ định vị — dùng ứng dụng di động để chấm ca này.",
+    "geoDenied": "Ca này cần vị trí: cho phép trang truy cập Vị trí trong thanh địa chỉ rồi bấm lại.",
+    "requireLocationLabel": "Yêu cầu vị trí khi vào–tan ca"
   },
   "orgPeriodLock": {
     "title": "Chốt sổ kỳ",
