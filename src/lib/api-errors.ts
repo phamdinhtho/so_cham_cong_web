@@ -137,6 +137,8 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // web không có camera flow (REQ-5), câu chung chung sẽ làm người ta đi tìm
   // một nút quét không tồn tại trên trang này.
   'ORG_018', // ca yêu cầu quét QR — thiếu hoặc sai mã
+  // org_shift_schedule — xếp trùng đúng (người, ca, ngày). Cùng họ 409.
+  'ORG_019',
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".

@@ -64,7 +64,8 @@
     "ORG_016": "This entry was already handled — the list has been refreshed.",
     "ORG_017": "This period still has entries awaiting approval — handle them before closing.",
     "WEB_ORG_REASON_REQUIRED": "A reason is required to reject — an uncounted entry needs an explanation.",
-    "ORG_018": "This shift requires scanning the QR code at the workplace — use the mobile app; this shift cannot be clocked from the web."
+    "ORG_018": "This shift requires scanning the QR code at the workplace — use the mobile app; this shift cannot be clocked from the web.",
+    "ORG_019": "This shift is already assigned to them on this day — two different shifts on the same day are still allowed."
   },
   "auth": {
     "shared": {
@@ -1599,7 +1600,9 @@
     "approvalRejectReasonLabel": "Rejection reason",
     "approvalRejectReasonRequired": "A reason is required to reject",
     "attendanceRejected": "Rejected",
-    "attendanceUnknownMember": "No longer in the organization"
+    "attendanceUnknownMember": "No longer in the organization",
+    "shiftReconcile": "Shifts this period: {scheduled} person-days · Worked {worked} · Absent {absent} · Unplanned {unplanned}",
+    "shiftsLink": "Shift schedule"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -1852,5 +1855,25 @@
     "scanHint": "Employees open the Sổ Chấm Công app, tap Clock in / Clock out, then scan this code.",
     "rotate": "Rotate code (old code dies immediately)",
     "rotateConfirm": "Rotate the code? The code currently displayed everywhere becomes invalid immediately — use this if you suspect it was photographed or leaked."
+  },
+  "orgShifts": {
+    "metaTitle": "Shift schedule",
+    "title": "Shift schedule",
+    "subtitle": "Who works which shift on which day — plan ahead; clocking in still has to happen for real.",
+    "noOrg": "This account does not belong to any organization.",
+    "weekNav": "Change week",
+    "prevWeek": "Previous week",
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "copyWeek": "Copy last week",
+    "copyConfirm": "Copy every assigned shift from the week starting {from} to the week starting {to}? Existing cells are kept, not duplicated.",
+    "copyResult": "Copied {copied} shifts, skipped {skipped}.",
+    "memberCol": "Member",
+    "pickShift": "Pick a shift…",
+    "assign": "Assign shift",
+    "remove": "Remove this shift",
+    "empty": "No shifts assigned this week.",
+    "memberScopeHint": "You are viewing your own shifts — the full team schedule is visible to managing roles.",
+    "refresh": "Reload"
   }
 }

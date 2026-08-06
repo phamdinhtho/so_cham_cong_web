@@ -218,3 +218,15 @@
   color: var(--brand);
   font-weight: 600;
 }
+
+/* O7 — dải đối chiếu kế hoạch vs thực tế ngay trên bảng công. */
+.shiftReconcile {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-block: 0.75rem 0.25rem;
+}
+
+.shiftReconcile a {
+  color: inherit;
+  text-decoration: underline;
+}

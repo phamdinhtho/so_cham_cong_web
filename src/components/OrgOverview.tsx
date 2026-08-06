@@ -5,6 +5,7 @@ import {
   // TRONG `OrgTimesheetMatrix`/`OrgMyEntriesList`. Một điều kiện tiền ở hai chỗ là
   // cách chắc nhất để hai chỗ lệch nhau — và bên lệch sẽ là bên lộ tiền.
   canManageMembers,
+  canWriteEntries,
   computeHeadcount,
   computeOrgAlerts,
   isOwner,
@@ -12,6 +13,7 @@ import {
   type OrgRole,
   type Organization,
 } from '@/lib/org'
+import type { ShiftReconcile } from '@/lib/org-shifts'
 import { approvalModeLabelKey, effectiveApprovalMode } from '@/lib/org-approval'
 import type { PeriodLock } from '@/lib/org-period-lock'
 import type { OrgWorkType } from '@/lib/org-catalog'
@@ -60,6 +62,7 @@ export async function OrgOverview({
   workplaceOptions,
   selectedWorkplace,
   anchorForLinks,
+  shiftStats,
   orgWorkTypes,
   memberRates,
   absences,
@@ -98,6 +101,12 @@ export async function OrgOverview({
    * theo"*).
    */
   anchorForLinks: string
+  /**
+   * Đối chiếu kế hoạch vs thực tế của kỳ (O7 REQ-4) — tính ở `overview/page.tsx`
+   * trên `entries` CHƯA lọc công trình. `null` = kỳ không xếp ca nào ⇒ ẩn dải
+   * (đội chưa dùng tính năng thì 0/0/0/0 là nhiễu).
+   */
+  shiftStats: ShiftReconcile | null
   orgWorkTypes: OrgWorkType[]
   /**
    * Đơn giá riêng theo người. **Rỗng với Quản lý** — backend trả 403 cho họ ở
@@ -258,6 +267,29 @@ export async function OrgOverview({
             anchor={anchorForLinks}
           />
 
+          {/*
+            O7 REQ-4 — dải đối chiếu kế hoạch vs thực tế, NGAY TRÊN bảng công:
+            "vắng"/"phát sinh" là ngữ cảnh để đọc các con số bên dưới. Mọi vai
+            thấy (REQ-4.2 — bốn số này không phải tiền); link Xếp ca chỉ cho
+            vai được xếp.
+          */}
+          {shiftStats && (
+            <p className={s.shiftReconcile}>
+              {t('shiftReconcile', {
+                scheduled: shiftStats.scheduled,
+                worked: shiftStats.worked,
+                absent: shiftStats.absent,
+                unplanned: shiftStats.unplanned,
+              })}
+              {canWriteEntries(role) && (
+                <>
+                  {' · '}
+                  <Link href={`/org/shifts?week=${anchorForLinks}`}>{t('shiftsLink')}</Link>
+                </>
+              )}
+            </p>
+          )}
+
           <OrgTimesheetMatrix
             locale={locale}
             role={role}
@@ -279,6 +311,14 @@ export async function OrgOverview({
             <Link className={s.action} href="/org">
               {t('dashboardGoTeam')}
             </Link>
+            {/* O7 — lối vào bảng xếp ca tuần, luôn hiện với vai được xếp (kể
+                cả khi kỳ chưa có ca nào — nút biến mất thì không ai tìm ra
+                đường vào tính năng, bài học nút Duyệt công bên app). */}
+            {canWriteEntries(role) && (
+              <Link className={s.actionGhost} href={`/org/shifts?week=${anchorForLinks}`}>
+                {t('shiftsLink')}
+              </Link>
+            )}
             {isOwner(role) && (
               <Link className={s.actionGhost} href="/org">
                 {t('dashboardGoSettings')}

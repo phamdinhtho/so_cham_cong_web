@@ -6,8 +6,9 @@ import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
+import { shiftReconcile, type ShiftAssignment } from '@/lib/org-shifts'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
- import {
+import {
   filterEntriesByWorkplace,
   workplaceFilterOptions,
   type OrgWorkplace,
@@ -332,7 +333,7 @@ async function OrgOverviewSection({
    * `apiFetch` trực tiếp — **không qua BFF**: BFF chỉ dành cho auth + endpoint tổng
    * hợp, còn Server Component đọc thì gọi thẳng (`docs/api-integration.md`).
    */
-  const [entries, orgWorkTypes, memberRates, absences, workplaces, periodLock] = await requireSession(locale, () =>
+  const [entries, orgWorkTypes, memberRates, absences, workplaces, shiftAssignments, periodLock] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -359,6 +360,14 @@ async function OrgOverviewSection({
        * đọc được (REQ-1.2).
        */
       apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
+      /*
+       * O7 — ca xếp của kỳ, cho dải đối chiếu kế hoạch vs thực tế. `.catch(() => [])`
+       * cùng lý do với `periodLock` ngay dưới: backend chưa deploy endpoint này thì
+       * dải chỉ vắng mặt, không được kéo sập cả trang tổng quan.
+       */
+      apiFetch<ShiftAssignment[]>(
+        `/shift-assignments?scope=org&from=${span.start}&to=${span.end}`,
+      ).catch(() => [] as ShiftAssignment[]),
       /*
        * ════════════════════════════════════════════════════════════════════════
        * O5b — trạng thái **khoá sổ** của kỳ đang xem. Lời gọi thứ **SÁU**.
@@ -396,6 +405,23 @@ async function OrgOverviewSection({
   const filterOptions = workplaces.length > 0 ? workplaceFilterOptions(workplaces, entries) : []
   const visibleEntries = filterEntriesByWorkplace(entries, selectedWorkplace)
 
+  /*
+   * O7 REQ-4 — đối chiếu theo ngày-người. Trên `entries` ĐẦY ĐỦ, không phải
+   * `visibleEntries`: kế hoạch không biết gì về bộ lọc công trình, đối chiếu
+   * qua dữ liệu đã lọc sẽ đếm "vắng" oan người làm ở công trình khác.
+   * `rejected` bị loại — công bị từ chối không phải là có đến làm.
+   * `null` khi kỳ không xếp ca nào: đội chưa dùng tính năng thì 0/0/0/0 là nhiễu.
+   */
+  const shiftStats =
+    shiftAssignments.length > 0
+      ? shiftReconcile(
+          shiftAssignments.map((a) => ({ memberId: a.member_id, date: a.date })),
+          entries
+            .filter((e) => e.status !== 'rejected' && e.member_id != null)
+            .map((e) => ({ memberId: e.member_id as string, date: e.date })),
+        )
+      : null
+
   return (
     <OrgOverview
       locale={locale}
@@ -410,6 +436,7 @@ async function OrgOverviewSection({
       workplaceOptions={filterOptions}
       selectedWorkplace={selectedWorkplace}
       anchorForLinks={span.start}
+      shiftStats={shiftStats}
       orgWorkTypes={orgWorkTypes}
       memberRates={memberRates}
       absences={absences}

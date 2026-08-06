@@ -64,7 +64,8 @@
     "ORG_016": "Bản ghi này đã được xử lý rồi — danh sách vừa được tải lại.",
     "ORG_017": "Kỳ này còn bản ghi chờ duyệt — xử lý hết trước khi chốt sổ.",
     "WEB_ORG_REASON_REQUIRED": "Phải nhập lý do từ chối — công của một người không được tính thì phải có lời giải thích.",
-    "ORG_018": "Ca này yêu cầu quét mã QR tại chỗ làm — dùng ứng dụng di động để quét, trang web không chấm được ca này."
+    "ORG_018": "Ca này yêu cầu quét mã QR tại chỗ làm — dùng ứng dụng di động để quét, trang web không chấm được ca này.",
+    "ORG_019": "Ca này đã được xếp cho nhân sự trong ngày — hai ca khác nhau cùng ngày vẫn xếp được."
   },
   "auth": {
     "shared": {
@@ -1599,7 +1600,9 @@
     "approvalRejectReasonLabel": "Lý do từ chối",
     "approvalRejectReasonRequired": "Phải nhập lý do từ chối",
     "attendanceRejected": "Đã từ chối",
-    "attendanceUnknownMember": "Nhân sự không còn trong tổ chức"
+    "attendanceUnknownMember": "Nhân sự không còn trong tổ chức",
+    "shiftReconcile": "Xếp ca kỳ này: {scheduled} ngày-người · Đã chấm {worked} · Vắng {absent} · Phát sinh {unplanned}",
+    "shiftsLink": "Xếp ca"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
@@ -1852,5 +1855,25 @@
     "scanHint": "Nhân viên mở ứng dụng Sổ Chấm Công, bấm Vào ca / Tan ca rồi quét mã này.",
     "rotate": "Đổi mã (mã cũ vô hiệu ngay)",
     "rotateConfirm": "Đổi mã? Mã đang hiển thị ở mọi nơi sẽ vô hiệu ngay lập tức — dùng khi nghi mã bị chụp lại hoặc lộ ra ngoài."
+  },
+  "orgShifts": {
+    "metaTitle": "Xếp ca",
+    "title": "Xếp ca",
+    "subtitle": "Ai làm ca nào ngày nào — xếp trước, chấm công vẫn phải diễn ra thật.",
+    "noOrg": "Tài khoản chưa thuộc tổ chức nào.",
+    "weekNav": "Chuyển tuần",
+    "prevWeek": "Tuần trước",
+    "thisWeek": "Tuần này",
+    "nextWeek": "Tuần sau",
+    "copyWeek": "Chép tuần trước",
+    "copyConfirm": "Chép mọi ca đã xếp của tuần bắt đầu {from} sang tuần bắt đầu {to}? Ô đã có sẽ được giữ nguyên, không nhân đôi.",
+    "copyResult": "Đã chép {copied} ca, bỏ qua {skipped}.",
+    "memberCol": "Nhân sự",
+    "pickShift": "Chọn ca…",
+    "assign": "Xếp ca",
+    "remove": "Bỏ ca này",
+    "empty": "Chưa có ca nào trong tuần này.",
+    "memberScopeHint": "Bạn đang xem ca của chính mình — lịch cả đội chỉ vai quản lý thấy.",
+    "refresh": "Tải lại"
   }
 }

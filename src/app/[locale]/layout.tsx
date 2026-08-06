@@ -189,6 +189,9 @@ export default async function LocaleLayout({
     // org_qr_clock — `OrgQrDisplay` (màn hiện mã trên tablet) cần nội suy
     // runtime ({seconds} đếm ngược). ~8 key ngắn, chi phí payload không đáng kể.
     orgQr: messages.orgQr,
+    // org_shift_schedule — `OrgShiftMatrix` (bảng xếp ca tuần) cần nội suy
+    // runtime ({copied}/{skipped} của kết quả chép tuần). ~18 key ngắn.
+    orgShifts: messages.orgShifts,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
