@@ -153,6 +153,8 @@ export interface OrgMember {
   display_name: string
   /** O24 — người này có PIN kiosk (kiosk sẽ hỏi trước khi chấm). `?` vì deploy. */
   has_kiosk_pin?: boolean
+  /** O6b — đã gắn thiết bị tin cậy (TOFU); Chủ reset được. `?` vì deploy. */
+  has_trusted_device?: boolean
   phone_number: string | null
   note: string | null
   role: OrgRole

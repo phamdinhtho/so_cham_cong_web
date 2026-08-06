@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { clockIn, clockOut, deleteOrgEntry } from './org-entry-actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
+import { getWebDeviceId } from '@/lib/device'
 import s from './OrgClockCard.module.css'
 
 /**
@@ -112,7 +113,7 @@ export function OrgClockCard({
         geo = await getGeo()
         if (!geo) return
       }
-      const r = await clockIn(workTypeId, null, geo)
+      const r = await clockIn(workTypeId, null, geo, getWebDeviceId())
       if (!r.ok) fail(r.errorCode, r.details)
     })
   }
@@ -126,7 +127,7 @@ export function OrgClockCard({
         geo = await getGeo()
         if (!geo) return
       }
-      const r = await clockOut(openShift.id, geo)
+      const r = await clockOut(openShift.id, geo, getWebDeviceId())
       if (!r.ok) fail(r.errorCode, r.details)
     })
   }

@@ -240,6 +240,8 @@ export async function clockIn(
    *  phát hiện mock nên `location_mocked` luôn `false` — lớp bán kính + người
    *  duyệt xử phần còn lại (REQ-5). */
   geo?: { lat: number; lng: number; accuracy_m: number } | null,
+  /** O6b — UUID trình duyệt (lib/device.ts); máy lạ → server treo chờ duyệt. */
+  deviceId?: string | null,
 ): Promise<ClockActionResult> {
   try {
     await apiFetch(`/entries/clock-in?${ORG_SCOPE}`, {
@@ -248,6 +250,7 @@ export async function clockIn(
         work_type_id: workTypeId,
         ...(workplaceId ? { workplace_id: workplaceId } : {}),
         ...(geo ? { ...geo, location_mocked: false } : {}),
+        ...(deviceId ? { device_id: deviceId } : {}),
       },
     })
     revalidateAttendance()
@@ -261,11 +264,15 @@ export async function clockIn(
 export async function clockOut(
   entryId: string,
   geo?: { lat: number; lng: number; accuracy_m: number } | null,
+  deviceId?: string | null,
 ): Promise<ClockActionResult> {
   try {
     await apiFetch(`/entries/${entryId}/clock-out?${ORG_SCOPE}`, {
       method: 'POST',
-      body: geo ? { ...geo, location_mocked: false } : {},
+      body: {
+        ...(geo ? { ...geo, location_mocked: false } : {}),
+        ...(deviceId ? { device_id: deviceId } : {}),
+      },
     })
     revalidateAttendance()
     return { ok: true }

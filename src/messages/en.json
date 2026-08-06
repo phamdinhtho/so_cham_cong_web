@@ -1937,6 +1937,8 @@
     "pinLabel": "Kiosk PIN",
     "pinEmpty": "not set",
     "pinSet": "Set PIN",
-    "pinClear": "Clear PIN"
+    "pinClear": "Clear PIN",
+    "deviceLabel": "Trusted device",
+    "deviceReset": "Reset (next clock-in binds the new device)"
   }
 }

@@ -10,7 +10,7 @@ import {
   type ActionResult,
 } from '../actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
-import { setKioskPin } from '../kiosk-actions'
+import { resetTrustedDevice, setKioskPin } from '../kiosk-actions'
 import { assignableRoles, canManageMembers, isOwner, type OrgMember, type OrgRole } from '@/lib/org'
 import s from './profile.module.css'
 
@@ -207,6 +207,22 @@ export function MemberActionControls({
               {tKiosk('pinClear')}
             </button>
           ) : null}
+        </label>
+      ) : null}
+
+      {/* O6b REQ-2 — thiết bị tin cậy: chỉ Chủ; chỉ hiện khi đã gắn. Reset →
+          lần tự chấm sau của người đó gắn máy mới (TOFU). */}
+      {owner && member.has_trusted_device ? (
+        <label className={s.actionField}>
+          {tKiosk('deviceLabel')}
+          <button
+            type="button"
+            className={s.actionBtn}
+            disabled={pending}
+            onClick={() => run(() => resetTrustedDevice(member.id))}
+          >
+            {tKiosk('deviceReset')}
+          </button>
         </label>
       ) : null}
 

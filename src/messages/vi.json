@@ -1937,6 +1937,8 @@
     "pinLabel": "PIN kiosk",
     "pinEmpty": "chưa đặt",
     "pinSet": "Đặt PIN",
-    "pinClear": "Xoá PIN"
+    "pinClear": "Xoá PIN",
+    "deviceLabel": "Thiết bị tin cậy",
+    "deviceReset": "Đặt lại (lần chấm sau gắn máy mới)"
   }
 }

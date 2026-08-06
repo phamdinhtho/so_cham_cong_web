@@ -55,3 +55,16 @@ export async function setKioskPin(
     return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
   }
 }
+
+/** O6b REQ-2 — đặt lại thiết bị tin cậy (xoá → lần tự chấm sau gắn máy mới). */
+export async function resetTrustedDevice(
+  memberId: string,
+): Promise<{ ok: boolean; errorCode?: string }> {
+  try {
+    await apiFetch(`/organizations/members/${memberId}/trusted-device`, { method: 'DELETE' })
+    revalidatePath('/[locale]/org', 'page')
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
