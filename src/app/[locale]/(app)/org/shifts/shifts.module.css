@@ -155,3 +155,36 @@
   cursor: pointer;
   text-decoration: underline;
 }
+
+/* Vong 2 — hang "Ca dang mo" tren cac hang nhan su. */
+.openingRow {
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+}
+
+.openingLabel {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  color: inherit;
+}
+
+.registerBtn {
+  font: inherit;
+  font-size: 0.74rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--brand, #0a7);
+  font-weight: 600;
+  padding: 0 0.2rem;
+}
+
+.fullTag {
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 0 0.2rem;
+}

@@ -65,7 +65,10 @@
     "ORG_017": "This period still has entries awaiting approval — handle them before closing.",
     "WEB_ORG_REASON_REQUIRED": "A reason is required to reject — an uncounted entry needs an explanation.",
     "ORG_018": "This shift requires scanning the QR code at the workplace — use the mobile app; this shift cannot be clocked from the web.",
-    "ORG_019": "This shift is already assigned to them on this day — two different shifts on the same day are still allowed."
+    "ORG_019": "This shift is already assigned to them on this day — two different shifts on the same day are still allowed.",
+    "ORG_020": "This shift is already open for that day — edit the slot count instead.",
+    "ORG_021": "This opening is already full.",
+    "WEB_SHIFT_CAPACITY_INVALID": "Slots must be a whole number of at least 1."
   },
   "auth": {
     "shared": {
@@ -1874,6 +1877,14 @@
     "remove": "Remove this shift",
     "empty": "No shifts assigned this week.",
     "memberScopeHint": "You are viewing your own shifts — the full team schedule is visible to managing roles.",
-    "refresh": "Reload"
+    "refresh": "Reload",
+    "openingsRow": "Open shifts",
+    "openShift": "Open a shift for sign-ups",
+    "capacityPrompt": "Slots (at least 1):",
+    "editCapacity": "Edit slots",
+    "closeOpening": "Close sign-ups — registered people keep their shift",
+    "register": "Sign up",
+    "withdraw": "Withdraw",
+    "full": "Full"
   }
 }

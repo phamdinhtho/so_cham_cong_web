@@ -4,7 +4,12 @@ import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
 import { canWriteEntries, type OrgMember, type OrgMembership } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
-import { mondayOf, weekDates, type ShiftAssignment } from '@/lib/org-shifts'
+import {
+  mondayOf,
+  weekDates,
+  type ShiftAssignment,
+  type ShiftOpening,
+} from '@/lib/org-shifts'
 import { OrgShiftMatrix } from './OrgShiftMatrix'
 import s from './shifts.module.css'
 
@@ -55,13 +60,17 @@ export default async function OrgShiftsPage({
   const weekStart = mondayOf(week && /^\d{4}-\d{2}-\d{2}$/.test(week) ? week : todayIso())
   const days = weekDates(weekStart)
 
-  const [members, workTypes, assignments] = await Promise.all([
+  const [members, workTypes, assignments, openings] = await Promise.all([
     requireSession(locale, () => apiFetch<OrgMember[]>('/organizations/members')),
     requireSession(locale, () => apiFetch<OrgWorkType[]>(`/work-types?scope=org`)),
     requireSession(locale, () =>
       apiFetch<ShiftAssignment[]>(
         `/shift-assignments?scope=org&from=${days[0]}&to=${days[6]}`,
       ),
+    ),
+    // Vòng 2 (REQ-8) — suất mở, mọi vai đọc nguyên vẹn.
+    requireSession(locale, () =>
+      apiFetch<ShiftOpening[]>(`/shift-openings?scope=org&from=${days[0]}&to=${days[6]}`),
     ),
   ])
 
@@ -74,8 +83,10 @@ export default async function OrgShiftsPage({
         members={members.filter((m) => m.status === 'ACTIVE')}
         workTypes={workTypes}
         assignments={assignments}
+        openings={openings}
         canWrite={canWriteEntries(membership.role)}
         viewerRole={membership.role}
+        myMemberId={membership.member_id ?? null}
       />
     </div>
   )

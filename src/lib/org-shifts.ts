@@ -20,6 +20,21 @@ export interface ShiftAssignment {
 }
 
 /**
+ * Một SUẤT CA MỞ cho nhân viên tự đăng ký (vòng 2, REQ-6) — nguyên văn
+ * `GET /shift-openings?scope=org`. `registered_count` do server đếm: gồm
+ * MỌI ca xếp của (ca, ngày), kể cả xếp tay; `>= capacity` = không nhận thêm.
+ */
+export interface ShiftOpening {
+  id: string
+  work_type_id: string
+  /** `yyyy-MM-dd`. */
+  date: string
+  capacity: number
+  registered_count: number
+  note: string | null
+}
+
+/**
  * Bốn con số đối chiếu của một kỳ, đơn vị **ngày-người** (REQ-4.1 đã chốt):
  * một người xếp ca sáng nhưng chấm ca tối vẫn là "có đến làm" — đếm theo
  * từng-ca sẽ ra họ vừa vắng vừa phát sinh trong cùng một ngày.

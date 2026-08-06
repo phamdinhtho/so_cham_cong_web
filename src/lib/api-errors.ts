@@ -139,6 +139,11 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_018', // ca yêu cầu quét QR — thiếu hoặc sai mã
   // org_shift_schedule — xếp trùng đúng (người, ca, ngày). Cùng họ 409.
   'ORG_019',
+  // vòng 2 — suất ca mở: mở trùng (ca, ngày) · suất đã đủ người.
+  'ORG_020',
+  'ORG_021',
+  // lỗi CLIENT của form số chỗ (chặn trước khi gửi) — không phải mã backend.
+  'WEB_SHIFT_CAPACITY_INVALID',
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".

@@ -65,7 +65,10 @@
     "ORG_017": "Kỳ này còn bản ghi chờ duyệt — xử lý hết trước khi chốt sổ.",
     "WEB_ORG_REASON_REQUIRED": "Phải nhập lý do từ chối — công của một người không được tính thì phải có lời giải thích.",
     "ORG_018": "Ca này yêu cầu quét mã QR tại chỗ làm — dùng ứng dụng di động để quét, trang web không chấm được ca này.",
-    "ORG_019": "Ca này đã được xếp cho nhân sự trong ngày — hai ca khác nhau cùng ngày vẫn xếp được."
+    "ORG_019": "Ca này đã được xếp cho nhân sự trong ngày — hai ca khác nhau cùng ngày vẫn xếp được.",
+    "ORG_020": "Ca này của ngày đó đã mở đăng ký rồi — sửa số chỗ thay vì mở lại.",
+    "ORG_021": "Suất này đã đủ người.",
+    "WEB_SHIFT_CAPACITY_INVALID": "Số chỗ phải là số nguyên từ 1 trở lên."
   },
   "auth": {
     "shared": {
@@ -1874,6 +1877,14 @@
     "remove": "Bỏ ca này",
     "empty": "Chưa có ca nào trong tuần này.",
     "memberScopeHint": "Bạn đang xem ca của chính mình — lịch cả đội chỉ vai quản lý thấy.",
-    "refresh": "Tải lại"
+    "refresh": "Tải lại",
+    "openingsRow": "Ca đang mở",
+    "openShift": "Mở ca cho nhân viên đăng ký",
+    "capacityPrompt": "Số chỗ (từ 1 trở lên):",
+    "editCapacity": "Sửa số chỗ",
+    "closeOpening": "Đóng suất — người đã đăng ký giữ ca",
+    "register": "Đăng ký",
+    "withdraw": "Rút",
+    "full": "Hết chỗ"
   }
 }

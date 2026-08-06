@@ -7,8 +7,21 @@ import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { cssColor } from '@/lib/entity-colors'
 import type { OrgMember, OrgRole } from '@/lib/org'
 import { argbToNumber, type OrgWorkType } from '@/lib/org-catalog'
-import { addDays, weekDates, type ShiftAssignment } from '@/lib/org-shifts'
-import { copyWeek, createShiftAssignment, deleteShiftAssignment } from './shift-actions'
+import {
+  addDays,
+  weekDates,
+  type ShiftAssignment,
+  type ShiftOpening,
+} from '@/lib/org-shifts'
+import {
+  copyWeek,
+  createShiftAssignment,
+  createShiftOpening,
+  deleteShiftAssignment,
+  deleteShiftOpening,
+  registerShift,
+  updateShiftOpening,
+} from './shift-actions'
 import s from './shifts.module.css'
 
 /**
@@ -27,15 +40,21 @@ export function OrgShiftMatrix({
   members,
   workTypes,
   assignments,
+  openings,
   canWrite,
   viewerRole,
+  myMemberId,
 }: {
   weekStart: string
   members: OrgMember[]
   workTypes: OrgWorkType[]
   assignments: ShiftAssignment[]
+  /** Vòng 2 (REQ-6 → 8) — suất ca mở của tuần; mọi vai thấy nguyên vẹn. */
+  openings: ShiftOpening[]
   canWrite: boolean
   viewerRole: OrgRole
+  /** `organization_members.id` của người xem — cho nút Đăng ký/Rút. */
+  myMemberId: string | null
 }) {
   const t = useTranslations('orgShifts')
   const tErrors = useTranslations('errors')
@@ -61,6 +80,56 @@ export function OrgShiftMatrix({
     const list = byCell.get(key)
     if (list) list.push(a)
     else byCell.set(key, [a])
+  }
+
+  const openingsByDate = new Map<string, ShiftOpening[]>()
+  for (const o of openings) {
+    const list = openingsByDate.get(o.date)
+    if (list) list.push(o)
+    else openingsByDate.set(o.date, [o])
+  }
+
+  /** Ca xếp CỦA MÌNH đúng (ca, ngày) — quyết định nút Đăng ký vs Rút. */
+  function myAssignmentFor(opening: ShiftOpening): ShiftAssignment | undefined {
+    if (!myMemberId) return undefined
+    return assignments.find(
+      (a) =>
+        a.member_id === myMemberId &&
+        a.work_type_id === opening.work_type_id &&
+        a.date === opening.date,
+    )
+  }
+
+  function openingAction(run: () => Promise<{ ok: boolean; errorCode?: string }>) {
+    setErrorKey(null)
+    setNotice(null)
+    startTransition(async () => {
+      const result = await run()
+      if (!result.ok) setErrorKey(errorMessageKeyForCode(result.errorCode))
+    })
+  }
+
+  /** Mở suất cho một ngày: chọn ca qua select, số chỗ qua prompt. */
+  function openShift(date: string, workTypeId: string) {
+    const raw = window.prompt(t('capacityPrompt'), '2')
+    if (raw == null) return
+    const capacity = Number.parseInt(raw, 10)
+    if (!Number.isInteger(capacity) || capacity < 1) {
+      setErrorKey(errorMessageKeyForCode('WEB_SHIFT_CAPACITY_INVALID'))
+      return
+    }
+    openingAction(() => createShiftOpening({ work_type_id: workTypeId, date, capacity }))
+  }
+
+  function editOpening(opening: ShiftOpening) {
+    const raw = window.prompt(t('capacityPrompt'), String(opening.capacity))
+    if (raw == null) return
+    const capacity = Number.parseInt(raw, 10)
+    if (!Number.isInteger(capacity) || capacity < 1) {
+      setErrorKey(errorMessageKeyForCode('WEB_SHIFT_CAPACITY_INVALID'))
+      return
+    }
+    openingAction(() => updateShiftOpening(opening.id, { capacity }))
   }
 
   // Nhân sự trên web vẫn mở được trang (đọc ca của mình) — nhưng bảng đầy
@@ -160,6 +229,121 @@ export function OrgShiftMatrix({
             </tr>
           </thead>
           <tbody>
+            {/*
+              Vòng 2 (REQ-6 → 8) — hàng "Ca đang mở" TRÊN các hàng nhân sự:
+              suất thuộc về NGÀY, không thuộc ai. Mọi vai thấy + Đăng ký/Rút;
+              mở/sửa chỗ/đóng chỉ vai được ghi.
+            */}
+            <tr className={s.openingRow}>
+              <td className={s.nameCol}>{t('openingsRow')}</td>
+              {days.map((date) => {
+                const dayOpenings = openingsByDate.get(date) ?? []
+                const openedIds = new Set(dayOpenings.map((o) => o.work_type_id))
+                const openable = activeWorkTypes.filter((w) => !openedIds.has(w.id))
+                const addKey = `open|${date}`
+                return (
+                  <td key={date} className={s.cell}>
+                    {dayOpenings.map((opening) => {
+                      const wt = workTypesById.get(opening.work_type_id)
+                      const mine = myAssignmentFor(opening)
+                      const full = opening.registered_count >= opening.capacity
+                      return (
+                        <span
+                          key={opening.id}
+                          className={s.chip}
+                          style={{
+                            borderColor: wt ? cssColor(argbToNumber(wt.color_value)) : undefined,
+                          }}
+                        >
+                          {canWrite ? (
+                            <button
+                              type="button"
+                              className={s.openingLabel}
+                              title={t('editCapacity')}
+                              onClick={() => editOpening(opening)}
+                            >
+                              {wt?.name ?? '?'} {opening.registered_count}/{opening.capacity}
+                            </button>
+                          ) : (
+                            <>
+                              {wt?.name ?? '?'} {opening.registered_count}/{opening.capacity}
+                            </>
+                          )}
+                          {mine ? (
+                            <button
+                              type="button"
+                              className={s.registerBtn}
+                              onClick={() =>
+                                openingAction(() => deleteShiftAssignment(mine.id))
+                              }
+                            >
+                              {t('withdraw')}
+                            </button>
+                          ) : full ? (
+                            <span className={s.fullTag}>{t('full')}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className={s.registerBtn}
+                              onClick={() => openingAction(() => registerShift(opening.id))}
+                            >
+                              {t('register')}
+                            </button>
+                          )}
+                          {canWrite && (
+                            <button
+                              type="button"
+                              aria-label={t('closeOpening')}
+                              title={t('closeOpening')}
+                              onClick={() =>
+                                openingAction(() => deleteShiftOpening(opening.id))
+                              }
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
+                      )
+                    })}
+                    {canWrite &&
+                      openable.length > 0 &&
+                      (adding === addKey ? (
+                        <select
+                          className={s.picker}
+                          autoFocus
+                          defaultValue=""
+                          onBlur={() => setAdding(null)}
+                          onChange={(event) => {
+                            if (event.target.value) {
+                              setAdding(null)
+                              openShift(date, event.target.value)
+                            }
+                          }}
+                        >
+                          <option value="" disabled>
+                            {t('pickShift')}
+                          </option>
+                          {openable.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.add}
+                          aria-label={t('openShift')}
+                          title={t('openShift')}
+                          onClick={() => setAdding(addKey)}
+                        >
+                          ＋
+                        </button>
+                      ))}
+                  </td>
+                )
+              })}
+            </tr>
             {visibleMembers.map((member) => (
               <tr key={member.id}>
                 <td className={s.nameCol}>{member.display_name}</td>

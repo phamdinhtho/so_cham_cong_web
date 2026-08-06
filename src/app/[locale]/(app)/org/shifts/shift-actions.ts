@@ -59,6 +59,60 @@ export async function deleteShiftAssignment(id: string): Promise<ShiftActionResu
   }
 }
 
+// ── Vòng 2 — suất ca mở + tự đăng ký (REQ-6 → 8) ─────────────────────────
+
+export async function createShiftOpening(input: {
+  work_type_id: string
+  date: string
+  capacity: number
+}): Promise<ShiftActionResult> {
+  try {
+    await apiFetch('/shift-openings?scope=org', { method: 'POST', body: input })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+export async function updateShiftOpening(
+  id: string,
+  input: { capacity: number },
+): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-openings/${id}?scope=org`, { method: 'PUT', body: input })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** Đóng suất — KHÔNG đụng người đã đăng ký (REQ-6). */
+export async function deleteShiftOpening(id: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-openings/${id}?scope=org`, { method: 'DELETE' })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** REQ-7 — tự đăng ký, luôn cho CHÍNH MÌNH (server tự lấy membership). */
+export async function registerShift(openingId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch('/shift-assignments/register?scope=org', {
+      method: 'POST',
+      body: { opening_id: openingId },
+    })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
 /** REQ-2 — ô đích đã có bị bỏ qua, trả về số đã chép/bỏ để UI nói đúng. */
 export async function copyWeek(input: {
   source_week_start: string
