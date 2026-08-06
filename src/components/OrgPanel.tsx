@@ -86,6 +86,8 @@ export function OrgPanel({
   const [newName, setNewName] = useState('')
   const [newPhone, setNewPhone] = useState('')
   const [newNote, setNewNote] = useState('')
+  /** O26 REQ-1 — nhãn thời vụ cho người sắp thêm. */
+  const [newSeasonal, setNewSeasonal] = useState(false)
 
   const [datesFor, setDatesFor] = useState<string | null>(null)
   const [joinedAt, setJoinedAt] = useState('')
@@ -263,6 +265,16 @@ export function OrgPanel({
                 />
               </label>
             </div>
+            {/* O26 REQ-1 — thợ làm 3 ngày rồi đi: khai tên là đủ, và sau 30
+                ngày không công thì tự rời danh sách chấm mới (lịch sử giữ). */}
+            <label>
+              <input
+                type="checkbox"
+                checked={newSeasonal}
+                onChange={(e) => setNewSeasonal(e.target.checked)}
+              />{' '}
+              {t('addSeasonalLabel')}
+            </label>
             <button
               type="button"
               className={s.primary}
@@ -275,11 +287,13 @@ export function OrgPanel({
                       display_name: newName,
                       phone_number: newPhone,
                       note: newNote,
+                      is_seasonal: newSeasonal,
                     }),
                   () => {
                     setNewName('')
                     setNewPhone('')
                     setNewNote('')
+                    setNewSeasonal(false)
                     setAddOpen(false)
                   },
                 )
@@ -340,6 +354,20 @@ export function OrgPanel({
                           của họ phụ thuộc việc ai đó nhớ chấm.
                         */}
                         {!m.has_account && <em className={s.tagManaged}>{t('tagManaged')}</em>}
+                        {/*
+                          O26 REQ-1/REQ-2 — nhãn thời vụ, và nếu server đã phán
+                          "nghỉ dài" thì nói luôn ngày công gần nhất. Người đọc
+                          bảng cần biết vì sao một cái tên có ở đây mà không có
+                          trong danh sách chấm hôm nay.
+                        */}
+                        {m.is_seasonal && <em className={s.tagManaged}>{t('tagSeasonal')}</em>}
+                        {m.is_dormant && (
+                          <em className={s.tagManaged}>
+                            {m.last_entry_date
+                              ? t('tagDormantSince', { date: m.last_entry_date })
+                              : t('tagDormantNever')}
+                          </em>
+                        )}
                         {m.phone_number && <span>{m.phone_number}</span>}
                         {m.note && <span className={s.note}>{m.note}</span>}
                       </span>

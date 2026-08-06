@@ -87,6 +87,8 @@ export async function addManagedMember(input: {
   display_name: string
   phone_number?: string
   note?: string
+  /** O26 REQ-1 — nhãn thời vụ (mặc định false = nhân sự thường xuyên). */
+  is_seasonal?: boolean
 }): Promise<ActionResult> {
   const display_name = input.display_name.trim()
   if (!display_name) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED }
@@ -99,6 +101,7 @@ export async function addManagedMember(input: {
         // chuỗi rỗng, nên `''` sẽ được lưu thành một số điện thoại rỗng thật.
         ...(input.phone_number?.trim() ? { phone_number: input.phone_number.trim() } : {}),
         ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+        ...(input.is_seasonal ? { is_seasonal: true } : {}),
       },
     })
     revalidateOrg()

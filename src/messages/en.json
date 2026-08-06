@@ -1608,7 +1608,12 @@
     "attendanceRejected": "Rejected",
     "attendanceUnknownMember": "No longer in the organization",
     "shiftReconcile": "Shifts this period: {scheduled} person-days · Worked {worked} · Absent {absent} · Unplanned {unplanned}",
-    "shiftsLink": "Shift schedule"
+    "shiftsLink": "Shift schedule",
+    "addSeasonalLabel": "Seasonal worker (drops off the clock-in list after 30 days without records)",
+    "metricSeasonal": "Seasonal",
+    "tagSeasonal": "Seasonal",
+    "tagDormantSince": "Dormant — last record {date}",
+    "tagDormantNever": "Dormant — no records yet"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

@@ -155,6 +155,12 @@ export interface OrgMember {
   has_kiosk_pin?: boolean
   /** O6b — đã gắn thiết bị tin cậy (TOFU); Chủ reset được. `?` vì deploy. */
   has_trusted_device?: boolean
+  /** O26 — nhãn thời vụ. `?` vì deploy (backend cũ không trả field này). */
+  is_seasonal?: boolean
+  /** O26 REQ-2 — SERVER phán: thời vụ quá 30 ngày không công. */
+  is_dormant?: boolean
+  /** Ngày công gần nhất `yyyy-MM-dd`; `null` = chưa từng có công. */
+  last_entry_date?: string | null
   phone_number: string | null
   note: string | null
   role: OrgRole
@@ -283,6 +289,11 @@ export interface OrgHeadcount {
   byRole: Record<OrgRole, number>
   /** Có `left_at` trong quá khứ — chỉ đếm được khi backend `v2` (xem `OrgMember`). */
   leftCount: number
+  /**
+   * O26 REQ-4 — đếm RIÊNG nhân sự thời vụ: trộn hai nhóm làm sai con số
+   * "số người có công" của O5.
+   */
+  seasonal: number
 }
 
 /**
@@ -299,8 +310,10 @@ export function computeHeadcount(members: OrgMember[], todayIso: string): OrgHea
   let withAccount = 0
   let pendingInvites = 0
   let leftCount = 0
+  let seasonal = 0
 
   for (const m of members) {
+    if (m.is_seasonal) seasonal++
     byRole[m.role] = (byRole[m.role] ?? 0) + 1
     if (m.status === 'ACTIVE') active++
     if (m.is_managed) managed++
@@ -313,6 +326,7 @@ export function computeHeadcount(members: OrgMember[], todayIso: string): OrgHea
 
   return {
     total: members.length,
+    seasonal,
     active,
     inactive: members.length - active,
     managed,

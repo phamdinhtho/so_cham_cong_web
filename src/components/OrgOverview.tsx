@@ -190,6 +190,14 @@ export async function OrgOverview({
               <span className={s.value}>{num.format(counts.pendingInvites)}</span>
               <span className={s.label}>{t('metricPending')}</span>
             </li>
+            {/* O26 REQ-4 — đếm RIÊNG; ẩn khi 0 để đội không dùng thời vụ
+                không phải nhìn một ô luôn bằng 0. */}
+            {counts.seasonal > 0 && (
+              <li>
+                <span className={s.value}>{num.format(counts.seasonal)}</span>
+                <span className={s.label}>{t('metricSeasonal')}</span>
+              </li>
+            )}
           </ul>
 
           {alerts.length > 0 && (

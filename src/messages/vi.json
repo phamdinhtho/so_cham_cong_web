@@ -1608,7 +1608,12 @@
     "attendanceRejected": "Đã từ chối",
     "attendanceUnknownMember": "Nhân sự không còn trong tổ chức",
     "shiftReconcile": "Xếp ca kỳ này: {scheduled} ngày-người · Đã chấm {worked} · Vắng {absent} · Phát sinh {unplanned}",
-    "shiftsLink": "Xếp ca"
+    "shiftsLink": "Xếp ca",
+    "addSeasonalLabel": "Nhân sự thời vụ (tự rời danh sách chấm sau 30 ngày không có công)",
+    "metricSeasonal": "Thời vụ",
+    "tagSeasonal": "Thời vụ",
+    "tagDormantSince": "Nghỉ dài — công gần nhất {date}",
+    "tagDormantNever": "Nghỉ dài — chưa có công nào"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
