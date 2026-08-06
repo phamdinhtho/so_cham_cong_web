@@ -71,7 +71,9 @@
     "WEB_SHIFT_CAPACITY_INVALID": "Slots must be a whole number of at least 1.",
     "ORG_022": "This shift requires sending your location at clock in/out. If the organization has no check-in point coordinates yet, the Owner sets them under Workplaces first.",
     "ORG_023": "The kiosk code is invalid or has been revoked — paste a new code created by the Owner.",
-    "ORG_024": "The kiosk PIN is wrong or missing."
+    "ORG_024": "The kiosk PIN is wrong or missing.",
+    "ORG_025": "You already have a pending report for this day.",
+    "ORG_026": "This report has already been handled — reload to see the result."
   },
   "auth": {
     "shared": {
@@ -1613,7 +1615,28 @@
     "metricSeasonal": "Seasonal",
     "tagSeasonal": "Seasonal",
     "tagDormantSince": "Dormant — last record {date}",
-    "tagDormantNever": "Dormant — no records yet"
+    "tagDormantNever": "Dormant — no records yet",
+    "disputeQueueTitle": "Reported issues ({count})",
+    "disputeResolve": "Resolved",
+    "disputeReject": "Reject",
+    "disputeConfirm": "Confirm",
+    "disputeResolveNoteLabel": "What did you do?",
+    "disputeRejectNoteLabel": "Reason for rejecting",
+    "disputeNoteRequired": "Write a line back to the reporter — it is the only reply they get.",
+    "disputeReport": "Report an issue",
+    "disputeReasonLabel": "What is wrong?",
+    "disputeNoteLabel": "More detail (optional)",
+    "disputeSend": "Send",
+    "disputeStatePending": "Reported — awaiting review",
+    "disputeStateResolved": "Report resolved: {note}",
+    "disputeStateRejected": "Report rejected: {note}",
+    "disputeReason": {
+      "missing_entry": "Missing record",
+      "wrong_work_type": "Wrong work type",
+      "wrong_hours": "Wrong hours",
+      "wrong_date": "Wrong date",
+      "other": "Other"
+    }
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

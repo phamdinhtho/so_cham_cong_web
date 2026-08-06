@@ -71,7 +71,9 @@
     "WEB_SHIFT_CAPACITY_INVALID": "Số chỗ phải là số nguyên từ 1 trở lên.",
     "ORG_022": "Ca này yêu cầu gửi vị trí khi vào–tan ca. Nếu tổ chức chưa khai toạ độ điểm chấm công, Chủ khai ở mục Công trình trước.",
     "ORG_023": "Mã kiosk không hợp lệ hoặc đã bị thu hồi — dán mã mới do Chủ tổ chức tạo.",
-    "ORG_024": "PIN kiosk sai hoặc còn thiếu."
+    "ORG_024": "PIN kiosk sai hoặc còn thiếu.",
+    "ORG_025": "Bạn đã có một báo sai đang chờ xử lý cho ngày này.",
+    "ORG_026": "Báo sai này đã được xử lý rồi — tải lại để xem kết quả."
   },
   "auth": {
     "shared": {
@@ -1613,7 +1615,28 @@
     "metricSeasonal": "Thời vụ",
     "tagSeasonal": "Thời vụ",
     "tagDormantSince": "Nghỉ dài — công gần nhất {date}",
-    "tagDormantNever": "Nghỉ dài — chưa có công nào"
+    "tagDormantNever": "Nghỉ dài — chưa có công nào",
+    "disputeQueueTitle": "Báo sai chờ xử lý ({count})",
+    "disputeResolve": "Đã xử lý",
+    "disputeReject": "Từ chối",
+    "disputeConfirm": "Xác nhận",
+    "disputeResolveNoteLabel": "Đã xử lý thế nào?",
+    "disputeRejectNoteLabel": "Lý do từ chối",
+    "disputeNoteRequired": "Cần ghi một câu cho người báo — đây là thứ duy nhất họ nhận lại.",
+    "disputeReport": "Báo sai",
+    "disputeReasonLabel": "Sai ở đâu?",
+    "disputeNoteLabel": "Mô tả thêm (không bắt buộc)",
+    "disputeSend": "Gửi",
+    "disputeStatePending": "Đã báo sai — đang chờ xử lý",
+    "disputeStateResolved": "Báo sai đã được xử lý: {note}",
+    "disputeStateRejected": "Báo sai bị từ chối: {note}",
+    "disputeReason": {
+      "missing_entry": "Thiếu công",
+      "wrong_work_type": "Sai loại công",
+      "wrong_hours": "Sai giờ",
+      "wrong_date": "Sai ngày",
+      "other": "Khác"
+    }
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",

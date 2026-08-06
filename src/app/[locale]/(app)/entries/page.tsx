@@ -4,9 +4,11 @@ import { Link } from '@/i18n/navigation'
 import { TimesheetPanel } from '@/components/TimesheetPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
+import { canWriteEntries, orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
 import { canApproveEntries, effectiveApprovalMode } from '@/lib/org-approval'
 import { OrgApprovalQueue, type ApprovalQueueItem } from './OrgApprovalQueue'
+import { OrgDisputeQueue } from './OrgDisputeQueue'
+import { pendingDisputes, type EntryDispute } from '@/lib/org-disputes'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -321,6 +323,15 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
       )
     : []
 
+  /*
+   * Lời gọi **thứ chín** — O21. Server tự siết phạm vi theo vai (Nhân sự chỉ
+   * nhận của chính mình), nên **không** rẽ nhánh theo vai ở đây.
+   *
+   * `.catch(() => [])` như đường đọc `period-locks`: backend chưa deploy O21 trả
+   * 404, và một trang `/entries` vỡ vì thiếu một khối phụ là đánh đổi sai.
+   */
+  const disputes = await apiFetch<EntryDispute[]>(`/entry-disputes?scope=org`).catch(() => [])
+
   const memberNameById = new Map(members.map((m) => [m.id, m.display_name]))
   const workTypeNameById = new Map(workTypes.map((w) => [w.id, w.name]))
   const approvalItems: ApprovalQueueItem[] = pendingEntries
@@ -371,6 +382,12 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
       ) : null}
       {/* REQ-4.2 — vai không được duyệt thì KHÔNG render, không disable. */}
       {canApprove && <OrgApprovalQueue items={approvalItems} />}
+      {/*
+        O21 — khối báo sai nằm NGAY CẠNH khối duyệt: luật của spec là người quản
+        lý chỉ nên có một chỗ để xử lý mọi việc. Ranh giới là `canWriteEntries`,
+        KHÔNG `canApprove` — kết cục thật của một báo sai là sửa bản ghi.
+      */}
+      {canWriteEntries(membership.role) && <OrgDisputeQueue items={pendingDisputes(disputes)} />}
       <OrgDayEntries
         locale={locale}
         role={membership.role}
@@ -384,6 +401,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
         absences={absences}
         workplaces={workplaces}
         periodLock={periodLock}
+        disputes={disputes}
       />
     </>
   )

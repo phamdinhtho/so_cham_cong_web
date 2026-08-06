@@ -149,6 +149,14 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_021',
   // lỗi CLIENT của form số chỗ (chặn trước khi gửi) — không phải mã backend.
   'WEB_SHIFT_CAPACITY_INVALID',
+  /*
+   * 🆕 O21 — báo sai bản ghi công. Cùng họ **409 trạng thái** với `ORG_010`, không
+   * phải thiếu quyền: `ORG_025` nghĩa là *"bạn đã báo rồi, chờ đã"* và `ORG_026`
+   * nghĩa là *"người khác vừa xử xong"* — cả hai đều **không** phải lời mời đi xin
+   * quyền, nên copy phải nói ra việc cần làm tiếp (chờ / tải lại).
+   */
+  'ORG_025', // đã có báo sai đang chờ cho cùng (người, ngày)
+  'ORG_026', // xử lý một báo sai đã đóng
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".

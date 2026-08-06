@@ -11,6 +11,8 @@ import type { OrgAbsence } from '@/lib/org-absences'
 import { OrgAbsenceRow } from './OrgAbsenceRow'
 import { OrgEntryRowForm } from './OrgEntryRowForm'
 import { hhmmFromIso } from '@/lib/org-shift'
+import { disputeForDay, type EntryDispute } from '@/lib/org-disputes'
+import { OrgDisputeButton } from './OrgDisputeButton'
 import s from './OrgDayEntries.module.css'
 
 /**
@@ -68,6 +70,7 @@ export async function OrgDayEntries({
   selfMemberId,
   workplaces = [],
   periodLock = null,
+  disputes = [],
 }: {
   locale: string
   role: OrgRole
@@ -104,6 +107,12 @@ export async function OrgDayEntries({
    * trả lời cho một kỳ khác.
    */
   periodLock?: PeriodLock | null
+  /**
+   * O21 — báo sai của **chính người xem** (server đã siết phạm vi cho vai Nhân
+   * sự; Chủ/Quản lý nhận cả tổ chức nên phải lọc theo `selfMemberId` ở đây).
+   * Mặc định `[]` để backend chưa deploy O21 không làm vỡ trang.
+   */
+  disputes?: EntryDispute[]
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   // O23 — badge vào–ra. Tên khác `t`/`tLock`: check-messages dò biến ↔ namespace.
@@ -291,6 +300,17 @@ export async function OrgDayEntries({
                     không có ô nhập giờ trông như một hàng bị hỏng. */}
                 {monthly ? (
                   <span className={s.managedChip}>{t('salaryModelMonthly')}</span>
+                ) : null}
+                {/*
+                  O21 — chỉ hàng của CHÍNH người xem mới có nút. Quản lý xem công
+                  người khác thì sửa thẳng, không "báo sai" với chính mình.
+                */}
+                {member.id === selfMemberId ? (
+                  <OrgDisputeButton
+                    date={date}
+                    entryId={mine[0]?.id ?? null}
+                    existing={disputeForDay(disputes, selfMemberId, date)}
+                  />
                 ) : null}
               </div>
 
