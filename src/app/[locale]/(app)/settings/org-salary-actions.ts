@@ -77,6 +77,29 @@ export async function updateMemberSalary(
   }
 }
 
+/**
+ * O8 REQ-1 — số ngày phép năm mặc định của tổ chức.
+ *
+ * `0` là **hợp lệ**, không phải lỗi: có tổ chức không cho phép năm (thợ theo
+ * ngày). Chặn `0` ở đây sẽ ép họ khai một con số không đúng.
+ */
+export async function updateAnnualLeaveDays(days: number): Promise<ActionResult> {
+  if (!Number.isInteger(days) || days < 0 || days > 366) {
+    return { ok: false, errorCode: WEB_ERROR_CODE.ORG_PERIOD_INVALID }
+  }
+
+  try {
+    await apiFetch('/organizations', {
+      method: 'PATCH',
+      body: { annual_leave_days: days },
+    })
+    revalidateSalary()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
+  }
+}
+
 /** REQ-5 — số ngày công chuẩn của kỳ, mẫu số của `lương ngày`. */
 export async function updateStandardWorkDays(days: number): Promise<ActionResult> {
   if (!Number.isInteger(days) || days < 1 || days > 31) {

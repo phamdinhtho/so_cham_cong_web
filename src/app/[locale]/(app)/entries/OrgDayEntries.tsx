@@ -12,6 +12,7 @@ import { OrgAbsenceRow } from './OrgAbsenceRow'
 import { OrgEntryRowForm } from './OrgEntryRowForm'
 import { hhmmFromIso } from '@/lib/org-shift'
 import { disputeForDay, type EntryDispute } from '@/lib/org-disputes'
+import { leaveOnDay, type LeaveType } from '@/lib/org-leave'
 import { OrgDisputeButton } from './OrgDisputeButton'
 import s from './OrgDayEntries.module.css'
 
@@ -71,6 +72,7 @@ export async function OrgDayEntries({
   workplaces = [],
   periodLock = null,
   disputes = [],
+  leaveDays,
 }: {
   locale: string
   role: OrgRole
@@ -113,6 +115,11 @@ export async function OrgDayEntries({
    * Mặc định `[]` để backend chưa deploy O21 không làm vỡ trang.
    */
   disputes?: EntryDispute[]
+  /**
+   * O8 REQ-8 — map `"<memberId>|<date>"` → loại nghỉ, **chỉ đơn đã duyệt**.
+   * Không truyền = tính năng vắng mặt, hàng trông y hệt trước O8.
+   */
+  leaveDays?: Map<string, LeaveType>
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   // O23 — badge vào–ra. Tên khác `t`/`tLock`: check-messages dò biến ↔ namespace.
@@ -301,6 +308,17 @@ export async function OrgDayEntries({
                 {monthly ? (
                   <span className={s.managedChip}>{t('salaryModelMonthly')}</span>
                 ) : null}
+                {/*
+                  O8 REQ-8 — ngày nghỉ ĐÃ DUYỆT phải nói ra là nghỉ. Không có
+                  nhãn thì một hàng trống trông y hệt "quên chấm công", và
+                  người quản lý sẽ đi hỏi một người đang nghỉ phép.
+                */}
+                {(() => {
+                  const lt = leaveDays ? leaveOnDay(leaveDays, member.id, date) : null
+                  return lt ? (
+                    <span className={s.managedChip}>{t(`leaveType.${lt}`)}</span>
+                  ) : null
+                })()}
                 {/*
                   O21 — chỉ hàng của CHÍNH người xem mới có nút. Quản lý xem công
                   người khác thì sửa thẳng, không "báo sai" với chính mình.

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
 import {
   updateMemberSalary,
+  updateAnnualLeaveDays,
   updateStandardWorkDays,
 } from '@/app/[locale]/(app)/settings/org-salary-actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
@@ -28,12 +29,15 @@ export function OrgSalaryModelPanel({
   members,
   role,
   standardWorkDays,
+  annualLeaveDays,
   canEdit,
   locale,
 }: {
   members: OrgMember[]
   role: OrgRole
   standardWorkDays: number
+  /** O8 REQ-1 — mức phép năm mặc định của tổ chức. */
+  annualLeaveDays: number
   canEdit: boolean
   locale: string
 }) {
@@ -43,6 +47,7 @@ export function OrgSalaryModelPanel({
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<string | null>(null)
   const [days, setDays] = useState(standardWorkDays)
+  const [leaveDays, setLeaveDays] = useState(annualLeaveDays)
 
   // Trước 2026-08-03: `canEdit && v2`. Cờ `orgV2Enabled()` đã bị xoá toàn dự án.
   const editable = canEdit
@@ -61,6 +66,15 @@ export function OrgSalaryModelPanel({
     setMessage(null)
     startTransition(async () => {
       const r = await updateMemberSalary(member.id, next, base, rate)
+      setMessage(r.ok ? t('salarySaved') : tErrors(errorMessageKeyForCode(r.errorCode)))
+    })
+  }
+
+  function saveLeaveDays(event: React.FormEvent) {
+    event.preventDefault()
+    setMessage(null)
+    startTransition(async () => {
+      const r = await updateAnnualLeaveDays(leaveDays)
       setMessage(r.ok ? t('salarySaved') : tErrors(errorMessageKeyForCode(r.errorCode)))
     })
   }
@@ -135,6 +149,39 @@ export function OrgSalaryModelPanel({
           ) : null}
         </form>
       ) : null}
+
+      {/*
+        O8 REQ-1 — số ngày phép năm. KHÔNG gate sau `hasMonthly` như ô trên:
+        phép năm áp cho mọi nhân sự, kể cả nhóm khoán (họ vẫn xin nghỉ, vẫn
+        được duyệt — chỉ là ngày đó không sinh tiền, xem Out of Scope 1 của spec).
+      */}
+      <form className={s.daysForm} onSubmit={saveLeaveDays}>
+        <label className={s.field} htmlFor={`${uid}-leave-days`}>
+          <span className={s.label}>{t('leaveAnnualDaysLabel')}</span>
+          <input
+            id={`${uid}-leave-days`}
+            className={s.input}
+            type="number"
+            inputMode="numeric"
+            min="0"
+            max="366"
+            step="1"
+            value={leaveDays}
+            disabled={!editable || pending}
+            onChange={(e) => setLeaveDays(Number.parseInt(e.target.value, 10))}
+          />
+          <span className={s.hint}>{t('leaveAnnualDaysHint')}</span>
+        </label>
+        {editable ? (
+          <button
+            className={s.submit}
+            type="submit"
+            disabled={pending || leaveDays === annualLeaveDays}
+          >
+            {pending ? t('salarySaving') : t('salarySave')}
+          </button>
+        ) : null}
+      </form>
 
       {message ? <p className={s.note}>{message}</p> : null}
     </div>

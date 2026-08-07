@@ -157,6 +157,14 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
    */
   'ORG_025', // đã có báo sai đang chờ cho cùng (người, ngày)
   'ORG_026', // xử lý một báo sai đã đóng
+  /*
+   * 🆕 O8 — đơn nghỉ phép. Cùng họ 409 trạng thái. `ORG_028` là mã **duy nhất**
+   * trong nhóm này mà copy phải nói ra một CON SỐ (số ngày còn lại) — câu chung
+   * chung ở đây buộc người dùng thử-và-sai để tìm ra họ xin được mấy ngày.
+   */
+  'ORG_027', // khoảng ngày trùng một đơn nghỉ khác
+  'ORG_028', // vượt quỹ phép năm (details.remaining)
+  'ORG_029', // duyệt/từ chối một đơn đã xử lý
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".

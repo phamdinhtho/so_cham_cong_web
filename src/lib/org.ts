@@ -87,6 +87,8 @@ export interface Organization {
    * có thể chưa deploy O17.
    */
   standard_work_days?: number
+  /** O8 REQ-1 — mức phép năm mặc định của tổ chức. Backend mặc định `12`. */
+  annual_leave_days?: number
 
   /**
    * O23 REQ-3.2 — mốc VÀO ngoài khung giờ ca: `'pending'` = ghi nhận + chờ

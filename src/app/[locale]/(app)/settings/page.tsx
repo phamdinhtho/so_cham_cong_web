@@ -335,6 +335,10 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
             members={members}
             role={role}
             standardWorkDays={membership.organization.standard_work_days ?? 26}
+            // `?? 12` là mức mặc định của backend, KHÔNG phải `?? 0`: `0` nghĩa
+            // là "tổ chức không cho phép năm", một câu trả lời khác hẳn với
+            // "chưa đọc được giá trị".
+            annualLeaveDays={membership.organization.annual_leave_days ?? 12}
             canEdit={isOwner(role)}
           />
         </section>

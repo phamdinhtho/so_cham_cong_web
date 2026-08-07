@@ -9,6 +9,14 @@ import { canApproveEntries, effectiveApprovalMode } from '@/lib/org-approval'
 import { OrgApprovalQueue, type ApprovalQueueItem } from './OrgApprovalQueue'
 import { OrgDisputeQueue } from './OrgDisputeQueue'
 import { pendingDisputes, type EntryDispute } from '@/lib/org-disputes'
+import { OrgLeaveQueue } from './OrgLeaveQueue'
+import { OrgLeaveForm } from './OrgLeaveForm'
+import {
+  approvedLeaveDays,
+  pendingLeaves,
+  type LeaveBalance,
+  type LeaveRequest,
+} from '@/lib/org-leave'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
@@ -332,6 +340,20 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
    */
   const disputes = await apiFetch<EntryDispute[]>(`/entry-disputes?scope=org`).catch(() => [])
 
+  /*
+   * Lời gọi **thứ mười và mười một** — O8. Cùng lối `.catch` như trên: backend
+   * chưa deploy O8 thì hai khối đơn nghỉ vắng mặt, `/entries` vẫn chạy.
+   *
+   * `balance` là của **chính người xem**, kể cả khi họ là Chủ — Chủ cũng có
+   * phép năm, và một trang chỉ cho người khác xin nghỉ là một trang thiếu.
+   */
+  const [leaves, leaveBalance] = await Promise.all([
+    apiFetch<LeaveRequest[]>(`/leave-requests?scope=org`).catch(() => []),
+    apiFetch<LeaveBalance | null>(`/leave-requests/balance?scope=org`).catch(() => null),
+  ])
+  const myLeaves = leaves.filter((l) => l.member.id === membership.member_id)
+  const leaveDays = approvedLeaveDays(leaves)
+
   const memberNameById = new Map(members.map((m) => [m.id, m.display_name]))
   const workTypeNameById = new Map(workTypes.map((w) => [w.id, w.name]))
   const approvalItems: ApprovalQueueItem[] = pendingEntries
@@ -388,6 +410,10 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
         KHÔNG `canApprove` — kết cục thật của một báo sai là sửa bản ghi.
       */}
       {canWriteEntries(membership.role) && <OrgDisputeQueue items={pendingDisputes(disputes)} />}
+      {/* O8 — khối thứ ba của cùng một hàng chờ trong đầu người quản lý. */}
+      {canWriteEntries(membership.role) && <OrgLeaveQueue items={pendingLeaves(leaves)} />}
+      {/* Phía người XIN — mọi vai, kể cả Chủ. */}
+      <OrgLeaveForm balance={leaveBalance} mine={myLeaves} />
       <OrgDayEntries
         locale={locale}
         role={membership.role}
@@ -402,6 +428,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
         workplaces={workplaces}
         periodLock={periodLock}
         disputes={disputes}
+        leaveDays={leaveDays}
       />
     </>
   )

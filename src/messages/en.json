@@ -73,7 +73,10 @@
     "ORG_023": "The kiosk code is invalid or has been revoked — paste a new code created by the Owner.",
     "ORG_024": "The kiosk PIN is wrong or missing.",
     "ORG_025": "You already have a pending report for this day.",
-    "ORG_026": "This report has already been handled — reload to see the result."
+    "ORG_026": "This report has already been handled — reload to see the result.",
+    "ORG_027": "This date range overlaps another leave request of yours.",
+    "ORG_028": "That exceeds your remaining annual leave.",
+    "ORG_029": "This request has already been handled — reload to see the result."
   },
   "auth": {
     "shared": {
@@ -1636,6 +1639,37 @@
       "wrong_hours": "Wrong hours",
       "wrong_date": "Wrong date",
       "other": "Other"
+    },
+    "leaveQueueTitle": "Leave requests ({count})",
+    "leaveMineTitle": "My leave",
+    "leaveApprove": "Approve",
+    "leaveReject": "Reject",
+    "leaveRejectConfirm": "Confirm rejection",
+    "leaveRejectNoteLabel": "Reason for rejecting",
+    "leaveRejectNoteRequired": "Write a reason — the requester needs to know why.",
+    "leaveRequestNew": "Request leave",
+    "leaveTypeLabel": "Leave type",
+    "leaveFrom": "From",
+    "leaveTo": "To",
+    "leaveHalfDay": "Half day",
+    "leaveReasonLabel": "Reason (optional)",
+    "leaveSend": "Send request",
+    "leaveCancel": "Cancel request",
+    "leaveDaysCount": "{n} days",
+    "leaveBalanceLine": "Annual leave {year}: {remaining}/{quota} days left",
+    "leaveAnnualDaysLabel": "Annual leave days",
+    "leaveAnnualDaysHint": "Default for every member. Anyone joining mid-year gets a share based on months worked.",
+    "leaveType": {
+      "annual": "Annual leave",
+      "unpaid": "Unpaid",
+      "sick": "Sick leave",
+      "personal": "Personal"
+    },
+    "leaveStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
     }
   },
   "orgCatalog": {

@@ -73,7 +73,10 @@
     "ORG_023": "Mã kiosk không hợp lệ hoặc đã bị thu hồi — dán mã mới do Chủ tổ chức tạo.",
     "ORG_024": "PIN kiosk sai hoặc còn thiếu.",
     "ORG_025": "Bạn đã có một báo sai đang chờ xử lý cho ngày này.",
-    "ORG_026": "Báo sai này đã được xử lý rồi — tải lại để xem kết quả."
+    "ORG_026": "Báo sai này đã được xử lý rồi — tải lại để xem kết quả.",
+    "ORG_027": "Khoảng ngày này trùng với một đơn nghỉ khác của bạn.",
+    "ORG_028": "Vượt quá số ngày phép còn lại.",
+    "ORG_029": "Đơn này đã được xử lý rồi — tải lại để xem kết quả."
   },
   "auth": {
     "shared": {
@@ -1636,6 +1639,37 @@
       "wrong_hours": "Sai giờ",
       "wrong_date": "Sai ngày",
       "other": "Khác"
+    },
+    "leaveQueueTitle": "Đơn nghỉ chờ duyệt ({count})",
+    "leaveMineTitle": "Nghỉ phép của tôi",
+    "leaveApprove": "Duyệt",
+    "leaveReject": "Từ chối",
+    "leaveRejectConfirm": "Xác nhận từ chối",
+    "leaveRejectNoteLabel": "Lý do từ chối",
+    "leaveRejectNoteRequired": "Cần ghi lý do — người xin nghỉ cần biết vì sao.",
+    "leaveRequestNew": "Xin nghỉ",
+    "leaveTypeLabel": "Loại nghỉ",
+    "leaveFrom": "Từ ngày",
+    "leaveTo": "Đến ngày",
+    "leaveHalfDay": "Nửa ngày",
+    "leaveReasonLabel": "Lý do (không bắt buộc)",
+    "leaveSend": "Gửi đơn",
+    "leaveCancel": "Huỷ đơn",
+    "leaveDaysCount": "{n} ngày",
+    "leaveBalanceLine": "Phép năm {year}: còn {remaining}/{quota} ngày",
+    "leaveAnnualDaysLabel": "Số ngày phép năm",
+    "leaveAnnualDaysHint": "Mức mặc định cho mọi nhân sự. Người vào làm giữa năm được chia theo số tháng làm việc.",
+    "leaveType": {
+      "annual": "Phép năm",
+      "unpaid": "Không lương",
+      "sick": "Nghỉ ốm",
+      "personal": "Việc riêng"
+    },
+    "leaveStatus": {
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Bị từ chối",
+      "cancelled": "Đã huỷ"
     }
   },
   "orgCatalog": {
