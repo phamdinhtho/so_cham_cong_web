@@ -98,3 +98,41 @@
     display: none;
   }
 }
+
+/*
+ * O10 — chuông thông báo trên header. Đặt ở `actions` chứ không phải nav: 5 mục
+ * nav là con số đã chốt ("ít màn hình"), và một biểu tượng có huy hiệu là chỗ
+ * người dùng đã quen tìm thông báo.
+ */
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.bell:hover {
+  background: var(--surface-raised, rgba(127, 127, 127, 0.12));
+}
+
+.badge {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--danger, #d92d20);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

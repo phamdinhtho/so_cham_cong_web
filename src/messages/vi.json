@@ -188,7 +188,9 @@
     "readMore": "Xem chi tiết",
     "logout": "Đăng xuất",
     "personalScopeTitle": "Đang xem dữ liệu cá nhân của bạn",
-    "personalScopeHint": "Trang này chưa hiển thị công của tổ chức. Để xem và quản lý tổ chức, mở <org>mục Tổ chức</org>."
+    "personalScopeHint": "Trang này chưa hiển thị công của tổ chức. Để xem và quản lý tổ chức, mở <org>mục Tổ chức</org>.",
+    "notifBell": "Thông báo",
+    "notifBellUnread": "Thông báo — {count} chưa đọc"
   },
   "notFound": {
     "code": "LỖI 404",
@@ -1670,6 +1672,25 @@
       "approved": "Đã duyệt",
       "rejected": "Bị từ chối",
       "cancelled": "Đã huỷ"
+    },
+    "notifTitle": "Thông báo",
+    "notifLead": "Kết quả duyệt, thay đổi trên công của bạn, và việc đang chờ bạn xử lý.",
+    "notifEmpty": "Chưa có thông báo nào.",
+    "notifMarkAll": "Đánh dấu tất cả đã đọc",
+    "notifPersonalOnly": "Thông báo chỉ có ở chế độ Doanh nghiệp. Chế độ Cá nhân dùng nhắc nhở hằng ngày trên điện thoại.",
+    "notif": {
+      "entry_approved": "Công ngày {date} đã được duyệt.",
+      "entry_rejected": "Công ngày {date} bị từ chối: {reason}",
+      "entry_updated": "Công ngày {date} của bạn vừa bị sửa.",
+      "entry_deleted": "Công ngày {date} của bạn vừa bị xoá.",
+      "pending_entry": "{member_name} chấm công ngày {date} — đang chờ bạn duyệt.",
+      "dispute_resolved": "Báo sai ngày {date} đã được xử lý: {note}",
+      "dispute_rejected": "Báo sai ngày {date} bị từ chối: {note}",
+      "pending_dispute": "{member_name} báo sai công ngày {date} — đang chờ bạn xử lý.",
+      "leave_approved": "Đơn nghỉ {start_date} → {end_date} đã được duyệt.",
+      "leave_rejected": "Đơn nghỉ {start_date} → {end_date} bị từ chối: {note}",
+      "pending_leave": "{member_name} xin nghỉ {start_date} → {end_date} — đang chờ bạn duyệt.",
+      "member_joined": "{member_name} vừa tham gia tổ chức bằng mã mời."
     }
   },
   "orgCatalog": {

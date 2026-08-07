@@ -67,6 +67,14 @@ export default async function AppLayout({
    * dùng cá nhân **không** phải trả thêm một lượt gọi API ở mọi trang.
    */
   let orgName: string | null = null
+  /*
+   * O10 — số chưa đọc cho chuông trên header.
+   *
+   * Chỉ ở chế độ Tổ chức (REQ-5), và dùng endpoint `unread-count` chứ **không**
+   * tải danh sách: đây là một lượt gọi thêm ở **mọi trang**, nên nó phải là một
+   * `COUNT` chứ không phải 50 hàng.
+   */
+  let unreadCount = 0
   if (mode === 'org') {
     try {
       const membership = await apiFetch<OrgMembership | null>('/organizations/me')
@@ -74,6 +82,13 @@ export default async function AppLayout({
     } catch {
       // `null` = "chưa thuộc tổ chức nào" theo đúng nghĩa công tắc cần; lỗi mạng ở
       // đây không được làm vỡ khung app.
+    }
+    try {
+      const res = await apiFetch<{ count: number }>('/notifications/unread-count?scope=org')
+      unreadCount = res?.count ?? 0
+    } catch {
+      // Backend chưa deploy O10 (404) hoặc lỗi mạng ⇒ chuông không có huy hiệu.
+      // Khung app không được vỡ vì một con số trang trí.
     }
   }
 
@@ -84,6 +99,7 @@ export default async function AppLayout({
       avatarUrl={user.avatar}
       mode={mode}
       orgName={orgName}
+      unreadCount={unreadCount}
     >
       {children}
     </AppShell>

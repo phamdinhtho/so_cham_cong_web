@@ -188,7 +188,9 @@
     "readMore": "Read more",
     "logout": "Sign out",
     "personalScopeTitle": "You are viewing your personal data",
-    "personalScopeHint": "This page does not show your organization’s records yet. To view and manage the organization, open <org>Organization</org>."
+    "personalScopeHint": "This page does not show your organization’s records yet. To view and manage the organization, open <org>Organization</org>.",
+    "notifBell": "Notifications",
+    "notifBellUnread": "Notifications — {count} unread"
   },
   "notFound": {
     "code": "ERROR 404",
@@ -1670,6 +1672,25 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "cancelled": "Cancelled"
+    },
+    "notifTitle": "Notifications",
+    "notifLead": "Approval results, changes to your records, and work waiting on you.",
+    "notifEmpty": "No notifications yet.",
+    "notifMarkAll": "Mark all as read",
+    "notifPersonalOnly": "Notifications are only available in Business mode. Personal mode uses the daily reminder on your phone.",
+    "notif": {
+      "entry_approved": "Your record for {date} was approved.",
+      "entry_rejected": "Your record for {date} was rejected: {reason}",
+      "entry_updated": "Your record for {date} was edited.",
+      "entry_deleted": "Your record for {date} was deleted.",
+      "pending_entry": "{member_name} logged {date} — waiting for your approval.",
+      "dispute_resolved": "Your report for {date} was resolved: {note}",
+      "dispute_rejected": "Your report for {date} was rejected: {note}",
+      "pending_dispute": "{member_name} reported an issue on {date} — waiting for you.",
+      "leave_approved": "Your leave {start_date} → {end_date} was approved.",
+      "leave_rejected": "Your leave {start_date} → {end_date} was rejected: {note}",
+      "pending_leave": "{member_name} requested leave {start_date} → {end_date} — waiting for your approval.",
+      "member_joined": "{member_name} joined the organization with an invite code."
     }
   },
   "orgCatalog": {
