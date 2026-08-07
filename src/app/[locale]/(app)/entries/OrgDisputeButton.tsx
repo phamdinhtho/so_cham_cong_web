@@ -16,8 +16,9 @@ import s from './OrgApprovalQueue.module.css'
  *
  * ⚠️ Đang có báo sai `pending` cho ngày này thì **thay** nút bằng dòng trạng thái —
  * gửi cái thứ hai sẽ nhận `ORG_025`, và một nút chỉ dẫn tới lỗi là một nút sai.
- * Đã xử lý thì hiện luôn kết cục + ghi chú: chưa có O10 nên đây là chỗ duy nhất
- * người báo biết được kết quả.
+ * Đã xử lý thì hiện luôn kết cục + ghi chú. O10 (2026-08-07) đã có trung tâm
+ * thông báo, nhưng đẩy thật hoãn vô thời hạn — người báo vẫn phải tự mở web/app,
+ * nên đừng bắt họ mở thêm một màn nữa để biết kết quả.
  */
 export function OrgDisputeButton({
   date,
