@@ -28,10 +28,19 @@ export interface PeriodLockSnapshotRow {
    */
   total_work_units: number | null
   /**
-   * 🔴 `null` **≠** `0`. `0` là mức thu nhập **hợp lệ** (làm không lương); `null` là
-   * *"lúc chốt không tính được"*. Xem `design.api.md`.
+   * 🔴 **BA trạng thái, không phải hai** (sửa 2026-08-09 cùng bản vá lộ tiền ở backend):
+   *
+   * | | |
+   * |---|---|
+   * | số | thu nhập lúc chốt. `0` là mức **hợp lệ** (làm không lương) |
+   * | `null` | được xem, nhưng *"lúc chốt không tính được"* |
+   * | **vắng** | người xem **không được thấy** tiền của hàng này |
+   *
+   * Hàng thứ ba là mới: `GET /period-locks` nay **bỏ hẳn key** với vai không được xem
+   * tiền (Quản lý ở mọi hàng; Nhân sự ở hàng của người khác). Trước đó nó trả tiền của
+   * cả đội cho mọi vai — một lỗ rò thật, xem `specs/org_period_lock/` Session Log.
    */
-  total_income: number | null
+  total_income?: number | null
 }
 
 export interface PeriodLock {
@@ -111,6 +120,22 @@ export function snapshotDrift(
     // có gì để đối chiếu trong bảng công đang xem, nên bỏ qua thay vì báo lệch giả.
     if (!snap.member_id) continue
     if (!liveByMember.has(snap.member_id)) continue
+
+    /*
+     * 🔴 **Vắng key = không được xem tiền hàng này** → không có gì để so, nên **bỏ qua**.
+     *
+     * ⚠️ Đây không phải tối ưu, nó chặn một báo động giả **vĩnh viễn**: `sameMoney` trả
+     * `a === b` khi một bên `null`, mà `undefined === null` là `false` — nên nếu không
+     * chặn ở đây, Quản lý sẽ thấy dải cảnh báo lệch nổi lên cho **mọi nhân sự, ở mọi kỳ
+     * đã chốt**, với ô số trống.
+     *
+     * Và một cảnh báo luôn bật thì không ai đọc nữa — đúng lý do `sameMoney` phải làm
+     * tròn về đồng (xem docblock của nó). Cùng một bài học, khác nguyên nhân.
+     *
+     * 📌 "Không được xem" ≠ "đã lệch". Bỏ qua ở đây là **nói đúng sự thật**: người này
+     * không có căn cứ để kết luận điều gì về con số đó.
+     */
+    if (snap.total_income === undefined) continue
 
     const liveIncome = liveByMember.get(snap.member_id) ?? null
     if (!sameMoney(snap.total_income, liveIncome)) {

@@ -554,6 +554,23 @@ export async function OrgTimesheetMatrix({
                           {(() => {
                             const snapRow = snapshotByMember.get(row.id)
                             if (snapRow) {
+                              /*
+                               * 🔴 BA trạng thái, ba cách hiện — đừng gộp bất kỳ hai
+                               * cái nào (sửa 2026-08-09 cùng bản vá lộ tiền):
+                               *
+                               *   vắng key → `—`  "bạn không được xem hàng này"
+                               *   `null`   → `?`  "lúc chốt không tính được"
+                               *   số       → tiền
+                               *
+                               * ⚠️ Ca **vắng** có thật ngay cả khi `withMoney` bật:
+                               * Nhân sự **ở trong** `ROLES_THAT_SEE_MONEY` nên cột tiền
+                               * vẫn hiện, nhưng hàng của **người khác** nay không kèm
+                               * `total_income`. Trước bản vá họ thấy tiền cả đội — đó
+                               * chính là lỗ.
+                               */
+                              if (snapRow.total_income === undefined) {
+                                return <span className={s.unknown}>—</span>
+                              }
                               /* 🔴 `null` ≠ `0` — hiện `?` chứ không phải một con số. `0`
                                  ở đây sẽ là **nói sai** rằng người này thu nhập 0 đồng. */
                               return snapRow.total_income === null

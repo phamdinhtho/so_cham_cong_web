@@ -223,3 +223,61 @@ describe('emptyTeamDays — O25 REQ-3', () => {
     expect(emptyTeamDays(all, span, '2026-08-06')).toEqual([])
   })
 })
+
+/*
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 VẮNG `total_income` = KHÔNG ĐƯỢC XEM, không phải "đã lệch"
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Thêm 2026-08-09 cùng bản vá lộ tiền ở backend. `GET /period-locks` nay **bỏ hẳn key**
+ * `total_income` với vai không được xem tiền (Quản lý ở mọi hàng; Nhân sự ở hàng của
+ * người khác) — trước đó nó trả tiền của **cả đội** cho **mọi vai**.
+ *
+ * ⚠️ Vá backend một mình là **chưa đủ**, và đó là lý do nhóm test này tồn tại:
+ * `sameMoney` trả `a === b` khi một bên `null`, mà `undefined === null` là `false`.
+ * Nên nếu `snapshotDrift` không bỏ qua hàng vắng key, Quản lý sẽ thấy dải cảnh báo lệch
+ * nổi lên cho **mọi nhân sự, ở mọi kỳ đã chốt**, với ô số trống — tức lỗ rò được thay
+ * bằng một báo động giả **vĩnh viễn**.
+ */
+describe('snapshotDrift — vai không được xem tiền', () => {
+  it('vắng key ⇒ KHÔNG báo lệch (dù bảng công không có thu nhập)', () => {
+    const s = snap()
+    delete (s as { total_income?: number | null }).total_income
+
+    // Quản lý: bảng công cũng không có `income` ⇒ live = null.
+    expect(snapshotDrift([s], matrix([{ id: 'mem-1' }]))).toEqual([])
+  })
+
+  it('vắng key ⇒ không báo lệch kể cả khi bảng công CÓ số', () => {
+    const s = snap()
+    delete (s as { total_income?: number | null }).total_income
+
+    expect(snapshotDrift([s], matrix([{ id: 'mem-1', income: 9_000_000 }]))).toEqual([])
+  })
+
+  /*
+   * Ranh giới quan trọng nhất: `null` và **vắng** phải xử lý NGƯỢC nhau.
+   * `null` = *"được xem nhưng lúc chốt không tính được"* → vẫn phải báo lệch, vì đó
+   * đúng là trường hợp cần nói nhất.
+   */
+  it('`null` VẪN báo lệch — khác hẳn vắng key', () => {
+    const drift = snapshotDrift([snap({ total_income: null })], matrix([{ id: 'mem-1', income: 12_000_000 }]))
+    expect(drift).toHaveLength(1)
+    expect(drift[0]!.snapshot).toBeNull()
+  })
+
+  it('Nhân sự: hàng của mình có key vẫn so bình thường, hàng người khác vắng key thì bỏ qua', () => {
+    const mine = snap({ member_id: 'mem-1', total_income: 12_000_000 })
+    const theirs = snap({ member_id: 'mem-2', member_display_name: 'Người Khác' })
+    delete (theirs as { total_income?: number | null }).total_income
+
+    const drift = snapshotDrift(
+      [mine, theirs],
+      matrix([
+        { id: 'mem-1', income: 11_000_000 },
+        { id: 'mem-2', income: 7_000_000 },
+      ]),
+    )
+    expect(drift.map((d) => d.memberName)).toEqual(['Anh Ba'])
+  })
+})
