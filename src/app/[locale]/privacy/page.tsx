@@ -150,6 +150,10 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
           <li>{s2.rich('thuThap.list1', { b })}</li>
           <li>{s2.rich('thuThap.list2', { b })}</li>
           <li>{s2.rich('thuThap.list3', { b })}</li>
+          {/* v1.1.0: tam ung/khoan tru, ngay nghi, noi lam viec */}
+          <li>{s2.rich('thuThap.list5', { b })}</li>
+          <li>{s2.rich('thuThap.list6', { b })}</li>
+          <li>{s2.rich('thuThap.list7', { b })}</li>
           <li>{s2.rich('thuThap.list4', { b })}</li>
         </ul>
 
