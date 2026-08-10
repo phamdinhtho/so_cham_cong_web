@@ -16,6 +16,10 @@ import {
   updateOrgSettings,
   type ActionResult,
 } from '@/app/[locale]/(app)/org/actions'
+import {
+  leaveOrganization,
+  requestOrgDeletion,
+} from '@/app/[locale]/(app)/org/lifecycle-actions'
 import { Link } from '@/i18n/navigation'
 import { OrgBulkImport } from './OrgBulkImport'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
@@ -29,8 +33,10 @@ import {
   canManageMembers,
   computeHeadcount,
   computeOrgAlerts,
+  eligibleSuccessors,
   inviteExpired,
   isOwner,
+  nameConfirmationMatches,
   type OrgMember,
   type OrgRole,
   type OrgSize,
@@ -99,6 +105,11 @@ export function OrgPanel({
 
   const [transferTo, setTransferTo] = useState<string | null>(null)
   const [transferConfirm, setTransferConfirm] = useState('')
+
+  /** O29 REQ-1/REQ-3 — khối "Vùng nguy hiểm" ở cuối màn. */
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirm, setDeleteConfirm] = useState('')
+  const [leaveOpen, setLeaveOpen] = useState(false)
 
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -551,7 +562,22 @@ export function OrgPanel({
                             >
                               {t('remove')}
                             </button>
-                            {owner && m.has_account && m.status === 'ACTIVE' && (
+                            {/*
+                              🔴 **Thêm `m.role !== 'OWNER'` ngày 2026-08-10 (O29 T26) —
+                              sửa lỗi đang chạy.** Bản trước là
+                              `owner && m.has_account && m.status === 'ACTIVE'`, tức nút
+                              "Chuyển quyền Chủ" hiện **cả trên dòng của chính Chủ**: bấm
+                              vào là tự chuyển quyền cho mình.
+
+                              Điều kiện này giờ là `eligibleSuccessors()` ở `lib/org.ts` —
+                              cùng luật, có test, và **cùng luật quyết định câu chữ** ở khối
+                              Vùng nguy hiểm dưới. Hai bản của một luật trong cùng file là
+                              cách chắc nhất để chúng lệch nhau.
+                            */}
+                            {owner &&
+                              m.has_account &&
+                              m.status === 'ACTIVE' &&
+                              m.role !== 'OWNER' && (
                               <button
                                 type="button"
                                 className={s.linkish}
@@ -605,7 +631,15 @@ export function OrgPanel({
             <button
               type="button"
               className={s.danger}
-              disabled={pending || transferConfirm.trim() !== organization.name}
+              /*
+               * 🔴 **Sửa lỗi đang chạy, 2026-08-10 (O29 T26).** Bản trước so thô
+               * `transferConfirm.trim() !== organization.name`, nên một người gõ tiếng
+               * Việt trên **macOS/iOS** (bàn phím ra **NFD**) **không bao giờ** bấm được
+               * nút này: chuỗi họ gõ hiện **y hệt** tên tổ chức mà vẫn `!==`, và không có
+               * gì giải thích tại sao nút chết. `nameConfirmationMatches` chuẩn hoá NFC
+               * **cùng cách backend làm** — cửa client không được chặt hơn server.
+               */
+              disabled={pending || !nameConfirmationMatches(transferConfirm, organization.name)}
               onClick={() =>
                 run(
                   'transfer',
@@ -774,6 +808,158 @@ export function OrgPanel({
             <p className={s.hint}>{t('approvalModeAutoHint')}</p>
         </section>
       )}
+
+      {/* ── Vùng nguy hiểm — O29 REQ-1/1.2/3/3.1/3.2 ──────────────────────────────
+        *
+        * Đặt **cuối màn** và là khối duy nhất có nền đỏ: hai thao tác trong đây là hai
+        * thao tác duy nhất ở màn này mà người dùng **không tự sửa lại được** sau khi
+        * xong.
+        *
+        * 🔴 **Chủ thấy "Xóa tổ chức", người khác thấy "Rời tổ chức" — hai nhánh loại
+        * trừ nhau, không phải hai nút cạnh nhau.** Chủ **không rời được** (backend trả
+        * 403 `ORG_033`), nên hiện nút "Rời tổ chức" cho Chủ là mời họ bấm một nút chắc
+        * chắn lỗi. Ngược lại, người không phải Chủ **không xóa được** tổ chức.
+        */}
+      <section className={s.dangerZone} aria-labelledby={`${uid}-danger`}>
+        <h2 id={`${uid}-danger`}>{t('lifecycle.dangerTitle')}</h2>
+
+        {owner ? (
+          organization.deletion_scheduled_at ? (
+            /*
+             * Đã có yêu cầu xóa đang chờ ⇒ **không** hiện lại nút: bấm nữa chỉ nhận 409.
+             * Ngày cụ thể + nút Huỷ nằm ở dải cảnh báo (T27), không nhân bản ở đây —
+             * hai chỗ hiện cùng một ngày là hai chỗ có thể lệch nhau.
+             */
+            <p className={s.hint}>{t('lifecycle.deletePending')}</p>
+          ) : (
+            <>
+              <h3>{t('lifecycle.deleteTitle')}</h3>
+              <p>{t('lifecycle.deleteExplain')}</p>
+              {/*
+                REQ-3.1 + REQ-2.1 — câu này chỉ nêu những đường **thật sự khả thi**: có
+                người nhận được quyền ⇒ nêu cả chuyển quyền; **không** có ai ⇒ nêu **chỉ**
+                xóa tổ chức. Nêu chuyển quyền khi không ai nhận được là mời người dùng đi
+                làm một việc bất khả thi — đúng cái bế tắc mà T6 tồn tại để gỡ.
+              */}
+              <p className={s.hint}>
+                {eligibleSuccessors(members).length > 0
+                  ? t('lifecycle.ownerCannotLeave')
+                  : t('lifecycle.ownerCannotLeaveAlone')}
+              </p>
+
+              {deleteOpen ? (
+                <>
+                  {/*
+                    Gõ lại tên tổ chức — **cùng khuôn** với luồng chuyển quyền ngay trên,
+                    không dựng khuôn thứ hai. Sau T25 khuôn này **rời khỏi** chuyển quyền
+                    (nay hoàn tác được) và chỉ còn ở đây: ma sát đi theo mức độ
+                    không-hoàn-tác.
+                  */}
+                  <label className={s.field} htmlFor={`${uid}-delconfirm`}>
+                    {t('lifecycle.confirmNameLabel', { name: organization.name })}
+                    <input
+                      id={`${uid}-delconfirm`}
+                      value={deleteConfirm}
+                      onChange={(e) => setDeleteConfirm(e.target.value)}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <div className={s.rowButtons}>
+                    <button
+                      type="button"
+                      className={s.danger}
+                      disabled={
+                        pending || !nameConfirmationMatches(deleteConfirm, organization.name)
+                      }
+                      onClick={() =>
+                        run(
+                          'deleteOrg',
+                          // Gửi **nguyên chuỗi người dùng gõ**, không gửi
+                          // `organization.name`: backend so khớp lại (REQ-1.2), và gửi tên
+                          // lấy sẵn thì phép so đó **luôn** khớp — tức bỏ hẳn lớp ma sát.
+                          () => requestOrgDeletion(deleteConfirm),
+                          () => {
+                            setDeleteOpen(false)
+                            setDeleteConfirm('')
+                          },
+                        )
+                      }
+                    >
+                      {t('lifecycle.deleteSubmit')}
+                    </button>
+                    <button
+                      type="button"
+                      className={s.ghost}
+                      onClick={() => {
+                        setDeleteOpen(false)
+                        setDeleteConfirm('')
+                      }}
+                    >
+                      {t('cancel')}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className={s.rowButtons}>
+                  <button
+                    type="button"
+                    className={s.danger}
+                    onClick={() => {
+                      setDeleteOpen(true)
+                      setDeleteConfirm('')
+                    }}
+                  >
+                    {t('lifecycle.deleteOpen')}
+                  </button>
+                </div>
+              )}
+            </>
+          )
+        ) : (
+          <>
+            <h3>{t('lifecycle.leaveTitle')}</h3>
+            <p>{t('lifecycle.leaveExplain')}</p>
+
+            {leaveOpen ? (
+              <>
+                {/*
+                  REQ-3.2 — link xuất phiếu công phải ở **trong** hộp xác nhận, không phải
+                  ở một chỗ khác trên màn: sau khi rời, `get_membership` chặn và dữ liệu
+                  công phía tổ chức **không còn đọc được**. Đây là lần cuối họ lấy được nó,
+                  nên nó phải nằm đúng chỗ họ đang đứng.
+                */}
+                <p className={s.hint}>{t('lifecycle.leaveSlipHint')}</p>
+                <p>
+                  <Link href="/slip" className={s.linkish}>
+                    {t('lifecycle.leaveSlipLink')}
+                  </Link>
+                </p>
+                <div className={s.rowButtons}>
+                  <button
+                    type="button"
+                    className={s.danger}
+                    disabled={pending}
+                    onClick={() =>
+                      run('leaveOrg', () => leaveOrganization(), () => setLeaveOpen(false))
+                    }
+                  >
+                    {t('lifecycle.leaveSubmit')}
+                  </button>
+                  <button type="button" className={s.ghost} onClick={() => setLeaveOpen(false)}>
+                    {t('cancel')}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className={s.rowButtons}>
+                <button type="button" className={s.danger} onClick={() => setLeaveOpen(true)}>
+                  {t('lifecycle.leaveOpen')}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
     </div>
   )
 }

@@ -55,6 +55,18 @@ export interface Organization {
   /** O24 — tổ chức đang có mã kiosk hoạt động. `?` vì deploy (backend cũ chưa có). */
   kiosk_enabled?: boolean
   /**
+   * O29 REQ-1.4 — tổ chức đang trong **ân hạn 30 ngày** chờ xóa; `yyyy-MM-dd`.
+   *
+   * `null`/vắng = không có yêu cầu xóa nào. `?` vì **deploy**, cùng lý do
+   * `approval_mode` dưới đây: backend đang chạy có thể là bản chưa có T5.
+   *
+   * 🔴 **Field này ở TOP-LEVEL của `organization`, không nằm trong một object con** — đó
+   * là điểm sửa contract duy nhất của O29 (`design.api.md` Changelog 2026-08-08). Nó ở
+   * đây để dải cảnh báo REQ-1.4 hiện trên **mọi** bề mặt tổ chức mà **không** thêm một
+   * request nào: `(app)/layout.tsx` đã gọi `GET /organizations/me`.
+   */
+  deletion_scheduled_at?: string | null
+  /**
    * Nguồn sự thật mới của luật duyệt. `?` vì DEPLOY — cùng lý do
    * `pay_period_end_day` ngay dưới: backend **đang chạy** production có thể là
    * bản chưa có field này. Vắng → `effectiveApprovalMode()` suy từ
@@ -272,6 +284,49 @@ export const isOwner = (role: OrgRole) => role === 'OWNER'
  */
 export function assignableRoles(): OrgRole[] {
   return ['MEMBER', 'MANAGER', 'ACCOUNTANT']
+}
+
+/**
+ * Ai **nhận được quyền Chủ tổ chức** — O29 REQ-2.1/3.1 (`../../../specs/org_lifecycle/`).
+ *
+ * Gương của `assert_can_become_owner` + `count_eligible_successors` phía backend: phải là
+ * **tài khoản thật** (`has_account`) và **đang hoạt động** (`status === 'ACTIVE'`), và
+ * đương nhiên không phải Chủ hiện tại.
+ *
+ * 🔴 **Vì sao cần hàm riêng chứ không chỉ ẩn/hiện một nút.** REQ-2.1 đòi câu chặn Chủ chỉ
+ * nêu **những đường thật sự khả thi**: có người nhận được ⇒ nêu *chuyển quyền hoặc xóa tổ
+ * chức*; **không** có ai ⇒ nêu **chỉ** xóa tổ chức. Nêu chuyển quyền khi không ai nhận
+ * được là mời người dùng đi làm một việc bất khả thi — đúng cái bế tắc mà T6 tồn tại để
+ * gỡ. Nên con số này quyết định **câu chữ**, không chỉ quyết định một nút.
+ *
+ * ⚠️ **`has_account` chứ không phải `!is_managed`.** Hai cờ đó gần nhau nhưng không bằng
+ * nhau: một nhân sự managed **đã được mời và đã nhận tài khoản** có `has_account === true`.
+ * Dùng `!is_managed` sẽ loại oan đúng nhóm người mà luồng mời US-1.3 tạo ra.
+ */
+export function eligibleSuccessors(members: OrgMember[]): OrgMember[] {
+  return members.filter((m) => m.has_account && m.status === 'ACTIVE' && m.role !== 'OWNER')
+}
+
+/**
+ * Người dùng **gõ lại tên tổ chức** có khớp không — dùng để bật/tắt nút phá huỷ.
+ *
+ * 🔴 **`normalize('NFC')` KHÔNG phải chi tiết làm đẹp.** Tiếng Việt gõ trên macOS/iOS ra
+ * **NFD** (`e` + dấu rời), copy từ web thường là **NFC** (một ký tự). Hai chuỗi **hiển thị
+ * y hệt nhau** vẫn `!==` nếu so thô — và hậu quả ở đây tệ hơn một câu báo lỗi: nút bị
+ * **khoá vĩnh viễn**, người dùng gõ đúng tên mình đang nhìn thấy mà **không có gì giải
+ * thích tại sao không bấm được**. Đây là bug thật đã bắt được ở phía backend
+ * (`name_confirmation_matches`, `specs/org_lifecycle/` T2); bản client phải chuẩn hoá
+ * **cùng cách**, nếu không nó chỉ dịch chỗ hỏng sang một tầng khó thấy hơn.
+ *
+ * ⚠️ **Cửa client không được chặt hơn server.** Nó chỉ thêm ma sát; quyết định thật là
+ * `400 ORG_030` của backend. Chặt hơn = một ca người dùng **không thể** đi tới được server
+ * để nghe câu trả lời đúng.
+ *
+ * 📌 **Phân biệt chữ hoa/thường là CỐ Ý** — backend cũng không hạ chữ. Ma sát mất tác dụng
+ * nếu `"tổ chức a"` cũng qua được cửa xoá tổ chức tên `"Tổ chức A"`.
+ */
+export function nameConfirmationMatches(typed: string, actual: string): boolean {
+  return typed.trim().normalize('NFC') === actual.trim().normalize('NFC')
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

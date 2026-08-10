@@ -1691,6 +1691,23 @@
       "leave_rejected": "Đơn nghỉ {start_date} → {end_date} bị từ chối: {note}",
       "pending_leave": "{member_name} xin nghỉ {start_date} → {end_date} — đang chờ bạn duyệt.",
       "member_joined": "{member_name} vừa tham gia tổ chức bằng mã mời."
+    },
+    "lifecycle": {
+      "dangerTitle": "Vùng nguy hiểm",
+      "deleteTitle": "Xóa tổ chức",
+      "deleteExplain": "Tổ chức sẽ bị xóa sau 30 ngày. Trong 30 ngày đó mọi người vẫn làm việc bình thường và bạn huỷ được bất cứ lúc nào. Hết 30 ngày, toàn bộ nhân sự, bản ghi công, phụ cấp và kỳ đã chốt của tổ chức này sẽ bị xóa — không lấy lại được.",
+      "deleteOpen": "Xóa tổ chức…",
+      "deleteSubmit": "Yêu cầu xóa tổ chức",
+      "deletePending": "Tổ chức này đã có một yêu cầu xóa đang chờ — xem dải cảnh báo ở đầu trang.",
+      "confirmNameLabel": "Gõ lại tên tổ chức \"{name}\" để xác nhận",
+      "ownerCannotLeave": "Chủ tổ chức không rời được tổ chức. Hãy chuyển quyền Chủ cho một người khác trước (nút ở cột thao tác trong bảng nhân sự), hoặc xóa tổ chức.",
+      "ownerCannotLeaveAlone": "Chủ tổ chức không rời được tổ chức, và hiện không có ai nhận được quyền Chủ — cần một tài khoản thật đang hoạt động. Đường duy nhất là xóa tổ chức.",
+      "leaveTitle": "Rời tổ chức",
+      "leaveExplain": "Bạn sẽ trở về chế độ Cá nhân. Lịch cá nhân của bạn sẽ trống: toàn bộ công bạn đã làm nằm ở phía tổ chức và giữ nguyên ở đó, không sao chép về máy bạn.",
+      "leaveSlipHint": "Nên xuất phiếu công của mình trước khi rời — sau khi rời bạn không còn xem được dữ liệu công phía tổ chức.",
+      "leaveSlipLink": "Xuất phiếu công của tôi",
+      "leaveOpen": "Rời tổ chức…",
+      "leaveSubmit": "Rời tổ chức"
     }
   },
   "orgCatalog": {

@@ -465,6 +465,19 @@ a.memberName:focus-visible {
   font-size: 0.87rem;
 }
 
+/*
+ * O29 T26 — khối này giờ có **hai** cấp tiêu đề: `h2` = "Vùng nguy hiểm", `h3` = thao tác
+ * cụ thể ("Xóa tổ chức" / "Rời tổ chức").
+ *
+ * ⚠️ Không có quy tắc này thì `h3` rơi về style mặc định của trình duyệt — **2em, margin
+ * trên+dưới 1em** — tức to hơn cả `h2` ngay trên nó. `typecheck`/`lint`/`test` không nói
+ * gì về chuyện đó; nó chỉ nhìn thấy được. Số khớp với `.section h3`.
+ */
+.dangerZone h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
 /* ── Form & nút ─────────────────────────────────────────────────────────────── */
 
 .field {

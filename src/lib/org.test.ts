@@ -14,9 +14,11 @@ import {
   canWriteEntries,
   computeHeadcount,
   computeOrgAlerts,
+  eligibleSuccessors,
   inviteExpired,
   isMonthlySalary,
   isOwner,
+  nameConfirmationMatches,
   orgPayPeriodEndDay,
   orgStandardWorkDays,
 } from './org'
@@ -330,5 +332,80 @@ describe('isMonthlySalary', () => {
     expect(isMonthlySalary({ salary_model: undefined })).toBe(false)
     expect(isMonthlySalary({ salary_model: 'PIECE_RATE' })).toBe(false)
     expect(isMonthlySalary({ salary_model: 'MONTHLY' })).toBe(true)
+  })
+})
+
+describe('eligibleSuccessors — ai nhận được quyền Chủ (O29 REQ-2.1/3.1)', () => {
+  /*
+   * 🔴 Hàm này quyết định **câu chữ**, không chỉ một nút: có người nhận được ⇒ câu chặn
+   * Chủ nêu *"chuyển quyền hoặc xóa tổ chức"*; không có ai ⇒ nêu **chỉ** xóa tổ chức.
+   * Đếm sai theo chiều thừa là mời người dùng đi làm một việc bất khả thi — đúng cái bế
+   * tắc T6 tồn tại để gỡ.
+   */
+
+  it('nhận: tài khoản thật, đang hoạt động, không phải Chủ', () => {
+    const list = eligibleSuccessors([
+      member({ id: 'a', has_account: true, status: 'ACTIVE', role: 'MEMBER' }),
+      member({ id: 'b', has_account: true, status: 'ACTIVE', role: 'MANAGER' }),
+      member({ id: 'c', has_account: true, status: 'ACTIVE', role: 'ACCOUNTANT' }),
+    ])
+    expect(list.map((m) => m.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('loại: nhân sự KHÔNG tài khoản — tổ chức sẽ không ai đăng nhập được với quyền Chủ', () => {
+    expect(eligibleSuccessors([member({ has_account: false, is_managed: true })])).toEqual([])
+  })
+
+  it('loại: đã ngưng hoạt động', () => {
+    expect(eligibleSuccessors([member({ status: 'INACTIVE' })])).toEqual([])
+  })
+
+  it('loại: chính Chủ hiện tại — nếu không thì "còn 1 người nhận được" là nói về chính họ', () => {
+    expect(eligibleSuccessors([member({ role: 'OWNER' })])).toEqual([])
+  })
+
+  it('dùng `has_account`, KHÔNG dùng `!is_managed`', () => {
+    // Nhân sự managed **đã nhận tài khoản** qua luồng mời US-1.3: `is_managed` vẫn `true`
+    // mà `has_account` đã `true`. Lọc bằng `!is_managed` loại oan đúng nhóm này.
+    const invited = member({ is_managed: true, has_account: true, status: 'ACTIVE' })
+    expect(eligibleSuccessors([invited])).toHaveLength(1)
+  })
+
+  it('tổ chức một mình Chủ ⇒ rỗng (ca bế tắc của REQ-2.1)', () => {
+    expect(eligibleSuccessors([member({ id: 'own', role: 'OWNER' })])).toHaveLength(0)
+  })
+})
+
+describe('nameConfirmationMatches — gõ lại tên tổ chức (O29 REQ-1.2)', () => {
+  it('khớp thẳng', () => {
+    expect(nameConfirmationMatches('Tổ chức A', 'Tổ chức A')).toBe(true)
+  })
+
+  it('🔴 NFD (macOS/iOS) khớp NFC — hai chuỗi HIỆN Y HỆT nhau', () => {
+    /*
+     * Nếu ca này đỏ thì bug không phải "báo sai lỗi": nút phá huỷ bị **khoá vĩnh viễn**,
+     * người dùng gõ đúng cái tên họ đang nhìn thấy mà không có gì giải thích tại sao
+     * không bấm được. Đúng lớp bug đã bắt được ở backend (T2).
+     */
+    const nfd = 'Tổ chức A'.normalize('NFD')
+    const nfc = 'Tổ chức A'.normalize('NFC')
+    expect(nfd === nfc).toBe(false) // chốt lại: chúng THẬT SỰ khác nhau ở mức byte
+    expect(nameConfirmationMatches(nfd, nfc)).toBe(true)
+    expect(nameConfirmationMatches(nfc, nfd)).toBe(true)
+  })
+
+  it('bỏ khoảng trắng đầu/cuối — dán từ clipboard hay kèm', () => {
+    expect(nameConfirmationMatches('  Tổ chức A \n', 'Tổ chức A')).toBe(true)
+  })
+
+  it('🔴 PHÂN BIỆT chữ hoa/thường — backend cũng không hạ chữ', () => {
+    // Không phân biệt là ma sát mất tác dụng: gõ gần đúng cũng xoá được tổ chức.
+    expect(nameConfirmationMatches('tổ chức a', 'Tổ chức A')).toBe(false)
+  })
+
+  it('không khớp thì là không khớp', () => {
+    expect(nameConfirmationMatches('Tổ chức B', 'Tổ chức A')).toBe(false)
+    expect(nameConfirmationMatches('', 'Tổ chức A')).toBe(false)
+    expect(nameConfirmationMatches('Tổ chức', 'Tổ chức A')).toBe(false)
   })
 })

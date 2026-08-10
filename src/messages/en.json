@@ -1691,6 +1691,23 @@
       "leave_rejected": "Your leave {start_date} → {end_date} was rejected: {note}",
       "pending_leave": "{member_name} requested leave {start_date} → {end_date} — waiting for your approval.",
       "member_joined": "{member_name} joined the organization with an invite code."
+    },
+    "lifecycle": {
+      "dangerTitle": "Danger zone",
+      "deleteTitle": "Delete organisation",
+      "deleteExplain": "The organisation will be deleted in 30 days. During those 30 days everyone keeps working as usual and you can cancel at any time. After 30 days all of this organisation's people, work entries, allowances and closed periods are deleted — permanently.",
+      "deleteOpen": "Delete organisation…",
+      "deleteSubmit": "Request deletion",
+      "deletePending": "This organisation already has a deletion request pending — see the banner at the top of the page.",
+      "confirmNameLabel": "Type the organisation name \"{name}\" to confirm",
+      "ownerCannotLeave": "The owner cannot leave the organisation. Either hand ownership to someone else first (the button in the actions column of the people table), or delete the organisation.",
+      "ownerCannotLeaveAlone": "The owner cannot leave the organisation, and nobody can currently take ownership — that needs a real, active account. Deleting the organisation is the only way out.",
+      "leaveTitle": "Leave organisation",
+      "leaveExplain": "You will go back to Personal mode. Your personal calendar will be empty: all the work you did stays on the organisation side and is not copied to your device.",
+      "leaveSlipHint": "Export your own work slip before leaving — once you leave you can no longer see the organisation's work data.",
+      "leaveSlipLink": "Export my work slip",
+      "leaveOpen": "Leave organisation…",
+      "leaveSubmit": "Leave organisation"
     }
   },
   "orgCatalog": {
