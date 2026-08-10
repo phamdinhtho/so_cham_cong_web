@@ -118,6 +118,13 @@
   justify-content: space-between;
 }
 
+/* Hai nút thêm nhân sự (từng người / hàng loạt — O15) đứng cạnh nhau. */
+.sectionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .section h2 {
   margin: 0;
   font-size: 1.05rem;
@@ -214,6 +221,24 @@
 .memberName {
   display: block;
   font-weight: 600;
+}
+
+/*
+ * Cùng class dùng cho `<span>` (vai Nhân sự) và `<a>` (mọi vai khác) — O1 REQ-1.
+ *
+ * Gạch chân **chỉ khi hover**: cả cột này là tên người, nên 30 dòng gạch chân biến bảng
+ * nhân sự thành một danh sách link. Nhưng màu thương hiệu thì giữ **luôn** — không có tín
+ * hiệu nào khác cho biết tên bấm được, và một link chỉ lộ ra khi rê chuột thì trên điện
+ * thoại là link không tồn tại.
+ */
+a.memberName {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+a.memberName:hover,
+a.memberName:focus-visible {
+  text-decoration: underline;
 }
 
 .memberSub {
@@ -438,6 +463,19 @@
 .dangerZone p {
   margin: 0;
   font-size: 0.87rem;
+}
+
+/*
+ * O29 T26 — khối này giờ có **hai** cấp tiêu đề: `h2` = "Vùng nguy hiểm", `h3` = thao tác
+ * cụ thể ("Xóa tổ chức" / "Rời tổ chức").
+ *
+ * ⚠️ Không có quy tắc này thì `h3` rơi về style mặc định của trình duyệt — **2em, margin
+ * trên+dưới 1em** — tức to hơn cả `h2` ngay trên nó. `typecheck`/`lint`/`test` không nói
+ * gì về chuyện đó; nó chỉ nhìn thấy được. Số khớp với `.section h3`.
+ */
+.dangerZone h3 {
+  margin: 0;
+  font-size: 0.92rem;
 }
 
 /* ── Form & nút ─────────────────────────────────────────────────────────────── */

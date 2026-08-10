@@ -65,6 +65,18 @@ export interface OrgWorkTypeInput {
   /** ⚠️ Xem ghi chú trên: `undefined` = không gửi = đường của Quản lý. */
   unit_rate?: number
   standard_hours?: number
+  /**
+   * O23 — khung giờ ca, **chỉ Owner** (backend 403 với Quản lý, guard
+   * `assert_owner_only_shift_fields` cùng khuôn `unit_rate`). Cặp start/end
+   * đi cùng nhau; `null` CẢ CẶP = gỡ khung — nên `null` phải được GỬI,
+   * khác hẳn `undefined` (không đổi).
+   */
+  shift_start?: string | null
+  shift_end?: string | null
+  shift_margin_minutes?: number
+  /** org_qr_clock REQ-1 — chi Owner (backend 403 vai khac, OWNER_ONLY_SHIFT_FIELDS). */
+  require_qr?: boolean
+  require_location?: boolean
 }
 
 /**
@@ -172,5 +184,13 @@ function buildBody(input: Partial<OrgWorkTypeInput>): Record<string, unknown> {
   if (input.icon_code_point !== undefined) body.icon_code_point = input.icon_code_point
   if (input.unit_rate !== undefined) body.unit_rate = input.unit_rate
   if (input.standard_hours !== undefined) body.standard_hours = input.standard_hours
+  // O23 — `null` PHẢI đi qua (gỡ khung), chỉ `undefined` mới là "không đổi".
+  if (input.shift_start !== undefined) body.shift_start = input.shift_start
+  if (input.shift_end !== undefined) body.shift_end = input.shift_end
+  if (input.shift_margin_minutes !== undefined)
+    body.shift_margin_minutes = input.shift_margin_minutes
+  // org_qr_clock — cung khuon.
+  if (input.require_qr !== undefined) body.require_qr = input.require_qr
+  if (input.require_location !== undefined) body.require_location = input.require_location
   return body
 }

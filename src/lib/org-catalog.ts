@@ -74,6 +74,19 @@ export interface OrgWorkType {
    */
   is_archived: boolean
   /**
+   * O23 — khung giờ ca (`specs/clock_in_out/`). NULL cả cặp = loại công không
+   * có khung (mặc định, và là trạng thái của mọi hàng trước 2026-08-04).
+   * `shift_end <= shift_start` = ca qua đêm. KHÔNG phải trường tiền — mọi
+   * vai đọc được. Khai `?` để dữ liệu cache/kiểm thử cũ không vỡ kiểu.
+   */
+  shift_start?: string | null
+  shift_end?: string | null
+  shift_margin_minutes?: number
+  /** org_qr_clock REQ-1 — ca doi quet QR khi tu vao/tan ca. Vang (backend cu) = false. */
+  require_qr?: boolean
+  /** O6a `org_gps_clock` REQ-2 — cùng khuôn `require_qr`. */
+  require_location?: boolean
+  /**
    * Số trường tiền bị ẩn với vai trò của người xem. Có ở **mọi** response, kể cả
    * Owner (khi đó bằng `0`).
    *

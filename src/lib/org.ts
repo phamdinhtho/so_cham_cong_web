@@ -7,67 +7,128 @@
  */
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 🔴 Cờ v2 — đọc mục này TRƯỚC khi thêm bất kỳ lời gọi API tổ chức nào
-// ─────────────────────────────────────────────────────────────────────────────
-/**
- * 🔴 **Ý nghĩa của cờ này ĐÃ ĐỔI ngày 2026-07-31 — đọc lại nếu bạn nhớ bản cũ.**
- *
- * Bản cũ chia *"có trên `develop`"* vs *"chỉ có trên `v2`"*, vì web không có nhánh
- * v1/v2 nên chỉ gọi được thứ đã ở `develop`. **Ranh giới đó không còn tồn tại**: chủ dự
- * án đã chốt merge `v2` → `develop`, nên **mọi** endpoint tổ chức giờ đều ở `develop`.
- *
- * Nhưng cờ **vẫn cần**, và câu hỏi nó trả lời đã hẹp lại thành một câu chính xác hơn:
- *
- * > **Backend ĐANG CHẠY (đã deploy) có những endpoint đó chưa?**
- *
- * Lý do nó vẫn chưa vô nghĩa: `.gitlab-ci.yml` chỉ deploy từ **`main`**
- * (`rules: if $CI_COMMIT_BRANCH == 'main'`), mà `main` nghĩa là *"đã lên production"*
- * và ta **chưa** chạm tới nó. Nên code đã ở `develop` **không** đồng nghĩa với đang
- * chạy trên server mà web gọi tới.
- *
- * 6 thứ nằm sau cờ: vai trò `ACCOUNTANT` · `PATCH /organizations` ·
- * `POST /organizations/transfer-ownership` · `PATCH /members/:id/dates` ·
- * `GET /members/:id` · `GET /entry-audit-logs`.
- *
- * ⚠️ **Không phải cờ bật/tắt tính năng cho người dùng.** Bật khi backend đang chạy thật
- * sự đã có chúng; bật sớm là hiện nút mà bấm vào **404 thật**.
- *
- * Vì sao **một** cờ chứ không phải sáu: cả 6 tới **cùng lúc** (cùng một lần deploy), nên
- * nhiều cờ chỉ tạo ra các tổ hợp trạng thái **không tồn tại trên thực tế** mà vẫn phải
- * test.
- *
- * 📌 Ba thứ của **O2** (loại công / đơn giá theo người / phụ cấp cấp tổ chức) **KHÔNG**
- * nằm sau cờ này — chúng dùng route đã có (`?scope=org`), nên nếu backend đang chạy
- * chưa có chúng thì lỗi là **400/404 của một route tồn tại**, không phải route thiếu.
- * Nếu về sau cần gate cả O2 thì phải là một cờ **thứ hai**, đừng mở rộng cờ này.
- *
- * Đọc `process.env` **phía server** (không `NEXT_PUBLIC_`): giá trị đi vào client qua
- * **prop**, để không có hai nguồn sự thật.
- */
-export function orgV2Enabled(): boolean {
-  return process.env.ORG_V2_ENDPOINTS === '1'
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Kiểu dữ liệu — khớp response của backend
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type OrgSize = 'SMALL' | 'MEDIUM' | 'LARGE'
 
 /**
- * `ACCOUNTANT` (Kế toán) **chỉ có trên backend `v2`** — xem `orgV2Enabled()`.
- * Vẫn khai ở đây để bảng đọc được dữ liệu cũ/mới bằng cùng một kiểu; chỗ **chọn**
- * vai trò mới là chỗ phải hỏi cờ.
+ * `ACCOUNTANT` (Kế toán) — trước 2026-08-03 vai này nằm sau cờ `orgV2Enabled()` vì
+ * backend đang chạy có thể chưa biết nó. Cờ đã bị xoá; vai này giờ luôn chọn được.
  */
 export type OrgRole = 'OWNER' | 'MANAGER' | 'ACCOUNTANT' | 'MEMBER'
 
+/**
+ * Mô hình lương của **từng nhân sự** — O17. Gương của `SalaryModel` phía backend.
+ *
+ * Hai mô hình **chạy ngược chiều**: khoán **cộng** lên từ số công, lương tháng **trừ**
+ * xuống từ lương đủ. Đừng tìm cách gộp chúng vào một công thức.
+ *
+ * `HOURLY` là giá trị **thứ ba** (O22, 2026-08-04) — cột bên backend là `STRING(20)` chứ
+ * không phải Postgres ENUM đúng vì lý do đó. Nhóm này **cộng** như khoán nhưng từ
+ * `giờ × đơn giá giờ` (làm-thêm theo NGÀY), không đọc hệ số/đơn giá loại công —
+ * công thức ở `stats.ts#hourlyIncome()`.
+ */
+export type SalaryModel = 'PIECE_RATE' | 'MONTHLY' | 'HOURLY'
+
 export type MemberStatus = 'ACTIVE' | 'INACTIVE'
+
+/**
+ * Chế độ duyệt công 3 mức do Chủ chọn — `../../specs/org_entry_approval/` REQ-1,
+ * thay cờ nhị phân `require_approval` từ 2026-08-05.
+ *
+ * `auto` KHÔNG tắt luật khung giờ ca: vào–ra ngoài khung vẫn rơi vào `pending`
+ * (REQ-2.2) — nên `auto` vẫn có người duyệt (Chủ + Quản lý).
+ */
+export type ApprovalMode = 'auto' | 'manager' | 'owner'
 
 export interface Organization {
   id: string
   name: string
   size: OrgSize
+  /**
+   * ⚠️ LEGACY từ 2026-08-05 — server đã xoá cột thật, giá trị này SUY RA từ
+   * `approval_mode` (`mode !== 'auto'`). Giữ để code cũ không gãy; logic mới
+   * đọc `approval_mode` qua `effectiveApprovalMode()` (lib/org-approval.ts).
+   */
   require_approval: boolean
+  /** O24 — tổ chức đang có mã kiosk hoạt động. `?` vì deploy (backend cũ chưa có). */
+  kiosk_enabled?: boolean
+  /**
+   * O29 REQ-1.4 — tổ chức đang trong **ân hạn 30 ngày** chờ xóa; `yyyy-MM-dd`.
+   *
+   * `null`/vắng = không có yêu cầu xóa nào. `?` vì **deploy**, cùng lý do
+   * `approval_mode` dưới đây: backend đang chạy có thể là bản chưa có T5.
+   *
+   * 🔴 **Field này ở TOP-LEVEL của `organization`, không nằm trong một object con** — đó
+   * là điểm sửa contract duy nhất của O29 (`design.api.md` Changelog 2026-08-08). Nó ở
+   * đây để dải cảnh báo REQ-1.4 hiện trên **mọi** bề mặt tổ chức mà **không** thêm một
+   * request nào: `(app)/layout.tsx` đã gọi `GET /organizations/me`.
+   */
+  deletion_scheduled_at?: string | null
+  /**
+   * Nguồn sự thật mới của luật duyệt. `?` vì DEPLOY — cùng lý do
+   * `pay_period_end_day` ngay dưới: backend **đang chạy** production có thể là
+   * bản chưa có field này. Vắng → `effectiveApprovalMode()` suy từ
+   * `require_approval` cũ, không đoán mò.
+   */
+  approval_mode?: ApprovalMode
+  /**
+   * Ngày chốt công của **cả tổ chức** — O13 (`../../../specs/org_pay_period/`).
+   *
+   * `0` = theo tháng dương lịch · `1..28` = ngày chốt công.
+   *
+   * Backend trả field này cho **mọi vai**, kể cả Nhân sự (REQ-1.4) — nó không phải thông
+   * tin nhạy cảm, nó nằm ngay trên tờ phiếu công họ cầm. Khác hẳn `invite_code`/
+   * `invite_enabled` ngay dưới, những thứ backend cố ý giấu Member.
+   *
+   * ⚠️ **`?` không phải vì phân quyền — vì DEPLOY.** `design.web.md` bản đầu khai nó
+   * bắt buộc; sai. CI chỉ deploy từ `main` (xem `orgV2Enabled()`), nên backend **đang
+   * chạy** có thể là bản chưa có cột này. Khai bắt buộc là nói dối trình biên dịch về
+   * một thứ thật sự vắng mặt trong production hôm nay.
+   *
+   * Vắng → `hasCustomPayPeriod(undefined)` trả `false` → tháng dương lịch, tức **đúng
+   * bằng hành vi hiện tại**. Đó là cách suy giảm đúng, không phải lỗi.
+   */
+  pay_period_end_day?: number
+
+  /**
+   * Số ngày công **chuẩn** của kỳ — mẫu số của `lương ngày` (O17 REQ-5). Mặc định 26.
+   *
+   * Trả cho **mọi vai**, cùng lý do với `pay_period_end_day`. `?` vì backend đang chạy
+   * có thể chưa deploy O17.
+   */
+  standard_work_days?: number
+  /** O8 REQ-1 — mức phép năm mặc định của tổ chức. Backend mặc định `12`. */
+  annual_leave_days?: number
+
+  /**
+   * O23 REQ-3.2 — mốc VÀO ngoài khung giờ ca: `'pending'` = ghi nhận + chờ
+   * duyệt (mặc định), `'block'` = chặn (ORG_013). Trả cho **mọi vai** —
+   * người bấm Vào ca cần hiểu vì sao mình bị chặn/chờ duyệt. `?` vì backend
+   * đang chạy có thể chưa deploy O23; vắng ⇒ coi như `'pending'`.
+   */
+  out_of_window_policy?: 'pending' | 'block'
+
+  /**
+   * Bậc gói (`specs/org_plan_tier/`). `'free'` là giá trị duy nhất đang tồn
+   * tại; kiểu là `string` MỞ vì bậc trả phí chưa chốt — đừng thu hẹp thành
+   * union khi backend còn chưa khắc enum. `?` vì backend đang chạy có thể
+   * chưa deploy; vắng ⇒ đối xử như `'free'`.
+   */
+  plan?: string
+
+  /**
+   * Cấu hình làm-thêm của mô hình lương GIỜ — O22 REQ-2. Ngưỡng theo **NGÀY**
+   * (tổng giờ trong một ngày vượt ngưỡng thì phần vượt nhân hệ số).
+   *
+   * Trả cho **mọi vai** (không phải trường tiền — người bấm Vào ca cần biết luật
+   * giờ của mình). `?` vì backend đang chạy có thể chưa deploy O22; vắng ⇒ 8 / 1.5
+   * — đọc qua `orgOvertimeConfig(membership)`, đừng viết lại hằng.
+   */
+  ot_threshold_hours?: number
+  ot_multiplier?: number
+
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
   invite_enabled?: boolean
@@ -104,6 +165,16 @@ export interface PendingInvite {
 export interface OrgMember {
   id: string
   display_name: string
+  /** O24 — người này có PIN kiosk (kiosk sẽ hỏi trước khi chấm). `?` vì deploy. */
+  has_kiosk_pin?: boolean
+  /** O6b — đã gắn thiết bị tin cậy (TOFU); Chủ reset được. `?` vì deploy. */
+  has_trusted_device?: boolean
+  /** O26 — nhãn thời vụ. `?` vì deploy (backend cũ không trả field này). */
+  is_seasonal?: boolean
+  /** O26 REQ-2 — SERVER phán: thời vụ quá 30 ngày không công. */
+  is_dormant?: boolean
+  /** Ngày công gần nhất `yyyy-MM-dd`; `null` = chưa từng có công. */
+  last_entry_date?: string | null
   phone_number: string | null
   note: string | null
   role: OrgRole
@@ -119,6 +190,32 @@ export interface OrgMember {
    */
   joined_at?: string | null
   left_at?: string | null
+  /**
+   * Mô hình lương — O17 (`../../../specs/org_monthly_salary/`).
+   *
+   * Backend trả cho **mọi vai**, kể cả Quản lý: nó **không phải trường tiền**, và
+   * Quản lý *cần* nó để đọc đúng bảng công — với họ, ô "0 công" của một kế toán nghĩa
+   * là **đủ lương**, không phải **không có thu nhập**.
+   *
+   * `?` vì backend đang chạy có thể chưa deploy O17 — vắng thì coi như khoán.
+   */
+  salary_model?: SalaryModel
+  /**
+   * 🔴 **TRƯỜNG TIỀN** — key **biến mất khỏi object** khi người xem không được thấy.
+   *
+   * Luật không phải theo vai mà theo **từng hàng**: Chủ/Kế toán thấy của mọi người,
+   * Nhân sự chỉ thấy **của chính mình**, Quản lý không thấy của ai.
+   *
+   * ⛔ Đừng viết `?? 0`: `0` là một mức lương **hợp lệ**, nên `?? 0` biến "không được
+   * xem" thành "lương 0 đồng" — một con số sai mà màn hình sẽ hiện như thật.
+   */
+  base_salary?: number
+  /**
+   * 🔴 **TRƯỜNG TIỀN** — đơn giá 1 GIỜ của nhóm `HOURLY` (O22). Cùng luật với
+   * `base_salary` ngay trên: key **biến mất** khi người xem không được thấy,
+   * và ⛔ đừng viết `?? 0` — `0` là một đơn giá hợp lệ.
+   */
+  hourly_rate?: number
   pending_invite: PendingInvite | null
 }
 
@@ -147,6 +244,27 @@ export const ROLES_THAT_CAN_WRITE_ENTRIES: readonly OrgRole[] = ['OWNER', 'MANAG
 
 export const canSeeMoney = (role: OrgRole) => ROLES_THAT_SEE_MONEY.includes(role)
 export const canExport = (role: OrgRole) => ROLES_THAT_CAN_EXPORT.includes(role)
+
+/**
+ * Vai được **GHI** tạm ứng & khoản trừ cấp tổ chức (**O9**).
+ *
+ * 🔴 **Danh sách RIÊNG, cố ý không dùng lại `ROLES_THAT_SEE_MONEY`.** Danh sách đó có
+ * `MEMBER` vì Nhân sự được **xem** khoản của chính mình — nhưng họ không được **tự
+ * ghi** cho mình. Nếu được, *"tôi đã ứng 5 triệu"* trở thành điều thợ tự khai, và số
+ * "thực nhận" trên phiếu công không còn là chứng từ.
+ *
+ * Xem và ghi là hai danh sách khác nhau — cùng lý do `ROLES_THAT_CAN_EXPORT` tách rời.
+ *
+ * ⚠️ **Quản lý không có mặt.** Business spec O9 viết *"Owner/Manager nhập"*, nhưng câu
+ * đó viết **trước** khi có vai Kế toán và trước khi luật tiền được chốt. Ứng tiền là
+ * **đưa tiền mặt** — việc của người giữ két, không phải người có mặt ở công trường.
+ *
+ * 🔴 Gương của `ROLES_THAT_MANAGE_MONEY` ở backend
+ * (`organization.permission.ts`). Backend mới là nơi chặn; đây chỉ để **bố cục**.
+ */
+export const ROLES_THAT_MANAGE_MONEY: readonly OrgRole[] = ['OWNER', 'ACCOUNTANT']
+
+export const canManageMoney = (role: OrgRole) => ROLES_THAT_MANAGE_MONEY.includes(role)
 export const canWriteEntries = (role: OrgRole) => ROLES_THAT_CAN_WRITE_ENTRIES.includes(role)
 
 /** Quản lý nhân sự: thêm/mời/ngưng/gỡ. Đổi vai trò và mốc ngày thì **chỉ Owner**. */
@@ -159,9 +277,56 @@ export const isOwner = (role: OrgRole) => role === 'OWNER'
  * `OWNER` **không** có trong danh sách một cách cố ý — nâng người lên Owner phải
  * qua `POST /organizations/transfer-ownership` vì nó đổi **hai** hàng trong **một**
  * giao dịch. Cho chọn ở đây là mời gọi trạng thái *2 Owner hoặc 0 Owner*.
+ *
+ * 📌 **Bỏ tham số `v2: boolean` ngày 2026-08-03** cùng lúc xoá cờ `orgV2Enabled()` —
+ * `ACCOUNTANT` giờ luôn chọn được. Bản trước trả `['MEMBER','MANAGER']` khi cờ tắt, vì
+ * backend đang chạy có thể chưa biết vai Kế toán.
  */
-export function assignableRoles(v2: boolean): OrgRole[] {
-  return v2 ? ['MEMBER', 'MANAGER', 'ACCOUNTANT'] : ['MEMBER', 'MANAGER']
+export function assignableRoles(): OrgRole[] {
+  return ['MEMBER', 'MANAGER', 'ACCOUNTANT']
+}
+
+/**
+ * Ai **nhận được quyền Chủ tổ chức** — O29 REQ-2.1/3.1 (`../../../specs/org_lifecycle/`).
+ *
+ * Gương của `assert_can_become_owner` + `count_eligible_successors` phía backend: phải là
+ * **tài khoản thật** (`has_account`) và **đang hoạt động** (`status === 'ACTIVE'`), và
+ * đương nhiên không phải Chủ hiện tại.
+ *
+ * 🔴 **Vì sao cần hàm riêng chứ không chỉ ẩn/hiện một nút.** REQ-2.1 đòi câu chặn Chủ chỉ
+ * nêu **những đường thật sự khả thi**: có người nhận được ⇒ nêu *chuyển quyền hoặc xóa tổ
+ * chức*; **không** có ai ⇒ nêu **chỉ** xóa tổ chức. Nêu chuyển quyền khi không ai nhận
+ * được là mời người dùng đi làm một việc bất khả thi — đúng cái bế tắc mà T6 tồn tại để
+ * gỡ. Nên con số này quyết định **câu chữ**, không chỉ quyết định một nút.
+ *
+ * ⚠️ **`has_account` chứ không phải `!is_managed`.** Hai cờ đó gần nhau nhưng không bằng
+ * nhau: một nhân sự managed **đã được mời và đã nhận tài khoản** có `has_account === true`.
+ * Dùng `!is_managed` sẽ loại oan đúng nhóm người mà luồng mời US-1.3 tạo ra.
+ */
+export function eligibleSuccessors(members: OrgMember[]): OrgMember[] {
+  return members.filter((m) => m.has_account && m.status === 'ACTIVE' && m.role !== 'OWNER')
+}
+
+/**
+ * Người dùng **gõ lại tên tổ chức** có khớp không — dùng để bật/tắt nút phá huỷ.
+ *
+ * 🔴 **`normalize('NFC')` KHÔNG phải chi tiết làm đẹp.** Tiếng Việt gõ trên macOS/iOS ra
+ * **NFD** (`e` + dấu rời), copy từ web thường là **NFC** (một ký tự). Hai chuỗi **hiển thị
+ * y hệt nhau** vẫn `!==` nếu so thô — và hậu quả ở đây tệ hơn một câu báo lỗi: nút bị
+ * **khoá vĩnh viễn**, người dùng gõ đúng tên mình đang nhìn thấy mà **không có gì giải
+ * thích tại sao không bấm được**. Đây là bug thật đã bắt được ở phía backend
+ * (`name_confirmation_matches`, `specs/org_lifecycle/` T2); bản client phải chuẩn hoá
+ * **cùng cách**, nếu không nó chỉ dịch chỗ hỏng sang một tầng khó thấy hơn.
+ *
+ * ⚠️ **Cửa client không được chặt hơn server.** Nó chỉ thêm ma sát; quyết định thật là
+ * `400 ORG_030` của backend. Chặt hơn = một ca người dùng **không thể** đi tới được server
+ * để nghe câu trả lời đúng.
+ *
+ * 📌 **Phân biệt chữ hoa/thường là CỐ Ý** — backend cũng không hạ chữ. Ma sát mất tác dụng
+ * nếu `"tổ chức a"` cũng qua được cửa xoá tổ chức tên `"Tổ chức A"`.
+ */
+export function nameConfirmationMatches(typed: string, actual: string): boolean {
+  return typed.trim().normalize('NFC') === actual.trim().normalize('NFC')
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -181,6 +346,11 @@ export interface OrgHeadcount {
   byRole: Record<OrgRole, number>
   /** Có `left_at` trong quá khứ — chỉ đếm được khi backend `v2` (xem `OrgMember`). */
   leftCount: number
+  /**
+   * O26 REQ-4 — đếm RIÊNG nhân sự thời vụ: trộn hai nhóm làm sai con số
+   * "số người có công" của O5.
+   */
+  seasonal: number
 }
 
 /**
@@ -197,8 +367,10 @@ export function computeHeadcount(members: OrgMember[], todayIso: string): OrgHea
   let withAccount = 0
   let pendingInvites = 0
   let leftCount = 0
+  let seasonal = 0
 
   for (const m of members) {
+    if (m.is_seasonal) seasonal++
     byRole[m.role] = (byRole[m.role] ?? 0) + 1
     if (m.status === 'ACTIVE') active++
     if (m.is_managed) managed++
@@ -211,6 +383,7 @@ export function computeHeadcount(members: OrgMember[], todayIso: string): OrgHea
 
   return {
     total: members.length,
+    seasonal,
     active,
     inactive: members.length - active,
     managed,
@@ -255,7 +428,6 @@ export function computeOrgAlerts(
   organization: Organization,
   /** Vai trò của **người đang xem** — Member không thấy cảnh báo quản lý nào. */
   role: OrgRole,
-  v2: boolean,
 ): OrgAlert[] {
   const alerts: OrgAlert[] = []
   if (!canManageMembers(role)) return alerts
@@ -273,11 +445,79 @@ export function computeOrgAlerts(
   if (expired.length > 0) alerts.push({ key: 'alertInviteExpired', count: expired.length })
 
   // Không ai đủ điều kiện nhận quyền Owner → tổ chức không có đường chuyển quyền
-  // nếu Owner rời đi. Chỉ đúng khi đã có `v2` (endpoint chuyển quyền ở đó).
+  // nếu Owner rời đi.
   const successors = members.filter(
     (m) => m.role !== 'OWNER' && m.has_account && m.status === 'ACTIVE',
   )
-  if (isOwner(role) && v2 && successors.length === 0) alerts.push({ key: 'alertNoSuccessor' })
+  if (isOwner(role) && successors.length === 0) alerts.push({ key: 'alertNoSuccessor' })
 
   return alerts
+}
+
+/**
+ * Ngày chốt công của tổ chức, để truyền vào `resolveMonthSpan`/`shiftMonthSpan` — O13.
+ *
+ * ## Vì sao cần một hàm ba dòng
+ *
+ * Trước O13, ba màn tổ chức (`/overview`, `/reconcile`, `/slip`) đều viết
+ * `resolveMonthSpan(anchor, 0)` — hằng `0` nằm rải ở **ba** file. Hàm này tồn tại để nó
+ * không mọc lại lần thứ tư, và để chỗ sửa khi O5 (khoá sổ) tới chỉ có **một**.
+ *
+ * ## `?? 0` ở đây là ĐÚNG — và đó là đảo ngược so với `design.web.md`
+ *
+ * Bản design viết *"⛔ không viết `?? 0`, nó sẽ giấu lỗi đặt nhầm nhánh
+ * `can_see_invite_settings` phía backend"*. Lập luận đó **hỏng ở một mắt xích**: lỗi
+ * đặt nhầm nhánh đã có người canh rồi — ca `Nhan su CUNG doc duoc pay_period_end_day`
+ * trong `so_cham_cong_backend/scripts/smoke-org-scope.js` (A5), chạy trên HTTP thật với
+ * đúng vai Nhân sự. Nó **đỏ ngay tại backend**, không cần dòng này để lộ ra.
+ *
+ * Và có một nguyên nhân vắng mặt **hợp lệ** mà bản design bỏ sót: backend **đang chạy**
+ * chưa được deploy (CI chỉ deploy từ `main`). Khi đó `undefined` không phải lỗi, nó là
+ * trạng thái bình thường — và `0` (tháng dương lịch) là câu trả lời đúng.
+ *
+ * Nên `?? 0` ở đây không giấu gì cả: nó nói *"chưa biết thì dùng tháng dương lịch"*,
+ * đúng bằng hành vi trước O13.
+ */
+export function orgPayPeriodEndDay(membership: OrgMembership): number {
+  return membership.organization.pay_period_end_day ?? 0
+}
+
+/**
+ * Số ngày công chuẩn của kỳ — mẫu số của `lương ngày` (O17 REQ-5).
+ *
+ * `?? 26` **là đúng** ở đây, và lý do khác với `orgPayPeriodEndDay`: `26` không phải một
+ * giá trị trung tính "chưa biết" mà là **mặc định thật của sản phẩm** — cột bên DB là
+ * `NOT NULL DEFAULT 26`. Nên `undefined` chỉ xảy ra khi backend đang chạy chưa deploy
+ * O17, và khi đó `26` chính là con số nó sẽ trả ngay sau khi deploy.
+ *
+ * ⛔ Đừng để `0` lọt qua đây. `monthlySalaryIncome` có nhánh phòng `<= 0` (trả nguyên
+ * lương thay vì chia cho 0), nhưng đó là **lưới an toàn**, không phải hành vi mong muốn:
+ * một tổ chức có mẫu số 0 nghĩa là mọi ngày vắng đều **không trừ gì cả**.
+ */
+export function orgStandardWorkDays(membership: OrgMembership): number {
+  return membership.organization.standard_work_days ?? 26
+}
+
+/** Nhân sự này tính lương theo tháng cố định? Vắng `salary_model` ⇒ khoán (mặc định). */
+export function isMonthlySalary(member: Pick<OrgMember, 'salary_model'>): boolean {
+  return member.salary_model === 'MONTHLY'
+}
+
+/** Nhân sự này tính lương theo GIỜ (O22)? Vắng `salary_model` ⇒ khoán (mặc định). */
+export function isHourlySalary(member: Pick<OrgMember, 'salary_model'>): boolean {
+  return member.salary_model === 'HOURLY'
+}
+
+/**
+ * Cấu hình làm-thêm của tổ chức — O22 REQ-2. Vắng (backend chưa deploy) ⇒ 8 / 1.5,
+ * đúng default của migration. Cùng khuôn `orgStandardWorkDays` ngay trên.
+ */
+export function orgOvertimeConfig(membership: OrgMembership): {
+  thresholdHours: number
+  multiplier: number
+} {
+  return {
+    thresholdHours: membership.organization.ot_threshold_hours ?? 8,
+    multiplier: membership.organization.ot_multiplier ?? 1.5,
+  }
 }

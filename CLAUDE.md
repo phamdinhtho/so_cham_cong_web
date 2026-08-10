@@ -18,11 +18,11 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   (`../specs/advance_deduction/` nhóm `[web]`, T20-T27). Trước đó `/stats`
   chỉ hiện **thu nhập gộp** — tức web trả lời được "tôi làm bao nhiêu công"
   nhưng không trả lời được "chủ còn nợ tôi bao nhiêu", đúng cái gap mà
-  v1.1.0 của app tồn tại để lấp. Backend **không đổi gì**, endpoint
+  v2.0.0 của app tồn tại để lấp. Backend **không đổi gì**, endpoint
   `/advance-deductions` đã có từ 27/07.
 - **Giai đoạn 3 — đã bắt đầu 2026-07-30**: chế độ **Doanh nghiệp**. Chủ dự án:
-  *"mode Doanh Nghiệp là phần quan trọng nhất, đa số user trên web là ở mode này
-  vì mode cá nhân thì user thích bản mobile hơn."* Nên đây **không** phải phần
+  _"mode Doanh Nghiệp là phần quan trọng nhất, đa số user trên web là ở mode này
+  vì mode cá nhân thì user thích bản mobile hơn."_ Nên đây **không** phải phần
   phụ thêm sau cá nhân — nó là mục đích chính của bản web.
 
   Đã có: **một** màn `/org` (`OrgPanel` + `OrgOnboarding`) gộp onboarding, dải số
@@ -30,15 +30,243 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   cài đặt tổ chức. Backend: 12 endpoint org trên `develop` + 6 endpoint mới ở
   `../specs/organization_foundation/`.
 
-  🔴 **Đọc `src/lib/org.ts` `orgV2Enabled()` trước khi thêm lời gọi API tổ chức.**
-  Backend có hai nhánh (`develop`, `v2`); repo này **không** — nên mọi thứ ship ở
-  đây là lên production ngay và chỉ gọi được endpoint đã có trên `develop`. 6 thứ
-  (vai trò Kế toán, sửa cài đặt tổ chức, chuyển quyền Owner, mốc vào làm/nghỉ
-  việc, hồ sơ nhân sự, nhật ký hoạt động) nằm sau env `ORG_V2_ENDPOINTS`.
+  🔴 **CỜ `orgV2Enabled()` / `ORG_V2_ENDPOINTS` ĐÃ BỊ XOÁ HẲN — 2026-08-03**
+  (quyết định chủ dự án: *"cho phép bật hoàn toàn luôn"*). Đừng đi tìm nó, và đừng
+  dựng lại một cờ thứ hai cùng loại mà không hỏi.
 
-  **Chưa có**: bảng công tổ chức (ma trận người × ngày). Không phải bỏ sót —
-  `entries` còn **chưa có `organization_id`**, nên chưa có bản ghi công cấp tổ
-  chức nào để hiển thị. Nó thuộc O2/O3.
+  Trước đó **8 thứ** nằm sau cờ: vai trò Kế toán · sửa cài đặt tổ chức · chuyển quyền
+  Owner · mốc vào làm/nghỉ việc · hồ sơ nhân sự · O12 công trình · O13 kỳ lương tổ
+  chức · O17 lương tháng. Giờ web gọi thẳng cả 8.
+
+  ⚠️ **Hệ quả phải biết, vì nó không có gì báo:** cờ đó không nói về nhánh của web
+  (`develop` vs `main`) — nó trả lời *"**backend đang chạy** đã deploy nhóm endpoint đó
+  chưa?"*. CI của backend chỉ deploy từ **`main`**. Nên từ giờ:
+
+  | Endpoint | Backend chưa deploy ⇒ |
+  |---|---|
+  | `PATCH /organizations`, `transfer-ownership`, `members/:id/dates`, `members/:id/salary`, `/member-absences`, `/period-locks` | **404 thô** thay vì câu *"chưa có trên phiên bản đang chạy"* (mã `WEB_ORG_V2_REQUIRED` đã xoá cùng cờ) |
+  | `GET /organizations/members/:id` | `/org/[memberId]` ra **404** thay vì một câu giải thích |
+  | `GET /workplaces?scope=org` | 🔴 **`200 OK` kèm công trình CÁ NHÂN của người gọi** — hỏng **im lặng**, nguy hiểm nhất trong bảng này |
+  | `members/:id/dates` chưa có | mốc ngày hiện *"Chưa đặt"* thay vì ẩn mục ⇒ `org_member_profile` REQ-2.1 **mất hiệu lực** (đánh đổi đã chấp nhận) |
+
+  ⚠️ **Bản trước ghi "5 thứ" và "repo này KHÔNG có hai nhánh" — SAI CẢ HAI, sửa
+  2026-08-03.** Chỗ sai thứ hai nặng hơn, vì nó mô tả sai **mức rủi ro** của repo này:
+
+  | Bản cũ ghi | Thực tế (kiểm bằng git + xác nhận với chủ dự án 2026-08-03) |
+  |---|---|
+  | *"repo này **không** [có hai nhánh]"* | Có **`develop`** và **`main`**; HEAD làm việc ở `develop` |
+  | *"mọi thứ ship ở đây là **lên production ngay**"* | **Không.** Vercel **Production Branch = `main`**; commit lên `develop` **không** ra production, phải qua một PR `develop → main` |
+
+  Hệ quả: repo này **an toàn hơn** bản mô tả cũ, không phải nguy hiểm hơn. Có một cửa
+  thật giữa `develop` và production. Đừng đọc câu cũ rồi tự dựng thêm rào.
+
+  📌 **`main` hiện KHÔNG có nội dung riêng nào** (kiểm 2026-08-03): tree của `main`
+  **giống byte-for-byte** commit `501da24` trên `develop`, và `develop` đi trước nó 35
+  commit. Hai commit `main` "đi trước" chỉ là **bong bóng merge của PR**, không mang thay
+  đổi file. Nên `git rev-list --count develop..main = 2` **không** nghĩa là có gì phải
+  merge về — đã suýt merge oan một lần vì đọc con số đó mà không kiểm nội dung. Kiểm bằng
+  `git diff develop..main --stat`, đừng tin bộ đếm commit.
+
+  ⚪ Backend thì **thật sự** có 4 nhánh (`develop`, `main`, `v2`, `feat/advance-deduction-api`),
+  nhưng `v2` **đã merge vào `develop`** ngày 2026-07-31 — nên "endpoint chỉ có trên `v2`"
+  không còn là lý do để một endpoint vắng mặt. Lý do thật hiện nay là **đã deploy chưa**.
+
+  ⚠️ **Bản trước ghi "6 thứ" và liệt cả "nhật ký hoạt động" vào đây — SAI, sửa
+  2026-07-31.** `entry_audit_log.controller.ts` nằm trên **`develop`** (commit
+  `ba0f91d`, `git branch --contains` xác nhận), và nó expose đủ **3** route đọc:
+  `GET /entry-audit-logs` · `/export` · `/entry/:entry_id`.
+
+  Hệ quả của chỗ sai này không nhỏ: nó làm màn đọc nhật ký trông như **bị chặn** bởi
+  nhánh backend, trong khi thật ra nó chỉ **chưa ai làm**. Và từ 2026-07-31 nhật ký
+  đã có **dữ liệu thật** (đường ghi tổ chức gọi `record()`), nên nó là việc **làm
+  được ngay**.
+
+  🔴 ~~**Chưa có**: bảng công tổ chức~~ → **ĐÃ CÓ từ 2026-07-31**
+  (`../specs/org_entries/`, nhóm `[api]` 13/13 + `[web]` 5/6).
+
+  Bản trước ghi _"`entries` còn **chưa có `organization_id`**"_ — **sai cả hai mệnh
+  đề**: cột đó có từ migration `20260730000004`, và `?scope=org` giờ chạy trên cả 4
+  endpoint `/entries` (smoke thật: 43 pass / 0 fail trên UAT).
+
+  Đã có thêm: **bảng công người × ngày** ở `/overview` (`OrgTimesheetMatrix`) ·
+  **danh sách công của chính nhân sự** (`OrgMyEntriesList`) · **nhập nhân sự hàng
+  loạt** ở `/org` (`OrgBulkImport`, O15) · **phiếu công cấp tổ chức** ở `/slip`
+  (`OrgSlipSection`, O19) · logic ma trận ở `lib/org-timesheet.ts`.
+
+  📌 **`/slip` giờ rẽ theo chế độ**, giống `/overview` và `/settings` — không có route
+  `/org-slip` riêng. Với người dùng chỉ có **một** thứ gọi là "phiếu công". Nhánh tổ
+  chức dùng lại `components/WorkSlip.tsx`.
+
+  ⚠️ **Bản trước ghi "4 con số cố ý vắng mặt" — nay chỉ còn 1.** `đã ứng`/`khoản trừ`/
+  `thực nhận` **đã lên phiếu từ 2026-08-01** (O9). Chỉ `ngày nghỉ` còn vắng, vì P7 là
+  khái niệm **cá nhân** và chưa có bản tổ chức. Nguyên tắc thì không đổi: vắng field →
+  `WorkSlip` **không render dòng**; đừng "sửa" bằng cách truyền `0`, đó là in một con số
+  sai lên chứng từ hai bên sắp ký.
+
+  🔴 **Tạm ứng & khoản trừ cấp tổ chức (O9) — XONG 2026-08-01**
+  (`../specs/org_advance_deduction/`, api 11/11 + web 10/11): `/reconcile` rẽ theo chế
+  độ (`OrgReconcile` + `OrgAdvanceForm`), và `netIncomeFrom()` trong `lib/stats.ts` là
+  **nguồn duy nhất** của phép thực nhận — `/reconcile` và `/slip` gọi cùng một hàm, nếu
+  không thì hai màn ra hai con số cho cùng một người.
+
+  ⚠️ **Ghi tiền: Chủ + Kế toán. Quản lý KHÔNG thấy tiền ở bất kỳ trạng thái nào** —
+  `ROLES_THAT_SEE_MONEY` phía backend cố ý vắng `MANAGER`. Web phải dùng
+  `canSeeMoney(role)`, **không** `?? 0`: với Quản lý key **biến mất khỏi object**, và
+  `0` là một giá trị tiền hợp lệ.
+
+  🔴 **Kỳ của `/slip` và `/reconcile` phải khớp nhau — cả hai nhận `?anchor=`.**
+  Bản O19 viết `parseAnchor(undefined)` cho nhánh tổ chức của `/slip`, tức **khoá cứng
+  vào tháng đang chạy**: sang mùng 1 là không in được phiếu của tháng vừa xong, đúng lúc
+  cần nhất vì đối soát luôn diễn ra **sau** khi kỳ đã đóng. Sửa 2026-08-01. Thêm link
+  nào phát ra từ tờ phiếu thì **phải mang `anchor` theo**, nếu không người dùng đang xem
+  tháng 7 bấm một nút rồi âm thầm nhảy về tháng 8 mà không có gì báo.
+
+  ⚠️ **Ba điều dễ sai khi sờ vào bảng công** — đọc trước khi sửa:
+
+  1. ✅ ~~**Kỳ hiển thị là THÁNG DƯƠNG LỊCH**~~ → **ĐÃ ĐỔI 2026-08-01, O13 xong**
+     (`../specs/org_pay_period/`, api 6/6 + web 11/12). Kỳ giờ theo
+     **`organization.pay_period_end_day`** — `0` = tháng dương lịch, `1..28` = ngày chốt.
+     Đọc qua `orgPayPeriodEndDay(membership)`, **không** viết lại hằng `0`.
+
+     Lý do cũ vẫn đúng và vẫn phải nhớ: **đừng** dùng `pay_period_end_day` của P10 cho
+     màn tổ chức — đó là cài đặt **của từng người dùng**, hai Quản lý cùng tổ chức sẽ
+     thấy hai bảng khác nhau. Thứ đã đổi là giờ có một giá trị **cấp tổ chức** để dùng thay.
+
+  2. **Ba** lời gọi API, không phải hai: `/entries?scope=org` · `/work-types?scope=org`
+     · **`/workplace-rates?scope=org`** (đơn giá riêng theo người). Thiếu cái thứ ba là
+     **sai số tiền**.
+  3. **Đừng viết `?? 0` cho trường tiền** — với Quản lý thì key **biến mất khỏi
+     object**, và `0` là **đơn giá hợp lệ** (làm không lương). Dùng `canSeeMoney(role)`.
+
+  🔴 **`/entries` giờ RẼ THEO CHẾ ĐỘ — chấm công đội đã có (2026-07-31)**
+  (`../specs/org_attendance_entry/`, api 9/9 + web 8/9). Trước đó web **chỉ đọc** được
+  bản ghi công tổ chức: chủ doanh nghiệp xem được bảng công, in được phiếu công, mà
+  **không nhập được công**.
+
+  Kéo theo hai thứ:
+  - `PersonalScopeNotice` **đã rút khỏi `/entries`** — dải băng đó tồn tại chỉ vì route
+    này chưa có bản tổ chức. Còn dùng ở `/reconcile`.
+  - **Nhật ký O11 không còn rỗng**: `create_org`/`update_org`/`delete_org` ghi nhật ký
+    **trong cùng transaction**. Nhật ký lỗi ⇒ chấm công **rollback theo** — cố ý, theo
+    contract của `record()` (_"nhật ký âm thầm có lỗ còn tệ hơn không ghi"_).
+
+  ⚠️ **Chủ tổ chức sửa/xoá bản ghi công BẮT BUỘC nhập lý do**; Quản lý thì không. Bất
+  đối xứng này **cố ý** (`entry_audit_log` REQ-2.1) — đừng "sửa cho đối xứng". Web phải
+  chặn **trước** khi gửi, không để người dùng nhận 400.
+
+  🔴 **Nhật ký hoạt động (O11) ĐÃ XONG cả sinh và đọc (2026-07-31)**
+  (`../specs/org_activity_log/`, api 5/5 + web 9/10) — route `/activity` +
+  `OrgEntryHistory` ngay tại hàng bản ghi ở `/entries` + xuất CSV.
+
+  ⚠️ **`/activity` CỐ Ý không có trên nav** (`lib/nav.ts` giữ 5 mục): nhật ký là bề mặt
+  **tra cứu khi tranh chấp**, không phải việc hằng ngày. Đường vào là link ở `/overview`.
+  Nếu người dùng nói _"không biết xem ở đâu"_ thì lời giải là **link nổi hơn**, không phải
+  mục nav thứ 6.
+
+  ⚠️ **Nhân sự CŨNG đọc được nhật ký** — phạm vi tự siết còn dòng về chính họ. Đối chiếu
+  đời thực: bảng chấm công dán tường cho thợ **quét mắt một cột** là thấy hết vết gạch xoá
+  của mình. Nhưng **đơn giá và lý do của người khác thì không** — `reason` là chữ tự do
+  nên nó **lộ nhiều hơn** tờ giấy (bảng tường chỉ có ô tick).
+
+  🔴 **Mô hình lương tháng cố định (O17) — XONG 2026-08-02**
+  (`../specs/org_monthly_salary/`, api 8/8 + web 14/15). Mỗi nhân sự chọn 1 trong 2 mô
+  hình: **khoán** (mặc định, không đổi gì) hoặc **lương tháng cố định**.
+
+  🔴 **Hai mô hình chạy NGƯỢC CHIỀU — đừng ép vào một công thức.** Với nhóm khoán, một
+  ngày không có bản ghi nghĩa là _"không làm, không tiền"_. Với nhóm lương tháng, nó
+  nghĩa là _"chưa ai xác nhận gì"_ — nên ngày vắng phải được **đánh dấu tường minh**
+  (bảng `member_absences`), không suy ra. Suy ra thì hôm bật tính năng, mọi kế toán và
+  bảo vệ **mất sạch lương**, và số `0` trông y hệt một số đã tính đúng.
+
+  ⚠️ **Công thức chỉ tồn tại ở MỘT hàm**: `monthlySalaryIncome()` trong `lib/stats.ts`.
+  Đó là **điều kiện** để giữ phép tính ở web (Open Question 3 của O17) — khi O5 cần tổng
+  quỹ lương ở server, thứ phải port là _một hàm_.
+
+  ⚠️ **Người chuyển từ khoán sang lương tháng vẫn giữ bản ghi công cũ** — `/reconcile`
+  và `/slip` **loại** bản ghi của nhóm lương tháng khỏi phép tính tiền. Cộng cả hai là
+  **trả lương hai lần**, và không có gì kêu vì cả hai con số đều đúng theo công thức của nó.
+
+  📌 4 endpoint mới của O17 từng **nằm sau cờ** `orgV2Enabled()` (cờ đã xoá 2026-08-03).
+
+  🔴 **Công trình / địa điểm cấp tổ chức (O12) — XONG 2026-08-02**
+  (`../specs/org_workplaces/`, api 8/8 + web 10/11): danh mục ở `/settings`
+  (`OrgWorkplaceManager`) · ô chọn khi chấm công ở `/entries` · bộ lọc bảng công ở
+  `/overview`. Logic thuần ở `lib/org-workplaces.ts`.
+
+  ⚠️ **Vai trò ở đây NGƯỢC với mọi khối tổ chức trước nó**: đọc = **mọi vai, kể cả Quản
+  lý**; ghi = **chỉ Chủ**. Tên công trình **không phải trường tiền**, và Quản lý là người
+  cần nó nhiều nhất khi chấm công. Đừng "dọn cho gọn" bằng `canSeeMoney(role)` — sẽ **ẩn
+  oan** cả khối khỏi đúng người dùng nó, và backend vẫn trả 200 nên không có gì kêu.
+
+  🔴 **Xoá rẽ hai nhánh do SERVER quyết, client không đoán được**: còn bản ghi công hoặc
+  khoản tạm ứng trỏ tới ⇒ **lưu trữ**; không còn ⇒ **xoá hẳn**. Câu thông báo phải đọc cờ
+  `archived` trong response — đoán ở đây là nói sai với người đang đối soát.
+
+  ⚠️ **Ô chọn công trình cần dữ liệu đi qua BA tầng**: `entries/page.tsx` (lời gọi thứ
+  **năm**, sau cờ) → `OrgDayEntries` → `OrgEntryRowForm`. Prop `workplaces` có default
+  `[]` nên đứt tầng nào cũng **không** làm `typecheck`/`lint`/`test` đỏ — ô chọn chỉ im
+  lặng biến mất. Đã đứt một lần thật, sửa 2026-08-02. Và hàng đang sửa **phải** nhận
+  `workplace_id: entry.workplace_id`, thiếu nó là lần Lưu kế tiếp ghi `null` đè lên.
+
+  📌 O12 từng đặt **4** endpoint sau cờ `orgV2Enabled()` (đã xoá) — `GET`/`POST /workplaces?scope=org`
+  và `PUT`/`DELETE /workplaces/:id?scope=org`. (Backend A5 nhận `scope` trên **5** route;
+  web chưa dùng `GET /workplaces/:id`.)
+
+  🔴 **Xuất bảng công tổ chức (O5a) — XONG 2026-08-03**
+  (`../specs/org_timesheet_export/`, web 9/9, **không endpoint mới**):
+  `bff/export/timesheet-csv/route.ts` + nút ở `OrgTimesheetMatrix`.
+
+  ⚠️ **Route này TỰ KIỂM QUYỀN và trả 403 — đừng chép ghi chú của `activity-csv`.** Ở đó
+  backend có endpoint xuất enforce `ROLES_THAT_CAN_EXPORT` sẵn; ở đây **không có**, vì file
+  được **ghép từ 6 endpoint đọc thường mà Quản lý đọc được hợp lệ**. Không tự chặn nghĩa là
+  bảng công rò qua URL gõ tay. Đã có ca smoke giữ.
+
+  🔴 **Và nó sửa một lỗi đang chạy trên `/overview`**: `<tfoot>` của ma trận in thẳng
+  `matrix.totals`, tức **đã gồm nhóm lương tháng** — Σ hàng ≠ dòng tổng, và tổng thu nhập
+  **cộng trùng** với `monthlySalaryIncome()`. Sửa bằng tuỳ chọn
+  `excludeFromTotalsMemberIds` của `buildTimesheetMatrix`, nên màn hình và CSV **không thể
+  lệch nhau**. `org-timesheet.ts` giờ có test (18 ca) — trước đó **0**.
+
+  🔴 **Khoá sổ kỳ lương (O5b) — XONG 2026-08-03** (`../specs/org_period_lock/`, api 14/14 +
+  web 9/10, còn W10 = verify thủ công của chủ dự án). Backend có **4 endpoint mới**
+  `/period-locks` + guard `assert_period_not_locked` trên **11 đường ghi** của 3 module.
+  Web: `lib/org-period-lock.ts` · `OrgPeriodLockPanel` + `OrgPeriodLockActions` ở
+  `/overview` · Server Actions `overview/period-lock-actions.ts`.
+
+  ⚠️ **`ORG_010` là loại lỗi THỨ BA, đừng gộp với `ORG_004`/`ORG_005`.** Hai mã kia là
+  *"bạn không có quyền"*; `ORG_010` là *"kỳ đã chốt sổ"* và là **409** (xung đột trạng
+  thái) — **cùng người đó, cùng vai đó sẽ ghi được sau khi mở khoá**. Dùng chung câu chữ là
+  chỉ người dùng đi xin một quyền họ đã có.
+
+  🔴 **Kỳ đã chốt ⇒ cột `Tổng công`/`Thu nhập` đọc từ ẢNH CHỤP, nhưng ô từng ngày vẫn là số
+  tính lại.** Ảnh chụp chỉ có tổng theo người (chụp 31 ô × N người là nhân đôi cả bảng
+  công). Nên khi đơn giá đổi sau lúc chốt thì **Σ ô ngày có thể ≠ cột tổng** trên cùng một
+  bảng — đó là lý do dải cảnh báo lệch (`snapshotDrift`) là **bắt buộc**, không phải trang
+  trí. Và `snapshotDrift` **so cả `null`**: `null` một bên với `0` bên kia là *"lúc chốt
+  không tính được, giờ ra 0"* — đúng ca cần cảnh báo nhất.
+
+  ⚠️ **`<tfoot>` của ma trận CỐ Ý vẫn là số tính lại** kể cả khi đã chốt: nó là tổng của
+  **nhóm khoán** (loại nhóm lương tháng để không cộng trùng với `monthlySalaryIncome()`),
+  còn ảnh chụp gồm **cả hai** mô hình. "Sửa cho nhất quán" sẽ lặng lẽ đổi **nghĩa** dòng tổng.
+
+  ⚠️ **`/entries` dùng `isDateLocked`, `/reconcile` dùng `isPeriodLocked`** — không đổi chỗ.
+  `/entries` xem theo **ngày** và phải đọc khoá của **kỳ chứa ngày đó**
+  (`?anchor=${date}`), không phải kỳ đang chạy: mở `/entries?date=` của tháng trước là
+  chuyện bình thường.
+
+  📌 **`monthlySalaryIncome()` giờ có BẢN THỨ HAI ở backend**
+  (`period_lock/period_lock.salary.ts`) — REQ-1.4 cần công thức đó ở server để chụp số, và
+  nhóm lương tháng không có bản ghi công nên không suy ra được. **Không compiler nào bắt
+  được chỗ lệch**; thứ duy nhất giữ chúng khớp là **cùng bộ ca test**. Sửa một bên phải sửa
+  bên kia trong cùng một lượt.
+
+  **Còn lại thật sự chưa có**: duyệt công theo lô (O3 Phase 2) · tick cả đội một lượt ·
+  **bảng công ký được (O14)** — spec đủ 3 gate, 0/10 (`../specs/org_signable_timesheet/`) ·
+  **hồ sơ nhân sự (O1)** — spec đủ 3 gate, 0/10 (`../specs/org_member_profile/`).
+
+  📌 **Xuất PNG thì web sẽ KHÔNG làm** — cần thư viện canvas ⇒ đổi ADR 001. Web dùng
+  `@media print` → in ra PDF bằng chính trình duyệt; gạch đầu dòng PNG của O14 được thoả
+  mãn ở **bản mobile** (`work_slip_service.dart`).
 
 Mọi thay đổi gọi API mới/đổi contract phải qua `../specs/<feature>/` ở root
 (xuyên repo web+backend), không code thẳng. Xem "Specs-Driven Workflow" ở
@@ -102,12 +330,26 @@ npm run build        # next build — chạy trước khi coi 1 thay đổi là 
 npm run start         # next start, serve bản build production
 npm run typecheck     # tsc --noEmit
 npm run lint          # eslint .
-npm run format        # prettier --write .
+npm test              # vitest run — 126 ca hàm thuần src/lib/, ~0,6s, KHÔNG cần server
+npm run test:watch    # vitest
+npm run format        # prettier --write . — ⚠️ TOÀN REPO, xem Rule 5
 npm run format:check  # prettier --check . (dùng ở CI nếu có sau này)
 ```
 
-Không có `test` script — chưa cấu hình test runner (xem
-[docs/testing.md](docs/testing.md)).
+**Test runner: có từ 2026-08-02** — Vitest, phạm vi **chỉ hàm thuần trong
+`src/lib/`** ([docs/adr/005-vitest-unit-tests.md](docs/adr/005-vitest-unit-tests.md)).
+Không test được component: phần lớn là **React Server Component**, RTL không
+render được async RSC.
+
+📌 **4 danh sách vai trò trong `src/lib/org.ts` giờ được test khoá lại**
+(`org.test.ts`) — đối chiếu tay với `organization.permission.ts` của backend, khớp
+100% ngày 02/08. Sửa một danh sách mà không sửa test là **đỏ ngay**, nhưng test
+**không** biết backend đổi — chỗ hở đó chỉ smoke HTTP thật lấp được.
+
+⚠️ **`npm test` KHÔNG đóng được task verify thủ công nào** (`W6`, `W9`–`W12`,
+`W15`, `T20`) — chúng kiểm bố cục · tràn chữ · `@media print` · sáng/tối, cần
+trình duyệt thật (Playwright, chưa có). Ba lớp kiểm và ranh giới giữa chúng:
+[docs/testing.md](docs/testing.md).
 
 ## Rules
 
@@ -130,12 +372,27 @@ Không có `test` script — chưa cấu hình test runner (xem
    [docs/conventions.md](docs/conventions.md)). Không tạo file rồi để trống
    "phòng khi cần sau".
 5. Trước khi coi 1 đổi là xong: `npm run typecheck && npm run build &&
-npm run lint` phải sạch — Next 16 chạy typecheck riêng trong
-   `next build`, không chỉ dựa vào `tsc --noEmit`. Chạy `npm run format`
-   nếu Prettier báo lệch.
+npm run lint && npm test` phải sạch — Next 16 chạy typecheck riêng trong
+   `next build`, không chỉ dựa vào `tsc --noEmit`.
+
+   🔴 **Đừng chạy `npm run format` để dọn file mình vừa sửa.** Repo **chưa**
+   prettier-clean — chạy một lần ngày 02/08 đã sửa **25 file không liên quan**
+   (`OrgDayEntries.tsx` 117 dòng, `entries-csv/route.ts` 35 dòng…) và phải
+   `git checkout` hoàn lại. Dùng `npx prettier --write <đường dẫn cụ thể>`.
+   Dọn cả repo thì làm ở **một commit riêng**.
+
 6. Header bảo mật (`X-Content-Type-Options`, `X-Frame-Options`, ...) khai
    báo ở `next.config.ts` — không xoá khi sửa config, đây là kế thừa từ
-   `vercel.json` cũ (đã xoá) qua migrate sang Next.
+   `vercel.json` qua migrate sang Next.
+
+   ⚠️ **Sửa 2026-08-03: `vercel.json` CHƯA bị xoá** (bản trước ghi "đã xoá"). Nó vẫn
+   tồn tại ở gốc repo, nhưng giờ chỉ còn `{ "$schema", "framework": "nextjs" }` —
+   **không còn khai header nào**, nên phần "kế thừa" vẫn đúng. Đừng đi tìm một file
+   không tồn tại, và cũng đừng tưởng nó còn cấu hình gì.
+
+   📌 **Env var cho bản deploy KHÔNG nằm trong `vercel.json`** — chúng ở Vercel
+   dashboard. Muốn bật một cờ chỉ cho `develop` thì đặt env var **scope Preview** và
+   để **Production trống**; `.env.local` chỉ ảnh hưởng máy của bạn.
 7. Page/`generateMetadata` mới trong `src/app/[locale]/` phải theo đúng
    pattern đã dùng ở cả 4 trang hiện có: `async function`, nhận
    `params: Promise<{locale: string}>`, `await params`, gọi
@@ -180,8 +437,8 @@ spec.
 - [docs/api-integration.md](docs/api-integration.md) — shape thật của
   `so_cham_cong_backend` (`ApiResponse`, cookie session, CORS) + kiến trúc
   BFF cho giai đoạn 2
-- [docs/testing.md](docs/testing.md) — vì sao chưa có test runner, đề xuất
-  khi cần
+- [docs/testing.md](docs/testing.md) — **3 lớp kiểm** và lỗi nào lọt qua lớp
+  nào; Vitest đã có, Playwright chưa; bẫy `npm run format`
 - [docs/adr/](docs/adr/) — quyết định kiến trúc
 
 ## Sprint hiện tại
@@ -196,16 +453,21 @@ landing + migrate 4 trang pháp lý sang Next.js + next-intl.
 
 **Đang chờ chủ dự án**, không phải việc còn dở của Claude:
 
-| Việc                   | Chặn ở đâu                                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `personal_web_app` T20 | Verify thủ công — cần chạy backend local + 2 máy để kiểm rate limit theo IP (`TRUST_PROXY=true` phía backend)                                                                         |
-| `newsletter` T11       | Smoke test curl — migration đã chạy vào DB UAT, chỉ còn phần gọi thư thật. 18/19 task xong                                                                                            |
-| `social_login`         | Thiếu **credential** thật: `GOOGLE_OAUTH_CLIENT_IDS`/`ZALO_APP_ID` rỗng → backend trả 503 và nút tự về trạng thái "sắp ra mắt". Code đã xong cả 2 phía, 17/18 task                    |
-| `contact` T20          | Mục dữ liệu form liên hệ trong trang Quyền riêng tư **đang đánh `[x]` nhưng chưa có trong code** — điều kiện "trước khi bật production" của `contact` REQ-13. Cần mở lại task đó       |
+| Việc                     | Chặn ở đâu                                                                                                                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `org_member_profile` W10 | Verify thủ công — 4 vai, nhân sự lương tháng, chuyển kỳ `?anchor=`, light+dark × vi+en. **Lớp kiểm duy nhất** của feature này (`npm test` phủ 0 dòng của nó)                                                            |
+| `org_period_lock` W10    | Verify thủ công — quan trọng nhất là **sửa bản ghi trong kỳ đã khoá ⇒ `ORG_010` "kỳ đã chốt sổ"**, không phải "bạn không có quyền". Cùng cần một backend `v2` đang chạy như dòng trên, nên **gộp một buổi test được** |
 
-> 📌 Cập nhật 2026-07-30: hai dòng `newsletter`/`social_login` trước đây ghi
-> "Gate 2 chưa xong, code là stub". **Không còn đúng** — cả hai đã qua Gate 2 và
-> gọi API thật ([`NewsletterForm.tsx`](src/components/NewsletterForm.tsx) bỏ
-> `mailto:`, [`QuickLogin.tsx`](src/components/QuickLogin.tsx) gọi
-> `/bff/auth/{google,zalo}`). Giữ ghi chú này vì bảng trên là thứ dễ trôi nhất
-> trong file: nó mô tả trạng thái, mà trạng thái đổi mỗi lần ship.
+> 🔴 **Bảng này lỗi thời rất nhanh — đọc `node ../scripts/spec-status.js web` trước khi tin nó.**
+> Ngày 2026-08-03 cả **4** dòng cũ (`personal_web_app` T20, `newsletter` T11, `social_login`,
+> `contact` T20) đều đã xong nhưng vẫn còn nằm đây, tức bảng nói "còn 4 việc" trong khi thực
+> tế còn 2 — và 2 việc thật thì **không** có mặt. Sai theo cả hai chiều cùng lúc.
+>
+> Vì sao nó trôi được: bảng mô tả **trạng thái**, mà trạng thái đổi mỗi lần ship, còn
+> `tasks.md` mới là nơi được cập nhật lúc đó. Script đếm thẳng từ `specs/*/tasks.md` nên nó
+> **không thể** lệch; bảng này thì có.
+>
+> 📌 Cái đã xong, ghi lại để không ai mở lại nhầm: `newsletter` T11 (smoke 5 ca, tìm ra bug
+> `one-click` trả `200` thay vì `204` — đã sửa) · `social_login` T20 (nút Google treo do
+> FedCM, chuyển sang `renderButton`) · `contact` T20 (trang Quyền riêng tư đã nêu "địa chỉ
+> IP" + "trình duyệt") · `personal_web_app` T20.

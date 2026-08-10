@@ -40,9 +40,28 @@
   flex: none;
 }
 
+/*
+ * 🔴 `flex-wrap: wrap` là BẮT BUỘC, không phải trang trí — thêm 2026-08-09.
+ *
+ * Thiếu nó, nav là **một hàng không ngắt được**, và ở tiếng Anh nó rộng **443px**
+ * trong khi viewport hẹp chỉ 375px ⇒ **cả trang cuộn ngang**. Đo được:
+ * `documentElement.scrollWidth = 471` khớp đúng `nav.right = 471`, tức nav là
+ * nguyên nhân duy nhất.
+ *
+ * ⚠️ **Chỉ vỡ ở `en`** (`Organization`/`Reconcile`/`Settings` dài hơn `Tổ chức`/
+ * `Đối soát`/`Thiết lập`): bản `vi` rộng 327px nên vừa. Mà `vi` là locale mặc định
+ * **không có prefix** — tức là thứ ai cũng mở trước, nên lỗi này sống sót qua mọi
+ * lần kiểm chỉ-tiếng-Việt.
+ *
+ * 📌 Chọn `wrap` chứ **không** `overflow-x: auto`: cuộn ngang là **giấu bớt mục**,
+ * mà `@media (max-width: 640px)` ngay dưới đã chốt thứ tự hi sinh — *"tên người
+ * dùng là thứ hi sinh được đầu tiên … nav và nút đăng xuất quan trọng hơn"*. Giấu
+ * nav đi là đi ngược đúng câu đó. `.inner` cũng đã `flex-wrap: wrap` sẵn.
+ */
 .nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   margin-left: 8px;
 }
@@ -97,4 +116,42 @@
   .userName {
     display: none;
   }
+}
+
+/*
+ * O10 — chuông thông báo trên header. Đặt ở `actions` chứ không phải nav: 5 mục
+ * nav là con số đã chốt ("ít màn hình"), và một biểu tượng có huy hiệu là chỗ
+ * người dùng đã quen tìm thông báo.
+ */
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.bell:hover {
+  background: var(--surface-raised, rgba(127, 127, 127, 0.12));
+}
+
+.badge {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--danger, #d92d20);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

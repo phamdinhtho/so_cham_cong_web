@@ -1,0 +1,451 @@
+/*
+ * Chấm công đội (`org_attendance_entry`) — dùng bởi `OrgDayEntries`,
+ * `OrgEntryRowForm`, `OrgReasonPrompt`.
+ *
+ * ⚠️ Token CÓ THẬT trong `globals.css`: `--text`, `--text-muted`, `--surface`,
+ * `--surface-2`, `--border`, `--brand`, `--brand-solid`, `--text-on-brand`,
+ * `--brand-tint`, `--brand-border`, `--radius`, `--shadow`.
+ *
+ * ⛔ KHÔNG có `--fg`, `--fg-muted`, `--warn`, `--danger`. Viết `var(--warn, …)` sẽ
+ * **âm thầm** rơi về fallback — không lỗi, không cảnh báo, chỉ là màu sai. Đã mắc một
+ * lần ở O19 (2026-07-31).
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ── Bộ chọn ngày ───────────────────────────────────────────────────────── */
+
+.dayPicker {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.dayLabel {
+  flex: none;
+  align-self: center;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dayInput {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  /* `color-scheme` để bộ chọn ngày NATIVE cũng đổi theo sáng/tối — nếu không, ở chế
+     độ tối nó hiện lịch trắng lốp. */
+  color-scheme: light dark;
+}
+
+.dayBtn {
+  padding: 8px 16px;
+  border: 1px solid var(--brand-solid);
+  border-radius: 8px;
+  background: var(--brand-solid);
+  color: var(--text-on-brand);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/*
+ * Thông báo khi người dùng gõ tay một ngày tương lai vào URL.
+ *
+ * Dùng `--brand-tint`/`--brand-border` chứ không màu lỗi: người dùng không làm gì
+ * sai, họ chỉ hỏi một câu mà bảng công không trả lời được. Tô đỏ sẽ đọc như buộc tội.
+ */
+.futureNote {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--brand-border);
+  border-radius: 10px;
+  background: var(--brand-tint);
+  color: var(--text);
+  line-height: 1.55;
+}
+
+/* ── Danh sách nhân sự ──────────────────────────────────────────────────── */
+
+.memberList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.memberRow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.memberHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.memberName {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Nhãn "không có tài khoản" — TRUNG TÍNH, cùng khuôn `OrgPanel.badge`. Không-có-tài-
+   khoản là trạng thái bình thường của nhân sự, không phải lỗi cần sửa. */
+.managedChip,
+.statusChip {
+  flex: none;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.noEntry,
+.readOnlyRow {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* O23 — dòng mốc giờ vào–ra + muộn/sớm phía trên form của một bản ghi. */
+.clockLine {
+  margin: 0 0 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* ── Một hàng nhập ──────────────────────────────────────────────────────── */
+
+.rowForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.field,
+.fieldNarrow {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: light dark;
+}
+
+.field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.fieldNarrow {
+  flex: 0 0 88px;
+  width: 88px;
+}
+
+.rowActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.saveBtn,
+.deleteBtn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+}
+
+.saveBtn {
+  border-color: var(--brand-solid);
+  background: var(--brand-solid);
+  color: var(--text-on-brand);
+}
+
+.deleteBtn {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.saveBtn:disabled,
+.deleteBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.rowError,
+.reasonError {
+  flex: 1 1 100%;
+  margin: 0;
+  /* Đây LÀ lỗi thật, nên dùng màu cảnh báo — khác `.futureNote` ở trên. `globals.css`
+     không có token lỗi nào, nên đặt màu trực tiếp và khai cho cả 2 theme. */
+  color: #b4232a;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rowError,
+  .reasonError {
+    color: #ff9b9b;
+  }
+}
+
+:root[data-theme='dark'] .rowError,
+:root[data-theme='dark'] .reasonError {
+  color: #ff9b9b;
+}
+
+:root[data-theme='light'] .rowError,
+:root[data-theme='light'] .reasonError {
+  color: #b4232a;
+}
+
+/* ── Ô lý do (REQ-9) ───────────────────────────────────────────────────── */
+
+.reasonBlock {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reasonLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.reasonInput {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.reasonInput[aria-invalid='true'] {
+  border-color: #b4232a;
+}
+
+.reasonWhy {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* ── Trạng thái rỗng ───────────────────────────────────────────────────── */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 24px 0;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.cta {
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--brand-solid);
+  color: var(--text-on-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ── Lịch sử một bản ghi (O11, REQ-4) ──────────────────────────────────── */
+
+/*
+ * `<details>` thuần HTML — mở/đóng không cần JS. Xem `OrgEntryHistory.tsx` để biết đánh
+ * đổi (nội dung tải sẵn cùng trang thay vì tải khi bấm mở).
+ */
+.history {
+  margin-top: 2px;
+}
+
+.historySummary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--brand);
+  /* Bỏ mũi tên mặc định của Safari/Chrome để nó không lệch khỏi phần còn lại. */
+  list-style: none;
+}
+
+.historySummary::-webkit-details-marker {
+  display: none;
+}
+
+.historySummary::before {
+  content: '▸ ';
+}
+
+.history[open] > .historySummary::before {
+  content: '▾ ';
+}
+
+.historyEmpty {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* ── O17 · hàng của nhân sự hưởng lương tháng ────────────────────────────────
+   Không có ô nhập giờ — câu hỏi ở đây là "hôm nay có vắng không", mặc định là không. */
+
+.absenceForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.absenceField {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.absenceInput {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  width: 100%;
+}
+
+.absenceInput:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* Nút đánh dấu KHÔNG dùng màu thương hiệu: nó trừ tiền của một người. Viền cảnh báo
+   để nó không bị bấm nhầm như một nút xác nhận thông thường. */
+.absenceMark {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid #d9a2a6;
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:global([data-theme='dark']) .absenceMark {
+  border-color: #6b3a3d;
+}
+
+.absenceMark:disabled,
+.absenceUndo:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.absenceMarked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-left: 3px solid #d9a2a6;
+  border-radius: 8px;
+}
+
+:global([data-theme='dark']) .absenceMarked {
+  border-left-color: #6b3a3d;
+}
+
+.absenceLabel {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.absenceUndo {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.absenceNote {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Nhãn cho trình đọc màn hình — ô lý do đã có placeholder nhìn thấy được, nhưng
+   placeholder KHÔNG thay thế được `<label>` với người dùng screen reader. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

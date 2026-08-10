@@ -5,7 +5,18 @@ import { OrgOverview } from '@/components/OrgOverview'
 import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
-import { orgV2Enabled, type OrgMember, type OrgMembership } from '@/lib/org'
+import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
+import { shiftReconcile, type ShiftAssignment } from '@/lib/org-shifts'
+import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
+import {
+  filterEntriesByWorkplace,
+  workplaceFilterOptions,
+  type OrgWorkplace,
+} from '@/lib/org-workplaces'
+import { emptyTeamDays, type PeriodLock } from '@/lib/org-period-lock'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgAbsence } from '@/lib/org-absences'
+import type { OrgEntry } from '@/lib/org-timesheet'
 import { requireSession } from '@/lib/require-session'
 import type {
   AdvanceDeduction,
@@ -24,6 +35,7 @@ import {
   readMonthlyGoal,
   readPayPeriodEndDay,
   resolveMonthSpan,
+  shiftMonthSpan,
   spanDays,
   todayLocalIso,
 } from '@/lib/stats'
@@ -56,8 +68,16 @@ export async function generateMetadata({
  *    cho cùng chữ "tháng này".
  * 3. Mục tiêu công **phẳng**, không chia tỷ lệ ngày — xem `readMonthlyGoal`.
  */
-export default async function OverviewPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function OverviewPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  /* `anchor` chỉ dùng ở nhánh Tổ chức (O13 REQ-4). Nhánh Cá nhân cố ý vẫn neo hôm nay. */
+  searchParams: Promise<{ anchor?: string; workplace?: string }>
+}) {
   const { locale } = await params
+  const { anchor: rawAnchor, workplace: rawWorkplace } = await searchParams
   setRequestLocale(locale)
 
   /*
@@ -72,7 +92,9 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
    * bảng cá nhân.
    */
   if ((await resolveAppMode()) === 'org') {
-    return <OrgOverviewSection locale={locale} />
+    return (
+      <OrgOverviewSection locale={locale} rawAnchor={rawAnchor} rawWorkplace={rawWorkplace} />
+    )
   }
 
   const t = await getTranslations({ locale, namespace: 'overview' })
@@ -210,7 +232,22 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
  * cho `OrgOverview` render — tách ra một file nữa là thêm một chỗ phải mở khi đọc
  * một nhánh của cùng một trang.
  */
-async function OrgOverviewSection({ locale }: { locale: string }) {
+async function OrgOverviewSection({
+  locale,
+  rawAnchor,
+  rawWorkplace,
+}: {
+  locale: string
+  rawAnchor?: string
+  /**
+   * Bộ lọc công trình (O12 REQ-3) — đi qua **URL** như `?anchor=`, không phải state.
+   *
+   * Ba trạng thái: **vắng** = tất cả · `'none'` = chưa gán công trình · id = công trình
+   * đó. Dùng URL vì `OrgOverview` là **Server Component**, và vì một bộ lọc nên chia sẻ
+   * được bằng link — cùng lý do `?anchor=` tồn tại.
+   */
+  rawWorkplace?: string
+}) {
   /*
    * Tên `tOrg`, KHÔNG phải `t` — dù `t` ngắn hơn và đây là scope riêng.
    *
@@ -254,14 +291,161 @@ async function OrgOverviewSection({ locale }: { locale: string }) {
     apiFetch<OrgMember[]>('/organizations/members'),
   )
 
+  /*
+   * ✅ **O13 ĐÃ TỚI (2026-08-01)** — kỳ giờ theo **ngày chốt của TỔ CHỨC**.
+   *
+   * Bản trước ghi *"kỳ = THÁNG DƯƠNG LỊCH"* và giải thích rằng **không** được dùng
+   * `pay_period_end_day` của P10 vì đó là cài đặt **của từng người dùng** — hai Quản lý
+   * cùng một tổ chức đặt ngày chốt khác nhau sẽ thấy hai bảng công khác nhau cho cùng
+   * một tổ chức. Lý lẽ đó **vẫn đúng nguyên vẹn**; thứ đã đổi là giờ có một ngày chốt
+   * **cấp tổ chức** để dùng thay, nên không còn phải chọn giữa "sai đều" và "sai khác
+   * nhau". Bản cũ tự ghi: *"khi O13 tới, chỗ phải đổi là đúng biến `span` này"* — đây
+   * chính là chỗ đó.
+   *
+   * 📌 Vẫn dùng `resolveMonthSpan`, **không** viết helper tính cuối tháng mới: với
+   * `0` (theo tháng dương lịch) `hasCustomPayPeriod` trả `false` và hàm ra đúng tháng
+   * dương lịch. Một hàm, hai chế độ.
+   *
+   * 🔴 **Đảo quyết định "không nhận `?anchor=`".** Comment cũ nói *"màn này neo hôm
+   * nay, không có bộ chuyển kỳ"* — đúng khi `/overview` chỉ là bảng điều khiển của hôm
+   * nay, **hết đúng** từ khi bảng công người × ngày nằm ở đây và đây là màn **duy nhất**
+   * xem được cả đội trong một kỳ. Không lùi kỳ được nghĩa là bảng công của kỳ vừa đóng
+   * không ai mở lại được, đúng lúc người ta cần nó.
+   *
+   * ⚠️ Trên Vercel `new Date()` phía server là **UTC**, nên từ 00:00–07:00 giờ Việt
+   * Nam nó trả ngày hôm trước. Hệ quả có giới hạn: sáng sớm ngày đầu kỳ có thể còn thấy
+   * kỳ trước. Sửa đúng cần múi giờ của tổ chức (chưa có trường đó) — lệch **đã biết**,
+   * cùng loại với `todayIso` mà `/org` đang dùng.
+   */
+  const payPeriodEndDay = orgPayPeriodEndDay(membership)
+  const span = resolveMonthSpan(parseAnchor(rawAnchor), payPeriodEndDay)
+  const prevSpan = shiftMonthSpan(span, payPeriodEndDay, -1)
+  const nextSpan = shiftMonthSpan(span, payPeriodEndDay, 1)
+
+  /*
+   * BA lời gọi trong MỘT `Promise.all`, đúng khuôn `OrgSettingsSection`.
+   *
+   * 🔴 Lời gọi thứ ba (`/workplace-rates?scope=org`) là **đơn giá riêng theo người** —
+   * tầng 3 của `resolve_rate`. Thiếu nó thì thu nhập tính bằng đơn giá **chung**, tức
+   * **con số sai** với tổ chức đã khai đơn giá riêng, và mâu thuẫn thấy được bằng mắt
+   * với ma trận đơn giá ở `/settings`. Bản đầu của `design.web.md` bỏ sót nó.
+   *
+   * `apiFetch` trực tiếp — **không qua BFF**: BFF chỉ dành cho auth + endpoint tổng
+   * hợp, còn Server Component đọc thì gọi thẳng (`docs/api-integration.md`).
+   */
+  const [entries, orgWorkTypes, memberRates, absences, workplaces, shiftAssignments, periodLock] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
+      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+      /*
+       * Manager KHÔNG đọc được `/workplace-rates?scope=org` (403 — đây là dữ liệu
+       * tiền). Trả mảng rỗng thay vì để 403 làm vỡ cả trang: cột tiền của Manager
+       * dù sao cũng bị ẩn, nên thiếu đơn giá riêng không ảnh hưởng gì họ thấy.
+       * Cùng khuôn `OrgSettingsSection` đã dùng với `canReadOrgRates`.
+       */
+      canReadOrgRates(membership.role)
+        ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
+        : Promise.resolve([] as OrgWorkplaceRate[]),
+      /*
+       * O17 — ngay vang bi tru luong. KHONG gate theo vai: day la du lieu cham cong,
+       * va Quan ly can thay de doc dung hang cua nhom luong thang.
+       */
+      apiFetch<OrgAbsence[]>(`/member-absences?from=${span.start}&to=${span.end}`),
+      /*
+       * O12 — công trình cấp tổ chức, để dựng bộ lọc.
+       *
+       * ⚠️ Trước 2026-08-03 lời gọi này nằm sau cờ `orgV2Enabled()`: backend chưa deploy
+       * trả **200 OK kèm công trình CÁ NHÂN** của người xem. Cờ đã bị xoá (quyết định chủ
+       * dự án) ⇒ backend đang chạy **bắt buộc** phải có A5. Không gate theo vai — mọi vai
+       * đọc được (REQ-1.2).
+       */
+      apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
+      /*
+       * O7 — ca xếp của kỳ, cho dải đối chiếu kế hoạch vs thực tế. `.catch(() => [])`
+       * cùng lý do với `periodLock` ngay dưới: backend chưa deploy endpoint này thì
+       * dải chỉ vắng mặt, không được kéo sập cả trang tổng quan.
+       */
+      apiFetch<ShiftAssignment[]>(
+        `/shift-assignments?scope=org&from=${span.start}&to=${span.end}`,
+      ).catch(() => [] as ShiftAssignment[]),
+      /*
+       * ════════════════════════════════════════════════════════════════════════
+       * O5b — trạng thái **khoá sổ** của kỳ đang xem. Lời gọi thứ **SÁU**.
+       * ════════════════════════════════════════════════════════════════════════
+       *
+       * 🔴 `.catch(() => null)` **có chủ đích và có giới hạn**: nó chỉ áp cho đường
+       * **ĐỌC**. Hai tình huống phải cho ra **cùng** kết quả `null`:
+       *
+       *   1. **404** — backend chưa deploy endpoint này (cờ bật mà server cũ)
+       *   2. **kỳ này chưa khoá** — server trả `data: null`, hoàn toàn bình thường
+       *
+       * Để 404 nổi lên sẽ làm **vỡ cả trang `/overview`** vì một tính năng người dùng
+       * còn chưa bật. Chế độ hỏng đó đã gặp thật 2026-08-02 với `/workplaces` và tốn
+       * phần lớn một buổi.
+       *
+       * ⚠️ Đường **GHI** (`period-lock-actions.ts`) **không** nuốt lỗi — người bấm
+       * "Chốt sổ" phải biết nó thất bại.
+       *
+       * ⚪ **Không gate theo vai**: REQ-6 nói badge "đã chốt sổ" phải thấy được cho
+       * **mọi vai**, kể cả Nhân sự — họ cần biết con số trên phiếu công là số cuối cùng.
+       */
+      apiFetch<PeriodLock | null>(`/period-locks/current?anchor=${span.start}`).catch(() => null),
+    ]),
+  )
+
+  /*
+   * Lọc **sau khi** fetch, không thêm tham số vào `/entries`: backend chưa có bộ lọc
+   * theo công trình, và bảng công của một kỳ vốn đã nằm hết trong bộ nhớ để tính tổng.
+   *
+   * `undefined` = tất cả · `null` = chưa gán · id = công trình đó. Ba trạng thái, xem
+   * `filterEntriesByWorkplace`.
+   */
+  const selectedWorkplace =
+    rawWorkplace === undefined ? undefined : rawWorkplace === 'none' ? null : rawWorkplace
+  const filterOptions = workplaces.length > 0 ? workplaceFilterOptions(workplaces, entries) : []
+  const visibleEntries = filterEntriesByWorkplace(entries, selectedWorkplace)
+
+  /*
+   * O7 REQ-4 — đối chiếu theo ngày-người. Trên `entries` ĐẦY ĐỦ, không phải
+   * `visibleEntries`: kế hoạch không biết gì về bộ lọc công trình, đối chiếu
+   * qua dữ liệu đã lọc sẽ đếm "vắng" oan người làm ở công trình khác.
+   * `rejected` bị loại — công bị từ chối không phải là có đến làm.
+   * `null` khi kỳ không xếp ca nào: đội chưa dùng tính năng thì 0/0/0/0 là nhiễu.
+   */
+  const shiftStats =
+    shiftAssignments.length > 0
+      ? shiftReconcile(
+          shiftAssignments.map((a) => ({ memberId: a.member_id, date: a.date })),
+          entries
+            .filter((e) => e.status !== 'rejected' && e.member_id != null)
+            .map((e) => ({ memberId: e.member_id as string, date: e.date })),
+        )
+      : null
+
   return (
     <OrgOverview
       locale={locale}
       organization={membership.organization}
       role={membership.role}
       members={members}
+      span={span}
+      payPeriodEndDay={payPeriodEndDay}
+      prevHref={`/overview?anchor=${prevSpan.start}`}
+      nextHref={`/overview?anchor=${nextSpan.start}`}
+      entries={visibleEntries}
+      workplaceOptions={filterOptions}
+      selectedWorkplace={selectedWorkplace}
+      anchorForLinks={span.start}
+      shiftStats={shiftStats}
+      /* O25 REQ-3 — trên entries ĐẦY ĐỦ (chưa lọc công trình), cùng lý do shiftStats. */
+      emptyDays={emptyTeamDays(entries, span, todayLocalIso())}
+      orgWorkTypes={orgWorkTypes}
+      memberRates={memberRates}
+      absences={absences}
       todayIso={todayLocalIso()}
-      v2={orgV2Enabled()}
+      periodLock={periodLock}
+      /* O22 — hàng của chính người xem, cho danh sách công của Nhân sự lương giờ. */
+      selfMember={members.find((m) => m.id === membership.member_id)}
     />
   )
 }

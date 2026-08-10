@@ -185,6 +185,48 @@
   color: var(--text-muted);
 }
 
+/* ── Dải "hai chế độ" trong hero ──────────────────────────────────────────────
+   Tín hiệu sớm nhất rằng sản phẩm có cả chế độ doanh nghiệp. Nằm TRONG
+   `.heroBanner` nên mọi màu phải khai tay cho nền tối (xem cảnh báo đầu file):
+   token `--text-muted`/`--surface` ở đây đều cho ra chữ tối trên nền tối. */
+.modeStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--banner-hairline);
+}
+
+.modeLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--banner-text-soft);
+  margin-right: 4px;
+}
+
+.modeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.modeChip svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--banner-text-soft);
+}
+
 /* ── Nút ──────────────────────────────────────────────────────────────────── */
 .btnPrimary {
   display: inline-flex;
@@ -343,23 +385,51 @@
 
 /* ── Section chung ────────────────────────────────────────────────────────── */
 .block {
-  padding: 48px 0;
+  padding: 56px 0;
 }
 
+/* Band nền so le — cùng kỹ thuật full-bleed với `.heroBanner`/`.newsletter`
+   (wrapper tràn viewport + `.wrap` bên trong giữ `--maxw`), lý do cũng ghi ở
+   đó: KHÔNG dùng `100vw` + margin âm vì scrollbar Windows.
+
+   Vì sao tồn tại: bản trước là ~3.500px một màu `--bg` từ chân banner tới
+   newsletter — 6 section dính nhau, chỉ cách bằng padding, mắt không có ranh
+   giới chương nào. Hai band (`who`, `faq`) cắt trang thành các chương; đường
+   viền trên/dưới là cùng công thức với `.legalStrip`/`.newsletter` nên band
+   không phải một ngôn ngữ thị giác mới. */
+.band {
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Card đặt TRÊN band phải đứng trên `--surface`, không phải `--surface-2` của
+   band — hai giá trị này ở dark theme gần trùng nhau, card sẽ chìm mất. Các
+   class card dùng trong band (`.whoCard`, `.faqItem`) đều đã `--surface`. */
+
 .blockHeading {
-  font-size: 26px;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  /* 26px cố định → clamp: hero 46px rơi thẳng xuống 26px là hụt một bậc thang
+     chữ, section trông như mục con của chính nó. 3vw cho khoảng giữa co giãn. */
+  font-size: clamp(25px, 3vw, 32px);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
   font-weight: 800;
   color: var(--text);
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+}
+
+/* Eyebrow đứng trước heading của section (khác eyebrow trong hero, nơi `.title`
+   tự mang margin-top). Selector kề để không đụng vào hero. */
+.eyebrow + .blockHeading {
+  margin-top: 16px;
 }
 
 .blockLead {
-  margin: 0 0 28px;
+  margin: 0 0 30px;
   color: var(--text-muted);
-  font-size: 15.5px;
-  max-width: 60ch;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 62ch;
 }
 
 /* ── Tính năng ────────────────────────────────────────────────────────────── */
@@ -404,6 +474,73 @@
   font-size: 14.5px;
   color: var(--text-muted);
   line-height: 1.55;
+}
+
+/* ── "Dành cho ai" — 6 nghề ──────────────────────────────────────────────────
+   Card hai nhịp: dòng "chỗ lệch của nghề" (nghiêng, muted — người đọc lướt chỉ
+   đọc dòng này) rồi dòng trả lời có dấu tick. Cấu trúc khác `.card` có chủ
+   đích: đây là hỏi–đáp, không phải danh sách tính năng, trông giống nhau là
+   người đọc bỏ qua vì tưởng đã đọc rồi. */
+.whoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.whoCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.whoTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Icon tile trong `.whoTitle` nhỏ hơn bản `.cardIcon` gốc một nấc — nó đứng
+   cạnh chữ trên MỘT dòng, 42px sẽ đội chiều cao dòng tiêu đề lên. */
+.whoTitle .cardIcon {
+  width: 36px;
+  height: 36px;
+  font-size: 19px;
+  flex: none;
+}
+
+.whoNeed {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.whoAnswer {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.whoAnswer svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  color: var(--brand);
 }
 
 /* ── Web vs app ───────────────────────────────────────────────────────────── */
@@ -604,11 +741,14 @@
   background: var(--brand-tint);
   border: 1px solid var(--brand-border);
   border-radius: 24px;
-  padding: 34px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
+  padding: 40px 38px;
+  /* Stack dọc chứ không còn 2 cột intro|cards: khối này giờ mang 10 năng lực
+     (bản 29/07 chỉ có 4 — thiếu toàn bộ đợt ship 31/07–03/08), một cột card
+     cạnh intro sẽ cao gấp ba intro và lệch hẳn trọng tâm. Intro nằm trên,
+     card trải grid 2 cột dưới, chân khối là ô "đang phát triển" + CTA. */
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
   box-shadow: var(--shadow);
 }
 
@@ -627,7 +767,8 @@
 
 /* Nội dung phải nằm TRÊN vệt sáng ở trên. */
 .bizIntro,
-.bizCardsCol {
+.bizCards,
+.bizFooter {
   position: relative;
   z-index: 1;
 }
@@ -637,7 +778,9 @@
    chấm công), nên nó được phép nặng hơn các h2 còn lại. */
 .bizHeading {
   margin: 14px 0 10px;
-  font-size: 30px;
+  /* Trên trần của `.blockHeading` (32px) một nấc — giữ nguyên vai "khối
+     spotlight được phép nặng hơn h2 thường" khi thang chữ chung đã nâng. */
+  font-size: clamp(26px, 3.2vw, 34px);
   line-height: 1.15;
   letter-spacing: -0.015em;
   font-weight: 800;
@@ -647,15 +790,19 @@
 .bizLead {
   margin: 0 0 22px;
   color: var(--text-muted);
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.6;
-  max-width: 46ch;
+  /* Nới 46ch → 72ch: intro giờ chiếm cả bề ngang khối, giữ 46ch là một cột
+     chữ lửng lơ giữa mảng tint rộng. */
+  max-width: 72ch;
 }
 
 /* ── Thang quyền Owner › Manager › Member ─────────────────────────────────── */
 .roleLadder {
   list-style: none;
-  margin: 0 0 24px;
+  /* Không còn margin-bottom 24px: ladder giờ là phần tử CUỐI của `.bizIntro`,
+     khoảng cách xuống lưới card do `gap` của `.bizBlock` giữ. */
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
@@ -707,7 +854,24 @@
 /* ── Card năng lực ────────────────────────────────────────────────────────── */
 .bizCards {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Chân khối: ô "đang phát triển" bên trái, cụm CTA bên phải. `bizSoon` được
+   flex-grow có giới hạn để hai thứ không dính nhau ở khổ rộng. */
+.bizFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.bizFooter .bizSoon {
+  margin: 0;
+  flex: 1 1 380px;
+  max-width: 640px;
 }
 
 .bizCard {
@@ -832,9 +996,12 @@
    details/summary thật, không JS: mở được cả khi script lỗi, và Google đọc được
    nội dung câu trả lời để lên rich result. */
 .faq {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  /* 2 cột multicol thay vì 1 cột flex: 11 câu xếp dọc là một tháp cao ~900px
+     toàn chữ, và mỗi dòng hỏi giãn hết 1180px — quá dài để quét mắt. Multicol
+     (không phải grid): mở một `<details>` chỉ đẩy các item CÙNG CỘT xuống,
+     grid 2 cột thì kéo giãn cả hàng và item cạnh bên hở đáy. */
+  columns: 2;
+  column-gap: 12px;
 }
 
 .faqItem {
@@ -842,6 +1009,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0 20px;
+  /* Multicol mặc định được xé item ngang chỗ ngắt cột — nửa câu hỏi cột này,
+     nửa cột kia. */
+  break-inside: avoid;
+  margin-bottom: 12px;
 }
 
 .faqSummary {
@@ -1019,15 +1190,25 @@
 
 @media (max-width: 900px) {
   .steps,
-  .bizBlock,
   .privacyGrid,
   .installBlock,
-  .newsletterInner {
+  .newsletterInner,
+  .bizCards {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .whoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .statStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 11 câu FAQ về 1 cột — 2 cột dưới 900px là mỗi cột ~340px, câu hỏi dài
+     tiếng Việt gãy 3 dòng. */
+  .faq {
+    columns: 1;
   }
 
   /* Máy điện thoại xuống dưới phần chữ, không đứng cạnh nữa. */
@@ -1038,6 +1219,10 @@
 
 @media (max-width: 560px) {
   .statStrip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .whoGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1154,6 +1339,7 @@ html:global(.motion-ready) .preview {
 .step,
 .panel,
 .bizCard,
+.whoCard,
 .privacyItem,
 .roleChip,
 .featChip,
@@ -1177,6 +1363,7 @@ html:global(.motion-ready) .preview {
 .step:hover,
 .panel:hover,
 .bizCard:hover,
+.whoCard:hover,
 .privacyItem:hover {
   translate: 0 -3px;
   box-shadow: var(--shadow-raised);
@@ -1252,6 +1439,7 @@ html:global(.motion-ready) .preview {
   .step:hover,
   .panel:hover,
   .bizCard:hover,
+  .whoCard:hover,
   .privacyItem:hover,
   .featChip:hover,
   .btnPrimary:hover,

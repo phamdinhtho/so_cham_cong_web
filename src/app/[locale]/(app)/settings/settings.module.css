@@ -20,3 +20,48 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* ── O13 · hai ô kỳ chốt công đứng cạnh nhau ─────────────────────────────────
+   Cạnh nhau chứ không xếp chồng: sự khác biệt giữa "của tổ chức" và "của riêng
+   bạn" phải NHÌN THẤY được, không phải đọc mới biết. Xếp chồng thì hai ô trông
+   như hai cài đặt rời rạc và người dùng dễ đổi nhầm ô. */
+.periodPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.periodCol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.periodColTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.periodColHint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Màn hẹp thì xếp chồng — hai cột 1fr trên điện thoại làm `<select>` 28 lựa chọn
+   bị bóp đến mức không đọc được nhãn. */
+@media (max-width: 720px) {
+  .periodPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* org_plan_tier — dòng gói của tổ chức, ngay dưới tiêu đề trang. */
+.planLine {
+  margin: -0.5rem 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}

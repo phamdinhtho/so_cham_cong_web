@@ -1,0 +1,234 @@
+/*
+ * Bảng công tổ chức — ma trận người × ngày (`specs/org_entries/` REQ-9).
+ *
+ * Cùng ngôn ngữ hình với `.tableWrap` của `OrgBulkImport.module.css` và
+ * `.tableScroll` của `OrgRateMatrix.module.css`: **tái dùng CÁCH LÀM, không tái dùng
+ * class** (CSS Modules không có `composes` xuyên file mà không tạo phụ thuộc cứng, và
+ * hai file kia thuộc component khác — sửa chúng để dùng chung là chạm ngoài phạm vi).
+ *
+ * Cuối tuần / ngày lễ **chưa** tô khác: ngày lễ VN thuộc P7 phía Cá nhân, chưa có
+ * bản cấp tổ chức. Tô theo `getDay()` là tự phát minh một luật nghiệp vụ trong CSS.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.period {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * `margin-left: auto` chứ không đổi `justify-content` của `.head`: lề tự động nuốt hết
+ * khoảng trống trước khi `space-between` chia, nên tiêu đề + kỳ nằm sát trái và nút bật
+ * sang phải. Quan trọng hơn: khi vai không được xuất thì nút **không render**, và bố cục
+ * hai phần tử cũ giữ **nguyên như trước** — không có vai nào thấy layout đổi vì một thứ
+ * họ không thấy.
+ */
+.exportBtn {
+  margin-left: auto;
+  padding: 0.34rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.exportBtn:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.empty,
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.link {
+  color: var(--brand-solid);
+  font-weight: 600;
+}
+
+/*
+ * 🔴 Ma trận 31 cột cuộn TRONG khối của nó — không được đẩy cả trang trượt ngang.
+ * `max-height` để đầu bảng `sticky top: 0` có tác dụng: không có giới hạn chiều cao
+ * thì khối không tự cuộn dọc, và đầu bảng dính vào một thứ không bao giờ cuộn.
+ */
+.tableWrap {
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  /* `separate` + `border-spacing: 0`: với `collapse` thì viền của ô `sticky` bị
+     trình duyệt vẽ dưới lớp cuộn, nên cột dính trông như không có viền. */
+  border-spacing: 0;
+  font-size: 0.85rem;
+}
+
+.cornerHead,
+.dayHead,
+.totalHead,
+.rowHead,
+.cell,
+.total {
+  padding: 0.4rem 0.55rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.cornerHead,
+.dayHead,
+.totalHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+  background: var(--surface-2);
+}
+
+/* Góc trên-trái dính CẢ hai chiều → phải nằm trên mọi ô dính khác. */
+.cornerHead {
+  left: 0;
+  z-index: 3;
+  text-align: left;
+}
+
+.dayHead {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Cột tên nhân sự dính bên trái: cuộn tới ngày 20 mà không còn biết đang xem công
+ * của ai thì con số mất hết ý nghĩa.
+ */
+.rowHead {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  font-size: 0.87rem;
+  font-weight: 600;
+  text-align: left;
+  background: var(--surface);
+}
+
+.cell,
+.total {
+  text-align: right;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ô trống = "không có dữ liệu" (REQ-9.1). Không tô nền khác: một ô trống được tô
+   trông như một trạng thái, mà nó chỉ là sự vắng mặt. */
+.cell {
+  min-width: 2.1rem;
+  color: var(--text-muted);
+}
+
+.total {
+  font-weight: 600;
+}
+
+/* Bản ghi của nhân sự không còn trong danh sách: hàng vẫn phải thấy được (tổng phải
+   cộng đúng), nhưng đọc ra ngay là "không phải một người trong đội". */
+.unknown {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.table tfoot .rowHead,
+.table tfoot .cell,
+.table tfoot .total {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  background: var(--surface-2);
+}
+
+.table tfoot .rowHead {
+  z-index: 2;
+}
+
+/* O17 — nhãn "lương tháng cố định" cạnh tên. Nhỏ và mờ: nó là **ngữ cảnh** để đọc
+   hàng toàn dấu gạch, không phải một cảnh báo. */
+.monthlyChip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ── Dải cảnh báo lệch ảnh chụp (O5b REQ-6.3) ──────────────────────────────
+ * **Không** dùng màu lỗi: lệch không phải một lỗi của người dùng, nó là một sự thật cần
+ * biết ("đơn giá đã đổi sau khi chốt sổ"). Tô đỏ sẽ đọc thành "bạn vừa làm sai gì đó".
+ *
+ * 📌 Cùng kiểu với `.drift` của `OrgPeriodLockPanel.module.css` — hai khối cùng nói về một
+ * việc và nằm gần nhau, nên chúng phải trông giống nhau. Không dùng chung file CSS vì đây
+ * là hai component khác nhau (tái dùng **cách làm**, không tái dùng class — cùng nguyên
+ * tắc `.tableWrap` đã ghi ở trên).
+ */
+.drift {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.driftTitle {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.driftList {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  /* Số tiền thẳng cột khi liệt kê nhiều người. */
+  font-variant-numeric: tabular-nums;
+}

@@ -104,17 +104,87 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // "bạn thiếu quyền Owner". Dùng chung một mã sẽ bảo Quản lý đi xin một quyền mà theo
   // thiết kế họ sẽ không bao giờ được cấp (chốt 2026-07-30). Agent Track C3 chỉ ra.
   'ORG_009',
+  /*
+   * 🆕 O5b — khoá sổ (`specs/org_period_lock/` W2). **Loại thứ BA**, sau `ORG_004`/
+   * `ORG_005` (403 phân quyền) và `ORG_009` (vai trò không bao giờ thấy tiền).
+   *
+   * 🔴 `ORG_010` phải ra một câu **hoàn toàn khác** hai loại kia: chúng nói *"bạn không
+   * có quyền"*, còn đây là *"kỳ đã chốt sổ"* — và **cùng người đó, cùng vai đó sẽ ghi
+   * được sau khi mở khoá**. Dùng chung câu chữ là chỉ người dùng đi xin một quyền họ đã
+   * có, trong khi việc cần làm là mở khoá kỳ.
+   *
+   * 📌 Cả hai là **409** (xung đột trạng thái), không phải 403 — nên đừng xếp chúng vào
+   * nhánh xử lý 403 nào ở tầng gọi.
+   */
+  'ORG_010', // ghi vào kỳ đã chốt sổ
+  'ORG_011', // chốt sổ một kỳ đã chốt rồi
+  /*
+   * 🆕 O23 — chấm giờ vào–ra (`specs/clock_in_out/` W2). Ba mã 409 đầu là xung
+   * đột TRẠNG THÁI (cùng loại `ORG_010`, không phải thiếu quyền).
+   *
+   * 📌 `ORG_013` có copy generic ở đây làm LƯỚI ĐỠ; `OrgClockCard` xử lý nó
+   * TẠI CHỖ với copy của namespace `orgClock` để in được khung giờ từ
+   * `details` (K7) — cùng khuôn `ContactForm` xử lý `AUTH_007` tại chỗ.
+   */
+  'ORG_012', // đang có ca mở — tan ca trước đã
+  'ORG_013', // mốc vào ngoài khung giờ + policy chặn
+  'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
+  'ORG_015', // không có ca đang mở
+  // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.
+  'ORG_016', // duyệt/từ chối một bản ghi đã được xử lý rồi
+  'ORG_017', // chốt sổ khi kỳ còn bản ghi chờ duyệt (details.pending_count)
+  // org_qr_clock — copy của WEB nói thẳng "quét trên ứng dụng di động":
+  // web không có camera flow (REQ-5), câu chung chung sẽ làm người ta đi tìm
+  // một nút quét không tồn tại trên trang này.
+  'ORG_018', // ca yêu cầu quét QR — thiếu hoặc sai mã
+  // org_shift_schedule — xếp trùng đúng (người, ca, ngày). Cùng họ 409.
+  'ORG_019',
+  // org_gps_clock (O6a) — ca đòi vị trí: thiếu toạ độ / tổ chức chưa khai điểm.
+  'ORG_022',
+  // org_kiosk (O24) — mã thiết bị / PIN.
+  'ORG_023',
+  'ORG_024',
+  // vòng 2 — suất ca mở: mở trùng (ca, ngày) · suất đã đủ người.
+  'ORG_020',
+  'ORG_021',
+  // lỗi CLIENT của form số chỗ (chặn trước khi gửi) — không phải mã backend.
+  'WEB_SHIFT_CAPACITY_INVALID',
+  /*
+   * 🆕 O21 — báo sai bản ghi công. Cùng họ **409 trạng thái** với `ORG_010`, không
+   * phải thiếu quyền: `ORG_025` nghĩa là *"bạn đã báo rồi, chờ đã"* và `ORG_026`
+   * nghĩa là *"người khác vừa xử xong"* — cả hai đều **không** phải lời mời đi xin
+   * quyền, nên copy phải nói ra việc cần làm tiếp (chờ / tải lại).
+   */
+  'ORG_025', // đã có báo sai đang chờ cho cùng (người, ngày)
+  'ORG_026', // xử lý một báo sai đã đóng
+  /*
+   * 🆕 O8 — đơn nghỉ phép. Cùng họ 409 trạng thái. `ORG_028` là mã **duy nhất**
+   * trong nhóm này mà copy phải nói ra một CON SỐ (số ngày còn lại) — câu chung
+   * chung ở đây buộc người dùng thử-và-sai để tìm ra họ xin được mấy ngày.
+   */
+  'ORG_027', // khoảng ngày trùng một đơn nghỉ khác
+  'ORG_028', // vượt quỹ phép năm (details.remaining)
+  'ORG_029', // duyệt/từ chối một đơn đã xử lý
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".
   'WORKPLACE_004', // đơn giá riêng không còn (người kia vừa xoá)
   'WORKPLACE_005', // cặp này đã có đơn giá (người kia vừa tạo)
+  // 🆕 O12 — công trình cấp tổ chức (`specs/org_workplaces/` W3). Khác 2 mã trên: đây
+  // KHÔNG phải đua ghi mà là hai tình huống người dùng gặp **thường xuyên**.
+  'WORKPLACE_001', // công trình không tồn tại HOẶC thuộc tổ chức khác — backend cố ý
+  //                  gộp một mã: tách ra là dựng lại đúng cái rò rỉ mà 404-thay-403 chặn
+  'WORKPLACE_002', // trùng tên trong tổ chức (không phân biệt hoa/thường)
   // Do Server Action của `/org` tự kiểm — cùng lý do như 2 mã P10 ở trên.
-  WEB_ERROR_CODE.ORG_V2_REQUIRED,
   WEB_ERROR_CODE.ORG_NAME_REQUIRED,
   WEB_ERROR_CODE.ORG_CODE_TOO_SHORT,
   WEB_ERROR_CODE.ORG_USE_TRANSFER,
   WEB_ERROR_CODE.ORG_LEFT_BEFORE_JOINED,
+  WEB_ERROR_CODE.ORG_PERIOD_INVALID,
+  WEB_ERROR_CODE.ORG_SALARY_BASE_REQUIRED,
+  WEB_ERROR_CODE.ORG_HOURLY_RATE_REQUIRED,
+  WEB_ERROR_CODE.ORG_ABSENCE_REASON_REQUIRED,
+  WEB_ERROR_CODE.ORG_UNLOCK_REASON_REQUIRED,
   WEB_ERROR_CODE.CLIPBOARD_BLOCKED,
 ])
 

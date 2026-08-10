@@ -16,14 +16,27 @@ import {
   updateOrgSettings,
   type ActionResult,
 } from '@/app/[locale]/(app)/org/actions'
+import {
+  leaveOrganization,
+  requestOrgDeletion,
+} from '@/app/[locale]/(app)/org/lifecycle-actions'
+import { Link } from '@/i18n/navigation'
+import { OrgBulkImport } from './OrgBulkImport'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
+import {
+  approvalModeLabelKey,
+  effectiveApprovalMode,
+} from '@/lib/org-approval'
+import type { ApprovalMode } from '@/lib/org'
 import {
   assignableRoles,
   canManageMembers,
   computeHeadcount,
   computeOrgAlerts,
+  eligibleSuccessors,
   inviteExpired,
   isOwner,
+  nameConfirmationMatches,
   type OrgMember,
   type OrgRole,
   type OrgSize,
@@ -56,7 +69,6 @@ export function OrgPanel({
   role,
   members,
   todayIso,
-  v2,
 }: {
   locale: string
   organization: Organization
@@ -65,8 +77,6 @@ export function OrgPanel({
   members: OrgMember[]
   /** `yyyy-MM-dd` theo giờ địa phương, tính ở server để không lệch giữa 2 phía. */
   todayIso: string
-  /** Backend đang chạy đã có nhánh `v2` chưa — xem `src/lib/org.ts`. */
-  v2: boolean
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
@@ -78,9 +88,12 @@ export function OrgPanel({
   const [pending, startTransition] = useTransition()
 
   const [addOpen, setAddOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPhone, setNewPhone] = useState('')
   const [newNote, setNewNote] = useState('')
+  /** O26 REQ-1 — nhãn thời vụ cho người sắp thêm. */
+  const [newSeasonal, setNewSeasonal] = useState(false)
 
   const [datesFor, setDatesFor] = useState<string | null>(null)
   const [joinedAt, setJoinedAt] = useState('')
@@ -92,6 +105,11 @@ export function OrgPanel({
 
   const [transferTo, setTransferTo] = useState<string | null>(null)
   const [transferConfirm, setTransferConfirm] = useState('')
+
+  /** O29 REQ-1/REQ-3 — khối "Vùng nguy hiểm" ở cuối màn. */
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirm, setDeleteConfirm] = useState('')
+  const [leaveOpen, setLeaveOpen] = useState(false)
 
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -135,7 +153,7 @@ export function OrgPanel({
    * cho dashboard sẽ làm hai bên trôi lệch: dashboard báo "3 người chưa được mời" mà
    * mở `/org` ra thấy số khác — hoặc tệ hơn, dashboard im lặng về việc `/org` đang báo.
    */
-  const alerts = computeOrgAlerts(members, organization, role, v2)
+  const alerts = computeOrgAlerts(members, organization, role)
 
   return (
     <div className={s.wrap}>
@@ -146,7 +164,7 @@ export function OrgPanel({
             <span className={s.badge}>{t(`size.${organization.size}`)}</span>
             <span className={`${s.badge} ${s.roleBadge}`}>{t(`role.${role}`)}</span>
             <span className={s.badge}>
-              {organization.require_approval ? t('approvalOn') : t('approvalOff')}
+              {t(approvalModeLabelKey(effectiveApprovalMode(organization)))}
             </span>
           </p>
         </div>
@@ -185,17 +203,10 @@ export function OrgPanel({
           <span className={s.metricValue}>{num.format(counts.pendingInvites)}</span>
           <span className={s.metricLabel}>{t('metricPending')}</span>
         </li>
-        {/*
-          Chỉ hiện khi có `v2`: trên `develop` backend **không trả** `left_at`, nên
-          con số này luôn là 0 — và một ô "Đã nghỉ: 0" trông như một sự thật, chứ
-          không như một trường chưa tồn tại.
-        */}
-        {v2 && (
-          <li>
-            <span className={s.metricValue}>{num.format(counts.leftCount)}</span>
-            <span className={s.metricLabel}>{t('metricLeft')}</span>
-          </li>
-        )}
+        <li>
+          <span className={s.metricValue}>{num.format(counts.leftCount)}</span>
+          <span className={s.metricLabel}>{t('metricLeft')}</span>
+        </li>
       </ul>
 
       {alerts.length > 0 && (
@@ -211,11 +222,26 @@ export function OrgPanel({
         <div className={s.sectionHead}>
           <h2 id={`${uid}-team`}>{t('teamTitle')}</h2>
           {canManage && (
-            <button type="button" className={s.ghost} onClick={() => setAddOpen((v) => !v)}>
-              {t('addManaged')}
-            </button>
+            <div className={s.sectionActions}>
+              <button type="button" className={s.ghost} onClick={() => setAddOpen((v) => !v)}>
+                {t('addManaged')}
+              </button>
+              {/*
+                O15 — nhập hàng loạt. Nút đặt NGAY CẠNH nút thêm-từng-người có chủ
+                đích: người dùng gặp hai lựa chọn cùng lúc, thay vì phải biết trước
+                là có đường thứ hai. Với tổ chức "trên 50 người" (chính O1 cho chọn)
+                thì đây mới là đường đúng.
+              */}
+              <button type="button" className={s.ghost} onClick={() => setBulkOpen((v) => !v)}>
+                {t('bulkOpen')}
+              </button>
+            </div>
           )}
         </div>
+
+        {canManage && bulkOpen && (
+          <OrgBulkImport members={members} onClose={() => setBulkOpen(false)} />
+        )}
 
         {canManage && addOpen && (
           <div className={s.addRow}>
@@ -250,6 +276,16 @@ export function OrgPanel({
                 />
               </label>
             </div>
+            {/* O26 REQ-1 — thợ làm 3 ngày rồi đi: khai tên là đủ, và sau 30
+                ngày không công thì tự rời danh sách chấm mới (lịch sử giữ). */}
+            <label>
+              <input
+                type="checkbox"
+                checked={newSeasonal}
+                onChange={(e) => setNewSeasonal(e.target.checked)}
+              />{' '}
+              {t('addSeasonalLabel')}
+            </label>
             <button
               type="button"
               className={s.primary}
@@ -262,11 +298,13 @@ export function OrgPanel({
                       display_name: newName,
                       phone_number: newPhone,
                       note: newNote,
+                      is_seasonal: newSeasonal,
                     }),
                   () => {
                     setNewName('')
                     setNewPhone('')
                     setNewNote('')
+                    setNewSeasonal(false)
                     setAddOpen(false)
                   },
                 )
@@ -284,7 +322,7 @@ export function OrgPanel({
                 <th scope="col">{t('colMember')}</th>
                 <th scope="col">{t('colRole')}</th>
                 <th scope="col">{t('colStatus')}</th>
-                {v2 && <th scope="col">{t('colDates')}</th>}
+                <th scope="col">{t('colDates')}</th>
                 <th scope="col">{t('colInvite')}</th>
                 {canManage && <th scope="col">{t('colActions')}</th>}
               </tr>
@@ -296,7 +334,30 @@ export function OrgPanel({
                 return (
                   <tr key={m.id} className={m.status === 'INACTIVE' ? s.inactiveRow : undefined}>
                     <th scope="row" className={s.memberCell}>
-                      <span className={s.memberName}>{m.display_name}</span>
+                      {/*
+                        ══════════════════════════════════════════════════════════════
+                        🔴 O1 REQ-1 — CHỈ **TÊN** LÀ LINK, KHÔNG PHẢI CẢ HÀNG
+                        ══════════════════════════════════════════════════════════════
+
+                        Hàng này chứa 4–6 nút thao tác ngay trên dòng, **trong đó có gỡ
+                        khỏi tổ chức**. Một hàng vừa là link vừa chứa nút là cái bẫy bấm
+                        nhầm cổ điển — và ở đây cái nút bấm nhầm được đó **không hoàn tác
+                        được**.
+
+                        ⚠️ `Link` của **`@/i18n/navigation`**, không `next/link`: bản
+                        `next/*` không giữ prefix locale, nên người đang ở `/en/org` sẽ bị
+                        đá về tiếng Việt.
+
+                        Vai **Nhân sự**: không render link (REQ-1.1) — backend ném 403 cho
+                        họ, nên một link chắc chắn dẫn tới câu lỗi là link không nên có.
+                      */}
+                      {role === 'MEMBER' ? (
+                        <span className={s.memberName}>{m.display_name}</span>
+                      ) : (
+                        <Link className={s.memberName} href={`/org/${m.id}`}>
+                          {m.display_name}
+                        </Link>
+                      )}
                       <span className={s.memberSub}>
                         {/*
                           "Chấm hộ" là thông tin quan trọng nhất về một dòng sau
@@ -304,6 +365,20 @@ export function OrgPanel({
                           của họ phụ thuộc việc ai đó nhớ chấm.
                         */}
                         {!m.has_account && <em className={s.tagManaged}>{t('tagManaged')}</em>}
+                        {/*
+                          O26 REQ-1/REQ-2 — nhãn thời vụ, và nếu server đã phán
+                          "nghỉ dài" thì nói luôn ngày công gần nhất. Người đọc
+                          bảng cần biết vì sao một cái tên có ở đây mà không có
+                          trong danh sách chấm hôm nay.
+                        */}
+                        {m.is_seasonal && <em className={s.tagManaged}>{t('tagSeasonal')}</em>}
+                        {m.is_dormant && (
+                          <em className={s.tagManaged}>
+                            {m.last_entry_date
+                              ? t('tagDormantSince', { date: m.last_entry_date })
+                              : t('tagDormantNever')}
+                          </em>
+                        )}
                         {m.phone_number && <span>{m.phone_number}</span>}
                         {m.note && <span className={s.note}>{m.note}</span>}
                       </span>
@@ -319,7 +394,7 @@ export function OrgPanel({
                             run(m.id, () => updateMemberRole(m.id, e.target.value as OrgRole))
                           }
                         >
-                          {assignableRoles(v2).map((r) => (
+                          {assignableRoles().map((r) => (
                             <option key={r} value={r}>
                               {t(`role.${r}`)}
                             </option>
@@ -352,67 +427,65 @@ export function OrgPanel({
                       )}
                     </td>
 
-                    {v2 && (
-                      <td>
-                        {datesFor === m.id ? (
-                          <div className={s.datesEdit}>
-                            <label>
-                              {t('fieldJoinedAt')}
-                              <input
-                                type="date"
-                                value={joinedAt}
-                                onChange={(e) => setJoinedAt(e.target.value)}
-                              />
-                            </label>
-                            <label>
-                              {t('fieldLeftAt')}
-                              <input
-                                type="date"
-                                value={leftAt}
-                                onChange={(e) => setLeftAt(e.target.value)}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              className={s.primary}
-                              disabled={rowBusy}
-                              onClick={() =>
-                                run(
-                                  m.id,
-                                  () =>
-                                    updateMemberDates(m.id, {
-                                      // Ô rỗng = **xoá mốc** (`null`), không phải
-                                      // "không đổi". Người dùng xoá nội dung ô là
-                                      // đang cố ý bỏ mốc — gửi `undefined` ở đây
-                                      // biến hành động đó thành không-làm-gì.
-                                      joined_at: joinedAt || null,
-                                      left_at: leftAt || null,
-                                    }),
-                                  () => setDatesFor(null),
-                                )
-                              }
-                            >
-                              {t('save')}
-                            </button>
-                          </div>
-                        ) : (
+                    <td>
+                      {datesFor === m.id ? (
+                        <div className={s.datesEdit}>
+                          <label>
+                            {t('fieldJoinedAt')}
+                            <input
+                              type="date"
+                              value={joinedAt}
+                              onChange={(e) => setJoinedAt(e.target.value)}
+                            />
+                          </label>
+                          <label>
+                            {t('fieldLeftAt')}
+                            <input
+                              type="date"
+                              value={leftAt}
+                              onChange={(e) => setLeftAt(e.target.value)}
+                            />
+                          </label>
                           <button
                             type="button"
-                            className={s.linkish}
-                            disabled={!owner}
-                            onClick={() => {
-                              setJoinedAt(m.joined_at ?? '')
-                              setLeftAt(m.left_at ?? '')
-                              setDatesFor(m.id)
-                            }}
+                            className={s.primary}
+                            disabled={rowBusy}
+                            onClick={() =>
+                              run(
+                                m.id,
+                                () =>
+                                  updateMemberDates(m.id, {
+                                    // Ô rỗng = **xoá mốc** (`null`), không phải
+                                    // "không đổi". Người dùng xoá nội dung ô là
+                                    // đang cố ý bỏ mốc — gửi `undefined` ở đây
+                                    // biến hành động đó thành không-làm-gì.
+                                    joined_at: joinedAt || null,
+                                    left_at: leftAt || null,
+                                  }),
+                                () => setDatesFor(null),
+                              )
+                            }
                           >
-                            {m.joined_at || m.left_at
-                              ? `${m.joined_at ?? '—'} → ${m.left_at ?? '—'}`
-                              : t('datesUnset')}
+                            {t('save')}
                           </button>
-                        )}
-                      </td>
-                    )}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.linkish}
+                          disabled={!owner}
+                          onClick={() => {
+                            setJoinedAt(m.joined_at ?? '')
+                            setLeftAt(m.left_at ?? '')
+                            setDatesFor(m.id)
+                          }}
+                        >
+                          {m.joined_at || m.left_at
+                            ? `${m.joined_at ?? '—'} → ${m.left_at ?? '—'}`
+                            : t('datesUnset')}
+                        </button>
+                      )}
+                    </td>
 
                     <td>
                       {m.pending_invite ? (
@@ -489,7 +562,22 @@ export function OrgPanel({
                             >
                               {t('remove')}
                             </button>
-                            {owner && v2 && m.has_account && m.status === 'ACTIVE' && (
+                            {/*
+                              🔴 **Thêm `m.role !== 'OWNER'` ngày 2026-08-10 (O29 T26) —
+                              sửa lỗi đang chạy.** Bản trước là
+                              `owner && m.has_account && m.status === 'ACTIVE'`, tức nút
+                              "Chuyển quyền Chủ" hiện **cả trên dòng của chính Chủ**: bấm
+                              vào là tự chuyển quyền cho mình.
+
+                              Điều kiện này giờ là `eligibleSuccessors()` ở `lib/org.ts` —
+                              cùng luật, có test, và **cùng luật quyết định câu chữ** ở khối
+                              Vùng nguy hiểm dưới. Hai bản của một luật trong cùng file là
+                              cách chắc nhất để chúng lệch nhau.
+                            */}
+                            {owner &&
+                              m.has_account &&
+                              m.status === 'ACTIVE' &&
+                              m.role !== 'OWNER' && (
                               <button
                                 type="button"
                                 className={s.linkish}
@@ -543,7 +631,15 @@ export function OrgPanel({
             <button
               type="button"
               className={s.danger}
-              disabled={pending || transferConfirm.trim() !== organization.name}
+              /*
+               * 🔴 **Sửa lỗi đang chạy, 2026-08-10 (O29 T26).** Bản trước so thô
+               * `transferConfirm.trim() !== organization.name`, nên một người gõ tiếng
+               * Việt trên **macOS/iOS** (bàn phím ra **NFD**) **không bao giờ** bấm được
+               * nút này: chuỗi họ gõ hiện **y hệt** tên tổ chức mà vẫn `!==`, và không có
+               * gì giải thích tại sao nút chết. `nameConfirmationMatches` chuẩn hoá NFC
+               * **cùng cách backend làm** — cửa client không được chặt hơn server.
+               */
+              disabled={pending || !nameConfirmationMatches(transferConfirm, organization.name)}
               onClick={() =>
                 run(
                   'transfer',
@@ -641,79 +737,229 @@ export function OrgPanel({
         <section className={s.section} aria-labelledby={`${uid}-settings`}>
           <h2 id={`${uid}-settings`}>{t('settingsTitle')}</h2>
 
-          {!v2 ? (
-            // Không hiện form vô dụng: mọi field ở đây đều đi qua `PATCH
-            // /organizations`, endpoint chỉ có trên `v2`. Hiện form rồi báo lỗi khi
-            // bấm Lưu là tệ hơn nói trước.
-            <p className={s.hint}>{t('settingsNeedsV2')}</p>
-          ) : (
-            <>
-              <label className={s.field} htmlFor={`${uid}-oname`}>
-                {t('fieldName')}
+            <label className={s.field} htmlFor={`${uid}-oname`}>
+              {t('fieldName')}
+              <input
+                id={`${uid}-oname`}
+                value={orgName}
+                onChange={(e) => setOrgName(e.target.value)}
+                maxLength={100}
+              />
+            </label>
+
+            <label className={s.field} htmlFor={`${uid}-osize`}>
+              {t('fieldSize')}
+              <select
+                id={`${uid}-osize`}
+                value={orgSize}
+                onChange={(e) => setOrgSize(e.target.value as OrgSize)}
+              >
+                {SIZES.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`size.${option}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className={s.rowButtons}>
+              <button
+                type="button"
+                className={s.primary}
+                disabled={
+                  pending ||
+                  !orgName.trim() ||
+                  (orgName.trim() === organization.name && orgSize === organization.size)
+                }
+                onClick={() =>
+                  run('settings', () =>
+                    updateOrgSettings({
+                      // Chỉ gửi field thật sự đổi — xem ghi chú PATCH ở actions.ts.
+                      ...(orgName.trim() !== organization.name ? { name: orgName } : {}),
+                      ...(orgSize !== organization.size ? { size: orgSize } : {}),
+                    }),
+                  )
+                }
+              >
+                {t('save')}
+              </button>
+            </div>
+
+            {/*
+              `org_entry_approval` REQ-1.4 — 3 mức thay checkbox nhị phân cũ.
+              Radio bấm-là-lưu, cùng cơ chế `run` với checkbox trước đó.
+            */}
+            <p className={s.hint}>{t('approvalModeTitle')}</p>
+            {(['auto', 'manager', 'owner'] as ApprovalMode[]).map((mode) => (
+              <label key={mode} className={s.switchRow}>
                 <input
-                  id={`${uid}-oname`}
-                  value={orgName}
-                  onChange={(e) => setOrgName(e.target.value)}
-                  maxLength={100}
-                />
-              </label>
-
-              <label className={s.field} htmlFor={`${uid}-osize`}>
-                {t('fieldSize')}
-                <select
-                  id={`${uid}-osize`}
-                  value={orgSize}
-                  onChange={(e) => setOrgSize(e.target.value as OrgSize)}
-                >
-                  {SIZES.map((option) => (
-                    <option key={option} value={option}>
-                      {t(`size.${option}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div className={s.rowButtons}>
-                <button
-                  type="button"
-                  className={s.primary}
-                  disabled={
-                    pending ||
-                    !orgName.trim() ||
-                    (orgName.trim() === organization.name && orgSize === organization.size)
-                  }
-                  onClick={() =>
-                    run('settings', () =>
-                      updateOrgSettings({
-                        // Chỉ gửi field thật sự đổi — xem ghi chú PATCH ở actions.ts.
-                        ...(orgName.trim() !== organization.name ? { name: orgName } : {}),
-                        ...(orgSize !== organization.size ? { size: orgSize } : {}),
-                      }),
-                    )
-                  }
-                >
-                  {t('save')}
-                </button>
-              </div>
-
-              <label className={s.switchRow}>
-                <input
-                  type="checkbox"
-                  checked={organization.require_approval}
+                  type="radio"
+                  name="approval_mode"
+                  checked={effectiveApprovalMode(organization) === mode}
                   disabled={busy === 'approval' && pending}
-                  onChange={(e) =>
-                    run('approval', () => updateOrgSettings({ require_approval: e.target.checked }))
+                  onChange={() =>
+                    run('approval', () => updateOrgSettings({ approval_mode: mode }))
                   }
                 />
-                <span>{t('requireApprovalLabel')}</span>
+                <span>{t(approvalModeLabelKey(mode))}</span>
               </label>
-              <p className={s.hint}>{t('requireApprovalHint')}</p>
-            </>
-          )}
+            ))}
+            {/* REQ-2.2 — nói trước để khỏi hiểu nhầm "tự động" là tắt luật khung giờ ca. */}
+            <p className={s.hint}>{t('approvalModeAutoHint')}</p>
         </section>
       )}
 
-      {!v2 && <p className={s.foot}>{t('v2Footnote')}</p>}
+      {/* ── Vùng nguy hiểm — O29 REQ-1/1.2/3/3.1/3.2 ──────────────────────────────
+        *
+        * Đặt **cuối màn** và là khối duy nhất có nền đỏ: hai thao tác trong đây là hai
+        * thao tác duy nhất ở màn này mà người dùng **không tự sửa lại được** sau khi
+        * xong.
+        *
+        * 🔴 **Chủ thấy "Xóa tổ chức", người khác thấy "Rời tổ chức" — hai nhánh loại
+        * trừ nhau, không phải hai nút cạnh nhau.** Chủ **không rời được** (backend trả
+        * 403 `ORG_033`), nên hiện nút "Rời tổ chức" cho Chủ là mời họ bấm một nút chắc
+        * chắn lỗi. Ngược lại, người không phải Chủ **không xóa được** tổ chức.
+        */}
+      <section className={s.dangerZone} aria-labelledby={`${uid}-danger`}>
+        <h2 id={`${uid}-danger`}>{t('lifecycle.dangerTitle')}</h2>
+
+        {owner ? (
+          organization.deletion_scheduled_at ? (
+            /*
+             * Đã có yêu cầu xóa đang chờ ⇒ **không** hiện lại nút: bấm nữa chỉ nhận 409.
+             * Ngày cụ thể + nút Huỷ nằm ở dải cảnh báo (T27), không nhân bản ở đây —
+             * hai chỗ hiện cùng một ngày là hai chỗ có thể lệch nhau.
+             */
+            <p className={s.hint}>{t('lifecycle.deletePending')}</p>
+          ) : (
+            <>
+              <h3>{t('lifecycle.deleteTitle')}</h3>
+              <p>{t('lifecycle.deleteExplain')}</p>
+              {/*
+                REQ-3.1 + REQ-2.1 — câu này chỉ nêu những đường **thật sự khả thi**: có
+                người nhận được quyền ⇒ nêu cả chuyển quyền; **không** có ai ⇒ nêu **chỉ**
+                xóa tổ chức. Nêu chuyển quyền khi không ai nhận được là mời người dùng đi
+                làm một việc bất khả thi — đúng cái bế tắc mà T6 tồn tại để gỡ.
+              */}
+              <p className={s.hint}>
+                {eligibleSuccessors(members).length > 0
+                  ? t('lifecycle.ownerCannotLeave')
+                  : t('lifecycle.ownerCannotLeaveAlone')}
+              </p>
+
+              {deleteOpen ? (
+                <>
+                  {/*
+                    Gõ lại tên tổ chức — **cùng khuôn** với luồng chuyển quyền ngay trên,
+                    không dựng khuôn thứ hai. Sau T25 khuôn này **rời khỏi** chuyển quyền
+                    (nay hoàn tác được) và chỉ còn ở đây: ma sát đi theo mức độ
+                    không-hoàn-tác.
+                  */}
+                  <label className={s.field} htmlFor={`${uid}-delconfirm`}>
+                    {t('lifecycle.confirmNameLabel', { name: organization.name })}
+                    <input
+                      id={`${uid}-delconfirm`}
+                      value={deleteConfirm}
+                      onChange={(e) => setDeleteConfirm(e.target.value)}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <div className={s.rowButtons}>
+                    <button
+                      type="button"
+                      className={s.danger}
+                      disabled={
+                        pending || !nameConfirmationMatches(deleteConfirm, organization.name)
+                      }
+                      onClick={() =>
+                        run(
+                          'deleteOrg',
+                          // Gửi **nguyên chuỗi người dùng gõ**, không gửi
+                          // `organization.name`: backend so khớp lại (REQ-1.2), và gửi tên
+                          // lấy sẵn thì phép so đó **luôn** khớp — tức bỏ hẳn lớp ma sát.
+                          () => requestOrgDeletion(deleteConfirm),
+                          () => {
+                            setDeleteOpen(false)
+                            setDeleteConfirm('')
+                          },
+                        )
+                      }
+                    >
+                      {t('lifecycle.deleteSubmit')}
+                    </button>
+                    <button
+                      type="button"
+                      className={s.ghost}
+                      onClick={() => {
+                        setDeleteOpen(false)
+                        setDeleteConfirm('')
+                      }}
+                    >
+                      {t('cancel')}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className={s.rowButtons}>
+                  <button
+                    type="button"
+                    className={s.danger}
+                    onClick={() => {
+                      setDeleteOpen(true)
+                      setDeleteConfirm('')
+                    }}
+                  >
+                    {t('lifecycle.deleteOpen')}
+                  </button>
+                </div>
+              )}
+            </>
+          )
+        ) : (
+          <>
+            <h3>{t('lifecycle.leaveTitle')}</h3>
+            <p>{t('lifecycle.leaveExplain')}</p>
+
+            {leaveOpen ? (
+              <>
+                {/*
+                  REQ-3.2 — link xuất phiếu công phải ở **trong** hộp xác nhận, không phải
+                  ở một chỗ khác trên màn: sau khi rời, `get_membership` chặn và dữ liệu
+                  công phía tổ chức **không còn đọc được**. Đây là lần cuối họ lấy được nó,
+                  nên nó phải nằm đúng chỗ họ đang đứng.
+                */}
+                <p className={s.hint}>{t('lifecycle.leaveSlipHint')}</p>
+                <p>
+                  <Link href="/slip" className={s.linkish}>
+                    {t('lifecycle.leaveSlipLink')}
+                  </Link>
+                </p>
+                <div className={s.rowButtons}>
+                  <button
+                    type="button"
+                    className={s.danger}
+                    disabled={pending}
+                    onClick={() =>
+                      run('leaveOrg', () => leaveOrganization(), () => setLeaveOpen(false))
+                    }
+                  >
+                    {t('lifecycle.leaveSubmit')}
+                  </button>
+                  <button type="button" className={s.ghost} onClick={() => setLeaveOpen(false)}>
+                    {t('cancel')}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className={s.rowButtons}>
+                <button type="button" className={s.danger} onClick={() => setLeaveOpen(true)}>
+                  {t('lifecycle.leaveOpen')}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
     </div>
   )
 }

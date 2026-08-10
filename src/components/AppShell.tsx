@@ -32,6 +32,7 @@ export function AppShell({
   avatarUrl,
   mode,
   orgName,
+  unreadCount = 0,
   children,
 }: {
   /** Tên hiển thị; layout truyền `full_name ?? user_name`. */
@@ -42,6 +43,15 @@ export function AppShell({
   mode: AppMode
   /** Tên tổ chức, `null` nếu chưa thuộc tổ chức nào (hoặc đang ở chế độ Cá nhân). */
   orgName: string | null
+  /**
+   * O10 — số thông báo chưa đọc. `0` ⇒ chuông không có huy hiệu.
+   *
+   * 📌 Chuông nằm ở **header**, KHÔNG phải mục nav thứ sáu. `lib/nav.ts` giữ 5
+   * mục theo yêu cầu *"ít màn hình"* của chủ dự án, và một biểu tượng có huy
+   * hiệu là chỗ người dùng đã quen tìm thông báo. Thay đổi so với
+   * `design.web.md` bản đầu — xem Changelog của file đó.
+   */
+  unreadCount?: number
   children: ReactNode
 }) {
   const t = useTranslations('common')
@@ -70,6 +80,23 @@ export function AppShell({
           </nav>
 
           <div className={s.actions}>
+            {/* O10 — chỉ chế độ Tổ chức có thông báo (REQ-5). */}
+            {mode === 'org' && (
+              <Link
+                href="/notifications"
+                className={s.bell}
+                aria-label={
+                  unreadCount > 0
+                    ? t('notifBellUnread', { count: unreadCount })
+                    : t('notifBell')
+                }
+              >
+                <span aria-hidden>🔔</span>
+                {unreadCount > 0 && (
+                  <span className={s.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
+                )}
+              </Link>
+            )}
             <LangToggle />
             <ThemeToggle />
             {/*

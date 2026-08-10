@@ -1,0 +1,92 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.lead,
+.empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--fg-muted);
+}
+
+.markAll {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.markAll:hover {
+  border-color: var(--brand);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+/*
+ * Chưa đọc nổi hơn bằng CẢ nền lẫn viền trái — chỉ đổi độ đậm chữ thì ở chế độ
+ * tối gần như không phân biệt được.
+ */
+.unread {
+  border-left: 3px solid var(--brand);
+  background: var(--surface-raised, var(--surface));
+}
+
+.rowBtn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowBtn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.text {
+  font-size: 0.92rem;
+  color: var(--fg);
+}
+
+.unread .text {
+  font-weight: 600;
+}
+
+.time {
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}

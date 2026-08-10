@@ -1,0 +1,90 @@
+/* Thanh tuỳ chọn của bản in (O14 W6).
+ *
+ * ⛔ **File này CỐ Ý không có `@media print` nào.** Toàn bộ luật in của tài liệu nằm ở
+ * `OrgTimesheetDoc.module.css`, và thanh này bị ẩn bằng `.bar { display: none }` **ở đó**.
+ *
+ * Đây là khuôn `/slip` đã chia: `WorkSlip.module.css` giữ luật in, `slip.module.css` cố ý
+ * không có. Lý do file đó tự ghi: *"hai chỗ khai luật in cho cùng một tờ giấy là cách chắc
+ * chắn để chúng lệch nhau, và lệch luật in chỉ phát hiện được **sau khi đã tốn một tờ
+ * giấy**"*. Thêm một khối print vào đây là mở lại đúng cái cửa đó.
+ */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.toggle:hover {
+  border-color: var(--brand-solid);
+}
+
+.box {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Trạng thái khoá của vai Quản lý (chốt OQ-2) — nhìn phải KHÁC một công tắc bấm được,
+   nếu không người dùng bấm mãi rồi kết luận nút bị lỗi. */
+.locked {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.lockedMark {
+  line-height: 1.3;
+}
+
+.lockedHint {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.print {
+  margin-left: auto;
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--brand-solid);
+  color: var(--text-on-brand);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.print:hover {
+  filter: brightness(1.08);
+}
+
+@media (max-width: 640px) {
+  .print {
+    margin-left: 0;
+  }
+}

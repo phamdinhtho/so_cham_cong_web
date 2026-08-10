@@ -45,6 +45,60 @@
   opacity: 0.55;
 }
 
+/* Ô Google — nhìn Y HỆT `.btn` (chip trắng + logo SVG), nhưng phần tử BẤM THẬT là
+   nút của Google render trong iframe, phóng to trong suốt phủ cả ô (`.googleHit`).
+
+   Vì sao không phải `<button>` của ta luôn cho gọn: FedCM đã giết đường mở popup
+   Google bằng code (`prompt()` — nguyên nhân bug nút treo T20, ADR 004). Cú bấm
+   PHẢI xảy ra bên trong iframe của Google. Overlay lấy được cả hai: giao diện
+   của ta, cú bấm của họ (2026-08-04, theo yêu cầu chủ dự án — trước đó ô Google
+   là nút do Google vẽ, vùng bấm chỉ là hình vuông 32px giữa ô, khó bấm).
+
+   `composes: btn` nên :hover ăn theo bình thường. Riêng `:active { scale(.97) }`
+   sẽ KHÔNG bao giờ kích hoạt ở ô này — mousedown xảy ra trong iframe, không set
+   :active cho ancestor. Không cần override; ghi lại để không ai đi tìm bug. */
+.googleBtn {
+  composes: btn;
+  position: relative;
+}
+
+/* Nút thật nhận focus bằng bàn phím nhưng vô hình — phải cho CẢ Ô hiện focus
+   thay nó, không thì người dùng Tab tới một control không thấy được. */
+.googleBtn:focus-within {
+  border-color: var(--brand);
+  background: var(--surface-2);
+}
+
+/* Lớp bấm: iframe của Google phủ cả ô, gần như trong suốt.
+   - `opacity: 0.001` chứ KHÔNG phải `0` hay `visibility: hidden`: phần tử vẫn
+     phải nhận pointer event ở mọi browser, và không bị heuristic "ẩn" nào bỏ qua.
+   - `scale(6)`: nút icon 40px → 240px, phủ mọi bề ngang ô hiện có (~118-127px)
+     mà KHÔNG cần đo lại khi resize. Nhoè do scale không thành vấn đề — có ai
+     thấy nó đâu.
+   - Sự kiện bên trong iframe KHÔNG nổi bọt ra ngoài — nên onClick của `.googleBtn`
+     chỉ chạy khi cú bấm rơi vào chỗ iframe KHÔNG phủ, tức nút thật vắng mặt.
+     `QuickLogin` dùng đúng tính chất đó làm lưới đỡ chống ô-chết-im-lặng. */
+.googleHit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: 0.001;
+}
+
+.googleHit > div {
+  transform: scale(6);
+}
+
+/* Đang gọi `POST /bff/auth/google`. Nút của Google nằm trong iframe nên không `disabled`
+   được — chặn ở lớp cha là cách duy nhất ngăn gửi hai lần. */
+.slotBusy {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
 /* Ô trắng bo góc cho CẢ 3 logo, ở cả 2 theme.
    Lý do: ảnh Zalo là WebP lossy KHÔNG có alpha (nền trắng đục), còn
    Google/Facebook là SVG trong suốt. Nếu để mộc, theme tối cho ra 1 ô trắng

@@ -1,0 +1,159 @@
+/*
+ * Nhật ký hoạt động (O11) — dòng thời gian, dùng ở `/activity` và `/entries`.
+ *
+ * ⚠️ Token CÓ THẬT: `--text`, `--text-muted`, `--surface`, `--surface-2`, `--border`,
+ * `--brand`, `--brand-solid`, `--text-on-brand`, `--radius`.
+ * ⛔ KHÔNG có `--fg`, `--fg-muted`, `--warn`, `--danger` — `var(--warn, …)` rơi về
+ * fallback **âm thầm** (đã mắc một lần ở O19).
+ */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/*
+ * Nhãn thao tác — TRUNG TÍNH cho cả 6 giá trị, kể cả `delete`.
+ *
+ * Đây là bản ghi lịch sử, không phải cảnh báo. Nếu tô đỏ mọi dòng xoá thì một nhật ký
+ * bình thường sẽ đọc như một danh sách sự cố, và người dùng sẽ sợ chính dữ liệu của mình.
+ */
+.action {
+  flex: none;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.actor {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.subject {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.date {
+  color: var(--text-muted);
+}
+
+/* Mốc thời gian là cột PHỤ, không phải tiêu đề: điều người đọc tìm là "ai đổi cái gì",
+   thời gian là để xác nhận sau. Nên nó nhỏ và đẩy về cuối. */
+.stamp {
+  margin-left: auto;
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Trước → sau ────────────────────────────────────────────────────────── */
+
+.changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.field {
+  min-width: 96px;
+  color: var(--text-muted);
+}
+
+/* Giá trị cũ làm mờ + gạch ngang, giá trị mới đậm: mắt bắt được "cái nào là bây giờ"
+   mà không phải đọc chữ. */
+.before {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
+
+.arrow {
+  color: var(--text-muted);
+}
+
+.after {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* ── Trường tiền bị ẩn + lý do ─────────────────────────────────────────── */
+
+/*
+ * "Còn N trường bạn không được xem" — thông tin CẦN THIẾT ở tài liệu đối soát, không
+ * phải lỗi. Nên trung tính, có viền để tách khỏi phần nội dung thật.
+ */
+.hidden {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.reason {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* "Không có lý do" mờ hơn — nó là sự vắng mặt của thông tin, không phải thông tin. */
+.noReason {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+@media (max-width: 560px) {
+  .stamp {
+    margin-left: 0;
+  }
+
+  .field {
+    min-width: 0;
+  }
+}

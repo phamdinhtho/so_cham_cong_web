@@ -33,7 +33,7 @@ import './globals.css'
  *    không có `lang`, nên đặt `lang` ở từng khối. Muốn có `lang` thật thì
  *    phải bật `experimental.globalNotFound` (Next 16) — kèm ADR theo Rule 1.
  *
- * Font rơi về `-apple-system/Segoe UI` vì biến `--font-be-vietnam-pro` do
+ * Font rơi về `-apple-system/Segoe UI` vì biến `--font-roboto` do
  * `next/font` đặt ở `[locale]/layout.tsx`, không với tới đây. Chấp nhận được:
  * màn hình hiếm và cụt đường, giữ đúng màu + token quan trọng hơn giữ font.
  */

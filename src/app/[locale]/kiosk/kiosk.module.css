@@ -1,0 +1,194 @@
+/* O24 — man kiosk o quay: chu to, nut to, cham bang ngon cai. */
+
+.gate {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.gateTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.gateHint {
+  color: var(--muted);
+  max-width: 28rem;
+}
+
+.gateInput {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  width: min(26rem, 90vw);
+  text-align: center;
+}
+
+.gateSubmit {
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  padding: 0.7rem 2.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand, #0a7);
+  color: #fff;
+  cursor: pointer;
+}
+
+.board {
+  min-height: 100dvh;
+  padding: 1.5rem;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.header h1 {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.header p {
+  color: var(--muted);
+  margin-bottom: 1.25rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.9rem;
+}
+
+.card,
+.cardOpen {
+  position: relative;
+  font: inherit;
+  text-align: left;
+  padding: 1.1rem 1.2rem;
+  border-radius: 1rem;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  cursor: pointer;
+  min-height: 6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cardOpen {
+  border-color: var(--brand, #0a7);
+  background: color-mix(in srgb, var(--brand, #0a7) 10%, var(--card));
+}
+
+.cardName {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.cardState {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.pinBadge {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 3rem 0;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 45%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+}
+
+.sheet {
+  background: var(--card);
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding: 1.5rem;
+  width: min(30rem, 100vw);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sheetTitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.error {
+  color: var(--danger, #c0392b);
+  text-align: center;
+  font-size: 0.95rem;
+}
+
+.pinDots {
+  text-align: center;
+  font-size: 1.6rem;
+  letter-spacing: 0.6rem;
+}
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.numpad button {
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 600;
+  padding: 0.9rem 0;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.shiftList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.shiftList button {
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 0.9rem;
+  border: 2px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.cancel {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}

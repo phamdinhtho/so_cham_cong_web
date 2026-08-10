@@ -5,14 +5,20 @@ import { RateMatrix } from '@/components/RateMatrix'
 import { WorkTypeManager } from '@/components/WorkTypeManager'
 import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { OrgAllowanceManager } from '@/components/OrgAllowanceManager'
+import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
+import { OrgShiftPolicyForm } from '@/components/OrgShiftPolicyForm'
+import { OrgOvertimeForm } from '@/components/OrgOvertimeForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
+import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
+import { OrgWorkplaceManager } from '@/components/OrgWorkplaceManager'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canReadOrgAllowances, type OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
-import type { OrgMember, OrgMembership } from '@/lib/org'
+import { canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
+import { isOwner, type OrgMember, type OrgMembership } from '@/lib/org'
 import { requireSession } from '@/lib/require-session'
 import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
 import {
@@ -129,6 +135,29 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
  */
 async function OrgSettingsSection({ locale }: { locale: string }) {
   const tOrg = await getTranslations({ locale, namespace: 'orgCatalog' })
+  /*
+   * 🔴 Tên **khác** `tOrg`/`tPeriod` là bắt buộc, không phải gu: `check-messages.mjs`
+   * dò cặp biến ↔ namespace bằng **regex**, nên hai biến trùng tên cho hai namespace sẽ
+   * làm nó kiểm sai. Đã có lỗi thật vì chuyện này ngay trong file này (gọi
+   * `tOrg('periodTitle')` trong khi `tOrg` là `orgCatalog`).
+   */
+  const tWorkplace = await getTranslations({ locale, namespace: 'orgWorkplace' })
+  /*
+   * ⚠️ Biến **thứ hai**, gắn namespace `org` — khoá kỳ chốt công (O13) nằm ở đó, dùng
+   * chung với `OrgPeriodNav` và `OrgPeriodSettingsForm`.
+   *
+   * ⛔ KHÔNG nhân bản 12 khoá sang `orgCatalog` cho tiện: hai bản của cùng một chuỗi sẽ
+   * lệch nhau ở lần sửa copy tiếp theo, và bản lệch nằm ở màn nào thì không ai đoán được.
+   *
+   * 🔴 Tên **khác** `tOrg` là bắt buộc: `check-messages` dò biến ↔ namespace bằng regex
+   * không có phạm vi, nên khai **cùng một tên biến** với hai namespace làm nó bỏ qua
+   * trọn file — tức mọi khoá của trang này mất lớp kiểm tra. Chính lớp đó vừa bắt được
+   * lỗi thật ở đây: bản đầu của tôi gọi `tOrg('periodTitle')`, mà `tOrg` là `orgCatalog`
+   * chứ không phải `org` — next-intl sẽ nổ **lúc chạy**, `build` vẫn xanh.
+   */
+  const tPeriod = await getTranslations({ locale, namespace: 'org' })
+  /* O5b — chuỗi khoá sổ, resolve ở server rồi truyền xuống Client Component. */
+  const tLock = await getTranslations({ locale, namespace: 'orgPeriodLock' })
 
   const membership = await requireSession(locale, () =>
     apiFetch<OrgMembership | null>('/organizations/me'),
@@ -155,23 +184,182 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
   const readRates = canReadOrgRates(role)
   const readAllowances = canReadOrgAllowances(role)
 
-  const [orgWorkTypes, members, rates, allowances] = await requireSession(locale, () =>
-    Promise.all([
-      apiFetch<OrgWorkType[]>('/work-types?scope=org'),
-      apiFetch<OrgMember[]>('/organizations/members'),
-      readRates ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org') : Promise.resolve([]),
-      readAllowances ? apiFetch<OrgAllowance[]>('/allowances?scope=org') : Promise.resolve([]),
-    ]),
-  )
+  /*
+   * `/user-settings` là lời gọi **thứ năm, mới thêm cho O13** — trước đây nhánh tổ chức
+   * chưa bao giờ đọc nó.
+   *
+   * Nó phục vụ ô kỳ **cá nhân** đứng cạnh ô kỳ tổ chức (REQ-7). Không phải "tiện thì
+   * thêm": ẩn ô cá nhân đi thì người **chỉ** dùng chế độ Tổ chức không còn đường nào tìm
+   * ra cài đặt cá nhân của chính mình — họ sẽ phải đoán rằng phải bật sang chế độ Cá
+   * nhân trước, mà chẳng có gì nói cho họ biết điều đó.
+   *
+   * Endpoint này không phân quyền theo vai tổ chức (nó là dữ liệu của **tài khoản**), nên
+   * không cần `readX ? ... : Promise.resolve([])` như hai lời gọi tiền.
+   */
+  /*
+   * ⚠️ Công trình cấp tổ chức (O12) — tới 2026-08-03 lời gọi này nằm sau cờ `orgV2Enabled()`.
+   *
+   * Khác mọi lời gọi khác trong lô này: backend **đang chạy** mà chưa deploy `A5` sẽ
+   * trả **200 OK kèm công trình CÁ NHÂN của người gọi** — không 400, không 404. Lý do:
+   * `scope=org` đã là giá trị hợp lệ trong `ATTENDANCE_SCOPES` từ 31/07, nhưng
+   * `/workplaces` controller trước A5 **không đọc nó**.
+   *
+   * Hệ quả nếu bỏ cờ: màn Thiết lập tổ chức liệt kê **nơi làm việc riêng của Owner**
+   * như thể đó là công trình của tổ chức. Đây là suy giảm **nguy hiểm**, khác hẳn
+   * O13/O17 nơi vắng field chỉ dẫn tới mặc định cũ.
+   *
+   * ✅ **Không** cần gác theo vai — `GET /workplaces?scope=org` cho **mọi vai** đọc
+   * (REQ-1.2), khác hai lời gọi tiền ở trên. Tên công trình không phải trường tiền.
+   */
+  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces, periodLocks] =
+    await requireSession(locale, () =>
+      Promise.all([
+        apiFetch<OrgWorkType[]>('/work-types?scope=org'),
+        apiFetch<OrgMember[]>('/organizations/members'),
+        readRates
+          ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org')
+          : Promise.resolve([]),
+        readAllowances ? apiFetch<OrgAllowance[]>('/allowances?scope=org') : Promise.resolve([]),
+        apiFetch<UserSetting[]>('/user-settings'),
+        apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
+        /*
+         * O5b OQ-3 — **danh sách** kỳ đã chốt sổ, chỉ để biết *"có kỳ nào khoá không"*.
+         *
+         * 📌 Đọc ở đây chứ **không** dùng cờ `has_locked_periods` trong response của
+         * `PATCH /organizations`: cờ đó chỉ về **sau** khi người dùng bấm Lưu, mà câu cảnh
+         * báo phải có mặt **trước** lúc họ cân nhắc đổi ngày chốt. Cả hai đường đều tồn
+         * tại và `design.web.md` đã nêu sẵn — đây là đường phù hợp với màn này.
+         *
+         * ⚪ Không gate theo vai: đường đọc `/period-locks` cho **mọi vai** (REQ-6).
+         *
+         * `.catch(() => [])` — backend chưa deploy (404) và "chưa khoá kỳ nào" cho cùng
+         * một kết quả: không hiện cảnh báo. Để 404 nổi lên là vỡ cả trang Thiết lập.
+         */
+        apiFetch<unknown[]>('/period-locks').catch(() => [] as unknown[]),
+      ]),
+    )
 
   return (
     <>
       <h1>{tOrg('workTypeTitle')}</h1>
 
+      {/*
+        org_plan_tier REQ-4 — dòng gói, TRƯỚC mọi form cấu hình. Vắng field
+        (backend chưa deploy) đối xử như 'free'; giá trị lạ (bậc tương lai
+        chưa có tên dịch) hiện thô — thà xấu còn hơn nói sai gói của người ta.
+      */}
+      <p className={s.planLine}>
+        {tPeriod('planLabel')}:{' '}
+        {!membership.organization.plan || membership.organization.plan === 'free'
+          ? tPeriod('planFree')
+          : membership.organization.plan}
+      </p>
+
       <div className={s.sections}>
+        {/*
+          Kỳ chốt công đứng **ĐẦU** — cùng lý do với nhánh Cá nhân: nó đổi ranh giới kỳ
+          nên đổi **mọi con số** ở ba màn còn lại, quan trọng hơn cấu hình loại công.
+        */}
+        <section className={s.card}>
+          <h2 className={s.sectionTitle}>{tPeriod('periodTitle')}</h2>
+          {/*
+            Hai khối **cạnh nhau**, mỗi khối nói rõ nó ảnh hưởng chế độ nào (REQ-7).
+            Chốt 2026-08-01 sau khi cân ba phương án (ẩn ô cá nhân · hiện kèm ghi chú ·
+            hiện cạnh nhau): đặt cạnh nhau là cách duy nhất làm sự khác biệt giữa hai ô
+            **nhìn thấy được** thay vì phải đọc mới biết.
+          */}
+          <div className={s.periodPair}>
+            <div className={s.periodCol}>
+              <h3 className={s.periodColTitle}>{tPeriod('periodOrgLabel')}</h3>
+              <OrgPeriodSettingsForm
+                initialEndDay={membership.organization.pay_period_end_day ?? 0}
+                canEdit={isOwner(role)}
+                /*
+                  Chuỗi đã resolve ở **Server** Component này rồi truyền xuống —
+                  `OrgPeriodSettingsForm` là Client Component, và đọc namespace
+                  `orgPeriodLock` trong đó sẽ buộc thêm nó vào `clientMessages`, tức nhồi
+                  payload vào MỌI trang của app. Xem prop `lockedPeriodsNotice`.
+                */
+                lockedPeriodsNotice={
+                  periodLocks.length > 0 ? tLock('settingsHasLockedPeriods') : null
+                }
+              />
+              {/*
+                O23 — policy ngoài khung giờ ca, đặt cùng cột "tổ chức": nó là
+                cấu hình cấp tổ chức đi qua cùng `PATCH /organizations`, và
+                người đọc cột này đang ở đúng mạch "luật chấm công của cả đội".
+                Vắng field (backend chưa deploy O23) ⇒ 'pending' — đúng mặc
+                định của migration, form vẫn hiện và lần Lưu đầu sẽ ghi thật.
+              */}
+              <OrgShiftPolicyForm
+                initialPolicy={membership.organization.out_of_window_policy ?? 'pending'}
+                canEdit={isOwner(role)}
+              />
+              {/*
+                O22 — luật làm-thêm của nhóm lương giờ, cùng cột "luật giờ của tổ
+                chức". Vắng field (backend chưa deploy O22) ⇒ 8 / 1.5 — đúng mặc
+                định của migration, lần Lưu đầu sẽ ghi thật.
+              */}
+              <OrgOvertimeForm
+                initialThresholdHours={membership.organization.ot_threshold_hours ?? 8}
+                initialMultiplier={membership.organization.ot_multiplier ?? 1.5}
+                canEdit={isOwner(role)}
+              />
+            </div>
+
+            <div className={s.periodCol}>
+              <h3 className={s.periodColTitle}>{tPeriod('periodSelfLabel')}</h3>
+              <p className={s.periodColHint}>{tPeriod('periodSelfHint')}</p>
+              <PeriodSettingsForm
+                initialPayPeriodEndDay={readPayPeriodEndDay(userSettings)}
+                initialMonthlyGoal={readMonthlyGoal(userSettings)}
+                hasServerValues={userSettings.some(
+                  (row) =>
+                    row.key === PAY_PERIOD_SETTING_KEY || row.key === MONTHLY_GOAL_SETTING_KEY,
+                )}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/*
+          Mô hình lương đứng **ngay sau** kỳ chốt công và **trước** loại công: hai khối
+          trên cùng trả lời *"kỳ này tính từ ngày nào, và mỗi người tính theo cách nào"*
+          — cả hai đổi **mọi con số** ở ba màn còn lại. Loại công và đơn giá chỉ đổi số
+          của nhóm khoán.
+        */}
+        <section className={s.card}>
+          <h2 className={s.sectionTitle}>{tPeriod('salaryModelTitle')}</h2>
+          <OrgSalaryModelPanel
+            locale={locale}
+            members={members}
+            role={role}
+            standardWorkDays={membership.organization.standard_work_days ?? 26}
+            // `?? 12` là mức mặc định của backend, KHÔNG phải `?? 0`: `0` nghĩa
+            // là "tổ chức không cho phép năm", một câu trả lời khác hẳn với
+            // "chưa đọc được giá trị".
+            annualLeaveDays={membership.organization.annual_leave_days ?? 12}
+            canEdit={isOwner(role)}
+          />
+        </section>
+
         <section className={s.card}>
           <OrgWorkTypeManager locale={locale} role={role} items={orgWorkTypes} />
         </section>
+
+        {/*
+          Công trình / địa điểm (O12). Hai điều kiện, **cả hai đều cần**:
+
+          `workplaces.length > 0 || canWrite` — REQ-4: tổ chức chưa khai công trình
+             nào thì màn hình phải trông **giống hệt hôm nay**. Nhưng Chủ vẫn phải thấy
+             nút "Thêm", nếu không sẽ không có đường nào tạo cái đầu tiên.
+        */}
+        {(workplaces.length > 0 || canWriteOrgWorkplaces(role)) && (
+          <section className={s.card}>
+            <h2 className={s.sectionTitle}>{tWorkplace('title')}</h2>
+            <OrgWorkplaceManager role={role} items={workplaces} />
+          </section>
+        )}
 
         {/* Chỉ render khối khi vai trò đọc được — xem ghi chú 403 ở trên. */}
         {readRates && (

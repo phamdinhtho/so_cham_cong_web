@@ -2,19 +2,34 @@ import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { Be_Vietnam_Pro } from 'next/font/google'
+import { Roboto } from 'next/font/google'
 import Script from 'next/script'
 import type { ReactNode } from 'react'
 import { routing, type AppLocale } from '@/i18n/routing'
 import { PREFS_SCRIPT } from '@/lib/prefs'
+import { SITE_URL } from '@/lib/site'
 import { Providers } from '../providers'
 import '../globals.css'
 
-const beVietnamPro = Be_Vietnam_Pro({
+/**
+ * Subset `vietnamese` là BẮT BUỘC, không phải tối ưu hoá — locale mặc định là
+ * `vi`. Thiếu nó thì chữ có dấu rơi sang font fallback trong khi chữ không dấu
+ * vẫn là Roboto, tức một câu hiện ra bằng hai font.
+ *
+ * KHÔNG khai `weight` là CỐ Ý: Roboto có bản variable (`font-data.json` liệt
+ * `variable` cạnh 100..900), nên bỏ trống thì next/font sinh ra @font-face với
+ * `font-weight: 100 900` — MỘT file mỗi subset, phủ cả dải. Khai
+ * `weight: ['400','500',...]` vẫn hợp lệ nhưng ép về file static, tức một file
+ * cho mỗi cặp (weight × subset). Đây là lý do bản Be Vietnam Pro trước đây phải
+ * liệt 5 weight; đừng thêm lại `weight` khi cần chữ đậm hơn — dải 100–900 đã có
+ * sẵn, cứ dùng `font-weight` trong CSS.
+ *
+ * Không khai `style` nên chỉ tải `normal`; site này không dùng chữ nghiêng.
+ */
+const roboto = Roboto({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
-  variable: '--font-be-vietnam-pro',
+  variable: '--font-roboto',
 })
 
 /**
@@ -55,12 +70,34 @@ export async function generateMetadata({
   const common = await getTranslations({ locale, namespace: 'common' })
 
   return {
+    /**
+     * 🔴 `metadataBase` là điều kiện để MỌI URL tuyệt đối của site đúng —
+     * canonical, hreflang, `og:url`, `og:image`. Thiếu nó thì Next in ra đường
+     * dẫn tương đối, mà canonical/og:image tương đối bị Google và Facebook/Zalo
+     * bỏ qua: thẻ có mặt trong HTML nhưng không có tác dụng, tức hỏng **im
+     * lặng**. Giá trị lấy từ `src/lib/site.ts` (env → Vercel → localhost).
+     */
+    metadataBase: new URL(SITE_URL),
     title: {
       default: `${common('brand')} — ${t('subtitle')}`,
       template: `%s — ${common('brand')}`,
     },
     description: t('metaDescription'),
+    applicationName: common('brand'),
+    /**
+     * Từ khoá: Google **không** dùng `<meta keywords>` để xếp hạng từ 2009. Giữ
+     * ở đây vì Bing/Cốc Cốc và mấy bộ máy tìm kiếm nội địa vẫn đọc, và chi phí
+     * là 1 dòng. ⚠️ Đừng coi đây là phần SEO có tác dụng — thứ thật sự xếp hạng
+     * là copy trong `home` của `src/messages/*.json` và JSON-LD ở `page.tsx`.
+     */
+    keywords: t('metaKeywords').split('|'),
     robots: { index: true, follow: true },
+    /**
+     * Không khai `alternates`/`openGraph` ở đây: cả hai là **của từng trang**, và
+     * metadata của Next merge NÔNG nên khai ở layout sẽ áp canonical của trang
+     * chủ cho mọi trang con. Từng trang gọi `publicPageMetadata()`
+     * (`src/lib/seo.ts`). Ảnh OG thì đến từ `opengraph-image.tsx` cạnh file này.
+     */
   }
 }
 
@@ -136,6 +173,27 @@ export default async function LocaleLayout({
      * thì `MISSING_MESSAGE` lúc chạy trong khi `build` vẫn xanh.
      */
     orgCatalog: messages.orgCatalog,
+    // `OrgWorkplaceManager` là Client Component (form + `useTransition` gọi Server
+    // Action) và dùng `useTranslations('orgWorkplace')`. **24 key** — dưới ngưỡng ~40
+    // ghi ở `newsletter` bên dưới, nên vào đây thay vì truyền chuỗi qua props.
+    //
+    // ⚠️ Cố ý KHÔNG nhét vào `orgCatalog`: namespace đó đang **75 key**, đã vượt ngưỡng
+    // của chính nó, và mọi thứ trong `clientMessages` đi vào payload của MỌI trang.
+    orgWorkplace: messages.orgWorkplace,
+    // O23 — 3 Client Component dùng chung: `OrgClockCard` (nút Vào/Tan ca),
+    // `OrgShiftPolicyForm`, và phần ô giờ của `OrgEntryRowForm`/khung giờ của
+    // `OrgWorkTypeManager`. ~31 key. Cần ở client vì có nội suy runtime
+    // ({start}–{end} của ORG_013, {time} của "đang trong ca") — truyền chuỗi
+    // tĩnh qua props không nội suy được.
+    orgClock: messages.orgClock,
+    // org_qr_clock — `OrgQrDisplay` (màn hiện mã trên tablet) cần nội suy
+    // runtime ({seconds} đếm ngược). ~8 key ngắn, chi phí payload không đáng kể.
+    orgQr: messages.orgQr,
+    // org_shift_schedule — `OrgShiftMatrix` (bảng xếp ca tuần) cần nội suy
+    // runtime ({copied}/{skipped} của kết quả chép tuần). ~18 key ngắn.
+    orgShifts: messages.orgShifts,
+    // org_kiosk — KioskBoard + OrgKioskPanel + MemberActionControls đều client.
+    kiosk: messages.kiosk,
     overview: messages.overview,
     slip: messages.slip,
     // `ContactForm` là Client Component và cần `useTranslations('contact')`.
@@ -154,7 +212,7 @@ export default async function LocaleLayout({
   return (
     // suppressHydrationWarning vì PREFS_SCRIPT có thể set data-theme trước
     // paint đầu tiên (xem src/lib/prefs.ts).
-    <html lang={locale} className={beVietnamPro.variable} suppressHydrationWarning>
+    <html lang={locale} className={roboto.variable} suppressHydrationWarning>
       <head>
         {/* Material Symbols Rounded — icon của loại công (xem
             src/lib/work-type-icons.ts). Phải dùng <link> chứ không

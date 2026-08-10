@@ -331,14 +331,279 @@ export function allowanceDailyRate(allowance: Pick<Allowance, 'amount' | 'freque
 }
 
 /**
- * Công thức (khớp `congFor`/`incomeFor` bên app):
- * - công quy đổi = `coefficient × (hours / standard_hours)`
- * - thu nhập     = công quy đổi × `unit_rate`
+ * **Phụ cấp áp cho MỘT nhân sự** — lọc theo `member_id`.
  *
- * `standard_hours` = 0 thì bỏ qua entry đó thay vì chia cho 0 → `Infinity`/`NaN`
- * lan ra toàn bộ tổng. Backend cho phép `standard_hours` ≥ 0 nên trường hợp này
- * có thể xảy ra thật.
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 SỬA MỘT LỖI SAI SỐ TIỀN, không phải dọn dẹp (2026-08-09)
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Trước hàm này, **cả ba** màn tính tiền cộng **toàn bộ** phụ cấp của tổ chức mà
+ * không lọc gì (`slip/page.tsx`, `org/[memberId]/MemberPeriodMoney.tsx`,
+ * `reconcile/OrgReconcile.tsx`) ⇒ **phụ cấp riêng của một người được trả cho mọi
+ * người**.
+ *
+ * Đo trên dữ liệu UAT: phụ cấp *"tay nghề 500.000/tháng"* gắn `member_id` của **đúng
+ * một** nhân sự vẫn được cộng vào phiếu công của **cả 8 người**. Khoản dư giống hệt
+ * nhau ở mọi người: `(35.000 + 300.000/30 + 500.000/30) × 31 = 1.911.667`.
+ *
+ * Triệu chứng nhìn thấy được: **`Thực nhận` > `Thu nhập gộp`** trên phiếu công trong
+ * khi *đã ứng = 0* và *khoản trừ = 0* — và tờ phiếu **không có dòng nào** giải thích
+ * khoản dư. Đó là **chứng từ hai bên sắp ký**.
+ *
+ * ## Hai giá trị của `member_id` là hai ý khác nhau — đừng gộp
+ *
+ * | `member_id` | Nghĩa |
+ * |---|---|
+ * | `null` | áp cho **mọi** nhân sự (mặc định của backend, OQ-2) |
+ * | có id | **chỉ** người đó |
+ *
+ * Backend đã phân biệt từ đầu ở đường **ghi**
+ * (`settings/org-allowance-actions.ts`); thứ thiếu là **không đường đọc nào tôn
+ * trọng nó**. Nên đây là lỗi *"tính năng có mà không ai dùng"*, không phải thiếu
+ * tính năng.
+ *
+ * ⚠️ `undefined` cũng coi là *"áp cho mọi người"*: phụ cấp **cá nhân** (chế độ Cá
+ * nhân) không có cột `member_id`, và chúng vốn đã thuộc đúng một người.
+ *
+ * ⚠️ Ràng buộc là `T extends object`, **không** `T extends { member_id?: … }` — bản đầu
+ * viết vậy và `typecheck` từ chối ngay: kiểu `Allowance` của **chế độ Cá nhân** không hề
+ * có field đó, nên TS báo *"has no properties in common"*. Đó là **bằng chứng** loại phụ
+ * cấp thứ hai có thật, không phải một ca giả định.
  */
+export function allowancesForMember<T extends object>(
+  allowances: readonly T[],
+  memberId: string,
+): T[] {
+  return allowances.filter((a) => {
+    const owner = (a as { member_id?: string | null }).member_id
+    return owner == null || owner === memberId
+  })
+}
+
+/**
+ * **Công quy đổi của MỘT bản ghi** — `coefficient × (hours / standard_hours)`.
+ *
+ * 🔴 Đây là **chỗ duy nhất** giữ công thức này ở web. Trích ra khỏi thân
+ * `computePeriodStats` ngày 2026-07-31 khi `org_entries` (bảng công tổ chức) cần
+ * đúng công thức đó: chép thân hàm sẽ làm **cùng một bản ghi ra hai con số khác
+ * nhau tuỳ chỗ xem**, đi ngược ràng buộc ghi ở đầu file này (*"cùng 1 tài khoản xem
+ * trên web và trên app phải ra CÙNG một số"*).
+ *
+ * `null` = **không quy đổi được**, không phải `0`:
+ * `standard_hours` = 0 thì bỏ qua bản ghi đó thay vì chia cho 0 → `Infinity`/`NaN`
+ * lan ra toàn bộ tổng. Backend cho phép `standard_hours` ≥ 0 nên trường hợp này
+ * có thể xảy ra thật. Nơi gọi phải phân biệt `null` với `0` — `0` nghĩa là *"đã quy
+ * đổi và bằng không"*.
+ *
+ * Nhận `Pick<...>` (structural) thay vì `WorkType`: loại công **cấp tổ chức**
+ * (`OrgWorkType` ở `org-catalog.ts`) là một shape khác thật — nó không có
+ * `unit_rate` khi người xem là Quản lý — nhưng hai field của công thức thì giống
+ * nhau, và đó là tất cả những gì hàm này được biết.
+ */
+export function workUnitsFor(
+  workType: Pick<WorkType, 'coefficient' | 'standard_hours'>,
+  hours: number,
+): number | null {
+  // `<= 0` chứ không `!(> 0)`: giữ **đúng** hành vi cũ với `standard_hours = NaN`
+  // (lọt qua, tổng thành NaN). Đổi thành chặt hơn ở đây là đổi số của đường Cá
+  // nhân đang chạy — nếu muốn chặn NaN thì làm ở một thay đổi riêng, có chủ đích.
+  if (workType.standard_hours <= 0) return null
+  return workType.coefficient * (hours / workType.standard_hours)
+}
+
+/**
+ * Công thức (khớp `congFor`/`incomeFor` bên app):
+ * - công quy đổi = `coefficient × (hours / standard_hours)` — xem `workUnitsFor`
+ * - thu nhập     = công quy đổi × `unit_rate`
+ */
+/**
+ * **Thực nhận** = (thu nhập từ bản ghi công + phụ cấp) − tạm ứng − khoản trừ.
+ *
+ * 🔴 **Nguồn DUY NHẤT của phép tính này.** Trích ra 2026-07-31 để chế độ **Tổ chức**
+ * (O9, `specs/org_advance_deduction/` REQ-4.1) dùng lại thay vì cộng lại lần thứ hai.
+ * Dự án đã có **3 lỗi lệch số thật** vì tính lại ở chỗ thứ hai (bỏ phụ cấp, bỏ
+ * `workplace_id`, `workplace_id` không khai ở model) — và người dùng phát hiện đúng lúc
+ * mang số đi đối soát với chủ.
+ *
+ * 🔴 **Nhận HAI phần rời, không nhận một "tổng"** — và đó không phải chuyện thẩm mỹ.
+ *
+ * Trong `computePeriodStats` có **hai** thứ cùng tên `totalIncome`: biến **cục bộ** chỉ
+ * chứa phần bản ghi công, còn field **trả về** đã cộng phụ cấp. Truyền nhầm cái cục bộ
+ * là **bỏ mất phụ cấp khỏi thực nhận** — sai âm thầm, không lỗi biên dịch.
+ *
+ * Nhận `entriesIncome` + `allowanceIncome` **riêng** làm chỗ nhầm đó biến mất: tên tham
+ * số nói rõ nó là phần nào, và hàm tự cộng.
+ *
+ * ⚠️ **KHÔNG kẹp về 0.** Ứng nhiều hơn công đã làm là tình huống **có thật**, và số âm
+ * chính là *"thợ đang nợ lại chủ"* — thông tin quan trọng nhất của kỳ đó. Đừng
+ * `Math.max(0, …)`.
+ */
+export function netIncomeFrom(input: {
+  /** Thu nhập từ **bản ghi công**, CHƯA gồm phụ cấp. */
+  entriesIncome: number
+  allowanceIncome: number
+  /** Số **dương** — hàm tự trừ. */
+  totalAdvances: number
+  /** Số **dương** — hàm tự trừ. */
+  totalDeductions: number
+}): number {
+  return input.entriesIncome + input.allowanceIncome - input.totalAdvances - input.totalDeductions
+}
+
+/**
+ * **Thu nhập kỳ của nhân sự hưởng LƯƠNG THÁNG CỐ ĐỊNH** — O17 REQ-2
+ * (`specs/org_monthly_salary/`).
+ *
+ *     lương cơ bản − (số ngày bị trừ × lương cơ bản / số ngày công chuẩn)
+ *
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 ĐÂY LÀ NƠI DUY NHẤT CÓ CÔNG THỨC NÀY — không màn nào được tự nhân chia lại
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Không phải sở thích cấu trúc: đây là **điều kiện** để Open Question 3 của O17 được
+ * chốt theo hướng *"giữ phép tính ở web"*. Khi **O5** cần *"tổng quỹ lương toàn đội"* ở
+ * server, thứ phải port là **một hàm** — không phải đi lùng mọi chỗ có phép nhân.
+ *
+ * Cùng luật với `netIncomeFrom` và `workUnitsFor`, và cùng lý do: repo này đã có **3 lỗi
+ * lệch số thật** vì tính lại ở chỗ thứ hai.
+ *
+ * ## Hai mô hình lương chạy NGƯỢC CHIỀU
+ *
+ * Nhóm khoán **cộng** lên từ số công. Nhóm này **trừ** xuống từ lương đủ. Nên đừng tìm
+ * cách gộp hai công thức: một ô *"0 công"* nghĩa là **không có thu nhập** với thợ và
+ * **đủ lương** với kế toán.
+ *
+ * ## Bảng ca — đọc để hiểu ba luật dưới đây làm gì
+ *
+ * | `baseSalary` | `standardWorkDays` | `deductedDays` | → |
+ * |---|---|---|---|
+ * | 13.000.000 | 26 | 2 | **12.000.000** |
+ * | 13.000.000 | 26 | 0 | 13.000.000 |
+ * | 13.000.000 | 26 | 26 | 0 |
+ * | 13.000.000 | 26 | 40 | **0** — kẹp, không âm |
+ * | 13.000.000 | **0** | 2 | **13.000.000** — không chia cho 0 |
+ * | 0 | 26 | 2 | 0 |
+ *
+ * ## 🔴 KHÔNG CÒN LÀ BẢN DUY NHẤT — đã port sang backend 2026-08-03 (O5b T4)
+ *
+ * Bản thứ hai: `so_cham_cong_backend/src/modules/attendance/period_lock/period_lock.salary.ts`
+ * → `monthly_salary_income()`. Nó tồn tại vì O5b REQ-1.4 phải **chụp số tiền** của cả hai
+ * mô hình lương vào bản ghi khoá sổ, và nhóm lương tháng **không có bản ghi công** nên
+ * không suy ra được từ `entries` ở server.
+ *
+ * ⚠️ **Đổi hàm này thì phải đổi bản backend trong cùng một lượt** — và ngược lại. Hai bản
+ * ở hai repo, hai lần build độc lập: **không compiler nào bắt được chỗ lệch**, cả hai vẫn
+ * xanh. Thứ duy nhất còn giữ chúng khớp là **bảng ca giống nhau** — bảng trên được chép
+ * nguyên vào `period_lock_salary.test.ts` của backend, nên sửa số ở đây mà không sửa ở đó
+ * là một trong hai đang nói dối.
+ *
+ * Câu *"công thức chỉ tồn tại ở MỘT hàm"* (điều kiện của O17 Open Question 3) đã hoàn thành
+ * đúng việc nó tồn tại để làm: port là **một hàm**, không phải đi lùng mọi chỗ có phép nhân.
+ */
+export function monthlySalaryIncome(input: {
+  /** Lương cơ bản tháng. `null` = người này không hưởng lương tháng → trả `0`. */
+  baseSalary: number | null | undefined
+  /** Số ngày **đã được đánh dấu** là vắng bị trừ. Không suy ra từ "không có bản ghi". */
+  deductedDays: number
+  /** Mẫu số — `organizations.standard_work_days`, mặc định 26. */
+  standardWorkDays: number
+}): number {
+  const base = input.baseSalary ?? 0
+  if (base <= 0) return 0
+
+  /*
+   * ⚠️ `standardWorkDays <= 0` → trả **nguyên lương**, không chia.
+   *
+   * Cùng cách `workUnitsFor` xử lý `standard_hours <= 0`. Chia cho 0 ra `Infinity`, và
+   * `Infinity` **không** dừng chương trình lại — nó chảy qua phép trừ thành `-Infinity`
+   * rồi hiện lên màn hình ở ô "thực nhận". Một CHECK ở DB đã chặn giá trị này, nên
+   * nhánh đây chỉ để phòng dữ liệu tới từ một backend chưa deploy.
+   */
+  if (input.standardWorkDays <= 0) return base
+
+  const perDay = base / input.standardWorkDays
+  const income = base - input.deductedDays * perDay
+
+  /*
+   * 🔴 Kẹp về 0 (REQ-2.2) — khác hẳn `netIncomeFrom`, hàm CỐ Ý cho số âm.
+   *
+   * Ở `netIncomeFrom`, số âm có nghĩa thật: *"thợ đang nợ lại chủ"* vì ứng nhiều hơn
+   * công đã làm. Ở đây số âm **không có nghĩa nào**: vắng nhiều hơn số ngày chuẩn là
+   * chuyện xảy ra được (nghỉ dài, vào làm giữa kỳ), nhưng *"người này nợ công ty tiền
+   * lương"* là kết luận sản phẩm không được tự rút ra.
+   */
+  return Math.max(0, income)
+}
+
+/**
+ * **Thu nhập kỳ của nhân sự hưởng lương theo GIỜ** — O22 REQ-3
+ * (`specs/hourly_pay_model/`).
+ *
+ *     mỗi ngày: min(tổng giờ, ngưỡng) × đơn giá + max(0, tổng giờ − ngưỡng) × đơn giá × hệ số
+ *
+ * 🔴 **NƠI DUY NHẤT có công thức này trên web** — matrix / `/reconcile` / `/slip` /
+ * `OrgMyEntriesList` đều gọi hàm này, cùng luật `netIncomeFrom`.
+ *
+ * ## Làm-thêm tính theo NGÀY, không theo bản ghi
+ *
+ * Hai ca 5h + 4h cùng ngày là 9h ⇒ 1h vượt. Tính theo từng bản ghi thì không ca nào
+ * vượt và luật làm-thêm thành trang trí — đó là lý do hàm nhận **danh sách bản ghi**
+ * chứ không phải một tổng giờ.
+ *
+ * - Bản ghi **ĐANG MỞ** (`is_open` — có giờ vào, chưa có giờ ra, O23) không đóng góp:
+ *   chưa tan ca thì chưa có số. Bản ghi kiểu tick đóng góp bằng `hours` của nó.
+ * - **Không đọc hệ số / đơn giá / giờ chuẩn của loại công** (REQ-3.1) — với người
+ *   HOURLY, loại công chỉ là nhãn ca.
+ * - `pending` vẫn tính (OQ-3) — cùng luật khoán.
+ * - Ngưỡng `0` ⇒ MỌI giờ là làm-thêm (hợp lệ).
+ *
+ * ## Bảng ca — chép nguyên vào test của CẢ HAI bên
+ *
+ * | ngày (giờ) | rate | ngưỡng | hệ số | → |
+ * |---|---|---|---|---|
+ * | [8] | 25.000 | 8 | 1,5 | 200.000 |
+ * | [5, 4] cùng ngày | 25.000 | 8 | 1,5 | **237.500** |
+ * | [4] | 25.000 | 8 | 1,5 | 100.000 |
+ * | [10] | 20.000 | 8 | 2 | 240.000 |
+ * | [3] ngưỡng 0 | 25.000 | 0 | 1,5 | 112.500 |
+ * | rate null | — | — | — | 0 |
+ *
+ * ## 🔴 CÓ BẢN THỨ HAI Ở BACKEND — cùng số phận `monthlySalaryIncome` ngay trên
+ *
+ * `so_cham_cong_backend/src/modules/attendance/period_lock/period_lock.salary.ts`
+ * → `hourly_income_for_span()` (khoá sổ chụp số ở server). Hai repo, hai lần build
+ * độc lập, không compiler nào bắt được chỗ lệch — **đổi hàm này thì đổi bản backend
+ * + bảng ca ở cả hai bên trong cùng một lượt**.
+ */
+export function hourlyIncome(input: {
+  /** Bản ghi công của MỘT nhân sự trong kỳ — chỉ cần 3 trường này. */
+  entries: { date: string; hours: number; is_open?: boolean }[]
+  /** Đơn giá 1 giờ. `null`/vắng = không được xem hoặc chưa đặt → trả `0`. */
+  hourlyRate: number | null | undefined
+  /** `organizations.ot_threshold_hours` — ngưỡng làm-thêm theo NGÀY. */
+  otThresholdHours: number
+  /** `organizations.ot_multiplier` — hệ số phần giờ vượt. */
+  otMultiplier: number
+}): number {
+  const rate = input.hourlyRate ?? 0
+  if (rate <= 0) return 0
+
+  const hoursByDay = new Map<string, number>()
+  for (const e of input.entries) {
+    if (e.is_open) continue
+    hoursByDay.set(e.date, (hoursByDay.get(e.date) ?? 0) + e.hours)
+  }
+
+  const threshold = Math.max(0, input.otThresholdHours)
+  let income = 0
+  for (const dayHours of hoursByDay.values()) {
+    const normal = Math.min(dayHours, threshold)
+    const overtime = Math.max(0, dayHours - threshold)
+    income += normal * rate + overtime * rate * input.otMultiplier
+  }
+  return income
+}
+
 export function computePeriodStats(
   entries: Entry[],
   workTypes: WorkType[],
@@ -396,9 +661,10 @@ export function computePeriodStats(
     const workType = workTypeById.get(entry.work_type_id)
     // Loại công đã xoá mềm: entry vẫn tính vào số giờ/số ngày (nó có thật), nhưng
     // không quy đổi được ra công/tiền vì thiếu hệ số + đơn giá.
-    if (!workType || workType.standard_hours <= 0) continue
+    if (!workType) continue
 
-    const workUnits = workType.coefficient * (entry.hours / workType.standard_hours)
+    const workUnits = workUnitsFor(workType, entry.hours)
+    if (workUnits === null) continue
     // 🔴 Đơn giá qua `resolveUnitRate`, KHÔNG dùng thẳng `workType.unit_rate`:
     // cặp (nơi làm việc, loại công) có thể có đơn giá riêng đè lên (P9 REQ-5).
     // Dùng thẳng `unit_rate` là tính sai tiền cho mọi buổi có gán nơi làm việc.
@@ -476,9 +742,12 @@ export function computePeriodStats(
     totalDeductions,
     dayOffCount: dayOffsInSpan.length,
     dayOffByReason,
-    // Trừ từ tổng thu nhập ĐÃ GỒM phụ cấp — không phải từ `totalIncome` cục bộ
-    // (chỉ có phần entry). Dùng biến cục bộ ở đây là lệch số lần thứ hai.
-    // KHÔNG kẹp về 0 — xem chú thích của `netIncome` ở `PeriodStats`.
-    netIncome: totalIncome + allowanceIncome - totalAdvances - totalDeductions,
+    // 🔴 Gọi `netIncomeFrom` — KHÔNG viết lại phép trừ ở đây. Xem docstring của nó.
+    netIncome: netIncomeFrom({
+      entriesIncome: totalIncome,
+      allowanceIncome,
+      totalAdvances,
+      totalDeductions,
+    }),
   }
 }

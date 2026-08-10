@@ -1,0 +1,16 @@
+/* Trạng thái chờ `/bff/auth/me`: giữ đúng chỗ của cụm nút nhưng không cho thấy,
+   không cho bấm, không cho trình đọc màn hình đọc.
+
+   `display: contents` là phần **bắt buộc**, không phải tinh chỉnh: cụm nút này
+   nằm trong một flex container (`.ctaRow` ở hero, `.cta` ở topbar). Một `<span>`
+   thường sẽ gộp 2 nút thành **một** flex item, làm chỗ nó chiếm rộng/cao khác
+   lúc thật — tức vẫn nhảy layout, chỉ là nhảy ít hơn. `contents` thì span biến
+   mất khỏi cây layout, 2 nút vẫn là 2 flex item y như cũ.
+
+   `visibility: hidden` (không phải `opacity: 0`) vì nó **kế thừa xuống con** và
+   đồng thời gỡ phần tử khỏi thứ tự tab — `opacity: 0` để lại 2 nút bấm được và
+   tab tới được mà không ai thấy. */
+.pending {
+  display: contents;
+  visibility: hidden;
+}

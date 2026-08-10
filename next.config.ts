@@ -6,7 +6,16 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },
+  /*
+   * `geolocation=(self)` từ 2026-08-06 (O6a `org_gps_clock`): trang tự dùng
+   * vị trí ở form công trình ("Dùng vị trí hiện tại") và ô chấm công của ca
+   * bật `require_location`. Trước đó là `geolocation=()` — CHÍNH header này
+   * chặn geolocation của chính app, Playwright bắt được qua console
+   * "Permissions policy violation" trong khi UI chỉ hiện câu "chưa được cấp
+   * quyền" rất dễ đổ oan cho người dùng. Camera/micro vẫn khoá — web không
+   * có luồng nào dùng chúng (QR quét bằng app di động).
+   */
+  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=()' },
 ]
 
 const nextConfig: NextConfig = {

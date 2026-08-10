@@ -1,0 +1,99 @@
+/* Màn hiện mã QR chấm công — sống trên tablet đặt ở quầy: mã to, chữ to,
+   đọc được từ xa. org_qr_clock REQ-2. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px 48px;
+  text-align: center;
+}
+
+.orgName {
+  color: var(--muted, #6b7280);
+  margin: 0;
+}
+
+.title {
+  font-size: 1.6rem;
+  margin: 0 0 8px;
+}
+
+.display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.qr,
+.qrPlaceholder {
+  width: min(70vw, 360px);
+  aspect-ratio: 1;
+  background: #fff; /* nền QR luôn trắng, kể cả dark mode — máy quét cần tương phản */
+  border-radius: 12px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.qr :global(svg) {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.qrPlaceholder {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.countdown {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hint {
+  color: var(--muted, #6b7280);
+  margin: 0;
+  max-width: 420px;
+}
+
+.error {
+  color: var(--danger, #dc2626);
+  margin: 4px 0 0;
+}
+
+.rotate {
+  margin-top: 12px;
+  border: 1px solid var(--danger, #dc2626);
+  color: var(--danger, #dc2626);
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rotate:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.back {
+  margin-top: 20px;
+  color: var(--brand, #059669);
+}
+
+.denied {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted, #6b7280);
+}

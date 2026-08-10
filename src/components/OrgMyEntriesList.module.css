@@ -1,0 +1,125 @@
+/*
+ * Công của tôi trong tổ chức — danh sách theo ngày (`specs/org_entries/` REQ-10).
+ *
+ * Cùng khuôn khối + cùng cách cuộn với `OrgTimesheetMatrix.module.css`: hai khối này
+ * nằm ở **cùng một màn** `/overview` (khác nhánh vai trò), nên trông khác nhau sẽ đọc
+ * ra thành "hai loại bảng khác nhau". Tái dùng **cách làm**, không tái dùng class —
+ * xem lý do đã ghi trong file kia.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.period {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty,
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.table th,
+.table td {
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.table thead th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.numHead,
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dateCell {
+  font-weight: 600;
+}
+
+.table tfoot th,
+.table tfoot td {
+  font-weight: 700;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  background: var(--surface-2);
+}
+
+/* Loại công đã bị xoá: vẫn phải đọc được là "có bản ghi", nhưng thấy ngay là tên
+   không tra được nữa. */
+.gone {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.statusOk,
+.statusWarn {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: calc(var(--radius) / 3);
+}
+
+.statusOk {
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+/* Chờ duyệt / bị từ chối: cùng ngôn ngữ hình ảnh vàng với `.alerts` của OrgOverview —
+   nó là việc CÒN PHẢI LÀM, không phải một nhãn trung tính. */
+.statusWarn {
+  background: color-mix(in srgb, #f2b8105c 40%, transparent);
+}
+
+/* O23 — dòng mốc vào–ra nhỏ dưới số giờ. */
+.clockNote {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
