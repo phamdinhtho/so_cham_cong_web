@@ -10,7 +10,7 @@ import { proxyAuthRequest } from '@/lib/auth-proxy'
  * trong repo web**. Xem `../../../../../../specs/social_login/design.web.md` § "Zalo trên
  * web" để biết 2 phương án đã bị loại và vì sao.
  *
- * Backend whitelist `redirect_uri` theo origin của `FRONTEND_URL`
+ * Backend whitelist `redirect_uri` theo origin của `FRONTEND_DOMAIN`
  * (`AuthService.assert_allowed_redirect_uri`) — nên giá trị web gửi lên phải cùng origin,
  * nếu không sẽ nhận 400 `redirect_uri is not allowed`.
  */
