@@ -34,6 +34,7 @@ import type {
 } from '@/lib/models'
 import {
   allowanceDailyRate,
+  allowancesForMember,
   buildRateLookup,
   computePeriodStats,
   hasCustomPayPeriod,
@@ -434,8 +435,21 @@ async function OrgSlipSection({
    * một phụ cấp theo GIỜ cộng thẳng sẽ ra 1/8 giá trị thật. (Đã mắc đúng lỗi đó ở bản
    * nháp của `OrgReconcile` cùng ngày.)
    */
+  /*
+   * 🔴 `allowancesForMember` — LỌC THEO NGƯỜI (sửa 2026-08-09, lỗi sai số tiền).
+   *
+   * Trước đây dòng này cộng **toàn bộ** phụ cấp của tổ chức, nên một phụ cấp gắn
+   * `member_id` của đúng một nhân sự vẫn được in lên phiếu công của **mọi** người —
+   * và tờ phiếu không có dòng nào giải thích khoản dư đó.
+   *
+   * 📌 Ngay dưới (`a.member_id !== target.id`) tạm ứng **đã** lọc đúng từ đầu. Chỗ
+   * bỏ sót là phụ cấp, không phải cả file.
+   */
   const slipAllowanceIncome =
-    orgAllowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
+    allowancesForMember(orgAllowances, target.id).reduce(
+      (sum, a) => sum + allowanceDailyRate(a),
+      0,
+    ) * spanDays(span)
 
   /*
    * ══════════════════════════════════════════════════════════════════════════════

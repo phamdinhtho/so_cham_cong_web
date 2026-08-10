@@ -7,6 +7,7 @@ import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
 import {
   allowanceDailyRate,
+  allowancesForMember,
   monthlySalaryIncome,
   netIncomeFrom,
   spanDays,
@@ -125,9 +126,19 @@ export async function MemberPeriodMoney({
         })
       : 0
 
-  // Luật 3 — quy đổi theo `frequency` rồi × số ngày của kỳ, không cộng thẳng `amount`.
+  /*
+   * Luật 3 — quy đổi theo `frequency` rồi × số ngày của kỳ, không cộng thẳng `amount`.
+   *
+   * 🔴 Luật 4 (thêm 2026-08-09, sửa lỗi sai số tiền) — **lọc theo người trước khi
+   * cộng**. Thiếu bước này, phụ cấp gắn `member_id` của một nhân sự khác vẫn vào
+   * thu nhập của người đang xem, và trang này ghi *"Thu nhập gộp"* cao hơn phiếu
+   * công của cùng người trong cùng kỳ.
+   */
   const allowanceIncome =
-    allowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
+    allowancesForMember(allowances, member.id).reduce(
+      (sum, a) => sum + allowanceDailyRate(a),
+      0,
+    ) * spanDays(span)
 
   let totalAdvances = 0
   let totalDeductions = 0

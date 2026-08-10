@@ -13,6 +13,7 @@ import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import { buildEntryRows, hourlyMemberHours, nonPieceRateMemberIds, type OrgEntry } from '@/lib/org-timesheet'
 import {
   allowanceDailyRate,
+  allowancesForMember,
   hourlyIncome,
   monthlySalaryIncome,
   netIncomeFrom,
@@ -227,8 +228,36 @@ export async function OrgReconcile({
    * ⚠️ Với Quản lý thì `amount` đã bị `strip_money` xoá; nhưng nhánh này không chạy
    * cho họ (`withMoney` sai), nên không có chuyện cộng nhầm `undefined`.
    */
+  /*
+   * ══════════════════════════════════════════════════════════════════════════════
+   * 🔴 CỘNG THEO TỪNG NGƯỜI, không cộng thẳng danh sách phụ cấp (sửa 2026-08-09)
+   * ══════════════════════════════════════════════════════════════════════════════
+   *
+   * Đây là con số **cấp đội** (nó đi vào `netIncomeFrom` cùng
+   * `totals.income + monthlyIncome + hourlyIncomeTotal`). Bản trước cộng **mỗi hàng phụ
+   * cấp đúng một lần**, và điều đó sai theo **hai chiều cùng lúc**:
+   *
+   * | Loại phụ cấp | Bản trước | Đúng phải là |
+   * |---|---|---|
+   * | `member_id = null` (áp cho mọi người) | đếm **1 lần** | đếm **N lần** (mỗi nhân sự một lần) |
+   * | `member_id` = một người | đếm 1 lần — nhưng **cộng cho cả đội** dù chỉ một người được hưởng | đếm 1 lần, và **chỉ** của người đó |
+   *
+   * Chiều thứ hai là chiều nguy hiểm hơn ở màn **từng người** (`/slip`, hồ sơ): phụ cấp
+   * riêng của một người xuất hiện trên phiếu công của mọi người. Chiều thứ nhất thì làm
+   * tổng quỹ phụ cấp của đội **thiếu** — trông y như một con số đủ.
+   *
+   * 📌 `visible` chứ không phải `members`: với vai **Nhân sự** nó đã bị siết còn chính
+   * họ (dòng ~127), nên cùng một công thức cho ra "của tôi" thay vì "của đội" — không
+   * cần nhánh riêng.
+   */
   const allowanceIncome = withMoney
-    ? allowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0) * spanDays(span)
+    ? visible.reduce(
+        (sum, m) =>
+          sum +
+          allowancesForMember(allowances, m.id).reduce((s, a) => s + allowanceDailyRate(a), 0) *
+            spanDays(span),
+        0,
+      )
     : 0
 
   let totalAdvances = 0

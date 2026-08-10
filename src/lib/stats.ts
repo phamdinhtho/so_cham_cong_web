@@ -331,6 +331,56 @@ export function allowanceDailyRate(allowance: Pick<Allowance, 'amount' | 'freque
 }
 
 /**
+ * **Phụ cấp áp cho MỘT nhân sự** — lọc theo `member_id`.
+ *
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 SỬA MỘT LỖI SAI SỐ TIỀN, không phải dọn dẹp (2026-08-09)
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Trước hàm này, **cả ba** màn tính tiền cộng **toàn bộ** phụ cấp của tổ chức mà
+ * không lọc gì (`slip/page.tsx`, `org/[memberId]/MemberPeriodMoney.tsx`,
+ * `reconcile/OrgReconcile.tsx`) ⇒ **phụ cấp riêng của một người được trả cho mọi
+ * người**.
+ *
+ * Đo trên dữ liệu UAT: phụ cấp *"tay nghề 500.000/tháng"* gắn `member_id` của **đúng
+ * một** nhân sự vẫn được cộng vào phiếu công của **cả 8 người**. Khoản dư giống hệt
+ * nhau ở mọi người: `(35.000 + 300.000/30 + 500.000/30) × 31 = 1.911.667`.
+ *
+ * Triệu chứng nhìn thấy được: **`Thực nhận` > `Thu nhập gộp`** trên phiếu công trong
+ * khi *đã ứng = 0* và *khoản trừ = 0* — và tờ phiếu **không có dòng nào** giải thích
+ * khoản dư. Đó là **chứng từ hai bên sắp ký**.
+ *
+ * ## Hai giá trị của `member_id` là hai ý khác nhau — đừng gộp
+ *
+ * | `member_id` | Nghĩa |
+ * |---|---|
+ * | `null` | áp cho **mọi** nhân sự (mặc định của backend, OQ-2) |
+ * | có id | **chỉ** người đó |
+ *
+ * Backend đã phân biệt từ đầu ở đường **ghi**
+ * (`settings/org-allowance-actions.ts`); thứ thiếu là **không đường đọc nào tôn
+ * trọng nó**. Nên đây là lỗi *"tính năng có mà không ai dùng"*, không phải thiếu
+ * tính năng.
+ *
+ * ⚠️ `undefined` cũng coi là *"áp cho mọi người"*: phụ cấp **cá nhân** (chế độ Cá
+ * nhân) không có cột `member_id`, và chúng vốn đã thuộc đúng một người.
+ *
+ * ⚠️ Ràng buộc là `T extends object`, **không** `T extends { member_id?: … }` — bản đầu
+ * viết vậy và `typecheck` từ chối ngay: kiểu `Allowance` của **chế độ Cá nhân** không hề
+ * có field đó, nên TS báo *"has no properties in common"*. Đó là **bằng chứng** loại phụ
+ * cấp thứ hai có thật, không phải một ca giả định.
+ */
+export function allowancesForMember<T extends object>(
+  allowances: readonly T[],
+  memberId: string,
+): T[] {
+  return allowances.filter((a) => {
+    const owner = (a as { member_id?: string | null }).member_id
+    return owner == null || owner === memberId
+  })
+}
+
+/**
  * **Công quy đổi của MỘT bản ghi** — `coefficient × (hours / standard_hours)`.
  *
  * 🔴 Đây là **chỗ duy nhất** giữ công thức này ở web. Trích ra khỏi thân

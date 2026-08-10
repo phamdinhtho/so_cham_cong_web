@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { AdvanceDeduction, Allowance, DayOff, Entry, WorkType, WorkplaceRate } from './models'
 import {
   allowanceDailyRate,
+  allowancesForMember,
   buildRateLookup,
   computePeriodStats,
   hasCustomPayPeriod,
@@ -663,5 +664,66 @@ describe('computePeriodStats', () => {
     })
     expect(stats.breakdown).toEqual([])
     expect(stats.workplaceBreakdown).toEqual([])
+  })
+})
+
+/*
+ * ══════════════════════════════════════════════════════════════════════════════
+ * 🔴 `allowancesForMember` — LỌC PHỤ CẤP THEO NGƯỜI
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * Thêm 2026-08-09 cùng bản vá một **lỗi sai số tiền có thật trong code đã ship**:
+ * cả ba màn tính tiền (`/slip`, hồ sơ nhân sự, `/reconcile`) cộng **toàn bộ** phụ cấp
+ * của tổ chức mà không lọc gì, nên một phụ cấp gắn `member_id` của **đúng một** nhân sự
+ * vẫn được in lên phiếu công của **mọi** người.
+ *
+ * Đo trên UAT: khoản dư giống hệt nhau ở mọi nhân sự,
+ * `(35.000 + 300.000/30 + 500.000/30) × 31 = 1.911.667` — trong đó 500.000 là phụ cấp
+ * riêng của đúng một người. Triệu chứng: **`Thực nhận` > `Thu nhập gộp`** trên phiếu
+ * công với *đã ứng = 0* và *khoản trừ = 0*.
+ *
+ * Hai giá trị của `member_id` là **hai ý khác nhau**, và test này khoá cả hai lại:
+ * `null` = áp cho mọi người · có id = chỉ người đó.
+ */
+describe('allowancesForMember', () => {
+  const shared = { id: 'a-shared', member_id: null, amount: 35_000, frequency: 'day' as const }
+  const mine = { id: 'a-mine', member_id: 'me', amount: 500_000, frequency: 'month' as const }
+  const theirs = { id: 'a-theirs', member_id: 'other', amount: 700_000, frequency: 'month' as const }
+
+  it('`member_id = null` áp cho mọi người', () => {
+    expect(allowancesForMember([shared], 'me').map((a) => a.id)).toEqual(['a-shared'])
+    expect(allowancesForMember([shared], 'other').map((a) => a.id)).toEqual(['a-shared'])
+  })
+
+  it('phụ cấp của CHÍNH mình thì giữ', () => {
+    expect(allowancesForMember([mine], 'me').map((a) => a.id)).toEqual(['a-mine'])
+  })
+
+  /*
+   * 🔴 Ca đúng với lỗi đã xảy ra. Bỏ dòng lọc đi thì ca này đỏ — và nếu nó không đỏ,
+   * nghĩa là bản vá không có tác dụng.
+   */
+  it('phụ cấp của NGƯỜI KHÁC thì BỎ', () => {
+    expect(allowancesForMember([theirs], 'me')).toEqual([])
+  })
+
+  it('hỗn hợp: giữ dùng-chung + của mình, bỏ của người khác', () => {
+    expect(allowancesForMember([shared, mine, theirs], 'me').map((a) => a.id)).toEqual([
+      'a-shared',
+      'a-mine',
+    ])
+  })
+
+  /*
+   * `undefined` = phụ cấp **cá nhân** (chế độ Cá nhân không có cột `member_id`) — chúng
+   * vốn đã thuộc đúng một người, nên phải đi qua như dùng-chung, không bị lọc mất.
+   */
+  it('`member_id` vắng key (phụ cấp cá nhân) thì GIỮ', () => {
+    const personal = { id: 'p1', amount: 100_000, frequency: 'month' as const }
+    expect(allowancesForMember([personal], 'me').map((a) => a.id)).toEqual(['p1'])
+  })
+
+  it('danh sách rỗng -> rỗng', () => {
+    expect(allowancesForMember([], 'me')).toEqual([])
   })
 })
