@@ -350,25 +350,13 @@ export async function updateOrgSettings(input: {
   }
 }
 
-/**
- * Chuyển quyền Owner — **người gọi tự hạ mình xuống Manager**.
- *
- * Không hoàn tác được từ phía người gọi: sau khi xong họ **không còn** quyền Owner
- * để chuyển ngược lại. UI phải bắt gõ lại tên tổ chức để xác nhận, không phải một
- * hộp "OK/Cancel".
+/*
+ * 📌 `transferOwnership` ĐÃ XOÁ ở T25 (O29, 2026-08-13) — endpoint
+ * `POST /organizations/transfer-ownership` đổi nghĩa ở T4 [api]: nay nó chỉ TẠO
+ * LỜI ĐỀ NGHỊ, vai trò đổi khi người nhận chấp nhận. Dùng `offerOwnerTransfer`
+ * (+ accept/reject/revoke) ở `lifecycle-actions.ts`. Đổi cả TÊN hàm là cố ý:
+ * buộc mọi chỗ gọi mở copy quanh nó ra đọc lại (xem design.web.md).
  */
-export async function transferOwnership(memberId: string): Promise<ActionResult> {
-  try {
-    await apiFetch('/organizations/transfer-ownership', {
-      method: 'POST',
-      body: { member_id: memberId },
-    })
-    revalidateOrg()
-    return { ok: true }
-  } catch (err) {
-    return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
-  }
-}
 
 /**
  * Đặt/xoá **ngày vào làm** và **ngày nghỉ việc** (REQ-2).

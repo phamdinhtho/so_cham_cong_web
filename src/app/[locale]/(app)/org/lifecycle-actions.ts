@@ -19,13 +19,11 @@ import type { ActionResult } from './actions'
  * này**: `kiosk-actions.ts` và `qr-actions.ts` cũng tách theo trục nghiệp vụ. `actions.ts`
  * hiện ~400 dòng.
  *
- * 🔴 **BỐN action dưới đây gọi endpoint CHƯA TỒN TẠI trên backend** (`T4 [api]` của
- * `specs/org_lifecycle/tasks.md` chưa làm): `offerOwnerTransfer`, `acceptOwnerTransfer`,
- * `rejectOwnerTransfer`, `revokeOwnerTransfer`. Chúng an toàn ở thời điểm này **chỉ vì
- * chưa có UI nào gọi** — T25/T28 mới nối nút. ⛔ Đừng nối UI vào chúng trước khi T4 lên
- * cùng đợt deploy (ràng buộc 1 ở đầu `tasks.md`): riêng
- * `POST /organizations/transfer-ownership` là **endpoint đã ship bị đổi nghĩa** — deploy
- * lệch nghĩa là UI nói *"đã chuyển quyền"* trong khi backend chỉ vừa **gửi lời đề nghị**.
+ * ✅ **2026-08-13 (T4 + T25/T28): 4 action chuyển quyền đã CÓ endpoint thật và ĐÃ nối UI**
+ * (`OrgPanel` + `MemberActionControls`). ⚠️ Ràng buộc còn lại là ràng buộc DEPLOY:
+ * `POST /organizations/transfer-ownership` là endpoint đã ship bị **đổi nghĩa** (đổi vai
+ * ngay → tạo lời đề nghị), nên bản web này phải lên **cùng đợt** với backend T4 — web mới
+ * + backend cũ thì nút "Gửi lời đề nghị" sẽ **đổi vai trò ngay lập tức**, tệ hơn cả gãy.
  *
  * 📌 **Đọc trạng thái không nằm ở đây.** `GET /organizations/deletion` và
  * `GET /organizations/owner-transfer` là `apiFetch` **thẳng trong Server Component**

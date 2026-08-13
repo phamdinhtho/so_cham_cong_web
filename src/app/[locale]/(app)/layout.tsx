@@ -1,6 +1,7 @@
 import { setRequestLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/AppShell'
+import { OrgDeletionBanner } from '@/components/OrgDeletionBanner'
 import { redirect } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
@@ -68,6 +69,14 @@ export default async function AppLayout({
    */
   let orgName: string | null = null
   /*
+   * O29 REQ-1.4 — dải cảnh báo "tổ chức đang chờ xóa" trên MỌI bề mặt tổ chức.
+   * Đọc từ chính lời gọi `/organizations/me` bên dưới (0 request thêm) — field
+   * `deletion_scheduled_at` được thêm vào contract đúng vì chỗ này. Nút "Huỷ"
+   * chỉ Owner (REQ-1.5).
+   */
+  let deletionScheduledAt: string | null = null
+  let isOwner = false
+  /*
    * O10 — số chưa đọc cho chuông trên header.
    *
    * Chỉ ở chế độ Tổ chức (REQ-5), và dùng endpoint `unread-count` chứ **không**
@@ -79,6 +88,10 @@ export default async function AppLayout({
     try {
       const membership = await apiFetch<OrgMembership | null>('/organizations/me')
       orgName = membership?.organization.name ?? null
+      // 🔴 Top-level của MEMBERSHIP, không phải organization — smoke T13 đã bắt
+      // đúng lỗi đọc nhầm chỗ này (banner câm lặng vĩnh viễn).
+      deletionScheduledAt = membership?.deletion_scheduled_at ?? null
+      isOwner = membership?.role === 'OWNER'
     } catch {
       // `null` = "chưa thuộc tổ chức nào" theo đúng nghĩa công tắc cần; lỗi mạng ở
       // đây không được làm vỡ khung app.
@@ -101,6 +114,13 @@ export default async function AppLayout({
       orgName={orgName}
       unreadCount={unreadCount}
     >
+      {deletionScheduledAt && (
+        <OrgDeletionBanner
+          locale={locale}
+          scheduledAt={deletionScheduledAt}
+          isOwner={isOwner}
+        />
+      )}
       {children}
     </AppShell>
   )

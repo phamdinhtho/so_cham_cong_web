@@ -76,7 +76,15 @@
         "ORG_026": "This report has already been handled — reload to see the result.",
         "ORG_027": "This date range overlaps another leave request of yours.",
         "ORG_028": "That exceeds your remaining annual leave.",
-        "ORG_029": "This request has already been handled — reload to see the result."
+        "ORG_029": "This request has already been handled — reload to see the result.",
+        "ORG_030": "The organization name you typed doesn't match — type it exactly, it is case-sensitive.",
+        "ORG_031": "This organization already has a pending deletion request — see the banner at the top of the page.",
+        "ORG_032": "There is no pending deletion request — it may have just been cancelled or handled elsewhere. Reload the page to see the latest state.",
+        "ORG_033": "The organization owner can't leave. Send an ownership transfer offer to someone else first, or delete the organization.",
+        "ORG_034": "There is already a pending ownership transfer offer — revoke it before sending a new one.",
+        "ORG_035": "There is no pending ownership transfer offer — it may have just been handled elsewhere. Reload the page to see the latest state.",
+        "ORG_036": "The ownership transfer offer has expired — send a new one if you still need it.",
+        "ORG_037": "This organization has been deleted."
     },
     "auth": {
         "shared": {
@@ -1358,11 +1366,10 @@
         "revoke": "Revoke",
         "remove": "Remove",
         "removeConfirm": "Remove {name} from the organization?",
-        "makeOwner": "Make Owner",
-        "transferTitle": "Transfer ownership",
-        "transferWarn": "{name} becomes Owner and you become a Manager. You cannot take it back yourself — only the new Owner can hand it to you.",
-        "transferConfirmLabel": "Type the organization name \"{name}\" to confirm",
-        "transferSubmit": "Transfer ownership",
+        "makeOwner": "Send ownership offer",
+        "transferTitle": "Send an ownership transfer offer",
+        "transferWarn": "{name} will receive an offer to become the organisation owner. Nothing changes yet — roles only change when they accept (within 7 days), and you can revoke it before then.",
+        "transferSubmit": "Send offer",
         "inviteTitle": "Invite people",
         "staticCodeTitle": "Organization code",
         "staticCodeHint": "Shared, never expires. Anyone with it can join while the switch is on.",
@@ -1710,7 +1717,18 @@
             "leaveSlipHint": "Export your own work slip before leaving — once you leave you can no longer see the organisation's work data.",
             "leaveSlipLink": "Export my work slip",
             "leaveOpen": "Leave organisation…",
-            "leaveSubmit": "Leave organisation"
+            "leaveSubmit": "Leave organisation",
+            "bannerText": "This organisation is scheduled for permanent deletion on {date}. Until then, everyone can keep working as usual.",
+            "bannerCancel": "Cancel deletion request",
+            "bannerCancelPending": "Cancelling…",
+            "bannerContactOwner": "If this is a mistake, ask the organisation owner to cancel the request.",
+            "offerToMe": "{name} has offered to transfer organisation ownership to you — expires {date}. Accepting makes you the owner, including responsibility for managing and paying the team.",
+            "offerAccept": "Accept ownership",
+            "offerAcceptConfirm": "You will become the owner of \"{name}\", and the current owner steps down to Manager. Continue?",
+            "offerReject": "Decline",
+            "offerFromMe": "You have offered to transfer ownership to {name} — expires {date}.",
+            "offerFromMeExpired": "Your ownership transfer offer to {name} expired without a reply — revoke it to send a new one.",
+            "offerRevoke": "Revoke offer"
         }
     },
     "orgCatalog": {

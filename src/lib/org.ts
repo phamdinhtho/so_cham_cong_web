@@ -55,18 +55,6 @@ export interface Organization {
   /** O24 — tổ chức đang có mã kiosk hoạt động. `?` vì deploy (backend cũ chưa có). */
   kiosk_enabled?: boolean
   /**
-   * O29 REQ-1.4 — tổ chức đang trong **ân hạn 30 ngày** chờ xóa; `yyyy-MM-dd`.
-   *
-   * `null`/vắng = không có yêu cầu xóa nào. `?` vì **deploy**, cùng lý do
-   * `approval_mode` dưới đây: backend đang chạy có thể là bản chưa có T5.
-   *
-   * 🔴 **Field này ở TOP-LEVEL của `organization`, không nằm trong một object con** — đó
-   * là điểm sửa contract duy nhất của O29 (`design.api.md` Changelog 2026-08-08). Nó ở
-   * đây để dải cảnh báo REQ-1.4 hiện trên **mọi** bề mặt tổ chức mà **không** thêm một
-   * request nào: `(app)/layout.tsx` đã gọi `GET /organizations/me`.
-   */
-  deletion_scheduled_at?: string | null
-  /**
    * Nguồn sự thật mới của luật duyệt. `?` vì DEPLOY — cùng lý do
    * `pay_period_end_day` ngay dưới: backend **đang chạy** production có thể là
    * bản chưa có field này. Vắng → `effectiveApprovalMode()` suy từ
@@ -153,6 +141,33 @@ export interface OrgMembership {
    * phát hiện, không phải bug: không có gì chạy sai, chỉ thiếu dữ liệu để làm đúng.
    */
   member_id: string | null
+  /**
+   * O29 REQ-1.4 — tổ chức đang trong **ân hạn 30 ngày** chờ xóa (ISO datetime).
+   * `null`/vắng = không có yêu cầu xóa nào. `?` vì **deploy** (backend cũ chưa có T5).
+   *
+   * 🔴 **Ở TOP-LEVEL của membership, KHÔNG nằm trong `organization`** — khớp
+   * `to_response` của backend và `OrganizationMembership` bên mobile. Bản đầu (T26)
+   * đặt nhầm vào `Organization` nên banner REQ-1.4 đọc ra `undefined` **mãi mãi** —
+   * hỏng im lặng, chỉ smoke T13 (2026-08-13) mới lộ ra.
+   */
+  deletion_scheduled_at?: string | null
+}
+
+/**
+ * Lời đề nghị chuyển quyền Owner đang chờ — O29 REQ-6, `GET /organizations/owner-transfer`.
+ *
+ * Endpoint chỉ trả lời đề nghị CHƯA có kết cục, nên `status` ở web thực tế chỉ gặp
+ * `pending` hoặc `expired` (quá hạn mà cron theo giờ chưa kịp đánh dấu). Các giá trị
+ * còn lại có mặt cho đủ contract của backend.
+ */
+export interface OwnerTransferOffer {
+  id: string
+  to_member_id: string
+  to_display_name: string
+  from_display_name: string
+  /** ISO datetime. */
+  expires_at: string
+  status: 'pending' | 'accepted' | 'rejected' | 'revoked' | 'expired'
 }
 
 export interface PendingInvite {

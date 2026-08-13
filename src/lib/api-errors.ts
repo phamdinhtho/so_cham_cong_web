@@ -165,6 +165,30 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_027', // khoảng ngày trùng một đơn nghỉ khác
   'ORG_028', // vượt quỹ phép năm (details.remaining)
   'ORG_029', // duyệt/từ chối một đơn đã xử lý
+  /*
+   * 🆕 O29 — vòng đời tổ chức (`specs/org_lifecycle/` T29). Phân loại theo đúng
+   * bảng của `design.web.md`:
+   * - `ORG_030` là lỗi người dùng GÕ — `OrgPanel` hiện nó **tại chỗ dưới ô nhập**
+   *   (khuôn `ContactForm`/`OrgClockCard`); copy ở đây là đường lùi.
+   * - `ORG_031/032/034/035/036` là xung đột trạng thái (409/404) — máy khác vừa
+   *   xử lý trước; copy phải nói việc cần làm tiếp (xem banner / tải lại).
+   * - `ORG_033` là 403 nhưng câu phải nêu **2 lối ra** (chuyển quyền / xóa tổ
+   *   chức) — cùng luật REQ-2.1, không phải một câu "không được" trần.
+   */
+  'ORG_030', // tên tổ chức gõ lại không khớp
+  'ORG_031', // đã có yêu cầu xóa đang chờ
+  'ORG_032', // huỷ khi không có yêu cầu xóa nào
+  'ORG_033', // Owner không rời được tổ chức
+  'ORG_034', // đã có lời đề nghị chuyển quyền đang chờ
+  'ORG_035', // chấp nhận/từ chối/thu hồi khi không có lời đề nghị
+  'ORG_036', // lời đề nghị chuyển quyền quá 7 ngày
+  /*
+   * 🔴 `ORG_037` (tổ chức đã hết ân hạn, bị xóa thật) KHÔNG phải lỗi — nó là một
+   * trạng thái mới. Đường xử lý CHÍNH là `requireSession` bắt nó và `redirect()`
+   * về `/org` (`OrgOnboarding`) — T30. Copy ở đây chỉ là đường lùi cho Server
+   * Action trả `errorCode` về client (không redirect được từ `ActionResult`).
+   */
+  'ORG_037', // tổ chức đã bị xóa (hết ân hạn 30 ngày)
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".

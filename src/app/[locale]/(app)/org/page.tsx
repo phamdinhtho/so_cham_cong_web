@@ -4,8 +4,9 @@ import { OrgOnboarding } from '@/components/OrgOnboarding'
 import { OrgPanel } from '@/components/OrgPanel'
 import { OrgKioskPanel } from '@/components/OrgKioskPanel'
 import { apiFetch } from '@/lib/api'
+import { ApiError } from '@/lib/api-types'
 import { requireSession } from '@/lib/require-session'
-import type { OrgMember, OrgMembership } from '@/lib/org'
+import type { OrgMember, OrgMembership, OwnerTransferOffer } from '@/lib/org'
 import { todayLocalIso } from '@/lib/stats'
 
 export async function generateMetadata({
@@ -60,6 +61,25 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
     apiFetch<OrgMember[]>('/organizations/members'),
   )
 
+  /*
+   * O29 REQ-6 — lời đề nghị chuyển quyền đang chờ (`data: null` nếu không có).
+   * Đọc = `apiFetch` thẳng trong Server Component theo quy ước của repo; dải
+   * hiển thị + accept/reject/revoke nằm trong `OrgPanel`.
+   *
+   * ⚠️ Backend đang chạy có thể CHƯA deploy T4 (O29) ⇒ route này 404 thô — khi đó
+   * dải lời đề nghị vắng mặt, cả trang không được vỡ theo (đúng bảng "backend
+   * chưa deploy" trong CLAUDE.md). Chỉ nuốt đúng 404; redirect của
+   * `requireSession` không phải `ApiError` nên vẫn thoát ra ngoài.
+   */
+  let transferOffer: OwnerTransferOffer | null = null
+  try {
+    transferOffer = await requireSession(locale, () =>
+      apiFetch<OwnerTransferOffer | null>('/organizations/owner-transfer'),
+    )
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 404)) throw err
+  }
+
   return (
     <>
     <OrgPanel
@@ -67,6 +87,9 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
       organization={membership.organization}
       role={membership.role}
       members={members}
+      transferOffer={transferOffer}
+      deletionScheduledAt={membership.deletion_scheduled_at ?? null}
+      myMemberId={membership.member_id}
       /*
        * Tính ở **server** để server và client nhất trí (tránh lệch khi hydrate), và
        * để dùng đúng một hàm với 5 trang `(app)` còn lại.

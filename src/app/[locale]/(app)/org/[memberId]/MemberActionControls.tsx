@@ -10,6 +10,7 @@ import {
   type ActionResult,
 } from '../actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
+import { offerOwnerTransfer } from '../lifecycle-actions'
 import { resetTrustedDevice, setKioskPin } from '../kiosk-actions'
 import { assignableRoles, canManageMembers, isOwner, type OrgMember, type OrgRole } from '@/lib/org'
 import s from './profile.module.css'
@@ -110,6 +111,31 @@ export function MemberActionControls({
             ))}
           </select>
         </label>
+      ) : null}
+
+      {/*
+          O29 T28 — GỬI LỜI ĐỀ NGHỊ chuyển quyền (không phải "chuyển quyền": thao tác
+          này không đổi vai trò ai — quyền chỉ đổi khi người này chấp nhận, REQ-6).
+          Cùng nhãn `makeOwner` + cùng câu `transferWarn` với nút ở `/org` — hai chỗ
+          gọi cùng một tên cho cùng một việc.
+
+          Điều kiện = `eligibleSuccessors()` cho MỘT người: tài khoản thật, đang hoạt
+          động, không phải Chủ. Đã có lời đề nghị chờ thì backend trả 409 `ORG_034`
+          (copy tự giải thích) — trang này không tải lời đề nghị nên không ẩn trước được.
+        */}
+      {owner && !isOwnerRow && member.has_account && member.status === 'ACTIVE' ? (
+        <button
+          type="button"
+          className={s.actionBtn}
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm(t('transferWarn', { name: member.display_name }))) {
+              run(() => offerOwnerTransfer(member.id))
+            }
+          }}
+        >
+          {t('makeOwner')}
+        </button>
       ) : null}
 
       {/* Trạng thái: Chủ + Quản lý. Dòng của Chủ tổ chức không ngưng được. */}

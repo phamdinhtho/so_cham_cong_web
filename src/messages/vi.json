@@ -76,7 +76,15 @@
         "ORG_026": "Báo sai này đã được xử lý rồi — tải lại để xem kết quả.",
         "ORG_027": "Khoảng ngày này trùng với một đơn nghỉ khác của bạn.",
         "ORG_028": "Vượt quá số ngày phép còn lại.",
-        "ORG_029": "Đơn này đã được xử lý rồi — tải lại để xem kết quả."
+        "ORG_029": "Đơn này đã được xử lý rồi — tải lại để xem kết quả.",
+        "ORG_030": "Tên tổ chức bạn gõ chưa khớp — gõ đúng từng ký tự, phân biệt chữ hoa/thường.",
+        "ORG_031": "Tổ chức đã có một yêu cầu xóa đang chờ — xem dải cảnh báo ở đầu trang.",
+        "ORG_032": "Không có yêu cầu xóa nào đang chờ — có thể vừa được huỷ hoặc xử lý ở máy khác. Tải lại trang để xem trạng thái mới nhất.",
+        "ORG_033": "Chủ tổ chức không rời được tổ chức. Gửi lời đề nghị chuyển quyền Chủ cho một người khác trước, hoặc xóa tổ chức.",
+        "ORG_034": "Đã có một lời đề nghị chuyển quyền đang chờ — thu hồi lời đề nghị cũ trước khi gửi lời mới.",
+        "ORG_035": "Không có lời đề nghị chuyển quyền nào đang chờ — có thể vừa được xử lý ở máy khác. Tải lại trang để xem trạng thái mới nhất.",
+        "ORG_036": "Lời đề nghị chuyển quyền đã hết hạn — gửi một lời đề nghị mới nếu vẫn cần.",
+        "ORG_037": "Tổ chức này đã bị xóa."
     },
     "auth": {
         "shared": {
@@ -1358,11 +1366,10 @@
         "revoke": "Thu hồi",
         "remove": "Gỡ",
         "removeConfirm": "Gỡ {name} khỏi tổ chức?",
-        "makeOwner": "Chuyển quyền Chủ",
-        "transferTitle": "Chuyển quyền Chủ tổ chức",
-        "transferWarn": "{name} sẽ trở thành Chủ tổ chức và bạn xuống làm Quản lý. Bạn sẽ không tự lấy lại quyền Chủ được — chỉ người mới có thể chuyển lại cho bạn.",
-        "transferConfirmLabel": "Gõ lại tên tổ chức \"{name}\" để xác nhận",
-        "transferSubmit": "Chuyển quyền",
+        "makeOwner": "Gửi lời đề nghị chuyển quyền",
+        "transferTitle": "Gửi lời đề nghị chuyển quyền Chủ",
+        "transferWarn": "{name} sẽ nhận được lời đề nghị làm Chủ tổ chức. Chưa có gì đổi ngay: quyền chỉ đổi khi họ chấp nhận (trong 7 ngày), và bạn thu hồi được trước lúc đó.",
+        "transferSubmit": "Gửi lời đề nghị",
         "inviteTitle": "Mời người vào tổ chức",
         "staticCodeTitle": "Mã tổ chức",
         "staticCodeHint": "Mã dùng chung, không hết hạn. Ai có mã đều vào được khi công tắc đang bật.",
@@ -1710,7 +1717,18 @@
             "leaveSlipHint": "Nên xuất phiếu công của mình trước khi rời — sau khi rời bạn không còn xem được dữ liệu công phía tổ chức.",
             "leaveSlipLink": "Xuất phiếu công của tôi",
             "leaveOpen": "Rời tổ chức…",
-            "leaveSubmit": "Rời tổ chức"
+            "leaveSubmit": "Rời tổ chức",
+            "bannerText": "Tổ chức đang chờ xóa — sẽ bị xóa vĩnh viễn vào {date}. Từ giờ tới đó mọi người vẫn làm việc bình thường.",
+            "bannerCancel": "Huỷ yêu cầu xóa",
+            "bannerCancelPending": "Đang huỷ…",
+            "bannerContactOwner": "Nếu đây là nhầm lẫn, báo Chủ tổ chức huỷ yêu cầu này.",
+            "offerToMe": "{name} đề nghị chuyển quyền Chủ tổ chức cho bạn — hết hạn {date}. Nhận quyền Chủ là nhận cả trách nhiệm quản lý và trả lương của tổ chức.",
+            "offerAccept": "Chấp nhận làm Chủ",
+            "offerAcceptConfirm": "Bạn sẽ trở thành Chủ tổ chức \"{name}\", người đề nghị xuống làm Quản lý. Tiếp tục?",
+            "offerReject": "Từ chối",
+            "offerFromMe": "Bạn đã gửi lời đề nghị chuyển quyền Chủ cho {name} — hết hạn {date}.",
+            "offerFromMeExpired": "Lời đề nghị chuyển quyền Chủ cho {name} đã hết hạn mà chưa được trả lời — thu hồi để gửi lời mới.",
+            "offerRevoke": "Thu hồi lời đề nghị"
         }
     },
     "orgCatalog": {
