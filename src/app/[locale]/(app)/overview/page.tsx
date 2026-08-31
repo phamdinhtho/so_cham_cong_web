@@ -285,9 +285,19 @@ async function OrgOverviewSection({
      * `cache()` dùng chung lượt HTTP với layout.
      */
     if (isStaleOrgSelection(await resolveSelectedOrgId(), await resolveMemberships())) {
-      // Dải cảnh báo ở layout đã nói việc cần làm — ở đây chỉ KHÔNG hiện lời
-      // mời tạo tổ chức mới, để hai chỗ không nói hai điều trái nhau.
-      return null
+      /*
+       * ⛔ KHÔNG `return null`: dải cảnh báo ở layout chỉ cao một dòng, phần
+       * còn lại của trang trống trơn đọc như trang hỏng (bắt được khi kiểm
+       * bằng trình duyệt 31/08). Dải là lời **cảnh báo**, khối này là **việc
+       * cần làm** — cùng khuôn OrgDeletionBanner (ngày tháng) + OrgPanel
+       * (hành động).
+       */
+      return (
+        <div className={s.emptyOrg}>
+          <h1>{tOrg('staleSelectionTitle')}</h1>
+          <p>{tOrg('staleSelectionBody')}</p>
+        </div>
+      )
     }
     return (
       <div className={s.emptyOrg}>

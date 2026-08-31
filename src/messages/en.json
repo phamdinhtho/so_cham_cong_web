@@ -1732,7 +1732,9 @@
             "offerFromMe": "You have offered to transfer ownership to {name} — expires {date}.",
             "offerFromMeExpired": "Your ownership transfer offer to {name} expired without a reply — revoke it to send a new one.",
             "offerRevoke": "Revoke offer"
-        }
+        },
+        "staleSelectionTitle": "Can't show this company",
+        "staleSelectionBody": "Open the Account menu at the top right and pick the company you want to see. The one currently selected is no longer yours."
     },
     "orgCatalog": {
         "workTypeTitle": "Organization work types",

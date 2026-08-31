@@ -1732,7 +1732,9 @@
             "offerFromMe": "Bạn đã gửi lời đề nghị chuyển quyền Chủ cho {name} — hết hạn {date}.",
             "offerFromMeExpired": "Lời đề nghị chuyển quyền Chủ cho {name} đã hết hạn mà chưa được trả lời — thu hồi để gửi lời mới.",
             "offerRevoke": "Thu hồi lời đề nghị"
-        }
+        },
+        "staleSelectionTitle": "Chưa xem được công ty này",
+        "staleSelectionBody": "Mở menu Tài khoản ở góc trên bên phải, rồi chọn công ty bạn muốn xem. Công ty đang chọn không còn là của bạn."
     },
     "orgCatalog": {
         "workTypeTitle": "Loại công của tổ chức",
