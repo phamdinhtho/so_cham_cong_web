@@ -6,7 +6,9 @@ import { setAppMode } from '@/app/[locale]/(app)/mode-actions'
 import { Link, useRouter } from '@/i18n/navigation'
 import { http } from '@/lib/http'
 import type { AppMode } from '@/lib/mode'
+import type { OrgMembershipSummary } from '@/lib/org'
 import s from './AccountMenu.module.css'
+import { OrgSwitcher } from './OrgSwitcher'
 
 /**
  * Menu **Tài khoản** trên header: avatar + tên, mở ra `<ul>` chứa các tiện ích
@@ -26,6 +28,8 @@ export function AccountMenu({
   avatarUrl,
   mode,
   orgName,
+  memberships,
+  selectedOrgId,
 }: {
   userName: string
   email: string
@@ -47,6 +51,14 @@ export function AccountMenu({
    * người dùng không phải bấm để biết.
    */
   orgName: string | null
+  /**
+   * Danh sách công ty của tài khoản — rbac_tenant REQ-4.1. Rỗng khi ở chế độ
+   * Cá nhân hoặc khi lời gọi `/organizations/memberships` lỗi (tiện ích hỏng
+   * thì ẩn, không làm vỡ menu).
+   */
+  memberships: OrgMembershipSummary[]
+  /** Cookie `scc_org_id` đọc ở layout; `null` = chưa chọn bao giờ. */
+  selectedOrgId: string | null
 }) {
   const t = useTranslations('common')
   const tAccount = useTranslations('account')
@@ -204,6 +216,20 @@ export function AccountMenu({
               </span>
             </button>
           </li>
+
+          {/*
+            Bộ chọn công ty (rbac_tenant REQ-4.1) — ngay DƯỚI công tắc chế độ:
+            cùng một lớp "ngữ cảnh làm việc". Đúng 1 công ty ⇒ không render gì;
+            luật đó quyết định ở ĐÂY để component con không phải biết cách menu
+            này muốn hiển thị.
+          */}
+          {memberships.length >= 2 && (
+            <OrgSwitcher
+              memberships={memberships}
+              selectedOrgId={selectedOrgId}
+              onSwitched={() => setOpen(false)}
+            />
+          )}
 
           <li className={s.divider} role="separator" />
 

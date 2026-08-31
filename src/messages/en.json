@@ -84,7 +84,9 @@
         "ORG_034": "There is already a pending ownership transfer offer — revoke it before sending a new one.",
         "ORG_035": "There is no pending ownership transfer offer — it may have just been handled elsewhere. Reload the page to see the latest state.",
         "ORG_036": "The ownership transfer offer has expired — send a new one if you still need it.",
-        "ORG_037": "This organization has been deleted."
+        "ORG_037": "This organization has been deleted.",
+        "ORG_040": "We couldn't tell which company you're working in. Reload the page; if it persists, sign out and sign back in.",
+        "ORG_041": "You're no longer a member of the selected company. Open the Account menu and pick another company."
     },
     "auth": {
         "shared": {
@@ -1197,7 +1199,8 @@
         "modePersonalHint": "Your own hours",
         "modeOrg": "Organization",
         "modeOrgHint": "Time tracking for a business",
-        "modeOrgNone": "No organization yet — tap to create or join"
+        "modeOrgNone": "No organization yet — tap to create or join",
+        "orgSwitchLabel": "Working in"
     },
     "overview": {
         "metaTitle": "Overview — Attendance",

@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { resolveSelectedOrgId } from './org-select-server'
 import { ApiError, WEB_ERROR_CODE, type ApiResponse, type PaginationMeta } from './api-types'
 
 /**
@@ -78,6 +79,19 @@ async function forwardedHeaders(hasBody: boolean): Promise<Record<string, string
   if (forwardedFor) result['x-forwarded-for'] = forwardedFor
   const realIp = incoming.get('x-real-ip')
   if (realIp) result['x-real-ip'] = realIp
+
+  /*
+   * Công ty đang làm việc (rbac_tenant REQ-4.2). Gắn ở ĐÂY chứ không ở từng
+   * nơi gọi: đây là funnel duy nhất của `apiFetch`/`apiFetchPaged`, nên 13
+   * call site `/organizations/me` và 140 chỗ `?scope=org` không phải sửa
+   * dòng nào — và không đường nào quên gắn được.
+   *
+   * Thiếu cookie thì KHÔNG gửi header: backend tự chọn công ty tạo sớm nhất
+   * (bảng luật resolve). Cookie rác đã bị `parseOrgId` chặn từ trước, nếu
+   * lọt lên thì mọi endpoint trả 400 `ORG_040`.
+   */
+  const selectedOrgId = await resolveSelectedOrgId()
+  if (selectedOrgId) result['x-organization-id'] = selectedOrgId
 
   if (hasBody) result['content-type'] = 'application/json'
   return result

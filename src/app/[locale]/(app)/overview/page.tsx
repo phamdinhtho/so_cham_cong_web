@@ -6,6 +6,8 @@ import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
+import { isStaleOrgSelection } from '@/lib/org-select'
+import { resolveMemberships, resolveSelectedOrgId } from '@/lib/org-select-server'
 import { shiftReconcile, type ShiftAssignment } from '@/lib/org-shifts'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import {
@@ -271,6 +273,22 @@ async function OrgOverviewSection({
    * họ tự quyết.
    */
   if (!membership) {
+    /*
+     * 🔴 `membership === null` có HAI nghĩa từ rbac_tenant (2026-08-31), không
+     * còn một: hoặc "chưa thuộc tổ chức nào" thật, hoặc **cookie `scc_org_id`
+     * trỏ công ty không còn là của mình** — `GET /organizations/me` trả
+     * `200 data: null` cho cả hai (ngoại lệ có chủ đích của backend,
+     * design.api.md § cảnh báo).
+     *
+     * Không phân biệt là mời một người **đang có công ty** đi tạo công ty mới.
+     * Danh sách membership (không org-scoped nên luôn đúng) tách được hai ca;
+     * `cache()` dùng chung lượt HTTP với layout.
+     */
+    if (isStaleOrgSelection(await resolveSelectedOrgId(), await resolveMemberships())) {
+      // Dải cảnh báo ở layout đã nói việc cần làm — ở đây chỉ KHÔNG hiện lời
+      // mời tạo tổ chức mới, để hai chỗ không nói hai điều trái nhau.
+      return null
+    }
     return (
       <div className={s.emptyOrg}>
         <h1>{tOrg('onboardTitle')}</h1>

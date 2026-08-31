@@ -84,7 +84,9 @@
         "ORG_034": "Đã có một lời đề nghị chuyển quyền đang chờ — thu hồi lời đề nghị cũ trước khi gửi lời mới.",
         "ORG_035": "Không có lời đề nghị chuyển quyền nào đang chờ — có thể vừa được xử lý ở máy khác. Tải lại trang để xem trạng thái mới nhất.",
         "ORG_036": "Lời đề nghị chuyển quyền đã hết hạn — gửi một lời đề nghị mới nếu vẫn cần.",
-        "ORG_037": "Tổ chức này đã bị xóa."
+        "ORG_037": "Tổ chức này đã bị xóa.",
+        "ORG_040": "Không xác định được công ty đang làm việc. Tải lại trang, nếu vẫn vậy thì đăng xuất rồi đăng nhập lại.",
+        "ORG_041": "Bạn không còn là thành viên của công ty đang chọn. Mở menu Tài khoản và chọn lại công ty."
     },
     "auth": {
         "shared": {
@@ -1197,7 +1199,8 @@
         "modePersonalHint": "Công của riêng bạn",
         "modeOrg": "Tổ chức",
         "modeOrgHint": "Chấm công cho doanh nghiệp",
-        "modeOrgNone": "Chưa có tổ chức — bấm để tạo hoặc tham gia"
+        "modeOrgNone": "Chưa có tổ chức — bấm để tạo hoặc tham gia",
+        "orgSwitchLabel": "Công ty đang làm việc"
     },
     "overview": {
         "metaTitle": "Tổng quan — Sổ Chấm Công",

@@ -1,0 +1,56 @@
+/*
+ * Khớp công tắc Cá nhân/Tổ chức ngay trên nó trong cùng menu
+ * (`AccountMenu.module.css` § Công tắc) — hai khối cạnh nhau mà lệch cỡ chữ
+ * hay lệch cách tô "đang bật" sẽ trông như hai thành phần của hai app.
+ */
+
+.sectionLabel {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.orgItem,
+.orgItemOn {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 8px 10px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.orgItem:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.orgItemOn {
+  background: color-mix(in srgb, var(--brand-solid) 12%, transparent);
+  box-shadow: inset 3px 0 0 0 var(--brand-solid);
+}
+
+.orgItem:disabled,
+.orgItemOn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.orgName {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.orgHint {
+  font-size: 12px;
+  color: var(--text-muted);
+}

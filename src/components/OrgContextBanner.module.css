@@ -1,0 +1,33 @@
+/*
+ * Dải "chọn lại công ty" (rbac_tenant REQ-4.2). Render ở `(app)/layout.tsx`
+ * bên trong `.main` của AppShell nên tự khớp bề rộng nội dung.
+ *
+ * ⛔ KHÔNG có token `--warn`/`--danger` trong globals.css — `var(--warn, …)`
+ * rơi về fallback **âm thầm** (bài học O19, xem ActivityLogList.module.css).
+ * Nên màu nhấn hardcode + override cho theme tối, đúng khuôn `.danger` của
+ * AccountPanel.module.css.
+ *
+ * Tông "cần chú ý" chứ không phải tông thương hiệu như `OrgDeletionBanner`:
+ * hai dải có thể hiện cùng lúc, cùng màu thì đọc thành một khối.
+ */
+.banner {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid #d9a2a6;
+  border-radius: calc(var(--radius) / 2);
+}
+
+:global([data-theme='dark']) .banner {
+  border-color: #6b3a3d;
+}
+
+.text {
+  margin: 0;
+  font-weight: 600;
+  color: #a3373d;
+}
+
+:global([data-theme='dark']) .text {
+  color: #f2b8bb;
+}

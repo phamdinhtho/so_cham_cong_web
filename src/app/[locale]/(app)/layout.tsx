@@ -1,12 +1,15 @@
 import { setRequestLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/AppShell'
+import { OrgContextBanner } from '@/components/OrgContextBanner'
 import { OrgDeletionBanner } from '@/components/OrgDeletionBanner'
 import { redirect } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import type { AuthUser } from '@/lib/models'
-import type { OrgMembership } from '@/lib/org'
+import type { OrgMembership, OrgMembershipSummary } from '@/lib/org'
+import { isStaleOrgSelection } from '@/lib/org-select'
+import { resolveMemberships, resolveSelectedOrgId } from '@/lib/org-select-server'
 
 /**
  * Cổng gác cho mọi trang cần đăng nhập (REQ-7).
@@ -84,6 +87,13 @@ export default async function AppLayout({
    * `COUNT` chứ không phải 50 hàng.
    */
   let unreadCount = 0
+  /*
+   * rbac_tenant REQ-4.1 — danh sách công ty cho bộ chọn trong menu Tài khoản.
+   * Chỉ ở chế độ Tổ chức, cùng lý do với `orgName`: người dùng cá nhân không
+   * phải trả thêm một lượt gọi ở mọi trang.
+   */
+  let memberships: OrgMembershipSummary[] = []
+  const selectedOrgId = await resolveSelectedOrgId()
   if (mode === 'org') {
     try {
       const membership = await apiFetch<OrgMembership | null>('/organizations/me')
@@ -103,6 +113,9 @@ export default async function AppLayout({
       // Backend chưa deploy O10 (404) hoặc lỗi mạng ⇒ chuông không có huy hiệu.
       // Khung app không được vỡ vì một con số trang trí.
     }
+    // Lỗi (backend chưa deploy rbac_tenant, mạng) ⇒ mảng rỗng, xử lý bên
+    // trong `resolveMemberships`: tiện ích hỏng thì ẩn, khung app vẫn dựng.
+    memberships = await resolveMemberships()
   }
 
   return (
@@ -112,8 +125,17 @@ export default async function AppLayout({
       avatarUrl={user.avatar}
       mode={mode}
       orgName={orgName}
+      memberships={memberships}
+      selectedOrgId={selectedOrgId}
       unreadCount={unreadCount}
     >
+      {/*
+        Cookie trỏ công ty không còn là của mình (rbac_tenant REQ-4.2). Phải
+        nói ra: `/organizations/me` trả `200 data: null` chứ không ném lỗi,
+        nên nếu im lặng thì mọi bề mặt tổ chức rơi về "chưa thuộc tổ chức nào"
+        và mời người dùng đi TẠO tổ chức mới — xem `isStaleOrgSelection`.
+      */}
+      {isStaleOrgSelection(selectedOrgId, memberships) && <OrgContextBanner locale={locale} />}
       {deletionScheduledAt && (
         <OrgDeletionBanner
           locale={locale}

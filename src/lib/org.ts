@@ -151,6 +151,51 @@ export interface OrgMembership {
    * hỏng im lặng, chỉ smoke T13 (2026-08-13) mới lộ ra.
    */
   deletion_scheduled_at?: string | null
+  /**
+   * rbac_tenant REQ-3.1 — quyền scope **công ty** của chính người đang gọi,
+   * server suy từ (vai × cấu hình tổ chức). `?` vì deploy: backend đang chạy
+   * có thể chưa có field này.
+   *
+   * 🔴 Đọc qua `hasPerm()`, đừng `.includes()` thẳng — vắng field phải ra
+   * `false`, không phải nổ.
+   */
+  permissions?: string[]
+}
+
+/**
+ * 1 phần tử của `GET /organizations/memberships` — rbac_tenant REQ-4.1.
+ *
+ * Gọn hơn `OrgMembership`: chỉ đủ để vẽ bộ chọn công ty (id, tên, vai). Cố ý
+ * KHÔNG tái dùng `OrgMembership` — endpoint này trả `organization` rút gọn
+ * (không `require_approval`, không `pay_period_end_day`…), khai kiểu đầy đủ
+ * ở đây là hứa những field server không gửi.
+ */
+export interface OrgMembershipSummary {
+  organization: Pick<Organization, 'id' | 'name' | 'size'>
+  role: OrgRole
+  permissions: string[]
+  joined_at: string | null
+  created_at: string
+}
+
+/**
+ * Người đang gọi có quyền này trong công ty đang chọn? — rbac_tenant REQ-3.1.
+ *
+ * ⚠️ Đây là **phản chiếu**, không phải lớp chặn: backend là nguồn sự thật duy
+ * nhất và vẫn chốt ở mọi endpoint. Ẩn nút bằng hàm này thì **vẫn phải** có
+ * copy lỗi cho đường người dùng gọi thẳng.
+ *
+ * Vắng `permissions` (backend cũ) ⇒ `false`: ẩn nút một cách vô hại, thay vì
+ * mở nút rồi để backend trả 403.
+ *
+ * 📌 Code MỚI dùng hàm này. 8 helper vai trò cũ trong file này giữ nguyên —
+ * chuyển 42 file sang `hasPerm` là vòng dọn riêng (design.web.md § Phạm vi v1).
+ */
+export function hasPerm(
+  membership: Pick<OrgMembership, 'permissions'> | null | undefined,
+  code: string,
+): boolean {
+  return membership?.permissions?.includes(code) ?? false
 }
 
 /**

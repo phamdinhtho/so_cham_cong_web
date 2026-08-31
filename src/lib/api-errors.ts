@@ -189,6 +189,20 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
    * Action trả `errorCode` về client (không redirect được từ `ActionResult`).
    */
   'ORG_037', // tổ chức đã bị xóa (hết ân hạn 30 ngày)
+  /*
+   * 🆕 rbac_tenant — một tài khoản thuộc nhiều công ty (`specs/rbac_tenant/` T16).
+   * Cả hai đều nói về **ngữ cảnh công ty** của request, không phải về vai trò:
+   * - `ORG_040` (400): header `X-Organization-Id` sai định dạng. 🔴 Nghĩa đã
+   *   HẸP LẠI khi implement backend — KHÔNG còn là "bạn thuộc nhiều công ty, hãy
+   *   chọn": trường hợp đó backend tự chọn công ty tạo sớm nhất, không báo lỗi
+   *   nữa (design.api.md § Changelog 2026-08-13). Copy phải nói "ngữ cảnh không
+   *   hợp lệ", đừng bảo người dùng đi chọn công ty — họ sẽ chọn và vẫn hỏng.
+   * - `ORG_041` (403): công ty đang chọn không còn là của mình (vừa bị gỡ khỏi
+   *   công ty đó, hoặc cookie chỉ sang công ty người khác). Copy phải chỉ ra
+   *   việc cần làm: chọn lại công ty trong menu Tài khoản.
+   */
+  'ORG_040', // ngữ cảnh công ty không hợp lệ
+  'ORG_041', // không phải thành viên công ty đang chọn
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".
