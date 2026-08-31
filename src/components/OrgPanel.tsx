@@ -72,6 +72,7 @@ export function OrgPanel({
   organization,
   role,
   members,
+  orgWorkplaces = [],
   transferOffer,
   deletionScheduledAt,
   myMemberId,
@@ -82,6 +83,11 @@ export function OrgPanel({
   /** Vai trò của **người đang xem**, không phải của một dòng nào trong bảng. */
   role: OrgRole
   members: OrgMember[]
+  /**
+   * O12 REQ-6/REQ-7 — công trình của **tổ chức**. Rỗng ⇒ màn này giống hệt trước O12:
+   * không bộ lọc, không cột "Công trình", không lời mời "hãy chia tổ".
+   */
+  orgWorkplaces?: { id: string; name: string }[]
   /** O29 REQ-6 — lời đề nghị chuyển quyền chưa có kết cục; `null` = không có. */
   transferOffer: OwnerTransferOffer | null
   /**
@@ -103,6 +109,33 @@ export function OrgPanel({
   /** `id` của dòng/khối đang chờ server — để chỉ khoá đúng nó, không khoá cả bảng. */
   const [busy, setBusy] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+
+  /*
+   * O12 REQ-7 — bộ lọc theo công trình, **client-side trên tập backend đã siết**.
+   *
+   * ⛔ KHÔNG gửi `workplace_id` lên server: server đã trả đúng tập được phép, lọc thêm
+   * ở đó là dựng **nguồn luật phạm vi thứ hai** — Business Rules chỉ cho phép một.
+   *
+   * `'all'` = tất cả trong phạm vi (mặc định, REQ-7) · `'none'` = chưa gán công trình.
+   */
+  const [wpFilter, setWpFilter] = useState<string>('all')
+
+  /*
+   * 🔴 REQ-6 — điều kiện ẩn/hiện đọc từ **công trình của tổ chức**, KHÔNG từ việc người
+   * xem có phạm vi hay không. Một Chủ chưa gán ai vẫn cần thấy rằng tổ chức mình chưa
+   * có công trình nào — và khi đó màn này phải giống hệt trước O12.
+   */
+  const showWorkplaces = orgWorkplaces.length > 0
+
+  const visibleMembers = showWorkplaces
+    ? members.filter((m) => {
+        if (wpFilter === 'all') return true
+        const ids = (m.workplaces ?? []).map((w) => w.id)
+        // `'none'` là một lựa chọn CÓ NGHĨA: người chưa gán công trình nào chính là
+        // nhóm Chủ cần tìm để gán, không phải nhóm bị ẩn đi.
+        return wpFilter === 'none' ? ids.length === 0 : ids.includes(wpFilter)
+      })
+    : members
 
   const [addOpen, setAddOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
@@ -398,12 +431,36 @@ export function OrgPanel({
           </div>
         )}
 
+        {/*
+          REQ-6/REQ-7 — bộ lọc CHỈ xuất hiện khi tổ chức đã có công trình. Điều kiện đọc
+          từ `orgWorkplaces` (của tổ chức), không từ việc người xem có phạm vi hay không.
+        */}
+        {showWorkplaces && (
+          <div className={s.wpFilter}>
+            <label htmlFor={`${uid}-wp`}>{t('scope.filterLabel')}</label>
+            <select
+              id={`${uid}-wp`}
+              value={wpFilter}
+              onChange={(e) => setWpFilter(e.target.value)}
+            >
+              <option value="all">{t('scope.filterAll')}</option>
+              {orgWorkplaces.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+              <option value="none">{t('scope.filterUnassigned')}</option>
+            </select>
+          </div>
+        )}
+
         <div className={s.tableScroll}>
           <table className={s.table}>
             <thead>
               <tr>
                 <th scope="col">{t('colMember')}</th>
                 <th scope="col">{t('colRole')}</th>
+                {showWorkplaces && <th scope="col">{t('scope.columnWorkplaces')}</th>}
                 <th scope="col">{t('colStatus')}</th>
                 <th scope="col">{t('colDates')}</th>
                 <th scope="col">{t('colInvite')}</th>
@@ -411,7 +468,7 @@ export function OrgPanel({
               </tr>
             </thead>
             <tbody>
-              {members.map((m) => {
+              {visibleMembers.map((m) => {
                 const rowBusy = busy === m.id && pending
                 const isOwnerRow = m.role === 'OWNER'
                 return (
@@ -487,6 +544,15 @@ export function OrgPanel({
                         <span className={s.roleText}>{t(`role.${m.role}`)}</span>
                       )}
                     </td>
+
+                    {/* O12 REQ-7 — chỉ tồn tại khi tổ chức có công trình. */}
+                    {showWorkplaces && (
+                      <td className={s.wpCell}>
+                        {(m.workplaces ?? []).length > 0
+                          ? (m.workplaces ?? []).map((w) => w.name).join(' · ')
+                          : '—'}
+                      </td>
+                    )}
 
                     <td>
                       {canManage && !isOwnerRow ? (
@@ -686,7 +752,17 @@ export function OrgPanel({
           </table>
         </div>
 
+        {/*
+          🔴 BA trạng thái rỗng, và cái quan trọng nhất là cái ĐẦU (REQ-6):
+          tổ chức chưa có công trình ⇒ câu y hệt hôm nay. Đây là điều kiện để tính năng
+          này không phá gì với tổ chức không dùng công trình.
+        */}
         {members.length === 0 && <p className={s.empty}>{t('teamEmpty')}</p>}
+        {members.length > 0 && visibleMembers.length === 0 && (
+          <p className={s.empty}>
+            {wpFilter === 'all' ? t('scope.emptyAssigned') : t('teamEmpty')}
+          </p>
+        )}
       </section>
 
       {/* ── Gửi lời đề nghị chuyển quyền (O29 REQ-6) ─────────────────────────────

@@ -251,6 +251,17 @@ export interface OrgMember {
   joined_at?: string | null
   left_at?: string | null
   /**
+   * O12 REQ-7 — công trình nhân sự này làm việc
+   * (`../../../specs/org_teams/` design.api.md Changelog 2026-08-31).
+   *
+   * `?` vì **deploy**: backend đang chạy có thể chưa có. Vắng ⇒ đối xử như `[]`, và
+   * `/org` tự ẩn bộ lọc + cột (REQ-6 — chưa có công trình thì giống hệt hôm nay).
+   *
+   * ⚠️ Chỉ `GET /organizations/members` trả field này; các đường tạo/sửa một người
+   * trả `[]`. Đừng đọc nó từ payload của `updateMemberRole`.
+   */
+  workplaces?: { id: string; name: string }[]
+  /**
    * Mô hình lương — O17 (`../../../specs/org_monthly_salary/`).
    *
    * Backend trả cho **mọi vai**, kể cả Quản lý: nó **không phải trường tiền**, và

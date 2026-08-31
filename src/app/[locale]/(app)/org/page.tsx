@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api'
 import { ApiError } from '@/lib/api-types'
 import { requireSession } from '@/lib/require-session'
 import type { OrgMember, OrgMembership, OwnerTransferOffer } from '@/lib/org'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { todayLocalIso } from '@/lib/stats'
 
 export async function generateMetadata({
@@ -57,8 +58,21 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
    * Nên KHÔNG gọi có điều kiện theo vai trò ở đây: làm vậy là dựng một tầng phân
    * quyền thứ hai ở web, và nó sẽ lệch với tầng thật.
    */
-  const members = await requireSession(locale, () =>
-    apiFetch<OrgMember[]>('/organizations/members'),
+  const [members, orgWorkplaces] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<OrgMember[]>('/organizations/members'),
+      /*
+       * O12 REQ-6/REQ-7 — danh sách công trình của **tổ chức**, để quyết định có
+       * render bộ lọc + cột "Công trình" hay không.
+       *
+       * 🔴 Điều kiện đọc từ **tổ chức**, KHÔNG từ việc người xem có phạm vi hay
+       * không: một Chủ chưa gán ai vẫn cần thấy tổ chức mình chưa có công trình nào.
+       *
+       * Lỗi ⇒ `[]` ⇒ màn giống hệt hôm nay. Một tiện ích hỏng không được làm vỡ
+       * trang quản lý nhân sự.
+       */
+      apiFetch<OrgWorkplace[]>('/workplaces?scope=org').catch(() => [] as OrgWorkplace[]),
+    ]),
   )
 
   /*
@@ -87,6 +101,7 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
       organization={membership.organization}
       role={membership.role}
       members={members}
+      orgWorkplaces={orgWorkplaces}
       transferOffer={transferOffer}
       deletionScheduledAt={membership.deletion_scheduled_at ?? null}
       myMemberId={membership.member_id}

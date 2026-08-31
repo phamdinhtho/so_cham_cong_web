@@ -654,3 +654,30 @@ a.memberName:focus-visible {
 :global([data-theme='light']) .error {
   color: #b3261e;
 }
+
+/* ── O12 phạm vi (specs/org_teams/ REQ-7) ────────────────────────────────── */
+
+.wpFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+}
+
+.wpFilter select {
+  font: inherit;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+/* Tên công trình dài không được đẩy bảng tràn ngang. */
+.wpCell {
+  max-width: 220px;
+  font-size: 13px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
