@@ -7,6 +7,7 @@ import { apiFetch, apiFetchPaged } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
 import {
   canSeeMoney,
+  isOwner,
   orgPayPeriodEndDay,
   orgStandardWorkDays,
   type OrgMember,
@@ -18,6 +19,7 @@ import type { AuditLogRow } from '@/lib/org-activity'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import type { OrgEntry } from '@/lib/org-timesheet'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { requireSession } from '@/lib/require-session'
 import { parseAnchor, resolveMonthSpan, shiftMonthSpan } from '@/lib/stats'
 import type { OrgAdvance } from '../../reconcile/org-advance-types'
@@ -26,6 +28,7 @@ import { MemberIdentityCard } from './MemberIdentityCard'
 import { MemberPeriodMoney } from './MemberPeriodMoney'
 import { MemberPeriodWork } from './MemberPeriodWork'
 import { MemberRecentActivity } from './MemberRecentActivity'
+import { MemberScopeControls } from './MemberScopeControls'
 import s from './profile.module.css'
 
 /** Chốt OQ-2 — 10 dòng nhật ký gần nhất, phần còn lại xem ở `/activity`. */
@@ -204,6 +207,20 @@ export default async function OrgMemberProfilePage({
         apiFetchPaged<AuditLogRow>(
           `/entry-audit-logs?subject_member_id=${memberId}&page=1&page_size=${ACTIVITY_ROWS}`,
         ),
+        /*
+         * O12 phạm vi (`specs/org_teams/` REQ-1, REQ-2). Ba lời gọi, và **chỉ Chủ**:
+         * hai endpoint `GET` kia `assert_owner` phía backend, nên gọi bằng vai khác
+         * là 403 làm vỡ cả trang. Vai khác nhận `[]` — khối gán không render cho họ.
+         *
+         * `/workplaces?scope=org` thì mọi vai đọc được (đã dùng ở `/overview`).
+         */
+        apiFetch<OrgWorkplace[]>('/workplaces?scope=org'),
+        isOwner(role)
+          ? apiFetch<{ workplace_ids: string[] }>(`/organizations/members/${memberId}/workplaces`)
+          : Promise.resolve({ workplace_ids: [] as string[] }),
+        isOwner(role)
+          ? apiFetch<{ workplace_ids: string[] }>(`/organizations/members/${memberId}/scope`)
+          : Promise.resolve({ workplace_ids: [] as string[] }),
       ]),
     )
   } catch (err) {
@@ -233,8 +250,19 @@ export default async function OrgMemberProfilePage({
     throw err
   }
 
-  const [member, entries, orgWorkTypes, memberRates, absences, advances, allowances, activity] =
-    fetched
+  const [
+    member,
+    entries,
+    orgWorkTypes,
+    memberRates,
+    absences,
+    advances,
+    allowances,
+    activity,
+    orgWorkplaces,
+    ownWorkplaces,
+    managerScope,
+  ] = fetched
 
   // `apiFetch` da nem voi ORG_006; guard nay chi de kieu khong the la `null`.
   if (!member) notFound()
@@ -276,6 +304,15 @@ export default async function OrgMemberProfilePage({
       {/* Chuyển quyền Chủ **cố ý không có** ở đây (cùng lý do nút gỡ): nó không đảo
           ngược được từ phía người bấm. Nó vẫn ở `/org`. */}
       <MemberActions locale={locale} member={member} role={role} />
+
+      {/* O12 — 2 khối gán phạm vi. Tự ẩn khi tổ chức chưa có công trình nào (REQ-6). */}
+      <MemberScopeControls
+        member={member}
+        viewerRole={role}
+        workplaces={orgWorkplaces}
+        memberWorkplaceIds={ownWorkplaces.workplace_ids}
+        managerScopeIds={managerScope.workplace_ids}
+      />
 
       <MemberPeriodWork
         locale={locale}

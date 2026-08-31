@@ -347,6 +347,27 @@ export function assignableRoles(): OrgRole[] {
 }
 
 /**
+ * Người xem này có đang bị **giới hạn phạm vi** không? — O12
+ * (`../../../specs/org_teams/` REQ-5, REQ-6.1).
+ *
+ * 🔴 **Vắng phạm vi ⇒ TOÀN TỔ CHỨC, không phải rỗng.** `hasLimitedScope('MANAGER', [])`
+ * phải là `false`. Hiểu ngược thì web **ẩn sạch giao diện** của gần như mọi Quản lý
+ * đang chạy — vì đại đa số chưa được gán phạm vi bao giờ.
+ *
+ * 📌 Backend chống đúng lỗi này bằng **kiểu** (`MemberScope` có nhãn `kind`). Web nhận
+ * một mảng JSON nên không có kiểu tương đương — ở đây **test là lớp chống duy nhất**.
+ *
+ * ⛔ Đây là **bộ lọc**, không phải vai trò thứ 5. Không thêm gì vào `OrgRole`.
+ *
+ * ⚠️ Chỉ để **bố cục** (ẩn dòng chắc chắn 404, chọn câu copy cho `ORG_006`). Backend
+ * mới là nơi chặn — sai ở đây làm xấu giao diện, không làm lộ dữ liệu.
+ */
+export function hasLimitedScope(role: OrgRole, scopeWorkplaceIds: readonly string[]): boolean {
+  if (role !== 'MANAGER') return false
+  return scopeWorkplaceIds.length > 0
+}
+
+/**
  * Ai **nhận được quyền Chủ tổ chức** — O29 REQ-2.1/3.1 (`../../../specs/org_lifecycle/`).
  *
  * Gương của `assert_can_become_owner` + `count_eligible_successors` phía backend: phải là

@@ -86,7 +86,10 @@
         "ORG_036": "The ownership transfer offer has expired — send a new one if you still need it.",
         "ORG_037": "This organization has been deleted.",
         "ORG_040": "We couldn't tell which company you're working in. Reload the page; if it persists, sign out and sign back in.",
-        "ORG_041": "You're no longer a member of the selected company. Open the Account menu and pick another company."
+        "ORG_041": "You're no longer a member of the selected company. Open the Account menu and pick another company.",
+        "ORG_038": "Owners and accountants always see everything — they do not need a scope.",
+        "ORG_039": "One of the workplaces does not belong to this organization. Reload and pick again.",
+        "ORG_006_SCOPED": "This person is not at a workplace you are responsible for."
     },
     "auth": {
         "shared": {
@@ -1734,7 +1737,27 @@
             "offerRevoke": "Revoke offer"
         },
         "staleSelectionTitle": "Can't show this company",
-        "staleSelectionBody": "Open the Account menu at the top right and pick the company you want to see. The one currently selected is no longer yours."
+        "staleSelectionBody": "Open the Account menu at the top right and pick the company you want to see. The one currently selected is no longer yours.",
+        "scope": {
+            "memberWorkplacesTitle": "Workplaces",
+            "memberWorkplacesHint": "Which workplaces this person works at. Managers responsible for those workplaces will see them.",
+            "managerScopeTitle": "Responsible for",
+            "managerScopeHint": "This manager only sees people at the selected workplaces. Selecting none means they see the whole organization.",
+            "save": "Save",
+            "saved": "Saved.",
+            "noWorkplaces": "This organization has no workplaces yet.",
+            "ownerOnly": "Only the owner can set this.",
+            "confirmClearTitle": "Remove the last workplace?",
+            "confirmClearBody": "Clearing every workplace gives {name} access to the WHOLE organization, not an empty one. Continue?",
+            "confirmClearYes": "Clear anyway",
+            "cancel": "Cancel",
+            "warnNoOwnWorkplace": "{name} is not assigned to any workplace, so they will not be able to record their own attendance. If {name} also works at a site, assign them under \"Workplaces\" above.",
+            "filterLabel": "Workplace",
+            "filterAll": "All within scope",
+            "filterUnassigned": "No workplace",
+            "emptyAssigned": "Nobody is assigned to a workplace yet. Open someone’s profile and set their workplaces.",
+            "columnWorkplaces": "Workplaces"
+        }
     },
     "orgCatalog": {
         "workTypeTitle": "Organization work types",

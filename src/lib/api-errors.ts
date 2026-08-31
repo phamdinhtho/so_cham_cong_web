@@ -201,6 +201,17 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
    *   công ty đó, hoặc cookie chỉ sang công ty người khác). Copy phải chỉ ra
    *   việc cần làm: chọn lại công ty trong menu Tài khoản.
    */
+  /*
+   * 🆕 O12 — phạm vi nhân sự (`specs/org_teams/`). Hai mã **không** cùng loại:
+   * - `ORG_038` là lỗi người dùng gặp thật (gán phạm vi cho Chủ/Kế toán). Copy phải
+   *   nói **vì sao** — hai vai đó luôn xem được toàn bộ — chứ không chỉ "không hợp lệ".
+   * - `ORG_039` gần như chỉ xảy ra do lỗi lập trình (client gửi công trình của tổ
+   *   chức khác); copy generic là đủ.
+   *
+   * 🔴 `ORG_006` (đã có) là chỗ dễ làm hỏng REQ-3.1 nhất — xem `orgMemberNotFoundKey`.
+   */
+  'ORG_038', // gán phạm vi cho vai không phải Quản lý
+  'ORG_039', // công trình không thuộc tổ chức này
   'ORG_040', // ngữ cảnh công ty không hợp lệ
   'ORG_041', // không phải thành viên công ty đang chọn
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
@@ -275,4 +286,19 @@ export function errorMessageKeyForCode(code: string | null | undefined): string 
  */
 export function apiErrorMessageKey(error: unknown): string {
   return errorMessageKeyForCode(apiErrorCode(error))
+}
+
+/**
+ * Key copy cho **404 `ORG_006`** — O12 REQ-3.1, và đây là chỗ web dễ làm hỏng nhất.
+ *
+ * 🔴 Backend **cố ý** trả 404 `ORG_006` ("không tìm thấy nhân sự") thay vì 403, để
+ * **không tiết lộ** rằng nhân sự đó tồn tại nhưng ngoài phạm vi. Nếu web hiện thẳng câu
+ * *"không thuộc công trình bạn phụ trách"* cho mọi người xem, nó **nói lại đúng cái điều
+ * backend vừa giấu** — người xem toàn tổ chức sẽ suy ra được là có người ở đó.
+ *
+ * Giải: câu đó chỉ hiện khi người xem **đang bị giới hạn phạm vi** (`hasLimitedScope`).
+ * Lúc đó chính họ đã biết mình bị giới hạn, nên câu này không tiết lộ gì thêm.
+ */
+export function orgMemberNotFoundKey(viewerHasLimitedScope: boolean): string {
+  return viewerHasLimitedScope ? 'ORG_006_SCOPED' : 'ORG_006'
 }

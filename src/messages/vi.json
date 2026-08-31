@@ -86,7 +86,10 @@
         "ORG_036": "Lời đề nghị chuyển quyền đã hết hạn — gửi một lời đề nghị mới nếu vẫn cần.",
         "ORG_037": "Tổ chức này đã bị xóa.",
         "ORG_040": "Không xác định được công ty đang làm việc. Tải lại trang, nếu vẫn vậy thì đăng xuất rồi đăng nhập lại.",
-        "ORG_041": "Bạn không còn là thành viên của công ty đang chọn. Mở menu Tài khoản và chọn lại công ty."
+        "ORG_041": "Bạn không còn là thành viên của công ty đang chọn. Mở menu Tài khoản và chọn lại công ty.",
+        "ORG_038": "Chủ tổ chức và Kế toán luôn xem được toàn bộ, không cần gán phạm vi phụ trách.",
+        "ORG_039": "Có công trình không thuộc tổ chức này. Tải lại trang rồi chọn lại.",
+        "ORG_006_SCOPED": "Nhân sự này không thuộc công trình bạn phụ trách."
     },
     "auth": {
         "shared": {
@@ -1734,7 +1737,27 @@
             "offerRevoke": "Thu hồi lời đề nghị"
         },
         "staleSelectionTitle": "Chưa xem được công ty này",
-        "staleSelectionBody": "Mở menu Tài khoản ở góc trên bên phải, rồi chọn công ty bạn muốn xem. Công ty đang chọn không còn là của bạn."
+        "staleSelectionBody": "Mở menu Tài khoản ở góc trên bên phải, rồi chọn công ty bạn muốn xem. Công ty đang chọn không còn là của bạn.",
+        "scope": {
+            "memberWorkplacesTitle": "Công trình làm việc",
+            "memberWorkplacesHint": "Nhân sự này làm ở những công trình nào. Quản lý phụ trách công trình đó sẽ thấy họ.",
+            "managerScopeTitle": "Phạm vi phụ trách",
+            "managerScopeHint": "Quản lý này chỉ thấy nhân sự của những công trình được chọn. Không chọn gì nghĩa là thấy toàn bộ tổ chức.",
+            "save": "Lưu",
+            "saved": "Đã lưu.",
+            "noWorkplaces": "Tổ chức chưa có công trình nào.",
+            "ownerOnly": "Chỉ Chủ tổ chức đặt được mục này.",
+            "confirmClearTitle": "Bỏ công trình cuối cùng?",
+            "confirmClearBody": "Bỏ hết công trình sẽ cho {name} quyền trên TOÀN BỘ tổ chức, không phải quyền rỗng. Tiếp tục?",
+            "confirmClearYes": "Vẫn bỏ hết",
+            "cancel": "Huỷ",
+            "warnNoOwnWorkplace": "{name} chưa được gán vào công trình nào, nên sẽ không tự chấm công được. Nếu {name} cũng làm việc tại công trình, hãy gán ở khối \"Công trình làm việc\" ngay trên.",
+            "filterLabel": "Công trình",
+            "filterAll": "Tất cả trong phạm vi",
+            "filterUnassigned": "Chưa gán công trình",
+            "emptyAssigned": "Chưa có nhân sự nào được gán vào công trình. Mở hồ sơ một người và đặt \"Công trình làm việc\".",
+            "columnWorkplaces": "Công trình"
+        }
     },
     "orgCatalog": {
         "workTypeTitle": "Loại công của tổ chức",
