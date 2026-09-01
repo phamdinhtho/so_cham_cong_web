@@ -93,6 +93,25 @@ export async function generateMetadata({
     keywords: t('metaKeywords').split('|'),
     robots: { index: true, follow: true },
     /**
+     * PWA — cho phép cài bản web lên màn hình chính (`src/app/manifest.ts`).
+     *
+     * 🔴 `appleWebApp` là NỬA THỨ HAI, không phải trang trí: Safari iOS **không
+     * đọc manifest** để bật chế độ toàn màn hình, nó chỉ đọc mấy thẻ
+     * `apple-mobile-web-app-*` mà khối này sinh ra. Mà iOS chính là nền tảng
+     * duy nhất chưa có app thật (chốt 2026-09-01), tức nếu chỉ khai manifest thì
+     * người cần nhất lại là người không được gì.
+     *
+     * `statusBarStyle: 'default'` cố ý: `black-translucent` đẩy nội dung lên
+     * dưới thanh trạng thái, cần padding riêng — chưa làm thì đừng bật.
+     * Icon: `src/app/apple-icon.png` (Next tự gắn `<link rel="apple-touch-icon">`).
+     */
+    manifest: '/manifest.webmanifest',
+    appleWebApp: {
+      capable: true,
+      title: common('brand'),
+      statusBarStyle: 'default',
+    },
+    /**
      * Không khai `alternates`/`openGraph` ở đây: cả hai là **của từng trang**, và
      * metadata của Next merge NÔNG nên khai ở layout sẽ áp canonical của trang
      * chủ cho mọi trang con. Từng trang gọi `publicPageMetadata()`
@@ -221,6 +240,18 @@ export default async function LocaleLayout({
             `display=block` cố ý: font này render icon bằng ligature từ TÊN
             icon, nên nếu để `swap` thì trong lúc font đang tải người dùng thấy
             chữ thô "check_circle". `block` giữ chỗ trống rồi mới hiện. */}
+        {/*
+          Next 16 chỉ phát `<meta name="mobile-web-app-capable">` (tên chuẩn
+          mới) cho `metadata.appleWebApp.capable` — đã kiểm bằng curl trên bản
+          build thật. Safari trước iOS 15.4 KHÔNG đọc tên đó, nó chỉ hiểu bản có
+          tiền tố `apple-`, và thiếu nó thì icon trên màn hình chính mở ra kèm
+          thanh địa chỉ Safari thay vì toàn màn hình.
+
+          Đây đúng là nền tảng ta đang phục vụ (chưa có app iOS), nên khai tay
+          thêm 1 thẻ rẻ hơn nhiều so với việc mất chế độ app trên máy cũ.
+          ⚠️ Đừng xoá vì "Next đã lo rồi" — nó lo cái tên KHÁC.
+        */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/google-font-display, @next/next/no-page-custom-font --

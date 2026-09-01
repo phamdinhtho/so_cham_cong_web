@@ -490,8 +490,10 @@
       "appSmall": "SẮP RA MẮT TRÊN",
       "appName": "App Store",
       "web": "Dùng ngay trên web",
-      "note": "Bản Android đang ở giai đoạn thử nghiệm. Bản iOS chưa có, sẽ thông báo khi phát hành.",
-      "appStoreSoon": "Bản iOS chưa phát hành. Chúng tôi sẽ thông báo khi có.",
+      "iosTitle": "Dùng iPhone hoặc iPad?",
+      "iosSteps": "Bản web chạy đủ mọi chức năng ngay trong Safari — không cần cài gì. Muốn có icon như một ứng dụng: mở trang này trong Safari, chạm nút Chia sẻ, chọn “Thêm vào MH chính”.",
+      "note": "Bản Android đang ở giai đoạn thử nghiệm. Bản iOS chưa có — trong lúc chờ, bản web dùng được đầy đủ trên mọi máy.",
+      "appStoreSoon": "Bản iOS chưa phát hành — dùng bản web trên trình duyệt, đủ mọi chức năng.",
       "eyebrow": "Tải ứng dụng"
     },
     "phone": {

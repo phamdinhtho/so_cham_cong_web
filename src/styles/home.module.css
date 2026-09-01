@@ -1448,3 +1448,30 @@ html:global(.motion-ready) .preview {
     translate: none;
   }
 }
+
+/* ── Lối vào bản web cho người dùng iOS (2026-09-01) ──────────────────────────
+   Chưa có bản iOS, nên bản web LÀ sản phẩm của họ — khối này nói điều đó và chỉ
+   cách cài lên màn hình chính (Safari không có nút "Cài đặt" như Chrome, người
+   dùng phải tự vào menu Chia sẻ nên bắt buộc phải viết ra). Dùng nền `--surface-2`
+   thay vì viền để nó đọc như một mẹo, không phải một cảnh báo. */
+.iosHint {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  max-width: 46ch;
+}
+
+.iosHintTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.iosHintSteps {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}

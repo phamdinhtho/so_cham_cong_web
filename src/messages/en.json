@@ -490,8 +490,10 @@
       "appSmall": "COMING SOON TO",
       "appName": "App Store",
       "web": "Use it on the web",
-      "note": "The Android build is in testing. There is no iOS build yet — we will announce it when there is.",
-      "appStoreSoon": "The iOS build is not released yet. We will announce it when it is.",
+      "iosTitle": "On an iPhone or iPad?",
+      "iosSteps": "The web version runs every feature right in Safari — nothing to install. To get an app-like icon: open this page in Safari, tap Share, then “Add to Home Screen”.",
+      "note": "The Android build is in testing. There is no iOS build yet — in the meantime the web version works fully on any device.",
+      "appStoreSoon": "No iOS build yet — use the web version in your browser, every feature is there.",
       "eyebrow": "Get the app"
     },
     "phone": {
