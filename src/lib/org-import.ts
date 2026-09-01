@@ -1,7 +1,7 @@
 /**
  * Phân tích danh sách nhân sự **dán nhiều dòng** — epic **O15**.
  *
- * Lý do O15 tồn tại (xem `docs/business_specs/organization_mode.spec.md`): O1 chỉ
+ * Lý do O15 tồn tại (xem `docs/business_specs/organization/O15_nhap-nhan-su-hang-loat.md`): O1 chỉ
  * thêm được **từng người**, trong khi chính O1 cho chọn quy mô *"trên 50 người"*.
  * Nhập tay 50 người trong buổi đầu là rào cản adoption chí tử — đó đúng là lúc
  * người dùng **chưa thấy giá trị gì** mà đã phải bỏ 30–40 phút. Và danh sách thì

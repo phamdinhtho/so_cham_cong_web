@@ -293,6 +293,8 @@ export function resolveUnitRate(
 }
 
 /** Số ngày của kỳ, **tính cả 2 đầu** — khớp `DateSpan.days` bên app. */
+// ⚠️ BẢN THỨ HAI ở backend: `payroll_net.ts#days_in_span` (xem ghi chú ở
+// `allowanceDailyRate` phía trên) — sửa thì sửa cả hai bên.
 export function spanDays(span: DateSpan): number {
   const [ys, ms, ds] = span.start.split('-').map(Number)
   const [ye, me, de] = span.end.split('-').map(Number)
@@ -313,6 +315,9 @@ export function spanDays(span: DateSpan): number {
  * (`hour` × 8 giờ của một ngày công chuẩn, `week` ÷ 7, `month` ÷ 30). Sửa bên nào
  * thì phải sửa cả bên kia, nếu không cùng một tài khoản sẽ ra 2 con số thu nhập.
  */
+// ⚠️ BẢN THỨ HAI ở backend: `so_cham_cong_backend/src/modules/attendance/`
+// `payroll_settlement/payroll_net.ts` (org_payroll_settlement T2, 2026-09-01) —
+// sửa hàm này thì sửa cả bên đó + bảng ca test ở CẢ HAI bên trong cùng một lượt.
 export function allowanceDailyRate(allowance: Pick<Allowance, 'amount' | 'frequency'>): number {
   const amount = Number(allowance.amount)
   if (!Number.isFinite(amount)) return 0
@@ -370,6 +375,9 @@ export function allowanceDailyRate(allowance: Pick<Allowance, 'amount' | 'freque
  * có field đó, nên TS báo *"has no properties in common"*. Đó là **bằng chứng** loại phụ
  * cấp thứ hai có thật, không phải một ca giả định.
  */
+// ⚠️ BẢN THỨ HAI ở backend: `so_cham_cong_backend/src/modules/attendance/`
+// `payroll_settlement/payroll_net.ts` (org_payroll_settlement T2, 2026-09-01) —
+// sửa hàm này thì sửa cả bên đó + bảng ca test ở CẢ HAI bên trong cùng một lượt.
 export function allowancesForMember<T extends object>(
   allowances: readonly T[],
   memberId: string,
@@ -438,6 +446,9 @@ export function workUnitsFor(
  * chính là *"thợ đang nợ lại chủ"* — thông tin quan trọng nhất của kỳ đó. Đừng
  * `Math.max(0, …)`.
  */
+// ⚠️ BẢN THỨ HAI ở backend: `so_cham_cong_backend/src/modules/attendance/`
+// `payroll_settlement/payroll_net.ts` (org_payroll_settlement T2, 2026-09-01) —
+// sửa hàm này thì sửa cả bên đó + bảng ca test ở CẢ HAI bên trong cùng một lượt.
 export function netIncomeFrom(input: {
   /** Thu nhập từ **bản ghi công**, CHƯA gồm phụ cấp. */
   entriesIncome: number

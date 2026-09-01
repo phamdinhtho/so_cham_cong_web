@@ -43,6 +43,24 @@ export async function requireSession<T>(locale: string, work: () => Promise<T>):
        */
       redirect({ href: '/login', locale })
     }
+    /*
+     * `ORG_037` = tổ chức đã hết ân hạn 30 ngày và bị xóa thật (O29 REQ-1.6) —
+     * một TRẠNG THÁI mới, không phải sự cố. Người dùng cần về màn onboarding tổ
+     * chức (`/org` với membership `null` render `OrgOnboarding`), không phải một
+     * trang lỗi đỏ trên đống dữ liệu không còn đọc được.
+     *
+     * Đặt ở đây thay vì `(app)/layout.tsx` như tasks.md kê — cùng lý do file này
+     * tồn tại: page render SONG SONG với layout, lỗi từ `apiFetch` của page
+     * không đi qua layout. Mọi page `(app)` đều đã bọc lời gọi trong
+     * `requireSession`, nên đây mới là chốt chặn thật.
+     *
+     * Không lo lặp vô hạn: trên `/org`, `GET /organizations/me` trả `data: null`
+     * (ngoại lệ cố ý của T5 api) chứ không 403, nên không có gì ném `ORG_037`
+     * trước khi `OrgOnboarding` kịp render.
+     */
+    if (error instanceof ApiError && error.code === 'ORG_037') {
+      redirect({ href: '/org', locale })
+    }
     // Mọi lỗi khác (backend chết, 500, body sai shape) ném tiếp: chúng KHÔNG phải
     // "hết đăng nhập", và đẩy người dùng ra trang login sẽ che mất lỗi thật.
     throw error

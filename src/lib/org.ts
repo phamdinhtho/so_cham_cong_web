@@ -55,18 +55,6 @@ export interface Organization {
   /** O24 — tổ chức đang có mã kiosk hoạt động. `?` vì deploy (backend cũ chưa có). */
   kiosk_enabled?: boolean
   /**
-   * O29 REQ-1.4 — tổ chức đang trong **ân hạn 30 ngày** chờ xóa; `yyyy-MM-dd`.
-   *
-   * `null`/vắng = không có yêu cầu xóa nào. `?` vì **deploy**, cùng lý do
-   * `approval_mode` dưới đây: backend đang chạy có thể là bản chưa có T5.
-   *
-   * 🔴 **Field này ở TOP-LEVEL của `organization`, không nằm trong một object con** — đó
-   * là điểm sửa contract duy nhất của O29 (`design.api.md` Changelog 2026-08-08). Nó ở
-   * đây để dải cảnh báo REQ-1.4 hiện trên **mọi** bề mặt tổ chức mà **không** thêm một
-   * request nào: `(app)/layout.tsx` đã gọi `GET /organizations/me`.
-   */
-  deletion_scheduled_at?: string | null
-  /**
    * Nguồn sự thật mới của luật duyệt. `?` vì DEPLOY — cùng lý do
    * `pay_period_end_day` ngay dưới: backend **đang chạy** production có thể là
    * bản chưa có field này. Vắng → `effectiveApprovalMode()` suy từ
@@ -153,6 +141,78 @@ export interface OrgMembership {
    * phát hiện, không phải bug: không có gì chạy sai, chỉ thiếu dữ liệu để làm đúng.
    */
   member_id: string | null
+  /**
+   * O29 REQ-1.4 — tổ chức đang trong **ân hạn 30 ngày** chờ xóa (ISO datetime).
+   * `null`/vắng = không có yêu cầu xóa nào. `?` vì **deploy** (backend cũ chưa có T5).
+   *
+   * 🔴 **Ở TOP-LEVEL của membership, KHÔNG nằm trong `organization`** — khớp
+   * `to_response` của backend và `OrganizationMembership` bên mobile. Bản đầu (T26)
+   * đặt nhầm vào `Organization` nên banner REQ-1.4 đọc ra `undefined` **mãi mãi** —
+   * hỏng im lặng, chỉ smoke T13 (2026-08-13) mới lộ ra.
+   */
+  deletion_scheduled_at?: string | null
+  /**
+   * rbac_tenant REQ-3.1 — quyền scope **công ty** của chính người đang gọi,
+   * server suy từ (vai × cấu hình tổ chức). `?` vì deploy: backend đang chạy
+   * có thể chưa có field này.
+   *
+   * 🔴 Đọc qua `hasPerm()`, đừng `.includes()` thẳng — vắng field phải ra
+   * `false`, không phải nổ.
+   */
+  permissions?: string[]
+}
+
+/**
+ * 1 phần tử của `GET /organizations/memberships` — rbac_tenant REQ-4.1.
+ *
+ * Gọn hơn `OrgMembership`: chỉ đủ để vẽ bộ chọn công ty (id, tên, vai). Cố ý
+ * KHÔNG tái dùng `OrgMembership` — endpoint này trả `organization` rút gọn
+ * (không `require_approval`, không `pay_period_end_day`…), khai kiểu đầy đủ
+ * ở đây là hứa những field server không gửi.
+ */
+export interface OrgMembershipSummary {
+  organization: Pick<Organization, 'id' | 'name' | 'size'>
+  role: OrgRole
+  permissions: string[]
+  joined_at: string | null
+  created_at: string
+}
+
+/**
+ * Người đang gọi có quyền này trong công ty đang chọn? — rbac_tenant REQ-3.1.
+ *
+ * ⚠️ Đây là **phản chiếu**, không phải lớp chặn: backend là nguồn sự thật duy
+ * nhất và vẫn chốt ở mọi endpoint. Ẩn nút bằng hàm này thì **vẫn phải** có
+ * copy lỗi cho đường người dùng gọi thẳng.
+ *
+ * Vắng `permissions` (backend cũ) ⇒ `false`: ẩn nút một cách vô hại, thay vì
+ * mở nút rồi để backend trả 403.
+ *
+ * 📌 Code MỚI dùng hàm này. 8 helper vai trò cũ trong file này giữ nguyên —
+ * chuyển 42 file sang `hasPerm` là vòng dọn riêng (design.web.md § Phạm vi v1).
+ */
+export function hasPerm(
+  membership: Pick<OrgMembership, 'permissions'> | null | undefined,
+  code: string,
+): boolean {
+  return membership?.permissions?.includes(code) ?? false
+}
+
+/**
+ * Lời đề nghị chuyển quyền Owner đang chờ — O29 REQ-6, `GET /organizations/owner-transfer`.
+ *
+ * Endpoint chỉ trả lời đề nghị CHƯA có kết cục, nên `status` ở web thực tế chỉ gặp
+ * `pending` hoặc `expired` (quá hạn mà cron theo giờ chưa kịp đánh dấu). Các giá trị
+ * còn lại có mặt cho đủ contract của backend.
+ */
+export interface OwnerTransferOffer {
+  id: string
+  to_member_id: string
+  to_display_name: string
+  from_display_name: string
+  /** ISO datetime. */
+  expires_at: string
+  status: 'pending' | 'accepted' | 'rejected' | 'revoked' | 'expired'
 }
 
 export interface PendingInvite {
@@ -190,6 +250,17 @@ export interface OrgMember {
    */
   joined_at?: string | null
   left_at?: string | null
+  /**
+   * O12 REQ-7 — công trình nhân sự này làm việc
+   * (`../../../specs/org_teams/` design.api.md Changelog 2026-08-31).
+   *
+   * `?` vì **deploy**: backend đang chạy có thể chưa có. Vắng ⇒ đối xử như `[]`, và
+   * `/org` tự ẩn bộ lọc + cột (REQ-6 — chưa có công trình thì giống hệt hôm nay).
+   *
+   * ⚠️ Chỉ `GET /organizations/members` trả field này; các đường tạo/sửa một người
+   * trả `[]`. Đừng đọc nó từ payload của `updateMemberRole`.
+   */
+  workplaces?: { id: string; name: string }[]
   /**
    * Mô hình lương — O17 (`../../../specs/org_monthly_salary/`).
    *
@@ -284,6 +355,27 @@ export const isOwner = (role: OrgRole) => role === 'OWNER'
  */
 export function assignableRoles(): OrgRole[] {
   return ['MEMBER', 'MANAGER', 'ACCOUNTANT']
+}
+
+/**
+ * Người xem này có đang bị **giới hạn phạm vi** không? — O12
+ * (`../../../specs/org_teams/` REQ-5, REQ-6.1).
+ *
+ * 🔴 **Vắng phạm vi ⇒ TOÀN TỔ CHỨC, không phải rỗng.** `hasLimitedScope('MANAGER', [])`
+ * phải là `false`. Hiểu ngược thì web **ẩn sạch giao diện** của gần như mọi Quản lý
+ * đang chạy — vì đại đa số chưa được gán phạm vi bao giờ.
+ *
+ * 📌 Backend chống đúng lỗi này bằng **kiểu** (`MemberScope` có nhãn `kind`). Web nhận
+ * một mảng JSON nên không có kiểu tương đương — ở đây **test là lớp chống duy nhất**.
+ *
+ * ⛔ Đây là **bộ lọc**, không phải vai trò thứ 5. Không thêm gì vào `OrgRole`.
+ *
+ * ⚠️ Chỉ để **bố cục** (ẩn dòng chắc chắn 404, chọn câu copy cho `ORG_006`). Backend
+ * mới là nơi chặn — sai ở đây làm xấu giao diện, không làm lộ dữ liệu.
+ */
+export function hasLimitedScope(role: OrgRole, scopeWorkplaceIds: readonly string[]): boolean {
+  if (role !== 'MANAGER') return false
+  return scopeWorkplaceIds.length > 0
 }
 
 /**

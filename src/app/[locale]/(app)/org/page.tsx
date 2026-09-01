@@ -3,9 +3,12 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { OrgOnboarding } from '@/components/OrgOnboarding'
 import { OrgPanel } from '@/components/OrgPanel'
 import { OrgKioskPanel } from '@/components/OrgKioskPanel'
+import { Link } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
+import { ApiError } from '@/lib/api-types'
 import { requireSession } from '@/lib/require-session'
-import type { OrgMember, OrgMembership } from '@/lib/org'
+import { canManageMoney, type OrgMember, type OrgMembership, type OwnerTransferOffer } from '@/lib/org'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { todayLocalIso } from '@/lib/stats'
 
 export async function generateMetadata({
@@ -38,6 +41,7 @@ export async function generateMetadata({
 export default async function OrgPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   setRequestLocale(locale)
+  const tPayroll = await getTranslations({ locale, namespace: 'payroll' })
 
   /*
    * `data: null` là câu trả lời BÌNH THƯỜNG của `GET /organizations/me`, không
@@ -56,9 +60,41 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
    * Nên KHÔNG gọi có điều kiện theo vai trò ở đây: làm vậy là dựng một tầng phân
    * quyền thứ hai ở web, và nó sẽ lệch với tầng thật.
    */
-  const members = await requireSession(locale, () =>
-    apiFetch<OrgMember[]>('/organizations/members'),
+  const [members, orgWorkplaces] = await requireSession(locale, () =>
+    Promise.all([
+      apiFetch<OrgMember[]>('/organizations/members'),
+      /*
+       * O12 REQ-6/REQ-7 — danh sách công trình của **tổ chức**, để quyết định có
+       * render bộ lọc + cột "Công trình" hay không.
+       *
+       * 🔴 Điều kiện đọc từ **tổ chức**, KHÔNG từ việc người xem có phạm vi hay
+       * không: một Chủ chưa gán ai vẫn cần thấy tổ chức mình chưa có công trình nào.
+       *
+       * Lỗi ⇒ `[]` ⇒ màn giống hệt hôm nay. Một tiện ích hỏng không được làm vỡ
+       * trang quản lý nhân sự.
+       */
+      apiFetch<OrgWorkplace[]>('/workplaces?scope=org').catch(() => [] as OrgWorkplace[]),
+    ]),
   )
+
+  /*
+   * O29 REQ-6 — lời đề nghị chuyển quyền đang chờ (`data: null` nếu không có).
+   * Đọc = `apiFetch` thẳng trong Server Component theo quy ước của repo; dải
+   * hiển thị + accept/reject/revoke nằm trong `OrgPanel`.
+   *
+   * ⚠️ Backend đang chạy có thể CHƯA deploy T4 (O29) ⇒ route này 404 thô — khi đó
+   * dải lời đề nghị vắng mặt, cả trang không được vỡ theo (đúng bảng "backend
+   * chưa deploy" trong CLAUDE.md). Chỉ nuốt đúng 404; redirect của
+   * `requireSession` không phải `ApiError` nên vẫn thoát ra ngoài.
+   */
+  let transferOffer: OwnerTransferOffer | null = null
+  try {
+    transferOffer = await requireSession(locale, () =>
+      apiFetch<OwnerTransferOffer | null>('/organizations/owner-transfer'),
+    )
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 404)) throw err
+  }
 
   return (
     <>
@@ -67,6 +103,10 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
       organization={membership.organization}
       role={membership.role}
       members={members}
+      orgWorkplaces={orgWorkplaces}
+      transferOffer={transferOffer}
+      deletionScheduledAt={membership.deletion_scheduled_at ?? null}
+      myMemberId={membership.member_id}
       /*
        * Tính ở **server** để server và client nhất trí (tránh lệch khi hydrate), và
        * để dùng đúng một hàm với 5 trang `(app)` còn lại.
@@ -84,6 +124,14 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
         Section độc lập dưới OrgPanel thay vì prop thứ N vào một component đã lớn. */}
     {membership.role === 'OWNER' && (
       <OrgKioskPanel enabled={membership.organization.kiosk_enabled === true} />
+    )}
+    {/* O9 phần sau — lối vào màn Trả lương. KHÔNG ở APP_NAV toàn cục (nav
+        không có cơ chế lọc vai; mục luôn-lỗi với Quản lý/Nhân sự tệ hơn không
+        có) — đặt ở hub /org, chỉ vai thấy-tiền; server vẫn là nơi chặn thật. */}
+    {canManageMoney(membership.role) && (
+      <p style={{ marginTop: 16 }}>
+        <Link href="/payroll">{tPayroll('orgHubCta')} →</Link>
+      </p>
     )}
     </>
   )

@@ -128,6 +128,24 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
    */
   'ORG_012', // đang có ca mở — tan ca trước đã
   'ORG_013', // mốc vào ngoài khung giờ + policy chặn
+  /*
+   * O9 phần sau — chốt trả lương (specs/org_payroll_settlement/, 2026-09-01).
+   * ORG_042 = 409 đã đánh dấu rồi (xung đột TRẠNG THÁI, cùng loại ORG_011);
+   * ORG_043 = 404 dấu không còn; ORG_044 = 400 không tính được thực nhận —
+   * copy phải chỉ HÀNH ĐỘNG TIẾP THEO (sửa dữ liệu công), không nói mã lỗi.
+   */
+  'ORG_042', // đã đánh dấu trả trong kỳ
+  'ORG_043', // dấu đã trả không còn (vừa bị bỏ ở nơi khác)
+  'ORG_044', // không tính được thực nhận — sửa dữ liệu công trước
+  /*
+   * O7 mở rộng — đổi ca (specs/org_shift_swap/, 2026-09-01). Copy nghiệp vụ,
+   * không nói "swap/claim": ORG_045 = 409 partial unique (ca đang có người
+   * nhường); ORG_046 = 400 đề nghị vừa đổi trạng thái (bấm chậm hơn người
+   * khác — bảo xem lại danh sách); ORG_047 = 400 ngày của ca đã qua.
+   */
+  'ORG_045', // ca này đang có người nhường rồi
+  'ORG_046', // đề nghị vừa đổi trạng thái — tải lại danh sách
+  'ORG_047', // ngày của ca đã qua
   'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
   'ORG_015', // không có ca đang mở
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.
@@ -165,6 +183,55 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_027', // khoảng ngày trùng một đơn nghỉ khác
   'ORG_028', // vượt quỹ phép năm (details.remaining)
   'ORG_029', // duyệt/từ chối một đơn đã xử lý
+  /*
+   * 🆕 O29 — vòng đời tổ chức (`specs/org_lifecycle/` T29). Phân loại theo đúng
+   * bảng của `design.web.md`:
+   * - `ORG_030` là lỗi người dùng GÕ — `OrgPanel` hiện nó **tại chỗ dưới ô nhập**
+   *   (khuôn `ContactForm`/`OrgClockCard`); copy ở đây là đường lùi.
+   * - `ORG_031/032/034/035/036` là xung đột trạng thái (409/404) — máy khác vừa
+   *   xử lý trước; copy phải nói việc cần làm tiếp (xem banner / tải lại).
+   * - `ORG_033` là 403 nhưng câu phải nêu **2 lối ra** (chuyển quyền / xóa tổ
+   *   chức) — cùng luật REQ-2.1, không phải một câu "không được" trần.
+   */
+  'ORG_030', // tên tổ chức gõ lại không khớp
+  'ORG_031', // đã có yêu cầu xóa đang chờ
+  'ORG_032', // huỷ khi không có yêu cầu xóa nào
+  'ORG_033', // Owner không rời được tổ chức
+  'ORG_034', // đã có lời đề nghị chuyển quyền đang chờ
+  'ORG_035', // chấp nhận/từ chối/thu hồi khi không có lời đề nghị
+  'ORG_036', // lời đề nghị chuyển quyền quá 7 ngày
+  /*
+   * 🔴 `ORG_037` (tổ chức đã hết ân hạn, bị xóa thật) KHÔNG phải lỗi — nó là một
+   * trạng thái mới. Đường xử lý CHÍNH là `requireSession` bắt nó và `redirect()`
+   * về `/org` (`OrgOnboarding`) — T30. Copy ở đây chỉ là đường lùi cho Server
+   * Action trả `errorCode` về client (không redirect được từ `ActionResult`).
+   */
+  'ORG_037', // tổ chức đã bị xóa (hết ân hạn 30 ngày)
+  /*
+   * 🆕 rbac_tenant — một tài khoản thuộc nhiều công ty (`specs/rbac_tenant/` T16).
+   * Cả hai đều nói về **ngữ cảnh công ty** của request, không phải về vai trò:
+   * - `ORG_040` (400): header `X-Organization-Id` sai định dạng. 🔴 Nghĩa đã
+   *   HẸP LẠI khi implement backend — KHÔNG còn là "bạn thuộc nhiều công ty, hãy
+   *   chọn": trường hợp đó backend tự chọn công ty tạo sớm nhất, không báo lỗi
+   *   nữa (design.api.md § Changelog 2026-08-13). Copy phải nói "ngữ cảnh không
+   *   hợp lệ", đừng bảo người dùng đi chọn công ty — họ sẽ chọn và vẫn hỏng.
+   * - `ORG_041` (403): công ty đang chọn không còn là của mình (vừa bị gỡ khỏi
+   *   công ty đó, hoặc cookie chỉ sang công ty người khác). Copy phải chỉ ra
+   *   việc cần làm: chọn lại công ty trong menu Tài khoản.
+   */
+  /*
+   * 🆕 O12 — phạm vi nhân sự (`specs/org_teams/`). Hai mã **không** cùng loại:
+   * - `ORG_038` là lỗi người dùng gặp thật (gán phạm vi cho Chủ/Kế toán). Copy phải
+   *   nói **vì sao** — hai vai đó luôn xem được toàn bộ — chứ không chỉ "không hợp lệ".
+   * - `ORG_039` gần như chỉ xảy ra do lỗi lập trình (client gửi công trình của tổ
+   *   chức khác); copy generic là đủ.
+   *
+   * 🔴 `ORG_006` (đã có) là chỗ dễ làm hỏng REQ-3.1 nhất — xem `orgMemberNotFoundKey`.
+   */
+  'ORG_038', // gán phạm vi cho vai không phải Quản lý
+  'ORG_039', // công trình không thuộc tổ chức này
+  'ORG_040', // ngữ cảnh công ty không hợp lệ
+  'ORG_041', // không phải thành viên công ty đang chọn
   // O2 là feature ĐẦU TIÊN web chạm nhóm WORKPLACE_* — trước đó cả nhóm bị xếp là
   // "web chưa gọi tới". Hai mã này là hai tình huống ĐUA GHI thật giữa 2 Owner sửa
   // cùng một ô của ma trận đơn giá; không đăng ký thì người dùng thấy "lỗi không rõ".
@@ -237,4 +304,19 @@ export function errorMessageKeyForCode(code: string | null | undefined): string 
  */
 export function apiErrorMessageKey(error: unknown): string {
   return errorMessageKeyForCode(apiErrorCode(error))
+}
+
+/**
+ * Key copy cho **404 `ORG_006`** — O12 REQ-3.1, và đây là chỗ web dễ làm hỏng nhất.
+ *
+ * 🔴 Backend **cố ý** trả 404 `ORG_006` ("không tìm thấy nhân sự") thay vì 403, để
+ * **không tiết lộ** rằng nhân sự đó tồn tại nhưng ngoài phạm vi. Nếu web hiện thẳng câu
+ * *"không thuộc công trình bạn phụ trách"* cho mọi người xem, nó **nói lại đúng cái điều
+ * backend vừa giấu** — người xem toàn tổ chức sẽ suy ra được là có người ở đó.
+ *
+ * Giải: câu đó chỉ hiện khi người xem **đang bị giới hạn phạm vi** (`hasLimitedScope`).
+ * Lúc đó chính họ đã biết mình bị giới hạn, nên câu này không tiết lộ gì thêm.
+ */
+export function orgMemberNotFoundKey(viewerHasLimitedScope: boolean): string {
+  return viewerHasLimitedScope ? 'ORG_006_SCOPED' : 'ORG_006'
 }

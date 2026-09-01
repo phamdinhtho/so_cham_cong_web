@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { WEB_ERROR_CODE } from './api-types'
+import { ORG_COOKIE, parseOrgId } from './org-select'
 
 /**
  * Lớp BFF: chuyển tiếp request từ browser sang `so_cham_cong_backend`
@@ -44,6 +45,18 @@ function forwardedRequestHeaders(req: NextRequest, hasBody: boolean): HeadersIni
   if (forwardedFor) headers['x-forwarded-for'] = forwardedFor
   const realIp = req.headers.get('x-real-ip')
   if (realIp) headers['x-real-ip'] = realIp
+
+  /*
+   * Công ty đang làm việc (rbac_tenant REQ-4.2) — funnel thứ HAI, song song
+   * với `api.ts#forwardedHeaders`. Cần ở đây vì route xuất CSV đi qua
+   * `/bff/*` và tự gọi `/organizations/me`: thiếu header thì người thuộc
+   * nhiều công ty tải về bảng công của **công ty khác**.
+   *
+   * `req.cookies` chứ không `next/headers`: hàm này chạy trong Route
+   * Handler, có sẵn request object.
+   */
+  const selectedOrgId = parseOrgId(req.cookies.get(ORG_COOKIE)?.value)
+  if (selectedOrgId) headers['x-organization-id'] = selectedOrgId
 
   if (hasBody) {
     headers['content-type'] = req.headers.get('content-type') ?? 'application/json'

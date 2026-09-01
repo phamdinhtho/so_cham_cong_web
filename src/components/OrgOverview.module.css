@@ -230,3 +230,12 @@
   color: inherit;
   text-decoration: underline;
 }
+
+/* O9 phần sau — dòng trạng thái "đã trả" của chính người xem (REQ-2.2). */
+.myPayroll {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}

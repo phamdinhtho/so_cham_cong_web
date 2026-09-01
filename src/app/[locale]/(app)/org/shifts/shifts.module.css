@@ -10,7 +10,7 @@
 }
 
 .lead {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 0.9rem;
   margin-block: 0.25rem 1rem;
 }
@@ -18,7 +18,7 @@
 .denied {
   padding: 2rem 1rem;
   text-align: center;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .toolbar {
@@ -42,7 +42,7 @@
   padding: 0.35rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
-  background: var(--card);
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -54,7 +54,7 @@
 
 .notice,
 .hint {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 0.85rem;
   margin-block: 0.5rem;
 }
@@ -84,16 +84,26 @@
 .table th {
   font-weight: 600;
   white-space: nowrap;
-  background: var(--card);
+  background: var(--surface);
 }
 
+/*
+ * 🔴 `max-width` + cho xuong dong la BAT BUOC, khong phai trang tri: mot ten
+ * dai voi `white-space: nowrap` thoi cot nay rong 381px tren man 390px — nguoi dung dien
+ * thoai chi thay cot ten, phai cuon het moi toi mot chip ca nao (do duoc o T13).
+ * Cho xuong dong thay vi cat bang ellipsis: ten la thu de NHAN RA nguoi, cat di
+ * thi hai nguoi ho Nguyen Thi doc ra giong het nhau, va mobile khong co hover
+ * de xem phan bi cat.
+ */
 .nameCol {
   position: sticky;
   left: 0;
-  background: var(--card);
-  white-space: nowrap;
+  /* Nen DAC bat buoc: cot dinh trong suot thi chip cuon xuyen qua chu. */
+  background: var(--surface);
   font-weight: 600;
   min-width: 9rem;
+  max-width: 12rem;
+  overflow-wrap: anywhere;
 }
 
 .cell {
@@ -117,7 +127,7 @@
   border: 0;
   background: none;
   cursor: pointer;
-  color: var(--muted);
+  color: var(--text-muted);
   padding: 0 0.25rem;
   line-height: 1;
 }
@@ -128,7 +138,7 @@
   background: none;
   border-radius: 999px;
   cursor: pointer;
-  color: var(--muted);
+  color: var(--text-muted);
   padding: 0 0.45rem;
   line-height: 1.4;
 }
@@ -141,7 +151,7 @@
 
 .empty {
   text-align: center;
-  color: var(--muted);
+  color: var(--text-muted);
   padding: 1.5rem;
 }
 
@@ -151,14 +161,14 @@
   font-size: 0.8rem;
   border: 0;
   background: none;
-  color: var(--muted);
+  color: var(--text-muted);
   cursor: pointer;
   text-decoration: underline;
 }
 
 /* Vong 2 — hang "Ca dang mo" tren cac hang nhan su. */
 .openingRow {
-  background: color-mix(in srgb, var(--card) 60%, transparent);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 
 .openingLabel {
@@ -185,6 +195,53 @@
 
 .fullTag {
   font-size: 0.72rem;
-  color: var(--muted);
+  color: var(--text-muted);
   padding: 0 0.2rem;
+}
+
+/*
+ * Vòng 3 — đổi ca + xác nhận ca (org_shift_swap). Trạng thái phân biệt bằng
+ * KÝ HIỆU + chữ, không chỉ màu (K5 — in đen trắng vẫn đọc được).
+ */
+.chipSwapping {
+  border-style: dashed;
+}
+
+.confirmMark {
+  color: var(--brand, #0a7);
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+.unconfirmedMark {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.swapTag {
+  font-size: 0.68rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.chip button.chipAction {
+  color: var(--brand, #0a7);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.costLine {
+  font-size: 0.9rem;
+  margin-block: 0 0.35rem;
+}
+
+.costNote {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.otWarning {
+  color: var(--danger, #c0392b);
+  font-size: 0.85rem;
+  margin-block: 0 0.75rem;
 }

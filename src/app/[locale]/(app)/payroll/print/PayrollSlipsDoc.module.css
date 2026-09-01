@@ -1,0 +1,121 @@
+/* 🔴 TOÀN BỘ luật in của phiếu gộp nằm Ở ĐÂY — PrintBar.tsx không khai luật
+   in nào (hai chỗ khai luật in cho cùng một tờ giấy là cách chắc chắn để
+   chúng lệch nhau — bài học ghi ở /slip và /overview/print). */
+
+@page {
+  /* A4 DỌC — phiếu một người in dọc như WorkSlip; khác bảng ma trận cả đội
+     của /overview/print (in ngang). */
+  size: A4;
+  margin: 14mm 12mm;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.bar button {
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  padding: 6px 14px;
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+.noAccess {
+  padding: 20px;
+}
+
+.doc {
+  display: grid;
+  gap: 24px;
+}
+
+.slipPage {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  background: var(--surface);
+  display: grid;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.headRight {
+  text-align: right;
+}
+
+.days,
+.totals {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.days th,
+.days td,
+.totals td {
+  /* Viền để phân biệt, KHÔNG màu nền — máy in đen trắng làm mọi nền xám
+     thành một màu. */
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.netRow td {
+  font-weight: 700;
+}
+
+.paidLine {
+  margin: 0;
+  font-weight: 600;
+}
+
+@media print {
+  .bar {
+    display: none; /* thanh tuỳ chọn không bao giờ lên giấy */
+  }
+
+  .doc {
+    display: block;
+  }
+
+  .slipPage {
+    /* Mỗi nhân sự MỘT trang (REQ-3); trang đầu không chèn tờ trắng. */
+    break-before: page;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .slipPage:first-child {
+    break-before: auto;
+  }
+
+  .days tr,
+  .totals tr {
+    break-inside: avoid;
+  }
+
+  /* Lặp hàng tiêu đề ngày khi bảng một người dài quá một trang — hành vi
+     chuẩn của bảng khi in. */
+  .days thead {
+    display: table-header-group;
+  }
+}

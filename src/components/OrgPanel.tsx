@@ -9,7 +9,6 @@ import {
   removeMember,
   revokeInvite,
   setInviteEnabled,
-  transferOwnership,
   updateMemberDates,
   updateMemberRole,
   updateMemberStatus,
@@ -17,8 +16,12 @@ import {
   type ActionResult,
 } from '@/app/[locale]/(app)/org/actions'
 import {
+  acceptOwnerTransfer,
   leaveOrganization,
+  offerOwnerTransfer,
+  rejectOwnerTransfer,
   requestOrgDeletion,
+  revokeOwnerTransfer,
 } from '@/app/[locale]/(app)/org/lifecycle-actions'
 import { Link } from '@/i18n/navigation'
 import { OrgBulkImport } from './OrgBulkImport'
@@ -41,6 +44,7 @@ import {
   type OrgRole,
   type OrgSize,
   type Organization,
+  type OwnerTransferOffer,
 } from '@/lib/org'
 import s from './OrgPanel.module.css'
 
@@ -68,6 +72,10 @@ export function OrgPanel({
   organization,
   role,
   members,
+  orgWorkplaces = [],
+  transferOffer,
+  deletionScheduledAt,
+  myMemberId,
   todayIso,
 }: {
   locale: string
@@ -75,6 +83,21 @@ export function OrgPanel({
   /** Vai trò của **người đang xem**, không phải của một dòng nào trong bảng. */
   role: OrgRole
   members: OrgMember[]
+  /**
+   * O12 REQ-6/REQ-7 — công trình của **tổ chức**. Rỗng ⇒ màn này giống hệt trước O12:
+   * không bộ lọc, không cột "Công trình", không lời mời "hãy chia tổ".
+   */
+  orgWorkplaces?: { id: string; name: string }[]
+  /** O29 REQ-6 — lời đề nghị chuyển quyền chưa có kết cục; `null` = không có. */
+  transferOffer: OwnerTransferOffer | null
+  /**
+   * O29 REQ-1.4 — từ `membership.deletion_scheduled_at` (top-level, KHÔNG trong
+   * `organization` — smoke T13 bắt được lỗi đọc nhầm chỗ). Chỉ để rẽ nhánh khối
+   * Vùng nguy hiểm; ngày + nút Huỷ thuộc về banner của layout.
+   */
+  deletionScheduledAt: string | null
+  /** `organization_members.id` của người đang xem — `null` khi backend chưa trả. */
+  myMemberId: string | null
   /** `yyyy-MM-dd` theo giờ địa phương, tính ở server để không lệch giữa 2 phía. */
   todayIso: string
 }) {
@@ -86,6 +109,33 @@ export function OrgPanel({
   /** `id` của dòng/khối đang chờ server — để chỉ khoá đúng nó, không khoá cả bảng. */
   const [busy, setBusy] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+
+  /*
+   * O12 REQ-7 — bộ lọc theo công trình, **client-side trên tập backend đã siết**.
+   *
+   * ⛔ KHÔNG gửi `workplace_id` lên server: server đã trả đúng tập được phép, lọc thêm
+   * ở đó là dựng **nguồn luật phạm vi thứ hai** — Business Rules chỉ cho phép một.
+   *
+   * `'all'` = tất cả trong phạm vi (mặc định, REQ-7) · `'none'` = chưa gán công trình.
+   */
+  const [wpFilter, setWpFilter] = useState<string>('all')
+
+  /*
+   * 🔴 REQ-6 — điều kiện ẩn/hiện đọc từ **công trình của tổ chức**, KHÔNG từ việc người
+   * xem có phạm vi hay không. Một Chủ chưa gán ai vẫn cần thấy rằng tổ chức mình chưa
+   * có công trình nào — và khi đó màn này phải giống hệt trước O12.
+   */
+  const showWorkplaces = orgWorkplaces.length > 0
+
+  const visibleMembers = showWorkplaces
+    ? members.filter((m) => {
+        if (wpFilter === 'all') return true
+        const ids = (m.workplaces ?? []).map((w) => w.id)
+        // `'none'` là một lựa chọn CÓ NGHĨA: người chưa gán công trình nào chính là
+        // nhóm Chủ cần tìm để gán, không phải nhóm bị ẩn đi.
+        return wpFilter === 'none' ? ids.length === 0 : ids.includes(wpFilter)
+      })
+    : members
 
   const [addOpen, setAddOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
@@ -104,7 +154,6 @@ export function OrgPanel({
   const [orgSize, setOrgSize] = useState<OrgSize>(organization.size)
 
   const [transferTo, setTransferTo] = useState<string | null>(null)
-  const [transferConfirm, setTransferConfirm] = useState('')
 
   /** O29 REQ-1/REQ-3 — khối "Vùng nguy hiểm" ở cuối màn. */
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -217,6 +266,73 @@ export function OrgPanel({
         </ul>
       )}
 
+      {/* ── Dải lời đề nghị chuyển quyền (O29 REQ-6.1 → 6.3) ─────────────────────
+          Chỉ hai người liên quan thấy: NGƯỜI NHẬN (chấp nhận/từ chối) và CHỦ đã
+          gửi (thu hồi). Thành viên khác không thấy gì — với họ chưa có gì đổi.
+          `status` từ GET chỉ có thể là `pending` hoặc `expired` (cron theo giờ). */}
+      {transferOffer && transferOffer.to_member_id === myMemberId && transferOffer.status === 'pending' && (
+        <div className={s.offerStrip} role="status">
+          <p>
+            {t('lifecycle.offerToMe', {
+              name: transferOffer.from_display_name,
+              date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+                new Date(transferOffer.expires_at),
+              ),
+            })}
+          </p>
+          <div className={s.rowButtons}>
+            <button
+              type="button"
+              className={s.primary}
+              disabled={pending}
+              onClick={() => {
+                /*
+                 * `confirm` nguyên bản như nút gỡ thành viên: nhận quyền Chủ là nhận
+                 * nghĩa vụ trả lương — một cú bấm nhầm không được phép đủ.
+                 */
+                if (window.confirm(t('lifecycle.offerAcceptConfirm', { name: organization.name }))) {
+                  run('offer-accept', () => acceptOwnerTransfer())
+                }
+              }}
+            >
+              {t('lifecycle.offerAccept')}
+            </button>
+            <button
+              type="button"
+              className={s.ghost}
+              disabled={pending}
+              onClick={() => run('offer-reject', () => rejectOwnerTransfer())}
+            >
+              {t('lifecycle.offerReject')}
+            </button>
+          </div>
+        </div>
+      )}
+      {transferOffer && owner && (
+        <div className={s.offerStrip} role="status">
+          <p>
+            {transferOffer.status === 'expired'
+              ? t('lifecycle.offerFromMeExpired', { name: transferOffer.to_display_name })
+              : t('lifecycle.offerFromMe', {
+                  name: transferOffer.to_display_name,
+                  date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+                    new Date(transferOffer.expires_at),
+                  ),
+                })}
+          </p>
+          <div className={s.rowButtons}>
+            <button
+              type="button"
+              className={s.ghost}
+              disabled={pending}
+              onClick={() => run('offer-revoke', () => revokeOwnerTransfer())}
+            >
+              {t('lifecycle.offerRevoke')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── Đội ──────────────────────────────────────────────────────────────── */}
       <section className={s.section} aria-labelledby={`${uid}-team`}>
         <div className={s.sectionHead}>
@@ -315,12 +431,36 @@ export function OrgPanel({
           </div>
         )}
 
+        {/*
+          REQ-6/REQ-7 — bộ lọc CHỈ xuất hiện khi tổ chức đã có công trình. Điều kiện đọc
+          từ `orgWorkplaces` (của tổ chức), không từ việc người xem có phạm vi hay không.
+        */}
+        {showWorkplaces && (
+          <div className={s.wpFilter}>
+            <label htmlFor={`${uid}-wp`}>{t('scope.filterLabel')}</label>
+            <select
+              id={`${uid}-wp`}
+              value={wpFilter}
+              onChange={(e) => setWpFilter(e.target.value)}
+            >
+              <option value="all">{t('scope.filterAll')}</option>
+              {orgWorkplaces.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+              <option value="none">{t('scope.filterUnassigned')}</option>
+            </select>
+          </div>
+        )}
+
         <div className={s.tableScroll}>
           <table className={s.table}>
             <thead>
               <tr>
                 <th scope="col">{t('colMember')}</th>
                 <th scope="col">{t('colRole')}</th>
+                {showWorkplaces && <th scope="col">{t('scope.columnWorkplaces')}</th>}
                 <th scope="col">{t('colStatus')}</th>
                 <th scope="col">{t('colDates')}</th>
                 <th scope="col">{t('colInvite')}</th>
@@ -328,7 +468,7 @@ export function OrgPanel({
               </tr>
             </thead>
             <tbody>
-              {members.map((m) => {
+              {visibleMembers.map((m) => {
                 const rowBusy = busy === m.id && pending
                 const isOwnerRow = m.role === 'OWNER'
                 return (
@@ -404,6 +544,15 @@ export function OrgPanel({
                         <span className={s.roleText}>{t(`role.${m.role}`)}</span>
                       )}
                     </td>
+
+                    {/* O12 REQ-7 — chỉ tồn tại khi tổ chức có công trình. */}
+                    {showWorkplaces && (
+                      <td className={s.wpCell}>
+                        {(m.workplaces ?? []).length > 0
+                          ? (m.workplaces ?? []).map((w) => w.name).join(' · ')
+                          : '—'}
+                      </td>
+                    )}
 
                     <td>
                       {canManage && !isOwnerRow ? (
@@ -573,8 +722,13 @@ export function OrgPanel({
                               cùng luật, có test, và **cùng luật quyết định câu chữ** ở khối
                               Vùng nguy hiểm dưới. Hai bản của một luật trong cùng file là
                               cách chắc nhất để chúng lệch nhau.
+
+                              `!transferOffer` (T25): mỗi tổ chức chỉ một lời đề nghị chờ —
+                              đang có thì backend trả 409 `ORG_034`; ẩn nút và để dải phía
+                              trên (kèm nút thu hồi) là đường thao tác duy nhất.
                             */}
                             {owner &&
+                              !transferOffer &&
                               m.has_account &&
                               m.status === 'ACTIVE' &&
                               m.role !== 'OWNER' && (
@@ -582,10 +736,7 @@ export function OrgPanel({
                                 type="button"
                                 className={s.linkish}
                                 disabled={rowBusy}
-                                onClick={() => {
-                                  setTransferTo(m.id)
-                                  setTransferConfirm('')
-                                }}
+                                onClick={() => setTransferTo(m.id)}
                               >
                                 {t('makeOwner')}
                               </button>
@@ -601,49 +752,41 @@ export function OrgPanel({
           </table>
         </div>
 
+        {/*
+          🔴 BA trạng thái rỗng, và cái quan trọng nhất là cái ĐẦU (REQ-6):
+          tổ chức chưa có công trình ⇒ câu y hệt hôm nay. Đây là điều kiện để tính năng
+          này không phá gì với tổ chức không dùng công trình.
+        */}
         {members.length === 0 && <p className={s.empty}>{t('teamEmpty')}</p>}
+        {members.length > 0 && visibleMembers.length === 0 && (
+          <p className={s.empty}>
+            {wpFilter === 'all' ? t('scope.emptyAssigned') : t('teamEmpty')}
+          </p>
+        )}
       </section>
 
-      {/* ── Chuyển quyền Owner: xác nhận bằng cách gõ lại tên tổ chức ─────────── */}
+      {/* ── Gửi lời đề nghị chuyển quyền (O29 REQ-6) ─────────────────────────────
+          T25 đổi từ `transferOwnership` (đổi vai NGAY) sang `offerOwnerTransfer`:
+          quyền chỉ đổi khi người nhận chấp nhận, và thu hồi được. Khuôn gõ-lại-tên
+          đã RỜI khỏi luồng này sang luồng xóa tổ chức — ma sát đi theo mức độ
+          không-hoàn-tác, mà thao tác này nay hoàn tác được. */}
       {transferTo && (
-        <section className={s.dangerZone} aria-labelledby={`${uid}-transfer`}>
+        <section className={s.section} aria-labelledby={`${uid}-transfer`}>
           <h2 id={`${uid}-transfer`}>{t('transferTitle')}</h2>
           <p>
             {t('transferWarn', {
               name: members.find((m) => m.id === transferTo)?.display_name ?? '',
             })}
           </p>
-          {/*
-            Bắt gõ lại **tên tổ chức**, không phải hộp OK/Cancel: sau khi xong,
-            người gọi là Manager — họ **không còn quyền** để chuyển ngược lại. Đây
-            là thao tác duy nhất trong màn này mà người dùng không tự sửa được.
-          */}
-          <label className={s.field} htmlFor={`${uid}-confirm`}>
-            {t('transferConfirmLabel', { name: organization.name })}
-            <input
-              id={`${uid}-confirm`}
-              value={transferConfirm}
-              onChange={(e) => setTransferConfirm(e.target.value)}
-              autoComplete="off"
-            />
-          </label>
           <div className={s.rowButtons}>
             <button
               type="button"
-              className={s.danger}
-              /*
-               * 🔴 **Sửa lỗi đang chạy, 2026-08-10 (O29 T26).** Bản trước so thô
-               * `transferConfirm.trim() !== organization.name`, nên một người gõ tiếng
-               * Việt trên **macOS/iOS** (bàn phím ra **NFD**) **không bao giờ** bấm được
-               * nút này: chuỗi họ gõ hiện **y hệt** tên tổ chức mà vẫn `!==`, và không có
-               * gì giải thích tại sao nút chết. `nameConfirmationMatches` chuẩn hoá NFC
-               * **cùng cách backend làm** — cửa client không được chặt hơn server.
-               */
-              disabled={pending || !nameConfirmationMatches(transferConfirm, organization.name)}
+              className={s.primary}
+              disabled={pending}
               onClick={() =>
                 run(
                   'transfer',
-                  () => transferOwnership(transferTo),
+                  () => offerOwnerTransfer(transferTo),
                   () => setTransferTo(null),
                 )
               }
@@ -824,7 +967,7 @@ export function OrgPanel({
         <h2 id={`${uid}-danger`}>{t('lifecycle.dangerTitle')}</h2>
 
         {owner ? (
-          organization.deletion_scheduled_at ? (
+          deletionScheduledAt ? (
             /*
              * Đã có yêu cầu xóa đang chờ ⇒ **không** hiện lại nút: bấm nữa chỉ nhận 409.
              * Ngày cụ thể + nút Huỷ nằm ở dải cảnh báo (T27), không nhân bản ở đây —

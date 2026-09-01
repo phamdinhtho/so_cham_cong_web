@@ -6,6 +6,8 @@ import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
+import { isStaleOrgSelection } from '@/lib/org-select'
+import { resolveMemberships, resolveSelectedOrgId } from '@/lib/org-select-server'
 import { shiftReconcile, type ShiftAssignment } from '@/lib/org-shifts'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import {
@@ -271,6 +273,32 @@ async function OrgOverviewSection({
    * họ tự quyết.
    */
   if (!membership) {
+    /*
+     * 🔴 `membership === null` có HAI nghĩa từ rbac_tenant (2026-08-31), không
+     * còn một: hoặc "chưa thuộc tổ chức nào" thật, hoặc **cookie `scc_org_id`
+     * trỏ công ty không còn là của mình** — `GET /organizations/me` trả
+     * `200 data: null` cho cả hai (ngoại lệ có chủ đích của backend,
+     * design.api.md § cảnh báo).
+     *
+     * Không phân biệt là mời một người **đang có công ty** đi tạo công ty mới.
+     * Danh sách membership (không org-scoped nên luôn đúng) tách được hai ca;
+     * `cache()` dùng chung lượt HTTP với layout.
+     */
+    if (isStaleOrgSelection(await resolveSelectedOrgId(), await resolveMemberships())) {
+      /*
+       * ⛔ KHÔNG `return null`: dải cảnh báo ở layout chỉ cao một dòng, phần
+       * còn lại của trang trống trơn đọc như trang hỏng (bắt được khi kiểm
+       * bằng trình duyệt 31/08). Dải là lời **cảnh báo**, khối này là **việc
+       * cần làm** — cùng khuôn OrgDeletionBanner (ngày tháng) + OrgPanel
+       * (hành động).
+       */
+      return (
+        <div className={s.emptyOrg}>
+          <h1>{tOrg('staleSelectionTitle')}</h1>
+          <p>{tOrg('staleSelectionBody')}</p>
+        </div>
+      )
+    }
     return (
       <div className={s.emptyOrg}>
         <h1>{tOrg('onboardTitle')}</h1>
@@ -333,7 +361,7 @@ async function OrgOverviewSection({
    * `apiFetch` trực tiếp — **không qua BFF**: BFF chỉ dành cho auth + endpoint tổng
    * hợp, còn Server Component đọc thì gọi thẳng (`docs/api-integration.md`).
    */
-  const [entries, orgWorkTypes, memberRates, absences, workplaces, shiftAssignments, periodLock] = await requireSession(locale, () =>
+  const [entries, orgWorkTypes, memberRates, absences, workplaces, shiftAssignments, periodLock, mySettlement] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -390,6 +418,14 @@ async function OrgOverviewSection({
        * **mọi vai**, kể cả Nhân sự — họ cần biết con số trên phiếu công là số cuối cùng.
        */
       apiFetch<PeriodLock | null>(`/period-locks/current?anchor=${span.start}`).catch(() => null),
+      /*
+       * O9 phần sau (REQ-2.2) — trạng thái "đã trả" của CHÍNH người xem.
+       * `.catch(() => null)` cùng lý do với `periodLock` ngay trên: backend chưa
+       * deploy endpoint mới thì dòng này chỉ vắng mặt, không kéo sập /overview.
+       */
+      apiFetch<{ paid: boolean; paid_at: string | null }>(
+        `/payroll-settlements/mine?date=${span.start}`,
+      ).catch(() => null),
     ]),
   )
 
@@ -444,6 +480,8 @@ async function OrgOverviewSection({
       absences={absences}
       todayIso={todayLocalIso()}
       periodLock={periodLock}
+      /* O9 phần sau — dòng "đã trả/chưa trả" của chính người xem (REQ-2.2). */
+      mySettlement={mySettlement}
       /* O22 — hàng của chính người xem, cho danh sách công của Nhân sự lương giờ. */
       selfMember={members.find((m) => m.id === membership.member_id)}
     />

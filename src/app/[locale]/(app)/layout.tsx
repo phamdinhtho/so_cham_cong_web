@@ -1,11 +1,15 @@
 import { setRequestLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/AppShell'
+import { OrgContextBanner } from '@/components/OrgContextBanner'
+import { OrgDeletionBanner } from '@/components/OrgDeletionBanner'
 import { redirect } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import type { AuthUser } from '@/lib/models'
-import type { OrgMembership } from '@/lib/org'
+import type { OrgMembership, OrgMembershipSummary } from '@/lib/org'
+import { isStaleOrgSelection } from '@/lib/org-select'
+import { resolveMemberships, resolveSelectedOrgId } from '@/lib/org-select-server'
 
 /**
  * Cổng gác cho mọi trang cần đăng nhập (REQ-7).
@@ -68,6 +72,14 @@ export default async function AppLayout({
    */
   let orgName: string | null = null
   /*
+   * O29 REQ-1.4 — dải cảnh báo "tổ chức đang chờ xóa" trên MỌI bề mặt tổ chức.
+   * Đọc từ chính lời gọi `/organizations/me` bên dưới (0 request thêm) — field
+   * `deletion_scheduled_at` được thêm vào contract đúng vì chỗ này. Nút "Huỷ"
+   * chỉ Owner (REQ-1.5).
+   */
+  let deletionScheduledAt: string | null = null
+  let isOwner = false
+  /*
    * O10 — số chưa đọc cho chuông trên header.
    *
    * Chỉ ở chế độ Tổ chức (REQ-5), và dùng endpoint `unread-count` chứ **không**
@@ -75,10 +87,21 @@ export default async function AppLayout({
    * `COUNT` chứ không phải 50 hàng.
    */
   let unreadCount = 0
+  /*
+   * rbac_tenant REQ-4.1 — danh sách công ty cho bộ chọn trong menu Tài khoản.
+   * Chỉ ở chế độ Tổ chức, cùng lý do với `orgName`: người dùng cá nhân không
+   * phải trả thêm một lượt gọi ở mọi trang.
+   */
+  let memberships: OrgMembershipSummary[] = []
+  const selectedOrgId = await resolveSelectedOrgId()
   if (mode === 'org') {
     try {
       const membership = await apiFetch<OrgMembership | null>('/organizations/me')
       orgName = membership?.organization.name ?? null
+      // 🔴 Top-level của MEMBERSHIP, không phải organization — smoke T13 đã bắt
+      // đúng lỗi đọc nhầm chỗ này (banner câm lặng vĩnh viễn).
+      deletionScheduledAt = membership?.deletion_scheduled_at ?? null
+      isOwner = membership?.role === 'OWNER'
     } catch {
       // `null` = "chưa thuộc tổ chức nào" theo đúng nghĩa công tắc cần; lỗi mạng ở
       // đây không được làm vỡ khung app.
@@ -90,6 +113,9 @@ export default async function AppLayout({
       // Backend chưa deploy O10 (404) hoặc lỗi mạng ⇒ chuông không có huy hiệu.
       // Khung app không được vỡ vì một con số trang trí.
     }
+    // Lỗi (backend chưa deploy rbac_tenant, mạng) ⇒ mảng rỗng, xử lý bên
+    // trong `resolveMemberships`: tiện ích hỏng thì ẩn, khung app vẫn dựng.
+    memberships = await resolveMemberships()
   }
 
   return (
@@ -99,8 +125,24 @@ export default async function AppLayout({
       avatarUrl={user.avatar}
       mode={mode}
       orgName={orgName}
+      memberships={memberships}
+      selectedOrgId={selectedOrgId}
       unreadCount={unreadCount}
     >
+      {/*
+        Cookie trỏ công ty không còn là của mình (rbac_tenant REQ-4.2). Phải
+        nói ra: `/organizations/me` trả `200 data: null` chứ không ném lỗi,
+        nên nếu im lặng thì mọi bề mặt tổ chức rơi về "chưa thuộc tổ chức nào"
+        và mời người dùng đi TẠO tổ chức mới — xem `isStaleOrgSelection`.
+      */}
+      {isStaleOrgSelection(selectedOrgId, memberships) && <OrgContextBanner locale={locale} />}
+      {deletionScheduledAt && (
+        <OrgDeletionBanner
+          locale={locale}
+          scheduledAt={deletionScheduledAt}
+          isOwner={isOwner}
+        />
+      )}
       {children}
     </AppShell>
   )

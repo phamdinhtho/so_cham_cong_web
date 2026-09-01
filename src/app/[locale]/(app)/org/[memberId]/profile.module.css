@@ -315,3 +315,64 @@
 :root[data-theme='light'] .error {
   color: #b4232a;
 }
+
+/* ── O12 phạm vi (specs/org_teams/) ──────────────────────────────────────── */
+
+.scopeItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.scopeItem input:disabled + span {
+  opacity: 0.6;
+}
+
+/*
+ * Cảnh báo ② — "sẽ không tự chấm công được".
+ *
+ * ⛔ Token `--warn`/`--danger` KHÔNG có trong globals.css (`var(--warn, …)` rơi về
+ * fallback âm thầm — bài học O19). Màu nhấn hardcode + override cho theme tối, đúng
+ * khuôn `.danger` của AccountPanel.module.css.
+ */
+.scopeWarn {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: #7a4a12;
+  background: var(--surface-2);
+  border: 1px solid #d9a2a6;
+  border-radius: 10px;
+}
+
+:global([data-theme='dark']) .scopeWarn {
+  color: #f0d5a8;
+  border-color: #6b3a3d;
+}
+
+/*
+ * Dialog xác nhận ① — "bỏ công trình cuối cùng ⇒ MỞ RỘNG quyền".
+ *
+ * Là khối tại chỗ chứ không phải tooltip: đây là thao tác mà kết quả NGƯỢC với cách nó
+ * đọc, nên câu giải thích phải đứng chắn giữa người dùng và nút Lưu.
+ */
+.scopeConfirm {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid #d9a2a6;
+  border-radius: 12px;
+}
+
+:global([data-theme='dark']) .scopeConfirm {
+  border-color: #6b3a3d;
+}
+
+.scopeConfirm p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}

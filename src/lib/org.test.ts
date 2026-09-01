@@ -9,6 +9,7 @@ import {
   assignableRoles,
   canExport,
   canManageMembers,
+  hasLimitedScope,
   canManageMoney,
   canSeeMoney,
   canWriteEntries,
@@ -408,4 +409,39 @@ describe('nameConfirmationMatches — gõ lại tên tổ chức (O29 REQ-1.2)',
     expect(nameConfirmationMatches('', 'Tổ chức A')).toBe(false)
     expect(nameConfirmationMatches('Tổ chức', 'Tổ chức A')).toBe(false)
   })
+})
+
+// ---------------------------------------------------------------------------
+// hasLimitedScope — O12 REQ-5, REQ-6.1
+// ---------------------------------------------------------------------------
+
+describe('hasLimitedScope', () => {
+  /*
+   * 🔴 CA QUAN TRỌNG NHẤT CỦA CẢ SPEC.
+   *
+   * Backend chống lỗi này bằng kiểu; web nhận mảng JSON nên **test này là lớp chống
+   * duy nhất**. Hiểu ngược ("không có phạm vi = không thấy gì") sẽ ẩn sạch giao diện
+   * của gần như mọi Quản lý đang chạy, ngay hôm bật tính năng.
+   */
+  it('🔴 MANAGER với mảng RỖNG -> false (vắng phạm vi = TOÀN tổ chức)', () => {
+    expect(hasLimitedScope('MANAGER', [])).toBe(false)
+  })
+
+  it('MANAGER có phạm vi -> true', () => {
+    expect(hasLimitedScope('MANAGER', ['wp-1'])).toBe(true)
+    expect(hasLimitedScope('MANAGER', ['wp-1', 'wp-2'])).toBe(true)
+  })
+
+  /*
+   * REQ-5 — Chủ và Kế toán **luôn** toàn tổ chức, kể cả khi bảng còn hàng cũ (ví dụ
+   * một Quản lý có phạm vi rồi bị hạ vai). Gương của luật 1 phía backend, chạy TRƯỚC
+   * khi nhìn dữ liệu.
+   */
+  it.each<OrgRole>(['OWNER', 'ACCOUNTANT', 'MEMBER'])(
+    '%s -> false kể cả khi còn hàng phạm vi cũ',
+    (role) => {
+      expect(hasLimitedScope(role, [])).toBe(false)
+      expect(hasLimitedScope(role, ['wp-1', 'wp-2'])).toBe(false)
+    },
+  )
 })

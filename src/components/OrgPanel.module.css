@@ -98,6 +98,28 @@
   border-radius: calc(var(--radius) / 3);
 }
 
+/* ── Dải lời đề nghị chuyển quyền (O29 REQ-6.1 → 6.3) ────────────────────────
+   Nền tint + viền `--brand-border` — cùng cặp token với `OrgDeletionBanner`,
+   KHÔNG `--border` (đặt cạnh tint gần như trùng màu, xem globals.css).
+   ⚠️ `--brand-tint` đảo giá trị giữa light/dark — T32 kiểm cả hai theme. */
+.offerStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-border);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.offerStrip p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 /* ── Khối chung ─────────────────────────────────────────────────────────────── */
 
 .section {
@@ -631,4 +653,31 @@ a.memberName:focus-visible {
 
 :global([data-theme='light']) .error {
   color: #b3261e;
+}
+
+/* ── O12 phạm vi (specs/org_teams/ REQ-7) ────────────────────────────────── */
+
+.wpFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+}
+
+.wpFilter select {
+  font: inherit;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+/* Tên công trình dài không được đẩy bảng tràn ngang. */
+.wpCell {
+  max-width: 220px;
+  font-size: 13px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }

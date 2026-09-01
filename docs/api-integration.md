@@ -45,12 +45,12 @@ gọi thẳng backend + đổi `SameSite=none`:
 - Cookie session backend trả về (`Set-Cookie`) được Next.js relay lại
   browser trong response của **chính nó** — với browser, cookie này trở
   thành first-party, same-origin. Không cần `SameSite=none`, không cần
-  đổi `AUTH_COOKIE_SAMESITE`/`FRONTEND_URL` ở backend, **không cần sửa gì
+  đổi `AUTH_COOKIE_SAMESITE`/`FRONTEND_DOMAIN` ở backend, **không cần sửa gì
   ở backend cả**.
 - Không phụ thuộc cookie cross-site — tránh được rủi ro Safari ITP/Chrome
   đang dần siết cookie bên thứ ba, thứ mà hướng `SameSite=none` sẽ dính
   phải về lâu dài.
-- CORS (`FRONTEND_URL`) trên backend trở thành không liên quan tới web
+- CORS (`FRONTEND_DOMAIN`) trên backend trở thành không liên quan tới web
   nữa — chặng browser↔Next.js không qua CORS (cùng origin), chặng
   Next.js↔backend là server-to-server (CORS là cơ chế của browser, không
   áp dụng). Có thể để nguyên hoặc sau này siết chặt hơn, không phải thứ
@@ -209,7 +209,7 @@ không gọi backend trực tiếp nữa, base URL thật của backend **không
 public**:
 
 ```
-API_BASE_URL=http://localhost:3002/api        # dev, khớp API_URL default của backend — chỉ đọc server-side
+API_BASE_URL=http://localhost:3002/api        # dev, khớp SERVER_DOMAIN default của backend — chỉ đọc server-side
 API_BASE_URL=<origin thật của backend production>  # prod
 ```
 

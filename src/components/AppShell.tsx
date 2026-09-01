@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Link, usePathname } from '@/i18n/navigation'
 import type { AppMode } from '@/lib/mode'
 import { APP_NAV } from '@/lib/nav'
+import type { OrgMembershipSummary } from '@/lib/org'
 import { AccountMenu } from './AccountMenu'
 import { LangToggle } from './LangToggle'
 import { Logo } from './Logo'
@@ -32,6 +33,8 @@ export function AppShell({
   avatarUrl,
   mode,
   orgName,
+  memberships = [],
+  selectedOrgId = null,
   unreadCount = 0,
   children,
 }: {
@@ -43,6 +46,13 @@ export function AppShell({
   mode: AppMode
   /** Tên tổ chức, `null` nếu chưa thuộc tổ chức nào (hoặc đang ở chế độ Cá nhân). */
   orgName: string | null
+  /**
+   * rbac_tenant REQ-4.1 — công ty của tài khoản, chỉ chuyển tiếp xuống
+   * `AccountMenu`. Mặc định rỗng: chế độ Cá nhân không gọi endpoint này.
+   */
+  memberships?: OrgMembershipSummary[]
+  /** Cookie `scc_org_id`; chỉ chuyển tiếp xuống `AccountMenu`. */
+  selectedOrgId?: string | null
   /**
    * O10 — số thông báo chưa đọc. `0` ⇒ chuông không có huy hiệu.
    *
@@ -110,6 +120,8 @@ export function AppShell({
               avatarUrl={avatarUrl}
               mode={mode}
               orgName={orgName}
+              memberships={memberships}
+              selectedOrgId={selectedOrgId}
             />
           </div>
         </div>

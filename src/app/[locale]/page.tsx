@@ -676,9 +676,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     {t('install.appName')}
                   </span>
                 </span>
-                <Link className={s.btnSecondary} href="/register">
+                <Link className={s.btnPrimary} href="/register">
                   {t('install.web')}
                 </Link>
+              </div>
+
+              {/*
+                🔴 Khối này là LỐI THOÁT của người dùng iOS, không phải chú thích
+                thêm cho đẹp. Trước 2026-09-01 nút App Store là ngõ cụt: nó nói
+                "chưa phát hành" rồi hết — người dùng iPhone đọc xong không có
+                việc gì để làm, trong khi bản web đã đủ MỌI chức năng cho họ.
+                Nên nút "dùng trên web" đã đổi thành nút CHÍNH ở hàng trên, và
+                đây là hướng dẫn cài lên màn hình chính để nó dùng như một app.
+              */}
+              <div className={s.iosHint}>
+                <p className={s.iosHintTitle}>{t('install.iosTitle')}</p>
+                <p className={s.iosHintSteps}>{t('install.iosSteps')}</p>
               </div>
 
               <p className={s.installNote}>{t('install.note')}</p>
