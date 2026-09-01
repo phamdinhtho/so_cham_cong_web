@@ -69,7 +69,7 @@ export async function changePassword(input: {
   }
 }
 
-/** Yêu cầu xoá tài khoản — 30 ngày ân hạn, huỷ được (`shared.spec.md` S3). */
+/** Yêu cầu xoá tài khoản — 30 ngày ân hạn, huỷ được (`docs/business_specs/shared/S03_xoa-tai-khoan.md`). */
 export async function requestAccountDeletion(password: string): Promise<ActionResult> {
   try {
     await apiFetch('/account-deletion/request', { method: 'POST', body: { password } })
