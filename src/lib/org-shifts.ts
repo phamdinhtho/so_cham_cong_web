@@ -17,6 +17,39 @@ export interface ShiftAssignment {
   /** `yyyy-MM-dd`. */
   date: string
   note: string | null
+  /**
+   * Xác nhận ca (`../specs/org_shift_swap/` REQ-4) — ISO timestamp, `null` =
+   * chưa xác nhận. `?` vì deploy: backend đang chạy có thể chưa có cột; vắng
+   * đối xử như `null`. Server RESET về `null` khi ca đổi chủ (REQ-4.2).
+   */
+  confirmed_at?: string | null
+}
+
+/**
+ * Một đề nghị đổi ca (`GET /shift-swaps?scope=org` —
+ * `../specs/org_shift_swap/design.api.md`). Mọi vai đọc nguyên vẹn: đề nghị
+ * mở phải thấy được toàn đội mới có người nhận.
+ */
+export interface ShiftSwap {
+  id: string
+  status: 'open' | 'claimed' | 'approved' | 'rejected' | 'cancelled'
+  shift_assignment_id: string
+  /** `yyyy-MM-dd` của ca — server join sẵn, client khỏi tự tra. */
+  date: string
+  work_type_id: string
+  from_member_id: string
+  from_display_name: string
+  to_member_id: string | null
+  to_display_name: string | null
+  claimed_at: string | null
+  resolved_at: string | null
+  /** Server tính cho NGƯỜI GỌI — client chỉ phản chiếu, không tự suy. */
+  can_claim: boolean
+}
+
+/** Đề nghị còn sống (chip "đang nhường" + panel) — hai trạng thái khác là vết. */
+export function activeSwaps(swaps: readonly ShiftSwap[]): ShiftSwap[] {
+  return swaps.filter((s) => s.status === 'open' || s.status === 'claimed')
 }
 
 /**

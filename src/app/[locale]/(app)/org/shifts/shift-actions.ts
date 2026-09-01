@@ -113,6 +113,95 @@ export async function registerShift(openingId: string): Promise<ShiftActionResul
   }
 }
 
+// ── Vòng 3 — đổi ca + xác nhận ca (`../../specs/org_shift_swap/`) ─────────
+//
+// Lỗi riêng: ORG_045 (ca đang có người nhường), ORG_046 (đề nghị vừa đổi
+// trạng thái — bấm chậm hơn người khác), ORG_047 (ngày của ca đã qua).
+// Server chặn thật mọi luật (chính chủ, scope O12, trùng ca) — action chỉ
+// chuyển lỗi về copy nghiệp vụ qua `api-errors.ts`.
+
+/** REQ-1 — nhường ca của CHÍNH MÌNH (server kiểm chính chủ + ngày). */
+export async function requestSwap(shiftAssignmentId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch('/shift-swaps?scope=org', {
+      method: 'POST',
+      body: { shift_assignment_id: shiftAssignmentId },
+    })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** REQ-1.2 — huỷ đề nghị của mình khi chưa được duyệt. */
+export async function cancelSwap(swapId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-swaps/${swapId}?scope=org`, { method: 'DELETE' })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** REQ-2 — nhận ca người khác nhường (server chặn tự nhận + trùng ca). */
+export async function claimSwap(swapId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-swaps/${swapId}/claim?scope=org`, { method: 'POST' })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** REQ-2.1 — người nhận rút lại trước khi duyệt, đề nghị mở lại. */
+export async function unclaimSwap(swapId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-swaps/${swapId}/claim?scope=org`, { method: 'DELETE' })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** REQ-3 — duyệt: server đổi chủ ca + reset xác nhận trong 1 transaction. */
+export async function approveSwap(swapId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-swaps/${swapId}/approve?scope=org`, { method: 'POST' })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** REQ-3 — từ chối; ca giữ nguyên chủ. */
+export async function rejectSwap(swapId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-swaps/${swapId}/reject?scope=org`, { method: 'POST' })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** REQ-4 — xác nhận ca của mình, idempotent (bấm lại giữ mốc đầu). */
+export async function confirmShift(shiftAssignmentId: string): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shift-assignments/${shiftAssignmentId}/confirm?scope=org`, {
+      method: 'POST',
+    })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
 /** REQ-2 — ô đích đã có bị bỏ qua, trả về số đã chép/bỏ để UI nói đúng. */
 export async function copyWeek(input: {
   source_week_start: string

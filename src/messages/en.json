@@ -92,7 +92,10 @@
     "ORG_006_SCOPED": "This person is not at a workplace you are responsible for.",
     "ORG_042": "This person is already marked as paid for this period.",
     "ORG_043": "Paid mark not found — it may have just been removed elsewhere.",
-    "ORG_044": "This person's take-home pay can't be calculated yet (a deleted work type or invalid entry). Fix the attendance data, then mark again."
+    "ORG_044": "This person's take-home pay can't be calculated yet (a deleted work type or invalid entry). Fix the attendance data, then mark again.",
+    "ORG_045": "Someone is already offering this shift.",
+    "ORG_046": "This request just changed — check the list and try again.",
+    "ORG_047": "This shift's date has passed — it can no longer be swapped."
   },
   "auth": {
     "shared": {
@@ -1709,7 +1712,12 @@
       "leave_approved": "Your leave {start_date} → {end_date} was approved.",
       "leave_rejected": "Your leave {start_date} → {end_date} was rejected: {note}",
       "pending_leave": "{member_name} requested leave {start_date} → {end_date} — waiting for your approval.",
-      "member_joined": "{member_name} joined the organization with an invite code."
+      "member_joined": "{member_name} joined the organization with an invite code.",
+      "shift_swap_requested": "{from_name} wants to give away their shift on {date} — waiting for someone to take it.",
+      "shift_swap_claimed": "{to_name} offered to take the shift on {date} — waiting for your approval.",
+      "shift_swap_approved": "The shift swap on {date} was approved by {approver_name}.",
+      "shift_swap_rejected": "The shift swap on {date} was rejected by {approver_name}.",
+      "shift_swap_cancelled": "{from_name} withdrew their shift give-away on {date}."
     },
     "lifecycle": {
       "dangerTitle": "Danger zone",
@@ -2055,7 +2063,25 @@
     "closeOpening": "Close sign-ups — registered people keep their shift",
     "register": "Sign up",
     "withdraw": "Withdraw",
-    "full": "Full"
+    "full": "Full",
+    "confirmedMark": "Shift confirmed",
+    "unconfirmedMark": "Shift not confirmed yet",
+    "swappingTag": "being given away",
+    "confirmBtn": "Confirm",
+    "requestSwapBtn": "Give away",
+    "swapPanelTitle": "Shift swaps this week",
+    "swapOpenGroup": "Waiting for a taker",
+    "swapClaimedGroup": "Waiting for approval",
+    "swapEmpty": "No shift-swap requests this week.",
+    "claimBtn": "Take shift",
+    "unclaimBtn": "Withdraw offer",
+    "cancelSwapBtn": "Cancel request",
+    "approveBtn": "Approve",
+    "rejectBtn": "Reject",
+    "costLine": "Projected labor cost this week: {amount} đ",
+    "costNote": "(estimate, overtime premiums not included)",
+    "costUncomputable": "{count} shifts not counted — missing rates",
+    "otWarning": "Scheduled above the daily overtime threshold: {list}"
   },
   "kiosk": {
     "metaTitle": "Time clock kiosk",

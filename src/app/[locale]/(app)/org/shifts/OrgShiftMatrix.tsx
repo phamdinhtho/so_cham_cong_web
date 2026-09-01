@@ -12,14 +12,17 @@ import {
   weekDates,
   type ShiftAssignment,
   type ShiftOpening,
+  type ShiftSwap,
 } from '@/lib/org-shifts'
 import {
+  confirmShift,
   copyWeek,
   createShiftAssignment,
   createShiftOpening,
   deleteShiftAssignment,
   deleteShiftOpening,
   registerShift,
+  requestSwap,
   updateShiftOpening,
 } from './shift-actions'
 import s from './shifts.module.css'
@@ -41,6 +44,8 @@ export function OrgShiftMatrix({
   workTypes,
   assignments,
   openings,
+  swaps,
+  today,
   canWrite,
   viewerRole,
   myMemberId,
@@ -51,6 +56,10 @@ export function OrgShiftMatrix({
   assignments: ShiftAssignment[]
   /** Vòng 2 (REQ-6 → 8) — suất ca mở của tuần; mọi vai thấy nguyên vẹn. */
   openings: ShiftOpening[]
+  /** Vòng 3 — đề nghị đổi ca CÒN SỐNG (page lọc `activeSwaps`), cho viền "đang nhường". */
+  swaps: ShiftSwap[]
+  /** `yyyy-MM-dd` hôm nay theo server (giờ VN) — nút chip chỉ hiện khi ngày ≥ hôm nay. */
+  today: string
   canWrite: boolean
   viewerRole: OrgRole
   /** `organization_members.id` của người xem — cho nút Đăng ký/Rút. */
@@ -88,6 +97,9 @@ export function OrgShiftMatrix({
     if (list) list.push(o)
     else openingsByDate.set(o.date, [o])
   }
+
+  // Vòng 3 — ca đang có đề nghị nhường (partial unique: tối đa 1 đề nghị sống/ca).
+  const swappingAssignments = new Set(swaps.map((sw) => sw.shift_assignment_id))
 
   /** Ca xếp CỦA MÌNH đúng (ca, ngày) — quyết định nút Đăng ký vs Rút. */
   function myAssignmentFor(opening: ShiftOpening): ShiftAssignment | undefined {
@@ -162,6 +174,18 @@ export function OrgShiftMatrix({
     setBusyCell(`${assignment.member_id}|${assignment.date}`)
     startTransition(async () => {
       const result = await deleteShiftAssignment(assignment.id)
+      setBusyCell(null)
+      if (!result.ok) setErrorKey(errorMessageKeyForCode(result.errorCode))
+    })
+  }
+
+  /** Vòng 3 — Xác nhận / Nhường ca trên chip của chính mình, khoá đúng ô đó. */
+  function chipAction(cellKey: string, run: () => Promise<{ ok: boolean; errorCode?: string }>) {
+    setErrorKey(null)
+    setNotice(null)
+    setBusyCell(cellKey)
+    startTransition(async () => {
+      const result = await run()
       setBusyCell(null)
       if (!result.ok) setErrorKey(errorMessageKeyForCode(result.errorCode))
     })
@@ -357,15 +381,50 @@ export function OrgShiftMatrix({
                     <td key={date} className={s.cell}>
                       {cell.map((a) => {
                         const wt = workTypesById.get(a.work_type_id)
+                        // Vòng 3 (REQ-4.1) — ký hiệu xác nhận + trạng thái nhường.
+                        const swapping = swappingAssignments.has(a.id)
+                        const confirmed = Boolean(a.confirmed_at)
+                        const own = myMemberId !== null && a.member_id === myMemberId
+                        const actionable = own && a.date >= today
                         return (
                           <span
                             key={a.id}
-                            className={s.chip}
+                            className={swapping ? `${s.chip} ${s.chipSwapping}` : s.chip}
                             style={{
                               borderColor: wt ? cssColor(argbToNumber(wt.color_value)) : undefined,
                             }}
                           >
+                            {member.has_account && (
+                              <span
+                                className={confirmed ? s.confirmMark : s.unconfirmedMark}
+                                title={t(confirmed ? 'confirmedMark' : 'unconfirmedMark')}
+                                aria-label={t(confirmed ? 'confirmedMark' : 'unconfirmedMark')}
+                              >
+                                {confirmed ? '✓' : '○'}
+                              </span>
+                            )}
                             {wt?.name ?? '?'}
+                            {swapping && <span className={s.swapTag}>{t('swappingTag')}</span>}
+                            {actionable && !confirmed && (
+                              <button
+                                type="button"
+                                className={s.chipAction}
+                                disabled={busy}
+                                onClick={() => chipAction(cellKey, () => confirmShift(a.id))}
+                              >
+                                {t('confirmBtn')}
+                              </button>
+                            )}
+                            {actionable && !swapping && (
+                              <button
+                                type="button"
+                                className={s.chipAction}
+                                disabled={busy}
+                                onClick={() => chipAction(cellKey, () => requestSwap(a.id))}
+                              >
+                                {t('requestSwapBtn')}
+                              </button>
+                            )}
                             {canWrite && (
                               <button
                                 type="button"

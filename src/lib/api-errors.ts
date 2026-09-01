@@ -137,6 +137,15 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_042', // đã đánh dấu trả trong kỳ
   'ORG_043', // dấu đã trả không còn (vừa bị bỏ ở nơi khác)
   'ORG_044', // không tính được thực nhận — sửa dữ liệu công trước
+  /*
+   * O7 mở rộng — đổi ca (specs/org_shift_swap/, 2026-09-01). Copy nghiệp vụ,
+   * không nói "swap/claim": ORG_045 = 409 partial unique (ca đang có người
+   * nhường); ORG_046 = 400 đề nghị vừa đổi trạng thái (bấm chậm hơn người
+   * khác — bảo xem lại danh sách); ORG_047 = 400 ngày của ca đã qua.
+   */
+  'ORG_045', // ca này đang có người nhường rồi
+  'ORG_046', // đề nghị vừa đổi trạng thái — tải lại danh sách
+  'ORG_047', // ngày của ca đã qua
   'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
   'ORG_015', // không có ca đang mở
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.

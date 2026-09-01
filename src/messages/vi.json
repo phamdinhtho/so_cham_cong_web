@@ -92,7 +92,10 @@
     "ORG_006_SCOPED": "Nhân sự này không thuộc công trình bạn phụ trách.",
     "ORG_042": "Người này đã được đánh dấu trả trong kỳ rồi.",
     "ORG_043": "Không tìm thấy dấu đã trả — có thể vừa được bỏ ở nơi khác.",
-    "ORG_044": "Chưa tính được thực nhận của người này (có loại công đã xoá hoặc dữ liệu công không hợp lệ). Sửa dữ liệu công trước rồi đánh dấu lại."
+    "ORG_044": "Chưa tính được thực nhận của người này (có loại công đã xoá hoặc dữ liệu công không hợp lệ). Sửa dữ liệu công trước rồi đánh dấu lại.",
+    "ORG_045": "Ca này đang có người nhường rồi.",
+    "ORG_046": "Đề nghị này vừa thay đổi — xem lại danh sách rồi thử lại.",
+    "ORG_047": "Ngày của ca đã qua, không đổi ca được nữa."
   },
   "auth": {
     "shared": {
@@ -1709,7 +1712,12 @@
       "leave_approved": "Đơn nghỉ {start_date} → {end_date} đã được duyệt.",
       "leave_rejected": "Đơn nghỉ {start_date} → {end_date} bị từ chối: {note}",
       "pending_leave": "{member_name} xin nghỉ {start_date} → {end_date} — đang chờ bạn duyệt.",
-      "member_joined": "{member_name} vừa tham gia tổ chức bằng mã mời."
+      "member_joined": "{member_name} vừa tham gia tổ chức bằng mã mời.",
+      "shift_swap_requested": "{from_name} muốn nhường ca ngày {date} — đang chờ người nhận.",
+      "shift_swap_claimed": "{to_name} nhận ca ngày {date} — đang chờ bạn duyệt.",
+      "shift_swap_approved": "Đổi ca ngày {date} đã được {approver_name} duyệt.",
+      "shift_swap_rejected": "Đổi ca ngày {date} bị {approver_name} từ chối.",
+      "shift_swap_cancelled": "{from_name} đã huỷ đề nghị nhường ca ngày {date}."
     },
     "lifecycle": {
       "dangerTitle": "Vùng nguy hiểm",
@@ -2055,7 +2063,25 @@
     "closeOpening": "Đóng suất — người đã đăng ký giữ ca",
     "register": "Đăng ký",
     "withdraw": "Rút",
-    "full": "Hết chỗ"
+    "full": "Hết chỗ",
+    "confirmedMark": "Đã xác nhận ca",
+    "unconfirmedMark": "Chưa xác nhận ca",
+    "swappingTag": "đang nhường",
+    "confirmBtn": "Xác nhận",
+    "requestSwapBtn": "Nhường ca",
+    "swapPanelTitle": "Đổi ca tuần này",
+    "swapOpenGroup": "Chờ người nhận",
+    "swapClaimedGroup": "Chờ duyệt",
+    "swapEmpty": "Tuần này không có đề nghị đổi ca nào.",
+    "claimBtn": "Nhận ca",
+    "unclaimBtn": "Rút lại",
+    "cancelSwapBtn": "Huỷ đề nghị",
+    "approveBtn": "Duyệt",
+    "rejectBtn": "Từ chối",
+    "costLine": "Tiền công dự kiến tuần này: {amount} đ",
+    "costNote": "(ước tính, chưa gồm phụ trội làm thêm)",
+    "costUncomputable": "{count} ca chưa tính được vì thiếu đơn giá",
+    "otWarning": "Xếp vượt ngưỡng làm thêm theo ngày: {list}"
   },
   "kiosk": {
     "metaTitle": "Kiosk chấm công",

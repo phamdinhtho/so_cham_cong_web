@@ -34,6 +34,13 @@ const KNOWN_TYPES = new Set([
   'leave_rejected',
   'pending_leave',
   'member_joined',
+  // O7 mở rộng — đổi ca (`specs/org_shift_swap/`). 5 loại, kể cả cancelled:
+  // người đã nhận lời phải biết đề nghị không còn, không im lặng.
+  'shift_swap_requested',
+  'shift_swap_claimed',
+  'shift_swap_approved',
+  'shift_swap_rejected',
+  'shift_swap_cancelled',
 ])
 
 /**
@@ -75,6 +82,9 @@ export function notificationHref(n: AppNotification): string | null {
       return '/entries'
     case 'member':
       return '/org'
+    case 'shift_swap':
+      // `?week=` giữa tuần vẫn đúng — page tự chuẩn hoá về thứ Hai.
+      return date ? `/org/shifts?week=${date}` : '/org/shifts'
     default:
       return null
   }

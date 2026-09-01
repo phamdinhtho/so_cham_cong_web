@@ -19,6 +19,18 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  /*
+   * Cho verify/smoke build vào thư mục riêng (vd. `NEXT_DIST_DIR=.next-build`):
+   * `next build` xoá sạch distDir, mà `.next` đang được `next dev` (:3000) dùng —
+   * build đè lên nó làm dev server sập giữa chừng (đã xảy ra 2026-09-01).
+   * Không đặt env ⇒ `.next` như cũ; Vercel không ảnh hưởng.
+   *
+   * ⚠️ `next build` **tự ghi vào `tsconfig.json`** (thêm `include` cho distDir
+   * mới + format lại cả file). Sau một lần build kiểu này, `git checkout
+   * tsconfig.json` trước khi commit — thay đổi đó không thuộc về feature nào.
+   */
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+
   async headers() {
     return [
       { source: '/(.*)', headers: securityHeaders },

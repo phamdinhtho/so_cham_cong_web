@@ -3,6 +3,8 @@ node_modules/
 
 # next.js
 .next/
+# distDir thay thế khi build verify/smoke (NEXT_DIST_DIR — xem next.config.ts)
+.next-build/
 out/
 next-env.d.ts
 

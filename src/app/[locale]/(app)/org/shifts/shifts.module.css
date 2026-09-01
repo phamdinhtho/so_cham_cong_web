@@ -188,3 +188,50 @@
   color: var(--muted);
   padding: 0 0.2rem;
 }
+
+/*
+ * Vòng 3 — đổi ca + xác nhận ca (org_shift_swap). Trạng thái phân biệt bằng
+ * KÝ HIỆU + chữ, không chỉ màu (K5 — in đen trắng vẫn đọc được).
+ */
+.chipSwapping {
+  border-style: dashed;
+}
+
+.confirmMark {
+  color: var(--brand, #0a7);
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+.unconfirmedMark {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.swapTag {
+  font-size: 0.68rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.chip button.chipAction {
+  color: var(--brand, #0a7);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.costLine {
+  font-size: 0.9rem;
+  margin-block: 0 0.35rem;
+}
+
+.costNote {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.otWarning {
+  color: var(--danger, #c0392b);
+  font-size: 0.85rem;
+  margin-block: 0 0.75rem;
+}

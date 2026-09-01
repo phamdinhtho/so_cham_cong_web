@@ -2,15 +2,26 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
-import { canWriteEntries, type OrgMember, type OrgMembership } from '@/lib/org'
-import type { OrgWorkType } from '@/lib/org-catalog'
 import {
+  canManageMoney,
+  canWriteEntries,
+  orgOvertimeConfig,
+  type OrgMember,
+  type OrgMembership,
+} from '@/lib/org'
+import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgWorkplaceRate } from '@/lib/org-rates'
+import { projectedShiftCost, shiftOtWarnings } from '@/lib/org-shift-cost'
+import {
+  activeSwaps,
   mondayOf,
   weekDates,
   type ShiftAssignment,
   type ShiftOpening,
+  type ShiftSwap,
 } from '@/lib/org-shifts'
 import { OrgShiftMatrix } from './OrgShiftMatrix'
+import { OrgShiftSwapPanel } from './OrgShiftSwapPanel'
 import s from './shifts.module.css'
 
 export async function generateMetadata({
@@ -60,7 +71,11 @@ export default async function OrgShiftsPage({
   const weekStart = mondayOf(week && /^\d{4}-\d{2}-\d{2}$/.test(week) ? week : todayIso())
   const days = weekDates(weekStart)
 
-  const [members, workTypes, assignments, openings] = await Promise.all([
+  // Tiền dự kiến CHỈ cho vai quản tiền (REQ-5.2 thoả bằng dữ liệu: với vai
+  // khác, đơn giá riêng không fetch và các key tiền vốn không tới tay).
+  const showMoney = canManageMoney(membership.role)
+
+  const [members, workTypes, assignments, openings, swaps, memberRates] = await Promise.all([
     requireSession(locale, () => apiFetch<OrgMember[]>('/organizations/members')),
     requireSession(locale, () => apiFetch<OrgWorkType[]>(`/work-types?scope=org`)),
     requireSession(locale, () =>
@@ -72,21 +87,68 @@ export default async function OrgShiftsPage({
     requireSession(locale, () =>
       apiFetch<ShiftOpening[]>(`/shift-openings?scope=org&from=${days[0]}&to=${days[6]}`),
     ),
+    // Vòng 3 — backend đang chạy có thể chưa deploy: panel vắng mặt, không sập trang.
+    apiFetch<ShiftSwap[]>(`/shift-swaps?scope=org&from=${days[0]}&to=${days[6]}`).catch(
+      () => [] as ShiftSwap[],
+    ),
+    showMoney
+      ? apiFetch<OrgWorkplaceRate[]>('/workplace-rates?scope=org').catch(
+          () => [] as OrgWorkplaceRate[],
+        )
+      : Promise.resolve([] as OrgWorkplaceRate[]),
   ])
+
+  const active = activeSwaps(swaps)
+  // Ước tính trên MỌI nhân sự có ca xếp (kể cả vừa ngưng) — tiền đi theo ca.
+  const cost = showMoney
+    ? projectedShiftCost({ assignments, workTypes, members, memberRates })
+    : null
+  const otWarnings = showMoney
+    ? shiftOtWarnings(assignments, workTypes, members, orgOvertimeConfig(membership).thresholdHours)
+    : []
+  const membersById = new Map(members.map((m) => [m.id, m]))
+  const num = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US')
+  const otList = otWarnings
+    .map(
+      (w) =>
+        `${membersById.get(w.memberId)?.display_name ?? '?'} (${w.date.slice(8, 10)}/${w.date.slice(5, 7)}: ${num.format(w.plannedHours)}h)`,
+    )
+    .join(', ')
 
   return (
     <div className={s.wrap}>
       <h1 className={s.title}>{t('title')}</h1>
       <p className={s.lead}>{t('subtitle')}</p>
+      {cost && (
+        <p className={s.costLine}>
+          {t('costLine', { amount: num.format(Math.round(cost.total)) })}{' '}
+          <span className={s.costNote}>{t('costNote')}</span>
+          {cost.uncomputable > 0 && (
+            <span className={s.costNote}>
+              {' '}
+              · {t('costUncomputable', { count: cost.uncomputable })}
+            </span>
+          )}
+        </p>
+      )}
+      {otWarnings.length > 0 && <p className={s.otWarning}>{t('otWarning', { list: otList })}</p>}
       <OrgShiftMatrix
         weekStart={weekStart}
         members={members.filter((m) => m.status === 'ACTIVE')}
         workTypes={workTypes}
         assignments={assignments}
         openings={openings}
+        swaps={active}
+        today={todayIso()}
         canWrite={canWriteEntries(membership.role)}
         viewerRole={membership.role}
         myMemberId={membership.member_id ?? null}
+      />
+      <OrgShiftSwapPanel
+        swaps={active}
+        workTypes={workTypes}
+        myMemberId={membership.member_id ?? null}
+        canWrite={canWriteEntries(membership.role)}
       />
     </div>
   )
