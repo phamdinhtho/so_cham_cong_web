@@ -5,6 +5,7 @@ import {
   // TRONG `OrgTimesheetMatrix`/`OrgMyEntriesList`. Một điều kiện tiền ở hai chỗ là
   // cách chắc nhất để hai chỗ lệch nhau — và bên lệch sẽ là bên lộ tiền.
   canManageMembers,
+  canManageMoney,
   canWriteEntries,
   computeHeadcount,
   computeOrgAlerts,
@@ -68,6 +69,7 @@ export async function OrgOverview({
   memberRates,
   absences,
   periodLock,
+  mySettlement,
   selfMember,
 }: {
   locale: string
@@ -132,6 +134,8 @@ export async function OrgOverview({
    * 2026-08-03.)
    */
   periodLock: PeriodLock | null
+  /** O9 phần sau (REQ-2.2) — null khi backend chưa có endpoint. */
+  mySettlement: { paid: boolean; paid_at: string | null } | null
   /**
    * O22 — hàng nhân sự của **chính người xem** (`membership.member_id`), cho danh
    * sách công của Nhân sự lương giờ. `undefined` = không xác định được (tài khoản cũ
@@ -284,6 +288,27 @@ export async function OrgOverview({
           />
 
           {/*
+            O9 phần sau — REQ-2.2: người xem thấy kỳ CỦA MÌNH đã trả chưa (mọi
+            vai — trạng thái của chính họ, không phải tiền người khác);
+            Chủ/Kế toán có thêm lối vào màn Trả lương.
+          */}
+          {mySettlement && (
+            <p className={s.myPayroll}>
+              {mySettlement.paid && mySettlement.paid_at
+                ? t('payrollMinePaid', {
+                    date: mySettlement.paid_at.slice(0, 10).split('-').reverse().join('/'),
+                  })
+                : t('payrollMineUnpaid')}
+              {canManageMoney(role) && (
+                <>
+                  {' · '}
+                  <Link href={`/payroll?date=${anchorForLinks}`}>{t('payrollLink')} →</Link>
+                </>
+              )}
+            </p>
+          )}
+
+          {/*
             O7 REQ-4 — dải đối chiếu kế hoạch vs thực tế, NGAY TRÊN bảng công:
             "vắng"/"phát sinh" là ngữ cảnh để đọc các con số bên dưới. Mọi vai
             thấy (REQ-4.2 — bốn số này không phải tiền); link Xếp ca chỉ cho
@@ -392,6 +417,18 @@ export async function OrgOverview({
             tổ chức KHÔNG thấy nó. Để họ tưởng ngược lại là để họ chấm cả tháng rồi
             phát hiện chủ không nhận được gì.
           */}
+          {/* O9 phần sau — REQ-2.2: nhánh của NHÂN SỰ (nhánh manages có bản riêng
+              kèm link Trả lương). Trạng thái của CHÍNH họ, không phải tiền ai khác. */}
+          {mySettlement && (
+            <p className={s.myPayroll}>
+              {mySettlement.paid && mySettlement.paid_at
+                ? t('payrollMinePaid', {
+                    date: mySettlement.paid_at.slice(0, 10).split('-').reverse().join('/'),
+                  })
+                : t('payrollMineUnpaid')}
+            </p>
+          )}
+
           <section className={s.notYet}>
             <h2>{t('dashboardMemberTimesheetTitle')}</h2>
             <p className={s.warn}>{t('dashboardMemberNotShared')}</p>

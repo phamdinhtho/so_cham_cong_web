@@ -128,6 +128,15 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
    */
   'ORG_012', // đang có ca mở — tan ca trước đã
   'ORG_013', // mốc vào ngoài khung giờ + policy chặn
+  /*
+   * O9 phần sau — chốt trả lương (specs/org_payroll_settlement/, 2026-09-01).
+   * ORG_042 = 409 đã đánh dấu rồi (xung đột TRẠNG THÁI, cùng loại ORG_011);
+   * ORG_043 = 404 dấu không còn; ORG_044 = 400 không tính được thực nhận —
+   * copy phải chỉ HÀNH ĐỘNG TIẾP THEO (sửa dữ liệu công), không nói mã lỗi.
+   */
+  'ORG_042', // đã đánh dấu trả trong kỳ
+  'ORG_043', // dấu đã trả không còn (vừa bị bỏ ở nơi khác)
+  'ORG_044', // không tính được thực nhận — sửa dữ liệu công trước
   'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
   'ORG_015', // không có ca đang mở
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.

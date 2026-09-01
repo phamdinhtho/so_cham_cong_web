@@ -3,10 +3,11 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { OrgOnboarding } from '@/components/OrgOnboarding'
 import { OrgPanel } from '@/components/OrgPanel'
 import { OrgKioskPanel } from '@/components/OrgKioskPanel'
+import { Link } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { ApiError } from '@/lib/api-types'
 import { requireSession } from '@/lib/require-session'
-import type { OrgMember, OrgMembership, OwnerTransferOffer } from '@/lib/org'
+import { canManageMoney, type OrgMember, type OrgMembership, type OwnerTransferOffer } from '@/lib/org'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { todayLocalIso } from '@/lib/stats'
 
@@ -40,6 +41,7 @@ export async function generateMetadata({
 export default async function OrgPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   setRequestLocale(locale)
+  const tPayroll = await getTranslations({ locale, namespace: 'payroll' })
 
   /*
    * `data: null` là câu trả lời BÌNH THƯỜNG của `GET /organizations/me`, không
@@ -122,6 +124,14 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
         Section độc lập dưới OrgPanel thay vì prop thứ N vào một component đã lớn. */}
     {membership.role === 'OWNER' && (
       <OrgKioskPanel enabled={membership.organization.kiosk_enabled === true} />
+    )}
+    {/* O9 phần sau — lối vào màn Trả lương. KHÔNG ở APP_NAV toàn cục (nav
+        không có cơ chế lọc vai; mục luôn-lỗi với Quản lý/Nhân sự tệ hơn không
+        có) — đặt ở hub /org, chỉ vai thấy-tiền; server vẫn là nơi chặn thật. */}
+    {canManageMoney(membership.role) && (
+      <p style={{ marginTop: 16 }}>
+        <Link href="/payroll">{tPayroll('orgHubCta')} →</Link>
+      </p>
     )}
     </>
   )

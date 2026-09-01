@@ -1,0 +1,238 @@
+/* Trang Trả lương (O9 phần sau). Chỉ token có sẵn ở globals.css —
+   kiểm tương phản ở CẢ light lẫn dark trước khi coi là xong. */
+
+.page {
+  display: grid;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.periodNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 10px;
+  background: var(--surface);
+}
+
+.periodNav a {
+  padding: 0 6px;
+  text-decoration: none;
+  font-size: 1.1rem;
+}
+
+.printLink {
+  margin-left: auto;
+  text-decoration: underline;
+}
+
+.banner {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.tile {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.tile strong {
+  font-size: 1.3rem;
+  /* Số tiền phải đọc được ngoài nắng, máy rẻ (K5) — cỡ to, không mờ. */
+}
+
+.block {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.cta {
+  justify-self: start;
+  text-decoration: underline;
+}
+
+.tableWrap {
+  display: grid;
+  gap: 10px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.error {
+  margin: 0;
+  color: #c22;
+}
+
+/* Bảng rộng cuộn trong khung riêng — body không bao giờ cuộn ngang. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.warn {
+  font-size: 0.85em;
+}
+
+.paid {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.paid small {
+  opacity: 0.75;
+}
+
+.unpaidText {
+  opacity: 0.75;
+}
+
+.mismatch {
+  border: 1px solid var(--brand);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 0.8em;
+  cursor: help;
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.primary,
+.ghost,
+.danger {
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: inherit;
+}
+
+.primary {
+  border-color: var(--brand);
+}
+
+.danger {
+  color: #c22;
+  border-color: #c22;
+}
+
+.primary:disabled,
+.ghost:disabled,
+.danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dialogBackdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 50;
+  padding: 16px;
+}
+
+.dialog {
+  width: min(440px, 100%);
+  max-height: 80vh;
+  overflow: auto;
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.bulkList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.bulkList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 4px;
+}
+
+.bulkTotal {
+  margin: 0;
+}
+
+.bulkNote {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

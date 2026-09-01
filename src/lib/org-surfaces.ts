@@ -32,6 +32,9 @@ export const ORG_SURFACE_ROUTES = [
   'org/shifts',
   'overview',
   'overview/print',
+  // O9 phần sau — quỹ lương kỳ + phiếu gộp (specs/org_payroll_settlement/).
+  'payroll',
+  'payroll/print',
   'reconcile',
   'settings',
   'slip',
