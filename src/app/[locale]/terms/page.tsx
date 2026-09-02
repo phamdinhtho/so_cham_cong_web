@@ -46,6 +46,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
     { id: 'tai-khoan', label: toc('taiKhoan') },
     { id: 'su-dung-hop-le', label: toc('suDungHopLe') },
     { id: 'du-lieu-ban-tao', label: toc('duLieuBanTao') },
+    { id: 'nhan-su', label: toc('nhanSu') },
     { id: 'so-huu-tri-tue', label: toc('soHuuTriTue') },
     { id: 'mien-tru', label: toc('mienTru') },
     { id: 'cham-dut', label: toc('chamDut') },
@@ -119,9 +120,32 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
         </p>
       </section>
 
-      <section className={s.sec} id="so-huu-tri-tue">
+      {/*
+        Mục 6 — thêm 2026-09-02 cùng đợt mở chế độ Doanh nghiệp.
+
+        🔴 Trước mục này, toàn bộ Điều khoản không nhắc một lần nào các từ
+        "nhân viên" / "nhân sự" / "người lao động" — tức không hề phân định
+        trách nhiệm cho việc chủ doanh nghiệp nhập dữ liệu VỀ NGƯỜI KHÁC vào
+        dịch vụ, kể cả người chưa từng cài ứng dụng.
+      */}
+      <section className={s.sec} id="nhan-su">
         <h2>
           <span className={s.num}>6</span>
+          {s2('nhanSu.heading')}
+        </h2>
+        <p>{s2.rich('nhanSu.body', { b })}</p>
+        <ul>
+          <li>{s2.rich('nhanSu.item1', { b })}</li>
+          <li>{s2.rich('nhanSu.item2', { b })}</li>
+          <li>{s2.rich('nhanSu.item3', { b })}</li>
+          <li>{s2.rich('nhanSu.item4', { b })}</li>
+        </ul>
+        <p className={s.muted}>{s2('nhanSu.muted')}</p>
+      </section>
+
+      <section className={s.sec} id="so-huu-tri-tue">
+        <h2>
+          <span className={s.num}>7</span>
           {s2('soHuuTriTue.heading')}
         </h2>
         <p>{s2('soHuuTriTue.body')}</p>
@@ -129,7 +153,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
 
       <section className={s.sec} id="mien-tru">
         <h2>
-          <span className={s.num}>7</span>
+          <span className={s.num}>8</span>
           {s2('mienTru.heading')}
         </h2>
         <p>{s2('mienTru.body')}</p>
@@ -137,7 +161,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
 
       <section className={s.sec} id="cham-dut">
         <h2>
-          <span className={s.num}>8</span>
+          <span className={s.num}>9</span>
           {s2('chamDut.heading')}
         </h2>
         <p>
@@ -149,7 +173,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
 
       <section className={s.sec} id="thay-doi">
         <h2>
-          <span className={s.num}>9</span>
+          <span className={s.num}>10</span>
           {s2('thayDoi.heading')}
         </h2>
         <p>{s2('thayDoi.body')}</p>
@@ -157,7 +181,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
 
       <section className={s.sec} id="luat-ap-dung">
         <h2>
-          <span className={s.num}>10</span>
+          <span className={s.num}>11</span>
           {s2('luatApDung.heading')}
         </h2>
         <p>{s2('luatApDung.body')}</p>
@@ -165,7 +189,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
 
       <section className={s.sec} id="lien-he">
         <h2>
-          <span className={s.num}>11</span>
+          <span className={s.num}>12</span>
           {s2('lienHe.heading')}
         </h2>
         <p>{s2('lienHe.intro')}</p>

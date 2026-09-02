@@ -588,7 +588,7 @@
     "lead": "Điều khoản này áp dụng khi bạn sử dụng ứng dụng <b>Sổ Chấm Công</b>. Vui lòng đọc kỹ trước khi tạo tài khoản hoặc đăng nhập.",
     "meta": {
       "effectiveDate": "<b>Có hiệu lực từ:</b> 14/07/2026",
-      "version": "<b>Phiên bản áp dụng:</b> 1.0.0"
+      "version": "<b>Phiên bản áp dụng:</b> 2.0.0"
     },
     "draftNotice": "Bản điều khoản này là bản mẫu soạn theo cấu trúc chuẩn, <b>chưa qua rà soát pháp lý chính thức</b>. Nội dung giống hệt với màn hình \"Điều khoản sử dụng\" trong ứng dụng.",
     "toc": {
@@ -597,6 +597,7 @@
       "taiKhoan": "Tài khoản & bảo mật",
       "suDungHopLe": "Sử dụng hợp lệ",
       "duLieuBanTao": "Dữ liệu bạn tạo ra",
+      "nhanSu": "Nếu bạn dùng cho doanh nghiệp",
       "soHuuTriTue": "Quyền sở hữu trí tuệ",
       "mienTru": "Miễn trừ bảo đảm & giới hạn trách nhiệm",
       "chamDut": "Chấm dứt",
@@ -611,7 +612,7 @@
       },
       "haiCheDo": {
         "heading": "Hai chế độ sử dụng",
-        "body": "Chế độ Cá nhân hoạt động hoàn toàn ngoại tuyến, dữ liệu chỉ lưu trên thiết bị của bạn. Chế độ Doanh nghiệp yêu cầu đăng nhập/đăng ký tài khoản để đồng bộ dữ liệu chấm công với máy chủ và với các thành viên khác trong tổ chức mà bạn tham gia — chế độ này hiện đang phát triển và chưa mở cho người dùng chọn ở phiên bản 1.0.0. Bạn có thể chuyển đổi giữa hai chế độ bất kỳ lúc nào từ mục Cài đặt, tuỳ theo những gì đã được kích hoạt ở phiên bản đang chạy."
+        "body": "Chế độ Cá nhân hoạt động hoàn toàn ngoại tuyến, dữ liệu chỉ lưu trên thiết bị của bạn. Chế độ Doanh nghiệp bắt buộc đăng nhập và bắt buộc có mạng: dữ liệu chấm công được lưu trên máy chủ và chia sẻ với những người khác trong doanh nghiệp bạn tham gia, theo vai trò của từng người. Bạn có thể chuyển đổi giữa hai chế độ bất kỳ lúc nào từ mục Cài đặt, tuỳ theo những gì đã được kích hoạt ở phiên bản đang chạy."
       },
       "taiKhoan": {
         "heading": "Tài khoản & bảo mật",
@@ -623,7 +624,16 @@
       },
       "duLieuBanTao": {
         "heading": "Dữ liệu bạn tạo ra",
-        "body": "Dữ liệu chấm công, loại công, phụ cấp và ghi chú bạn nhập vào vẫn thuộc quyền sở hữu của bạn. Chúng tôi chỉ xử lý dữ liệu này để cung cấp dịch vụ đồng bộ khi bạn ở chế độ Doanh nghiệp — chi tiết xem thêm ở <privacyLink>Chính sách quyền riêng tư</privacyLink>."
+        "body": "Dữ liệu chấm công, loại công, phụ cấp và ghi chú bạn nhập vào vẫn thuộc quyền sở hữu của bạn. Ở chế độ Doanh nghiệp, dữ liệu của doanh nghiệp thuộc về doanh nghiệp đó, không thuộc về cá nhân người nhập — xem mục về việc dùng cho doanh nghiệp. Chúng tôi chỉ xử lý dữ liệu này để cung cấp dịch vụ đồng bộ khi bạn ở chế độ Doanh nghiệp — chi tiết xem thêm ở <privacyLink>Chính sách quyền riêng tư</privacyLink>."
+      },
+      "nhanSu": {
+        "heading": "Nếu bạn dùng cho doanh nghiệp",
+        "body": "Khi bạn tạo một doanh nghiệp, bạn nhập vào dịch vụ dữ liệu <b>về người khác</b> — nhân sự của bạn, kể cả những người không cài ứng dụng. Bằng việc sử dụng dịch vụ ở chế độ Doanh nghiệp, bạn cam kết bốn điều dưới đây.",
+        "item1": "<b>Bạn có quyền nhập những dữ liệu đó.</b> Bạn tự chịu trách nhiệm về cơ sở hợp pháp để thu thập và lưu dữ liệu của nhân sự mình, theo pháp luật lao động và pháp luật về dữ liệu cá nhân đang áp dụng.",
+        "item2": "<b>Bạn thông báo cho nhân sự của mình.</b> Bao gồm việc nói rõ khi bạn bật kiểm vị trí, quét mã QR hoặc ràng buộc thiết bị — những thứ tạo ra dữ liệu về họ.",
+        "item3": "<b>Bạn xử lý yêu cầu của họ.</b> Nhân sự muốn xem, sửa hay xoá dữ liệu của mình thì gửi cho bạn; chúng tôi hỗ trợ bạn thực hiện, nhưng người quyết định là bạn.",
+        "item4": "<b>Bạn không dùng dịch vụ để theo dõi người khác.</b> Vị trí chỉ được lấy đúng lúc nhân sự bấm chấm công. Dùng dịch vụ để giám sát ngoài mục đích chấm công là vi phạm điều khoản này.",
+        "muted": "Chúng tôi chỉ xử lý dữ liệu nhân sự theo yêu cầu của bạn để cung cấp dịch vụ. Nếu bạn xoá doanh nghiệp, dữ liệu bị xoá theo thời hạn nêu trong Chính sách quyền riêng tư."
       },
       "soHuuTriTue": {
         "heading": "Quyền sở hữu trí tuệ",
@@ -707,14 +717,15 @@
     "lead": "Ứng dụng <b>Sổ Chấm Công</b> tôn trọng quyền riêng tư của bạn. Trang này giải thích rõ ràng dữ liệu nào được thu thập, vì sao, và cách bạn kiểm soát dữ liệu của mình.",
     "meta": {
       "effectiveDate": "<b>Có hiệu lực từ:</b> 12/07/2026",
-      "lastUpdated": "<b>Cập nhật lần cuối:</b> 12/07/2026",
-      "version": "<b>Phiên bản áp dụng:</b> 1.0.0"
+      "lastUpdated": "<b>Cập nhật lần cuối:</b> 02/09/2026",
+      "version": "<b>Phiên bản áp dụng:</b> 2.0.0"
     },
     "toc": {
       "gioiThieu": "Giới thiệu",
       "haiCheDo": "Hai chế độ sử dụng",
       "thuThap": "Thông tin thu thập",
       "khongThuThap": "Chúng tôi KHÔNG thu thập",
+      "duLieuNhanSu": "Dữ liệu nhân sự & trách nhiệm",
       "suDung": "Cách sử dụng thông tin",
       "baoMat": "Lưu trữ & bảo mật",
       "chiaSe": "Chia sẻ với bên thứ ba",
@@ -739,7 +750,7 @@
         "personalTitle": "Cá nhân (mặc định)",
         "personalBody": "Hoạt động hoàn toàn ngoại tuyến. Toàn bộ dữ liệu chỉ lưu trong cơ sở dữ liệu cục bộ (SQLite) trên thiết bị của bạn và <b>không</b> được gửi lên bất kỳ máy chủ nào, trừ khi bạn chủ động bật đăng nhập để đồng bộ.",
         "orgTitle": "Doanh nghiệp",
-        "orgBody": "Yêu cầu đăng nhập/đăng ký tài khoản. Dữ liệu chấm công của bạn được đồng bộ với máy chủ để có thể truy cập từ nhiều thiết bị. <b>Đang phát triển</b> — chưa mở cho người dùng chọn ở phiên bản 1.0.0, dự kiến ra mắt ở bản 2.0.",
+        "orgBody": "Bắt buộc đăng nhập và <b>bắt buộc có mạng</b>. Dữ liệu chấm công được lưu trên máy chủ và <b>chia sẻ với những người khác trong doanh nghiệp bạn tham gia</b> — chủ doanh nghiệp, quản lý và kế toán thấy được ngày công của bạn theo đúng vai trò của họ. Nếu bạn là chủ doanh nghiệp, bạn còn nhập và lưu dữ liệu về <b>nhân sự của mình</b>; xem mục 4.",
         "footnote": "Người dùng Cá nhân luôn có thể bật đăng nhập sau này từ mục Cài đặt để chuyển sang đồng bộ trực tuyến, và có thể quay lại chế độ ngoại tuyến bất kỳ lúc nào."
       },
       "thuThap": {
@@ -763,15 +774,39 @@
         "callout": "Ở chế độ Cá nhân, toàn bộ dữ liệu tại mục 3.2 <b>chỉ tồn tại trên thiết bị của bạn</b> — chúng tôi không nhìn thấy và không có bản sao nào trên máy chủ.",
         "list5": "<b>Tạm ứng &amp; khoản trừ</b> bạn ghi lại: ngày, loại (ứng hoặc trừ), số tiền, ghi chú — dùng để tính số thực nhận cuối kỳ",
         "list6": "<b>Ngày nghỉ</b> bạn khai: ngày và loại nghỉ (phép, ốm, lễ, khác)",
-        "list7": "<b>Nơi làm việc</b> bạn tự đặt: tên, màu, và đơn giá riêng theo từng nơi nếu bạn khai. Đây chỉ là <b>nhãn do bạn đặt</b> — app không lưu địa chỉ hay toạ độ của nơi làm việc"
+        "list7": "<b>Nơi làm việc</b> bạn tự đặt: tên, màu, và đơn giá riêng theo từng nơi nếu bạn khai. Ở chế độ Cá nhân đây chỉ là <b>nhãn do bạn đặt</b> — không kèm địa chỉ hay toạ độ",
+        "h3": "3.3 Dữ liệu riêng của chế độ Doanh nghiệp",
+        "orgIntro": "Những dữ liệu dưới đây <b>chỉ phát sinh ở chế độ Doanh nghiệp</b>, và chỉ khi chủ doanh nghiệp bật tính năng tương ứng:",
+        "org1": "<b>Nhân sự do chủ doanh nghiệp khai</b>: tên hiển thị, số điện thoại và ghi chú. Một số người trong danh sách này <b>không cài ứng dụng và không có tài khoản</b> — chủ doanh nghiệp chấm công hộ họ",
+        "org2": "<b>Vai trò và mốc thời gian</b> của từng nhân sự trong doanh nghiệp: vai trò, ngày vào làm, ngày nghỉ việc, thuộc tổ hoặc công trình nào",
+        "org3": "<b>Tiền công, phụ cấp, tạm ứng, khoản trừ và số thực nhận</b> của từng nhân sự. Chỉ chủ doanh nghiệp, kế toán và chính người đó xem được — quản lý không thấy",
+        "org4": "<b>Toạ độ nơi làm việc</b> do chủ doanh nghiệp khai, kèm bán kính cho phép chấm công",
+        "org5": "<b>Vị trí lúc bấm chấm công</b>, nếu ca đó được bật kiểm vị trí: lấy <b>một lần</b> đúng lúc bấm, kèm độ chính xác, rồi lưu cùng ngày công để người duyệt đối chiếu. <b>Không</b> theo dõi vị trí khi bạn không chấm công",
+        "org6": "<b>Mã nhận dạng thiết bị</b>, nếu doanh nghiệp bật ràng buộc thiết bị — để một người không chấm công từ máy của người khác",
+        "org7": "<b>Nhật ký thao tác</b>: ai tạo, sửa, xoá ngày công nào, lúc nào, và <b>lý do</b> người đó tự nhập. Người bị sửa ngày công đọc được dòng về chính mình",
+        "orgCamera": "<b>Máy ảnh</b> được dùng khi bạn quét mã QR để chấm công. Ảnh <b>không</b> được lưu và <b>không</b> gửi đi đâu — máy ảnh chỉ đọc nội dung mã."
       },
       "khongThuThap": {
         "heading": "Chúng tôi KHÔNG thu thập",
         "intro": "Sổ Chấm Công không tích hợp bất kỳ thư viện quảng cáo, phân tích hành vi hay theo dõi bên thứ ba nào. Cụ thể, chúng tôi không thu thập:",
-        "item1": "Vị trí (GPS)",
-        "item2": "Danh bạ / máy ảnh / thư viện ảnh",
+        "item1": "Vị trí khi bạn không chấm công",
+        "item2": "Danh bạ, thư viện ảnh, micro",
+        "note": "Bốn điều trên đúng với <b>cả hai chế độ</b>. Riêng <b>vị trí</b> và <b>máy ảnh</b>: chế độ Cá nhân không dùng tới; chế độ Doanh nghiệp có dùng, nhưng chỉ đúng lúc bạn bấm chấm công và chỉ khi doanh nghiệp bật — chi tiết ở mục 3.3. Chúng tôi không theo dõi lộ trình di chuyển của bạn.",
         "item3": "Mã định danh quảng cáo",
         "item4": "Dữ liệu phân tích hành vi bên thứ ba (SDK quảng cáo/analytics)"
+      },
+      "duLieuNhanSu": {
+        "heading": "Dữ liệu nhân sự & trách nhiệm của mỗi bên",
+        "intro": "Ở chế độ Doanh nghiệp, chủ doanh nghiệp nhập và lưu dữ liệu <b>về người khác</b> — nhân sự của họ. Vì vậy trách nhiệm được chia làm hai phần, và bạn nên biết phần nào thuộc về ai:",
+        "ownerTitle": "Chủ doanh nghiệp quyết định",
+        "ownerBody": "Chủ doanh nghiệp là người quyết định <b>thu những gì và vì sao</b>: thêm ai vào danh sách, khai tên và số điện thoại của họ, bật hay tắt kiểm vị trí, quét mã QR, ràng buộc thiết bị, và giữ dữ liệu bao lâu. Chủ doanh nghiệp <b>chịu trách nhiệm</b> về việc thông báo cho nhân sự của mình và có cơ sở hợp pháp để làm việc đó theo pháp luật lao động và pháp luật về dữ liệu cá nhân.",
+        "usTitle": "Chúng tôi làm gì",
+        "usBody": "Chúng tôi <b>chỉ xử lý theo yêu cầu của chủ doanh nghiệp</b> để cung cấp dịch vụ: lưu trữ, tính toán, hiển thị theo vai trò. Chúng tôi <b>không</b> dùng dữ liệu nhân sự của doanh nghiệp cho mục đích riêng, không bán, không dùng để quảng cáo, và không dùng để huấn luyện bất kỳ hệ thống nào.",
+        "workerHeading": "Nếu bạn là nhân sự của một doanh nghiệp",
+        "worker1": "<b>Dữ liệu của bạn có thể do người khác nhập.</b> Nếu bạn không cài ứng dụng, chủ doanh nghiệp vẫn có thể có tên và số điện thoại của bạn trong danh sách để chấm công hộ bạn.",
+        "worker2": "<b>Hỏi chủ doanh nghiệp trước.</b> Với dữ liệu chấm công và tiền công trong một doanh nghiệp, người quyết định là chủ doanh nghiệp — nên yêu cầu xem, sửa hay xoá hãy gửi cho họ trước. Chúng tôi hỗ trợ họ thực hiện.",
+        "worker3": "<b>Bạn luôn xem được phần của mình</b> ngay trong ứng dụng: ngày công, tiền công, phiếu công, và những dòng nhật ký nói về chính bạn.",
+        "callout": "Nếu bạn không liên hệ được với chủ doanh nghiệp, hoặc cho rằng dữ liệu về bạn đang bị dùng sai, hãy viết cho chúng tôi qua địa chỉ ở mục cuối. Chúng tôi sẽ trả lời và phối hợp với doanh nghiệp liên quan."
       },
       "suDung": {
         "heading": "Cách chúng tôi sử dụng thông tin",
@@ -791,7 +826,7 @@
       "chiaSe": {
         "heading": "Chia sẻ thông tin với bên thứ ba",
         "body": "Chúng tôi <b>không chia sẻ, bán hoặc cho thuê</b> dữ liệu cá nhân của bạn cho bất kỳ bên thứ ba nào vì mục đích tiếp thị hoặc thương mại.",
-        "callout": "Đăng nhập nhanh qua Google/Zalo hiện đang <b>\"sắp ra mắt\"</b> và chưa được kích hoạt trong ứng dụng. Khi tính năng này triển khai, chính sách sẽ được cập nhật để nêu rõ dữ liệu nào (ví dụ: tên, email công khai) được nhận từ nhà cung cấp đó, trước khi tính năng được bật cho người dùng.",
+        "callout": "<b>Đăng nhập bằng Google</b> đã hoạt động — mục 9 nêu rõ chúng tôi nhận những gì từ Google. <b>Đăng nhập bằng Zalo và Facebook</b> hiện <b>chưa</b> hoạt động; nếu bật, chính sách này sẽ nêu rõ dữ liệu nhận được trước khi tính năng mở cho người dùng.",
         "muted": "Dữ liệu chỉ có thể được tiết lộ nếu pháp luật yêu cầu, hoặc để bảo vệ quyền, tài sản, sự an toàn của người dùng và của chúng tôi."
       },
       "quyenHen": {
@@ -1334,6 +1369,17 @@
       "MEDIUM": "10–50 người",
       "LARGE": "Trên 50 người"
     },
+    "fieldBusinessType": "Loại hình",
+    "businessType": {
+      "CONSTRUCTION": "Xây dựng / công trình",
+      "TRANSPORT": "Vận tải / tài xế",
+      "RESTAURANT": "Quán ăn / nhà hàng",
+      "CAFE": "Cà phê / trà sữa",
+      "RETAIL": "Cửa hàng / bán lẻ",
+      "MANUFACTURING": "Sản xuất / xưởng",
+      "SERVICE": "Dịch vụ (spa, salon, sửa chữa)",
+      "OTHER": "Khác"
+    },
     "sizeHint": {
       "SMALL": "Không cần duyệt công",
       "MEDIUM": "Bật duyệt công",
@@ -1773,18 +1819,7 @@
     },
     "payrollMinePaid": "Kỳ này: đã trả ngày {date}",
     "payrollMineUnpaid": "Kỳ này: chưa trả lương",
-    "payrollLink": "Trả lương",
-    "fieldBusinessType": "Loại hình",
-    "businessType": {
-      "CONSTRUCTION": "Xây dựng / công trình",
-      "TRANSPORT": "Vận tải / tài xế",
-      "RESTAURANT": "Quán ăn / nhà hàng",
-      "CAFE": "Cà phê / trà sữa",
-      "RETAIL": "Cửa hàng / bán lẻ",
-      "MANUFACTURING": "Sản xuất / xưởng",
-      "SERVICE": "Dịch vụ (spa, salon, sửa chữa)",
-      "OTHER": "Khác"
-    }
+    "payrollLink": "Trả lương"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
