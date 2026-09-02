@@ -1773,7 +1773,18 @@
     },
     "payrollMinePaid": "This period: paid on {date}",
     "payrollMineUnpaid": "This period: not paid yet",
-    "payrollLink": "Payroll"
+    "payrollLink": "Payroll",
+    "fieldBusinessType": "Business type",
+    "businessType": {
+      "CONSTRUCTION": "Construction",
+      "TRANSPORT": "Transport & drivers",
+      "RESTAURANT": "Restaurant",
+      "CAFE": "Café & bubble tea",
+      "RETAIL": "Retail store",
+      "MANUFACTURING": "Manufacturing",
+      "SERVICE": "Services (spa, salon, repair)",
+      "OTHER": "Other"
+    }
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

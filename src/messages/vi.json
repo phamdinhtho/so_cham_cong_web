@@ -1773,7 +1773,18 @@
     },
     "payrollMinePaid": "Kỳ này: đã trả ngày {date}",
     "payrollMineUnpaid": "Kỳ này: chưa trả lương",
-    "payrollLink": "Trả lương"
+    "payrollLink": "Trả lương",
+    "fieldBusinessType": "Loại hình",
+    "businessType": {
+      "CONSTRUCTION": "Xây dựng / công trình",
+      "TRANSPORT": "Vận tải / tài xế",
+      "RESTAURANT": "Quán ăn / nhà hàng",
+      "CAFE": "Cà phê / trà sữa",
+      "RETAIL": "Cửa hàng / bán lẻ",
+      "MANUFACTURING": "Sản xuất / xưởng",
+      "SERVICE": "Dịch vụ (spa, salon, sửa chữa)",
+      "OTHER": "Khác"
+    }
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",

@@ -13,6 +13,44 @@
 export type OrgSize = 'SMALL' | 'MEDIUM' | 'LARGE'
 
 /**
+ * Loại hình kinh doanh của tổ chức — `../../specs/org_business_type/` REQ-2.
+ * Trục thứ hai hỏi cùng lúc với `size` ở form tạo tổ chức.
+ *
+ * Cột bên backend là `STRING(20)` chứ không phải Postgres ENUM, vì danh sách này
+ * **chắc chắn còn mở rộng** — đó là lý do feature tồn tại (chủ dự án: *"để phục vụ
+ * cho mục đích sau này"*).
+ *
+ * 🔴 `null` **khác** `'OTHER'`, và cả giá trị của trục này nằm ở chỗ phân biệt được:
+ * `null` = tổ chức tạo trước khi có câu hỏi này; `'OTHER'` = người dùng đã được hỏi
+ * và chủ động chọn "Khác". Đừng viết `?? 'OTHER'` ở bất kỳ đâu.
+ */
+export type BusinessType =
+  | 'CONSTRUCTION'
+  | 'TRANSPORT'
+  | 'RESTAURANT'
+  | 'CAFE'
+  | 'RETAIL'
+  | 'MANUFACTURING'
+  | 'SERVICE'
+  | 'OTHER'
+
+/**
+ * Thứ tự **hiển thị** của 8 loại hình — nguồn duy nhất, đừng rải mảng thứ hai ở
+ * component. `'OTHER'` luôn cuối (REQ-2): ô hứng đặt giữa danh sách thì người dùng
+ * dừng lại ở đó thay vì đọc tiếp.
+ */
+export const BUSINESS_TYPES: readonly BusinessType[] = [
+  'CONSTRUCTION',
+  'TRANSPORT',
+  'RESTAURANT',
+  'CAFE',
+  'RETAIL',
+  'MANUFACTURING',
+  'SERVICE',
+  'OTHER',
+] as const
+
+/**
  * `ACCOUNTANT` (Kế toán) — trước 2026-08-03 vai này nằm sau cờ `orgV2Enabled()` vì
  * backend đang chạy có thể chưa biết nó. Cờ đã bị xoá; vai này giờ luôn chọn được.
  */
@@ -46,6 +84,13 @@ export interface Organization {
   id: string
   name: string
   size: OrgSize
+  /**
+   * Loại hình kinh doanh (`org_business_type` REQ-5). `?` vì **deploy** — cùng lý do
+   * `pay_period_end_day`: backend đang chạy có thể là bản chưa có field này. `null` =
+   * tổ chức tạo trước đợt này. Cả hai trường hợp đều hiển thị "chưa chọn", **không**
+   * suy thành `'OTHER'`.
+   */
+  business_type?: BusinessType | null
   /**
    * ⚠️ LEGACY từ 2026-08-05 — server đã xoá cột thật, giá trị này SUY RA từ
    * `approval_mode` (`mode !== 'auto'`). Giữ để code cũ không gãy; logic mới
