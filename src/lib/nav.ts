@@ -1,4 +1,4 @@
-export type NavKey = 'home' | 'privacy' | 'terms' | 'deleteAccount' | 'contact'
+export type NavKey = 'home' | 'guide' | 'privacy' | 'terms' | 'deleteAccount' | 'contact'
 
 export interface NavItem {
   /** Khớp key con dưới `common.nav` trong src/messages/*.json. */
@@ -18,6 +18,14 @@ export interface NavItem {
  */
 export const NAV: NavItem[] = [
   { key: 'home', href: '/' },
+  /*
+   * Hướng dẫn sử dụng — đặt ngay sau Trang chủ, TRƯỚC ba trang pháp lý, vì nó là
+   * trang người dùng thật sự cần đọc; ba trang kia là trang phải có.
+   *
+   * 📌 Thêm vào đây là được luôn `sitemap.xml` + hreflang (sitemap sinh từ chính
+   * mảng này) và hàng link chân trang. Đừng khai thêm ở chỗ thứ hai.
+   */
+  { key: 'guide', href: '/guide' },
   { key: 'privacy', href: '/privacy' },
   { key: 'terms', href: '/terms' },
   { key: 'deleteAccount', href: '/delete-account' },

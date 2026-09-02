@@ -1,0 +1,133 @@
+/*
+ * Style riêng của trang Hướng dẫn — colocate vì chỉ dùng ở đúng route này
+ * (quy ước ở docs/conventions.md). Phần khung (`.sec`, `.num`, `.callout`,
+ * `.data`, `.muted`) vẫn dùng chung `styles/doc.module.css` để trang này
+ * trông như cùng một site với /privacy và /terms, không phải một thiết kế lạ.
+ */
+
+/* ── Đầu mỗi bước ──────────────────────────────────────────────────────── */
+.stepHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 30px 0 0;
+}
+
+.stepHead h3 {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 14ch;
+}
+
+/* Số bước MANG THÔNG TIN: đây là một trình tự thật — chưa đặt kỳ lương thì
+   không chốt lương được. Không phải hoa văn. */
+.stepNum {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--brand-dark);
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Nhãn App / Bản web — thông tin người đọc cần nhất ở mỗi bước: làm ở đâu. */
+.tag {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--bg);
+  white-space: nowrap;
+}
+
+.tagApp {
+  color: var(--brand-dark);
+  background: var(--brand-tint);
+  border-color: var(--brand-border);
+}
+
+/* ── Ảnh ───────────────────────────────────────────────────────────────── */
+.shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 16px 0 4px;
+}
+
+.shots figure {
+  margin: 0;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/*
+ * 🔴 Hai selector dưới đây PHẢI là `.shots figure.x`, không phải `.x`.
+ *
+ * `.shots figure` ở trên là class + element (0,1,1), còn `.phone`/`.wide` chỉ
+ * là class (0,1,0) — nên viết `.wide { flex: ... }` thì `flex` bị `.shots
+ * figure` ghi đè và không có tác dụng gì. Đã gặp thật: ảnh web vẫn chia đôi
+ * hàng ở 382px dù đã khai `flex: 1 1 100%`.
+ */
+
+/* Ảnh app dựng đứng (540×1200) — giới hạn bề ngang, nếu không nó cao gấp
+   đôi màn hình người đọc. Hai ảnh điện thoại xếp cạnh nhau thì vẫn đọc được. */
+.shots figure.phone {
+  max-width: 264px;
+  flex: 0 1 264px;
+}
+
+/*
+ * Ảnh chụp bản web thì CHIẾM TRỌN HÀNG, không chia đôi.
+ *
+ * Đo trên máy thật: để hai ảnh web cạnh nhau thì mỗi cái còn ~382px, và một
+ * ảnh chụp cả trang ở 382px thì không đọc được chữ trong đó — tức tấm ảnh mất
+ * đúng công dụng của nó trong một trang hướng dẫn.
+ */
+.shots figure.wide {
+  flex: 1 1 100%;
+}
+
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.phone img {
+  border-radius: 16px;
+}
+
+.shots figcaption {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+/* Ảnh chụp toàn trang web rất cao (có ảnh 5012px). Cắt bớt chiều cao và cho
+   cuộn trong khung riêng — thà người đọc cuộn một khung nhỏ hơn là phải lướt
+   qua năm màn hình ảnh để tới bước kế tiếp. */
+.tall {
+  max-height: 420px;
+  overflow-y: auto;
+  border-radius: 10px;
+}
+
+.tall img {
+  border-radius: 0;
+  border: 0;
+}
