@@ -11,7 +11,7 @@
 }
 
 .lead {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 0.88rem;
   margin-block: 0.25rem 0.75rem;
 }
@@ -56,7 +56,7 @@
   padding: 0.4rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
-  background: var(--card);
+  background: var(--surface);
   cursor: pointer;
   width: fit-content;
 }
@@ -70,5 +70,5 @@
 }
 
 .ghost {
-  color: var(--muted);
+  color: var(--text-muted);
 }
