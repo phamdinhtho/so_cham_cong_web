@@ -163,7 +163,21 @@ export default async function PayrollPage({
             bulkButton: t('bulkButton'),
             bulkTitle: t('bulkTitle'),
             bulkTotal: t('bulkTotal'),
-            bulkSkippedZero: t('bulkSkippedZero'),
+            /*
+             * 🔴 Truyền `{count}` làm CHÍNH GIÁ TRỊ, không bỏ trống.
+             *
+             * Chuỗi này có placeholder `{count}` nhưng số thật chỉ biết được ở
+             * client (`zeroCount` trong `PayrollTable`), nên nó được truyền
+             * xuống dạng **khuôn** rồi client tự `.replace('{count}', …)`.
+             * Gọi `t('bulkSkippedZero')` trần thì next-intl ném
+             * `FORMATTING_ERROR` ngay lúc render — và đây là kiểu lỗi
+             * `npm run build` + `check:messages` ĐỀU KHÔNG BẮT: khoá có đủ ở
+             * cả vi/en, chỉ thiếu tham số ở chỗ gọi.
+             *
+             * Cùng khuôn với `t('newsletter.sent', { email: '{email}' })` ở
+             * `[locale]/page.tsx` — đó là tiền lệ của cách này trong repo.
+             */
+            bulkSkippedZero: t('bulkSkippedZero', { count: '{count}' }),
             bulkConfirm: t('bulkConfirm'),
             bulkCancel: t('bulkCancel'),
             errUnknown: t('errUnknown'),
