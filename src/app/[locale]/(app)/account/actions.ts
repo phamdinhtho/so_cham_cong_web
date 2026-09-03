@@ -10,8 +10,8 @@ import { apiErrorCode } from '@/lib/api-errors'
  * Gộp 3 nhóm việc vốn nằm rải rác (hoặc chưa có trên web) vào một chỗ, theo yêu
  * cầu 2026-07-30: các tiện ích bảo mật nằm trong menu Tài khoản trên header.
  *
- * Trả `{ ok }` thay vì throw: throw trong Server Action nổi lên `error.tsx` và
- * làm mất form đang điền.
+ * Trả `{ ok }` thay vì throw: throw trong Server Action thay cả màn bằng trang
+ * lỗi (`(app)/error.tsx`) và làm mất form đang điền.
  */
 
 export interface ActionResult {

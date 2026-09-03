@@ -10,8 +10,8 @@ import type { AdvanceDeduction, AdvanceDeductionType } from '@/lib/models'
  * `so_cham_cong_backend`, KHÔNG qua BFF (`/bff/*` chỉ dành cho auth).
  *
  * Trả `{ ok }` thay vì throw, cùng lý do như `work-types/actions.ts` và
- * `entries/actions.ts`: lỗi throw trong Server Action nổi lên `error.tsx` và
- * làm mất form đang điền.
+ * `entries/actions.ts`: lỗi throw trong Server Action thay cả màn bằng trang
+ * lỗi và làm mất form đang điền.
  *
  * Contract: `../../../../../../specs/advance_deduction/design.api.md`
  * (backend không đổi gì cho web — endpoint đã xong 2026-07-27).

@@ -19,8 +19,8 @@ import type { OrgAllowance } from '@/lib/org-allowances'
  * 2. `revalidatePath` cần khác nhau: phụ cấp cá nhân đi vào `/reconcile` (Thực
  *    nhận của chính user), phụ cấp tổ chức thì chưa đi vào màn nào khác.
  *
- * Trả `{ ok }` thay vì throw: lỗi throw trong Server Action nổi lên `error.tsx` và
- * làm mất form đang điền (cùng lý do đã ghi ở `work-types/actions.ts`).
+ * Trả `{ ok }` thay vì throw: lỗi throw trong Server Action thay cả màn bằng trang
+ * lỗi và làm mất form đang điền (cùng lý do đã ghi ở `work-types/actions.ts`).
  */
 
 /**

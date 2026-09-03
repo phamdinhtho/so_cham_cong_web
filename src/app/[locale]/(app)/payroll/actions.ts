@@ -12,7 +12,8 @@ import { apiErrorCode } from '@/lib/api-errors'
  * 🔴 không action nào gửi số tiền: snapshot do server tính.
  *
  * Trả `{ ok }` thay vì throw (cùng lý do `advance-deductions/actions.ts`):
- * lỗi throw trong Server Action nổi lên `error.tsx` và làm mất ngữ cảnh màn.
+ * lỗi throw trong Server Action thay cả màn bằng trang lỗi và làm mất ngữ cảnh
+ * màn đang xem.
  */
 
 export interface ActionResult {

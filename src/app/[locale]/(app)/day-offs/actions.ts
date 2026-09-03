@@ -9,8 +9,8 @@ import type { DayOff, DayOffReason } from '@/lib/models'
  * Server Action cho ngày nghỉ (P7) — gọi thẳng `so_cham_cong_backend`, KHÔNG qua
  * BFF (`/bff/*` chỉ dành cho auth).
  *
- * Trả `{ ok }` thay vì throw: throw trong Server Action nổi lên `error.tsx` và
- * làm mất form đang điền.
+ * Trả `{ ok }` thay vì throw: throw trong Server Action thay cả màn bằng trang
+ * lỗi (`(app)/error.tsx`) và làm mất form đang điền.
  */
 
 export interface ActionResult {

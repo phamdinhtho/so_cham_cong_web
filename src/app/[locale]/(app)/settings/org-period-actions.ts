@@ -71,10 +71,10 @@ export async function updateOrgPeriod(payPeriodEndDay: number): Promise<ActionRe
     return { ok: true }
   } catch (err) {
     /*
-     * Trả `{ ok: false }` thay vì để lỗi nổi lên `error.tsx`: **403 `ORG_NOT_OWNER` là
-     * tình huống bình thường**, không phải sự cố — một Quản lý mở DevTools gọi thử sẽ
-     * chạm vào nó. Ném ra trang lỗi cho một request bị từ chối đúng luật là phản ứng
-     * quá tay, và nó làm mất cả form đang điền.
+     * Trả `{ ok: false }` thay vì để lỗi thay cả màn bằng trang lỗi: **403
+     * `ORG_NOT_OWNER` là tình huống bình thường**, không phải sự cố — một Quản lý mở
+     * DevTools gọi thử sẽ chạm vào nó. Ném ra trang lỗi cho một request bị từ chối
+     * đúng luật là phản ứng quá tay, và nó làm mất cả form đang điền.
      */
     return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
   }

@@ -10,7 +10,7 @@ import type { Entry } from '@/lib/models'
  * KHÔNG qua BFF (`/bff/*` chỉ dành cho auth).
  *
  * Trả `{ ok }` thay vì throw, cùng lý do như `work-types/actions.ts`: lỗi throw
- * trong Server Action nổi lên `error.tsx` và mất form đang điền.
+ * trong Server Action thay cả màn bằng trang lỗi và mất form đang điền.
  */
 
 export interface ActionResult {

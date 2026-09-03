@@ -9,9 +9,10 @@ import type { WorkType } from '@/lib/models'
  * Server Action cho CRUD loại công — gọi thẳng `so_cham_cong_backend`, KHÔNG
  * qua lớp BFF (`/bff/*` chỉ dành cho auth, xem `docs/api-integration.md`).
  *
- * Trả về `{ ok }` thay vì throw: lỗi throw trong Server Action sẽ nổi lên
- * `error.tsx` và mất luôn form đang điền. Nơi gọi (Client Component) nhận
- * `errorCode` rồi tra copy song ngữ bằng `apiErrorMessageKey`.
+ * Trả về `{ ok }` thay vì throw: lỗi throw trong Server Action thay cả màn bằng
+ * trang lỗi (`(app)/error.tsx`) và mất luôn form đang điền — trang đó xin lỗi tử
+ * tế nhưng không trả lại được thứ người dùng vừa gõ. Nơi gọi (Client Component)
+ * nhận `errorCode` rồi tra copy song ngữ bằng `apiErrorMessageKey`.
  */
 
 export interface ActionResult {

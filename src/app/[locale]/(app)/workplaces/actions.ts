@@ -9,8 +9,8 @@ import type { Workplace } from '@/lib/models'
  * Server Action cho nơi làm việc / chủ thuê (P9) — gọi thẳng
  * `so_cham_cong_backend`, KHÔNG qua BFF.
  *
- * Trả `{ ok }` thay vì throw: throw trong Server Action nổi lên `error.tsx` và
- * làm mất form đang điền.
+ * Trả `{ ok }` thay vì throw: throw trong Server Action thay cả màn bằng trang
+ * lỗi (`(app)/error.tsx`) và làm mất form đang điền.
  */
 
 export interface ActionResult {

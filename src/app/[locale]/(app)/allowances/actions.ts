@@ -9,8 +9,8 @@ import type { Allowance, AllowanceFrequency } from '@/lib/models'
  * Server Action cho CRUD phụ cấp định kỳ (P2) — gọi thẳng
  * `so_cham_cong_backend`, KHÔNG qua BFF (`/bff/*` chỉ dành cho auth).
  *
- * Trả `{ ok }` thay vì throw: lỗi throw trong Server Action nổi lên `error.tsx`
- * và làm mất form đang điền (cùng lý do ở `work-types/actions.ts`).
+ * Trả `{ ok }` thay vì throw: lỗi throw trong Server Action thay cả màn bằng
+ * trang lỗi và làm mất form đang điền (cùng lý do ở `work-types/actions.ts`).
  */
 
 export interface ActionResult {
