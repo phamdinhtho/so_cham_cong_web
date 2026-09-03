@@ -1,0 +1,89 @@
+/* Trang lỗi — error boundary của App Router (`[locale]/error.tsx`,
+   `[locale]/(app)/error.tsx`, `global-error.tsx`).
+
+   Dùng lại nguyên ngôn ngữ hình ảnh của trang 404: cùng khối giữa trang, cùng
+   token, cùng cặp nút. Nên phần lớn class ở đây `composes` từ
+   notFound.module.css thay vì chép lại khai báo — sửa 404 là hai màn đổi cùng
+   nhau, đúng như ý đồ. Chỉ khai thêm thứ 404 không có. */
+
+.block {
+  composes: block from './notFound.module.css';
+}
+
+/* Điểm khác 404 duy nhất, và là điểm có nghĩa: 404 cố ý trung tính vì "không
+   có gì hỏng", còn đây LÀ hỏng hóc nên vòng icon mang sắc đỏ.
+   `--danger` chưa có trong globals.css — dùng fallback như các module khác
+   trong repo (AppShell, OrgClockCard, OrgKioskPanel). */
+.icon {
+  composes: icon from './notFound.module.css';
+  background: color-mix(in srgb, var(--danger, #d92d20) 10%, transparent);
+  border-color: color-mix(in srgb, var(--danger, #d92d20) 28%, transparent);
+  color: var(--danger, #d92d20);
+}
+
+.title {
+  composes: title from './notFound.module.css';
+}
+
+.lead {
+  composes: lead from './notFound.module.css';
+}
+
+.ctaRow {
+  composes: ctaRow from './notFound.module.css';
+}
+
+/* 404 dùng class này cho <Link>; ở đây "Thử lại" là <button> nên phải tự khai
+   font, nếu không nó rơi về font mặc định của UA (cùng lý do đã ghi ở
+   `.btnSecondary` trong notFound.module.css). */
+.btnPrimary {
+  composes: btnPrimary from './notFound.module.css';
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btnSecondary {
+  composes: btnSecondary from './notFound.module.css';
+}
+
+.help {
+  composes: help from './notFound.module.css';
+}
+
+/* Mã sự cố (`error.digest`) — thứ duy nhất nối màn này với log phía máy chủ,
+   nên nó phải chọn/chép được. Không dùng `.pathSlot` giữ chỗ như 404: chuỗi này
+   có ngay lúc render nên không có nhịp nhảy nào để chống. */
+.ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 26px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.refValue {
+  composes: path from './notFound.module.css';
+  user-select: all;
+}
+
+/* ── Chỉ dùng ở global-error.tsx ──────────────────────────────────────────── */
+/* Màn đó thay cả root layout nên không có TopBar, và phần tiếng Anh xếp dưới
+   phần tiếng Việt (xem lý do song ngữ trong global-error.tsx). */
+.standaloneBrand {
+  composes: standaloneBrand from './notFound.module.css';
+}
+
+.alt {
+  composes: alt from './notFound.module.css';
+}
+
+.altTitle {
+  composes: altTitle from './notFound.module.css';
+}
+
+.altLead {
+  composes: altLead from './notFound.module.css';
+}

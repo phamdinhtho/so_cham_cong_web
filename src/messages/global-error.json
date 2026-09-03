@@ -1,0 +1,16 @@
+{
+  "vi": {
+    "title": "Ứng dụng đang gặp sự cố",
+    "lead": "Chúng tôi chưa mở được trang này. Mọi thứ bạn đã lưu vẫn còn nguyên — bạn thử lại giúp nhé.",
+    "retry": "Thử lại",
+    "backHome": "Về trang chủ",
+    "refLabel": "Mã sự cố"
+  },
+  "en": {
+    "title": "The app hit a problem",
+    "lead": "We couldn't open this page. Everything you have saved is safe — please try again.",
+    "retry": "Try again",
+    "backHome": "Go to homepage",
+    "refLabel": "Reference code"
+  }
+}

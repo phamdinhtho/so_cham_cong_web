@@ -149,6 +149,9 @@ export default async function LocaleLayout({
     common: messages.common,
     errors: messages.errors,
     notFound: messages.notFound,
+    // `ErrorView` (Client — error boundary của React chỉ chạy ở client) dùng
+    // `useTranslations('errorPage')`. 7 khoá ngắn.
+    errorPage: messages.errorPage,
     auth: messages.auth,
     entries: messages.entries,
     workTypes: messages.workTypes,

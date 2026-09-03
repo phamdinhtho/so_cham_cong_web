@@ -239,6 +239,15 @@
     },
     "help": "Vẫn không thấy thứ bạn cần?"
   },
+  "errorPage": {
+    "title": "Trang đang gặp sự cố",
+    "lead": "Chúng tôi chưa hiện được nội dung này. Mọi thứ bạn đã lưu vẫn còn nguyên — bạn thử lại giúp nhé.",
+    "retry": "Thử lại",
+    "backHome": "Về trang chủ",
+    "backToApp": "Về Tổng quan",
+    "refLabel": "Mã sự cố",
+    "help": "Vẫn chưa được? Gửi mã sự cố này cho chúng tôi qua"
+  },
   "home": {
     "metaDescription": "Chấm công cho cá nhân và cho cả đội: tự khai loại công, hệ số và đơn giá, xem tổng công, thu nhập và thực nhận theo đúng kỳ lương. Miễn phí, chạy trên web và Android.",
     "subtitle": "Chấm công cá nhân & doanh nghiệp",

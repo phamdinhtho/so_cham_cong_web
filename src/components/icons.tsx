@@ -384,3 +384,22 @@ export function IconCheckCircle(p: IconProps) {
     </Svg>
   )
 }
+
+export function IconAlertTriangle(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </Svg>
+  )
+}
+
+export function IconRefresh(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <polyline points="21 4 21 10 15 10" />
+      <path d="M19.42 15a8 8 0 1 1-1.9-8.36L21 10" />
+    </Svg>
+  )
+}

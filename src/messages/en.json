@@ -239,6 +239,15 @@
     },
     "help": "Still not what you need?"
   },
+  "errorPage": {
+    "title": "Something went wrong",
+    "lead": "We couldn't load this page. Everything you have saved is safe — please try again.",
+    "retry": "Try again",
+    "backHome": "Go to homepage",
+    "backToApp": "Go to Overview",
+    "refLabel": "Reference code",
+    "help": "Still not working? Send us this reference code at"
+  },
   "home": {
     "metaDescription": "Attendance tracking for yourself and for your whole team: define your own work types, coefficients and rates, then see work units, income and net pay for your real pay period. Free, on web and Android.",
     "subtitle": "Attendance for individuals & teams",
