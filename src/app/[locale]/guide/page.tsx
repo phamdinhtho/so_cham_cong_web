@@ -87,7 +87,14 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
     key: 'Daily',
     id: 'hang-ngay',
     steps: [
-      { n: 7, tags: ['app'], shots: [] },
+      {
+        n: 7,
+        tags: ['app'],
+        shots: [
+          { file: 'app-12-qr-scan', w: 540, h: 1200, kind: 'phone' },
+          { file: 'app-13-qr-permission', w: 540, h: 1200, kind: 'phone' },
+        ],
+      },
       {
         n: 8,
         tags: ['app', 'web'],
