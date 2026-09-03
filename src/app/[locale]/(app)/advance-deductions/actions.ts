@@ -43,9 +43,9 @@ function revalidateAdvanceDeductions() {
 }
 
 /**
- * `workplace_id` cố ý KHÔNG gửi: trục "Nơi làm việc" chỉ có ở app di động
- * (feature `workplace`), web chưa có. Backend nhận thiếu field optional này thì
- * ghi NULL — đúng ý muốn với bản ghi tạo từ web.
+ * `workplace_id` cố ý KHÔNG gửi: form tạm ứng trên web không có ô chọn nơi làm
+ * việc, dù trục đó đã có ở web (`workplaces/actions.ts`, P9). Backend nhận thiếu
+ * field optional này thì ghi NULL — đúng ý muốn với bản ghi tạo từ web.
  */
 export async function createAdvanceDeduction(
   input: AdvanceDeductionInput,

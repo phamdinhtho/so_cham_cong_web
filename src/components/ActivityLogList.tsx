@@ -12,22 +12,6 @@ import s from './ActivityLogList.module.css'
 type LabelT = (key: string) => string
 
 /**
- * Nhãn cho một loại thao tác.
- *
- * 🔴 **Khoá viết LITERAL, không ghép chuỗi.** `scripts/check-messages.mjs` dò khoá bằng
- * regex trên mã nguồn, nên `t(\`activityAction${x}\`)` là **vô hình** với nó — mất lớp
- * kiểm tra duy nhất bắt được thiếu khoá, mà next-intl thì lỗi **lúc chạy** chứ không
- * lúc build.
- *
- * 🔴 **`switch` không có `default`** có chủ đích: thêm giá trị vào `AUDIT_ACTIONS` mà
- * quên nhãn thì TypeScript báo **ngay tại đây**, thay vì next-intl ném lúc chạy đúng
- * ngày O4 ship.
- *
- * ⚪ Xuất khẩu để `ActivityFilters` dùng lại — hai chỗ phải gọi **cùng một** tên thao
- * tác. Nếu ô lọc ghi "Sửa" mà danh sách ghi "Cập nhật" thì người dùng không biết mình
- * đang lọc cái gì.
- */
-/**
  * Nhãn cho **tên trường** trong `changes`.
  *
  * 🔴 Server trả **tên cột DB** (`hours`, `note`, `date`, `work_type_id`). Hiện thẳng thì
@@ -139,6 +123,21 @@ export function targetTypeLabel(t: LabelT, target: AuditTargetType): string {
   }
 }
 
+/**
+ * Nhãn cho một loại thao tác.
+ *
+ * 🔴 **Khoá viết LITERAL, không ghép chuỗi.** `scripts/check-messages.mjs` dò khoá bằng
+ * regex trên mã nguồn, nên `t(\`activityAction${x}\`)` là **vô hình** với nó — mất lớp
+ * kiểm tra duy nhất bắt được thiếu khoá, mà next-intl thì lỗi **lúc chạy** chứ không
+ * lúc build.
+ *
+ * 🔴 **`switch` không có `default`** có chủ đích: thêm giá trị vào `AUDIT_ACTIONS` mà
+ * quên nhãn thì TypeScript báo **ngay tại đây**, thay vì next-intl ném lúc chạy.
+ *
+ * ⚪ Xuất khẩu để `ActivityFilters` dùng lại — hai chỗ phải gọi **cùng một** tên thao
+ * tác. Nếu ô lọc ghi "Sửa" mà danh sách ghi "Cập nhật" thì người dùng không biết mình
+ * đang lọc cái gì.
+ */
 export function actionLabel(t: LabelT, action: AuditAction): string {
   switch (action) {
     case 'create':

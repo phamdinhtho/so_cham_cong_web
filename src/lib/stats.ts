@@ -420,12 +420,10 @@ export function workUnitsFor(
 }
 
 /**
- * Công thức (khớp `congFor`/`incomeFor` bên app):
- * - công quy đổi = `coefficient × (hours / standard_hours)` — xem `workUnitsFor`
- * - thu nhập     = công quy đổi × `unit_rate`
- */
-/**
  * **Thực nhận** = (thu nhập từ bản ghi công + phụ cấp) − tạm ứng − khoản trừ.
+ *
+ * "Thu nhập từ bản ghi công" = công quy đổi × `unit_rate`, với công quy đổi lấy từ
+ * `workUnitsFor`. Khớp `congFor`/`incomeFor` bên app (`stats_calculations.dart`).
  *
  * 🔴 **Nguồn DUY NHẤT của phép tính này.** Trích ra 2026-07-31 để chế độ **Tổ chức**
  * (O9, `specs/org_advance_deduction/` REQ-4.1) dùng lại thay vì cộng lại lần thứ hai.

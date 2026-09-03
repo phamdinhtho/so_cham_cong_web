@@ -98,13 +98,9 @@ function revalidateAttendance() {
 /**
  * Chấm công cho một nhân sự.
  *
- * ✅ **`workplace_id` gửi được từ 2026-08-02** (`specs/org_workplaces/` A6/W8).
- *
- * Bản trước ghi *"bản ghi cấp tổ chức luôn có `workplace_id = null` (nơi làm việc cấp
- * tổ chức là O5, chưa có) và `create_org` bỏ qua nó. Gửi kèm ở PUT thì bị 400."* — cả
- * ba vế đều đã hết đúng: công trình cấp tổ chức **tồn tại**, `create_org` **lưu** nó,
- * và `update_org` **nhận** nó (xác minh qua `assert_org_owned`, không phải
- * `assert_owned`).
+ * ✅ **`workplace_id` gửi được** (`specs/org_workplaces/` A6/W8): công trình cấp tổ
+ * chức tồn tại, `create_org` lưu nó, `update_org` nhận nó — xác minh qua
+ * `assert_org_owned`, KHÔNG phải `assert_owned` (cái đó lọc theo `user_id`).
  *
  * ⚠️ **Tuỳ chọn, không bắt buộc** (OQ-3) — ô chọn phải có mục "không gán công trình".
  *

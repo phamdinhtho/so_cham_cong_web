@@ -88,9 +88,10 @@ export interface OrgWorkTypeInput {
  * **không** route nào và nó thất bại **im lặng**: action trả `ok`, bảng vẫn hiện
  * dữ liệu cũ, người dùng bấm lại lần nữa.
  *
- * 📌 Chưa revalidate màn bảng công tổ chức vì **chưa có màn đó** (O3/O5). Khi có,
- * thêm vào đây: đổi hệ số/đơn giá của một loại công là đổi mọi con số dẫn xuất từ
- * nó.
+ * ⚠️ **Khoảng trống đã biết**: chỉ revalidate `/settings`. Bảng công tổ chức giờ CÓ
+ * (`/overview`, `/overview/print`, `/entries`) và đổi hệ số/đơn giá của một loại
+ * công là đổi mọi con số dẫn xuất từ nó — nhưng các trang đó không được làm mới ở
+ * đây, nên chúng còn hiện số cũ tới lần revalidate kế tiếp.
  */
 function revalidateCatalog() {
   revalidatePath('/[locale]/settings', 'page')
