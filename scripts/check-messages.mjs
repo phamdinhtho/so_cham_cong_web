@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Kiểm tính toàn vẹn của `src/messages/{vi,en}.json`.
+ * Kiểm tính toàn vẹn của `src/messages/{vi,en}.json` **và của các lời gọi tới nó**.
  *
  * Vì sao cần: **next-intl resolve khoá message lúc CHẠY, không lúc build.** Một
  * khoá bị xoá mà code còn dùng sẽ khiến `npm run build` **pass** rồi trang lỗi
@@ -8,7 +8,7 @@
  * trang thành `/reconcile` làm xoá `common.nav.stats`, trong khi trang chủ vẫn
  * `common('nav.stats')` — build sạch, trang chủ vỡ.
  *
- * Năm kiểm tra:
+ * Sáu kiểm tra:
  *   1. **vi và en có cùng tập khoá** (đệ quy). Lệch là lỗi runtime ở đúng locale
  *      thiếu khoá — thứ rất dễ lọt vì ta hầu như chỉ mở tiếng Việt.
  *   2. **Mọi `nav.<key>` dùng trong `src/` đều tồn tại** ở cả 2 locale. Giới hạn ở
@@ -32,8 +32,25 @@
  *      không phải mục nav, và `account` **có** trong allowlist client. Thiếu là một
  *      *khoá bên trong* namespace.
  *
- * 📌 Cả 4 kiểm tra thêm sau đều ra đời từ **một lỗi runtime thật đã xảy ra**, không
- * phải từ suy đoán. Mỗi lần là cùng một kiểu: khoá message giải quyết lúc CHẠY, nên
+ *   6. 🆕 **Khoá có placeholder thì chỗ gọi phải truyền tham số.** Thêm 2026-09-02
+ *      sau lỗi runtime `FORMATTING_ERROR: The intl string context variable "count"
+ *      was not provided` trên `/payroll`.
+ *
+ *      Ca này đáng ghi vì nó là lần đầu **chính file này** có điểm mù: 5 kiểm tra
+ *      trên **đều pass**, và pass *đúng* — khoá `payroll.bulkSkippedZero` **có đủ**
+ *      ở cả vi và en, namespace đúng, allowlist đúng. Thứ sai không nằm ở
+ *      `messages/`, nó nằm ở **chỗ gọi**: `t('bulkSkippedZero')` gọi trần một chuỗi
+ *      có `{count}`.
+ *
+ *      Bài học rút ra: *"khoá có tồn tại"* và *"lời gọi hợp lệ"* là **hai câu hỏi
+ *      khác nhau**, và trước 02/09 file này chỉ trả lời câu đầu.
+ *
+ *      `.raw()` được **miễn** — nó cố ý trả chuỗi chưa format nên không ném lỗi, và
+ *      đó là cách hợp lệ để lấy khuôn rồi tự nội suy phía client (repo dùng cách
+ *      này ở `t('newsletter.sent', { email: '{email}' })`).
+ *
+ * 📌 Cả 5 kiểm tra thêm sau đều ra đời từ **một lỗi runtime thật đã xảy ra**, không
+ * phải từ suy đoán. Mỗi lần là cùng một kiểu: next-intl làm việc lúc CHẠY, nên
  * `build` xanh không nói gì về việc trang có mở được hay không.
  *
  * ⚠️ Kiểm tra 5 **không phủ hết**: nó bỏ qua trọn file khi không xác định tĩnh được
@@ -254,7 +271,28 @@ const NS_LITERAL = [
 /** `useTranslations(bien)` / `getTranslations(bien)` — namespace không tĩnh được. */
 const NS_DYNAMIC = /(?:useTranslations|getTranslations)\(\s*(?!['"[{)])/g
 
+/** Giá trị chuỗi của một khoá dạng `a.b.c`, hoặc `undefined` nếu không có. */
+function messageAt(locale, dottedKey) {
+  let node = messages[locale]
+  for (const part of dottedKey.split('.')) {
+    if (node === null || typeof node !== 'object') return undefined
+    node = node[part]
+  }
+  return typeof node === 'string' ? node : undefined
+}
+
+/**
+ * Tên các placeholder trong một chuỗi ICU: `{count}`, `{count, plural, …}`.
+ * Bỏ qua `{{` (thoát) — không có trong repo này nhưng rẻ để chắc.
+ */
+function placeholdersIn(message) {
+  const names = new Set()
+  for (const m of message.matchAll(/\{\s*([A-Za-z_$][\w$]*)\s*[,}]/g)) names.add(m[1])
+  return names
+}
+
 let literalKeysChecked = 0
+let placeholderCallsChecked = 0
 const skippedFiles = []
 
 for (const file of walkFiles(SRC_DIR)) {
@@ -285,17 +323,43 @@ for (const file of walkFiles(SRC_DIR)) {
   for (const [varName, ns] of nsOf) {
     // `t('k')`, `t.rich('k')`, `t.raw('k')` — chỉ CHUỖI HẰNG. `\b` để `t` không
     // khớp phần cuối của một tên khác (vd. `format`).
+    // Nhóm 1 = `.rich`/`.raw` (nếu có) · 2 = khoá · 3 = ký tự ngay sau chuỗi
+    // khoá, dùng cho kiểm tra 6: `)` nghĩa là KHÔNG có tham số thứ hai.
     const callRe = new RegExp(
-      `\\b${varName}(?:\\.rich|\\.raw)?\\(\\s*['"]([A-Za-z0-9_.]+)['"]`,
+      `\\b${varName}(\\.rich|\\.raw)?\\(\\s*['"]([A-Za-z0-9_.]+)['"]\\s*(.?)`,
       'g',
     )
     for (const m of source.matchAll(callRe)) {
-      const full = ns ? `${ns}.${m[1]}` : m[1]
+      const [, method, key, nextChar] = m
+      const full = ns ? `${ns}.${key}` : key
       literalKeysChecked++
       for (const locale of LOCALES) {
         if (!keySets[locale].has(full)) {
-          problems.push(`\`${varName}('${m[1]}')\` ở ${file} → THIẾU \`${full}\` ở ${locale}.json`)
+          problems.push(`\`${varName}('${key}')\` ở ${file} → THIẾU \`${full}\` ở ${locale}.json`)
         }
+      }
+
+      // ── 6. khoá có placeholder thì chỗ gọi PHẢI truyền tham số ──────────
+      //
+      // `.raw` được miễn: nó CỐ Ý trả chuỗi chưa format (không ném lỗi), và đó
+      // là cách hợp lệ để lấy khuôn rồi tự nội suy sau.
+      if (method === '.raw') continue
+      for (const locale of LOCALES) {
+        const message = messageAt(locale, full)
+        if (message === undefined) continue
+        const names = placeholdersIn(message)
+        if (names.size === 0) continue
+        placeholderCallsChecked++
+        if (nextChar === ')') {
+          problems.push(
+            `\`${varName}('${key}')\` ở ${file} → khoá \`${full}\` (${locale}.json) cần ` +
+              `tham số {${[...names].join(', ')}} nhưng chỗ gọi KHÔNG truyền gì. ` +
+              `next-intl sẽ ném FORMATTING_ERROR lúc render. ` +
+              `Muốn lấy khuôn để tự nội suy thì truyền chính placeholder ` +
+              `(vd. \`{ ${[...names][0]}: '{${[...names][0]}}' }\`) hoặc dùng \`${varName}.raw()\`.`,
+          )
+        }
+        break // một locale là đủ — kiểm 1 đã bảo đảm hai bên cùng tập khoá
       }
     }
   }
@@ -312,7 +376,8 @@ const total = keySets[LOCALES[0]].size
 console.log(
   `check-messages: OK — ${total} khoá khớp giữa ${LOCALES.join('/')}, ` +
     `${navReferences.size} tham chiếu nav hằng, ${navKeysFromArrays.size} mục nav, ` +
-    `${allowlist.size} namespace client, ${literalKeysChecked} khoá literal`,
+    `${allowlist.size} namespace client, ${literalKeysChecked} khoá literal, ` +
+    `${placeholderCallsChecked} lời gọi có placeholder`,
 )
 
 /*

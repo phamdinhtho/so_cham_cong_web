@@ -8,14 +8,14 @@
   margin: 0;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--fg);
+  color: var(--text);
 }
 
 .lead,
 .empty {
   margin: 0;
   font-size: 0.9rem;
-  color: var(--fg-muted);
+  color: var(--text-muted);
 }
 
 .markAll {
@@ -24,7 +24,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--fg);
+  color: var(--text);
   font-size: 0.85rem;
   cursor: pointer;
 }
@@ -78,7 +78,7 @@
 
 .text {
   font-size: 0.92rem;
-  color: var(--fg);
+  color: var(--text);
 }
 
 .unread .text {
@@ -87,6 +87,6 @@
 
 .time {
   font-size: 0.78rem;
-  color: var(--fg-muted);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }

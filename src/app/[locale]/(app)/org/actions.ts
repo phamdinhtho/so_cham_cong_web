@@ -7,7 +7,7 @@ import { apiErrorCode } from '@/lib/api-errors'
 // nó lặng lẽ thành `unknown` và người dùng thấy 'lỗi không xác định' cho một lỗi
 // hoàn toàn rõ. Đã xảy ra thật với 2 mã của P10.
 import { WEB_ERROR_CODE } from '@/lib/api-types'
-import type { ApprovalMode, MemberStatus, OrgRole, OrgSize } from '@/lib/org'
+import type { ApprovalMode, BusinessType, MemberStatus, OrgRole, OrgSize } from '@/lib/org'
 
 /**
  * Server Actions cho chế độ **Doanh nghiệp** (O1 + `specs/organization_foundation/`).
@@ -47,11 +47,20 @@ function revalidateOrg() {
 // Onboarding — có trên `develop`
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function createOrganization(name: string, size: OrgSize): Promise<ActionResult> {
+export async function createOrganization(
+  name: string,
+  size: OrgSize,
+  // `org_business_type` REQ-3 — bắt buộc bên backend (400 nếu thiếu). Không cho
+  // `undefined` ở đây để TypeScript bắt chỗ gọi thiếu, thay vì phát hiện lúc chạy.
+  businessType: BusinessType,
+): Promise<ActionResult> {
   const trimmed = name.trim()
   if (!trimmed) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED }
   try {
-    await apiFetch('/organizations', { method: 'POST', body: { name: trimmed, size } })
+    await apiFetch('/organizations', {
+      method: 'POST',
+      body: { name: trimmed, size, business_type: businessType },
+    })
     revalidateOrg()
     return { ok: true }
   } catch (err) {

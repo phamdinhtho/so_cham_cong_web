@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { OrgMember, OrgMembership, OrgRole, Organization } from './org'
 import {
+  BUSINESS_TYPES,
   ROLES_THAT_CAN_EXPORT,
   ROLES_THAT_CAN_WRITE_ENTRIES,
   ROLES_THAT_MANAGE_MONEY,
@@ -444,4 +445,41 @@ describe('hasLimitedScope', () => {
       expect(hasLimitedScope(role, ['wp-1', 'wp-2'])).toBe(false)
     },
   )
+})
+
+/*
+ * `BUSINESS_TYPES` — ../../specs/org_business_type/ REQ-2.
+ *
+ * Khoá lại **thứ tự**, không chỉ nội dung. Thứ tự ở đây là thứ tự hiển thị trên
+ * cả app lẫn web, và `'OTHER'` cuối là luật nghiệp vụ: ô hứng đặt giữa danh sách
+ * thì người dùng dừng lại ở đó thay vì đọc tiếp — dữ liệu thu về sẽ dồn vào
+ * "Khác" mà không ai biết vì sao.
+ */
+describe('BUSINESS_TYPES', () => {
+  it('đúng 8 loại hình', () => {
+    expect(BUSINESS_TYPES).toHaveLength(8)
+  })
+
+  it("'OTHER' đứng cuối", () => {
+    expect(BUSINESS_TYPES[BUSINESS_TYPES.length - 1]).toBe('OTHER')
+  })
+
+  it('không có giá trị trùng', () => {
+    expect(new Set(BUSINESS_TYPES).size).toBe(BUSINESS_TYPES.length)
+  })
+
+  // CAFE tách riêng khỏi RESTAURANT có chủ đích (REQ-2.1) — đây đúng là ví dụ
+  // chủ dự án nêu ("Coffee"). Gộp lại là mất đúng thông tin trục này sinh ra để thu.
+  it('CAFE và RESTAURANT là hai loại hình riêng', () => {
+    expect(BUSINESS_TYPES).toContain('CAFE')
+    expect(BUSINESS_TYPES).toContain('RESTAURANT')
+  })
+
+  // Hai phân khúc đã chốt ở _chien-luoc.md phải có mặt đủ, nếu không trục này
+  // không trả lời được câu hỏi nó tồn tại để trả lời.
+  it('phủ cả PK1 và PK2', () => {
+    expect(BUSINESS_TYPES).toEqual(
+      expect.arrayContaining(['CONSTRUCTION', 'TRANSPORT', 'RESTAURANT', 'CAFE', 'RETAIL']),
+    )
+  })
 })

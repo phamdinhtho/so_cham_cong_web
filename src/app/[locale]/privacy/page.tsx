@@ -46,6 +46,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     { id: 'hai-che-do', label: toc('haiCheDo') },
     { id: 'thu-thap', label: toc('thuThap') },
     { id: 'khong-thu-thap', label: toc('khongThuThap') },
+    { id: 'du-lieu-nhan-su', label: toc('duLieuNhanSu') },
     { id: 'su-dung', label: toc('suDung') },
     { id: 'bao-mat', label: toc('baoMat') },
     { id: 'chia-se', label: toc('chiaSe') },
@@ -163,6 +164,29 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
           </span>
           <span>{s2.rich('thuThap.callout', { b })}</span>
         </div>
+
+        {/*
+          3.3 — thêm 2026-09-02. Đây là nhóm dữ liệu mà bản trước KHÔNG khai,
+          trong khi mục 4 lại tuyên bố "không thu thập vị trí / máy ảnh". Hai
+          chỗ đó phải sửa cùng nhau, nếu không văn bản tự nói ngược mình.
+        */}
+        <h3>{s2('thuThap.h3')}</h3>
+        <p>{s2.rich('thuThap.orgIntro', { b })}</p>
+        <ul>
+          <li>{s2.rich('thuThap.org1', { b })}</li>
+          <li>{s2.rich('thuThap.org2', { b })}</li>
+          <li>{s2.rich('thuThap.org3', { b })}</li>
+          <li>{s2.rich('thuThap.org4', { b })}</li>
+          <li>{s2.rich('thuThap.org5', { b })}</li>
+          <li>{s2.rich('thuThap.org6', { b })}</li>
+          <li>{s2.rich('thuThap.org7', { b })}</li>
+        </ul>
+        <div className={s.callout}>
+          <span>
+            <IconInfo />
+          </span>
+          <span>{s2.rich('thuThap.orgCamera', { b })}</span>
+        </div>
       </section>
 
       <section className={s.sec} id="khong-thu-thap">
@@ -193,11 +217,64 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             </h4>
           </div>
         </div>
+        {/*
+          Ghi chú thu hẹp phạm vi — bắt buộc phải có từ 2026-09-02. Bản trước
+          liệt kê thẳng "Vị trí (GPS)" và "máy ảnh" vào nhóm KHÔNG thu thập,
+          và chế độ Doanh nghiệp làm cả hai câu đó thành SAI.
+        */}
+        <p className={s.muted}>{s2.rich('khongThuThap.note', { b })}</p>
+      </section>
+
+      {/*
+        Mục 5 — thêm 2026-09-02 cùng đợt mở chế độ Doanh nghiệp.
+
+        🔴 Đây là mục trả lời câu hỏi mà cả chính sách trước đó KHÔNG hỏi tới:
+        ở chế độ Doanh nghiệp, chủ doanh nghiệp nhập dữ liệu **về người khác** —
+        kể cả người chưa từng cài ứng dụng. Toàn bộ văn bản cũ viết cho một
+        người tự chấm công cho chính mình, nên nó không có chỗ nào nói ai chịu
+        trách nhiệm với dữ liệu của nhân sự.
+      */}
+      <section className={s.sec} id="du-lieu-nhan-su">
+        <h2>
+          <span className={s.num}>5</span>
+          {s2('duLieuNhanSu.heading')}
+        </h2>
+        <p>{s2.rich('duLieuNhanSu.intro', { b })}</p>
+        <div className={s.grid2}>
+          <div className={s.minicard}>
+            <h4>
+              <IconInfo /> {s2('duLieuNhanSu.ownerTitle')}
+            </h4>
+            <p className={s.muted} style={{ margin: 0 }}>
+              {s2.rich('duLieuNhanSu.ownerBody', { b })}
+            </p>
+          </div>
+          <div className={s.minicard}>
+            <h4>
+              <IconLock /> {s2('duLieuNhanSu.usTitle')}
+            </h4>
+            <p className={s.muted} style={{ margin: 0 }}>
+              {s2.rich('duLieuNhanSu.usBody', { b })}
+            </p>
+          </div>
+        </div>
+        <h3>{s2('duLieuNhanSu.workerHeading')}</h3>
+        <ul>
+          <li>{s2.rich('duLieuNhanSu.worker1', { b })}</li>
+          <li>{s2.rich('duLieuNhanSu.worker2', { b })}</li>
+          <li>{s2.rich('duLieuNhanSu.worker3', { b })}</li>
+        </ul>
+        <div className={s.callout}>
+          <span>
+            <IconInfo />
+          </span>
+          <span>{s2.rich('duLieuNhanSu.callout', { b })}</span>
+        </div>
       </section>
 
       <section className={s.sec} id="su-dung">
         <h2>
-          <span className={s.num}>5</span>
+          <span className={s.num}>6</span>
           {s2('suDung.heading')}
         </h2>
         <ul>
@@ -211,7 +288,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="bao-mat">
         <h2>
-          <span className={s.num}>6</span>
+          <span className={s.num}>7</span>
           {s2('baoMat.heading')}
         </h2>
         <ul>
@@ -224,7 +301,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="chia-se">
         <h2>
-          <span className={s.num}>7</span>
+          <span className={s.num}>8</span>
           {s2('chiaSe.heading')}
         </h2>
         <p>{s2.rich('chiaSe.body', { b })}</p>
@@ -242,7 +319,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
           Thêm 2026-07-29 theo specs/social_login REQ-10 + docs/adr/004. */}
       <section className={s.sec} id="dang-nhap-xa-hoi">
         <h2>
-          <span className={s.num}>8</span>
+          <span className={s.num}>9</span>
           {s2('dangNhapXaHoi.heading')}
         </h2>
         <p>{s2.rich('dangNhapXaHoi.intro', { b })}</p>
@@ -251,7 +328,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="quyen-hen">
         <h2>
-          <span className={s.num}>9</span>
+          <span className={s.num}>10</span>
           {s2('quyenHen.heading')}
         </h2>
         <table className={s.data}>
@@ -275,7 +352,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="quyen-cua-ban">
         <h2>
-          <span className={s.num}>10</span>
+          <span className={s.num}>11</span>
           {s2('quyenCuaBan.heading')}
         </h2>
         <ul>
@@ -293,7 +370,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="luu-giu">
         <h2>
-          <span className={s.num}>11</span>
+          <span className={s.num}>12</span>
           {s2('luuGiu.heading')}
         </h2>
         <p>{s2('luuGiu.body')}</p>
@@ -301,7 +378,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="tre-em">
         <h2>
-          <span className={s.num}>12</span>
+          <span className={s.num}>13</span>
           {s2('treEm.heading')}
         </h2>
         <p>{s2('treEm.body')}</p>
@@ -309,7 +386,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="thay-doi">
         <h2>
-          <span className={s.num}>13</span>
+          <span className={s.num}>14</span>
           {s2('thayDoi.heading')}
         </h2>
         <p>{s2('thayDoi.body')}</p>
@@ -322,7 +399,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
           thêm câu "chúng tôi lưu IP của bạn" vào đây cho giống mục liên hệ. */}
       <section className={s.sec} id="nhan-tin">
         <h2>
-          <span className={s.num}>14</span>
+          <span className={s.num}>15</span>
           {s2('nhanTin.heading')}
         </h2>
         <p>{s2.rich('nhanTin.intro', { b })}</p>
@@ -334,7 +411,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
       <section className={s.sec} id="lien-he">
         <h2>
-          <span className={s.num}>15</span>
+          <span className={s.num}>16</span>
           {s2('lienHe.heading')}
         </h2>
         <p>{s2('lienHe.intro')}</p>

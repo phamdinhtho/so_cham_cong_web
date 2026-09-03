@@ -8,7 +8,7 @@ import {
   type ActionResult,
 } from '@/app/[locale]/(app)/org/actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
-import type { OrgSize } from '@/lib/org'
+import { BUSINESS_TYPES, type BusinessType, type OrgSize } from '@/lib/org'
 import s from './OrgOnboarding.module.css'
 
 const SIZES: readonly OrgSize[] = ['SMALL', 'MEDIUM', 'LARGE']
@@ -33,6 +33,8 @@ export function OrgOnboarding() {
 
   const [name, setName] = useState('')
   const [size, setSize] = useState<OrgSize>('SMALL')
+  // `org_business_type` REQ-7 — `null` = chưa chọn. Xem khối bình luận ở fieldset.
+  const [businessType, setBusinessType] = useState<BusinessType | null>(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -102,11 +104,41 @@ export function OrgOnboarding() {
             {size === 'SMALL' ? t('approvalOffNote') : t('approvalOnNote')}
           </p>
 
+          {/*
+            `org_business_type` REQ-7 — trục thứ hai, cùng 8 nhãn với app.
+
+            Mặc định **chưa chọn** (`businessType === null`), khác `size` (có sẵn
+            'SMALL'): chọn sẵn một giá trị là thu về dữ liệu của người chưa từng
+            đọc câu hỏi, đúng thứ trục này tồn tại để tránh.
+          */}
+          <fieldset className={s.sizes}>
+            <legend>{t('fieldBusinessType')}</legend>
+            {BUSINESS_TYPES.map((option) => (
+              <label key={option} className={s.radio}>
+                <input
+                  type="radio"
+                  name={`${uid}-business-type`}
+                  checked={businessType === option}
+                  onChange={() => setBusinessType(option)}
+                />
+                <span>
+                  <strong>{t(`businessType.${option}`)}</strong>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
           <button
             type="button"
             className={s.primary}
-            disabled={pending || !name.trim()}
-            onClick={() => run(() => createOrganization(name, size))}
+            // REQ-7 — chưa chọn loại hình thì chưa tạo được. Chặn ở đây thay vì
+            // để server trả 400: người dùng thấy ngay nút chưa bấm được, không
+            // phải bấm rồi đọc thông báo lỗi.
+            disabled={pending || !name.trim() || businessType === null}
+            onClick={() =>
+              businessType &&
+              run(() => createOrganization(name, size, businessType))
+            }
           >
             {t('createSubmit')}
           </button>
