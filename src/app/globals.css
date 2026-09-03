@@ -129,9 +129,17 @@ body {
   /* `Roboto` xuất hiện hai lần một cách CỐ Ý: `var(--font-roboto)` là bản tải
      từ Google (có subset vietnamese), còn `Roboto` trần ở cuối là bản cài sẵn
      trên máy — Android nào cũng có. Nếu request tới fonts.gstatic.com bị chặn
-     thì rơi vào đúng font đó thay vì một font khác hẳn. */
+     thì rơi vào đúng font đó thay vì một font khác hẳn.
+
+     🔴 `system-ui` bên trong `var()` KHÔNG thừa. `--font-roboto` do next/font
+     đặt ở `[locale]/layout.tsx`, nên 2 màn nằm NGOÀI cây đó — `app/not-found.tsx`
+     và `app/global-error.tsx` — không có biến này. Mà một `var()` không xác định
+     và không có giá trị dự phòng làm **cả khai báo font-family bị vứt bỏ**, chứ
+     không phải bỏ qua một mục rồi dùng mục sau: cả danh sách dự phòng phía dưới
+     thành vô nghĩa và trình duyệt rơi về mặc định của nó = **Times New Roman**.
+     Đo thật 2026-09-03 trên bản production: cả hai màn đó đang hiện chữ serif. */
   font-family:
-    var(--font-roboto),
+    var(--font-roboto, system-ui),
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',

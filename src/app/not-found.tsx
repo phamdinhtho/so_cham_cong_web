@@ -33,9 +33,15 @@ import './globals.css'
  *    không có `lang`, nên đặt `lang` ở từng khối. Muốn có `lang` thật thì
  *    phải bật `experimental.globalNotFound` (Next 16) — kèm ADR theo Rule 1.
  *
- * Font rơi về `-apple-system/Segoe UI` vì biến `--font-roboto` do
- * `next/font` đặt ở `[locale]/layout.tsx`, không với tới đây. Chấp nhận được:
- * màn hình hiếm và cụt đường, giữ đúng màu + token quan trọng hơn giữ font.
+ * Font rơi về `system-ui` vì biến `--font-roboto` do `next/font` đặt ở
+ * `[locale]/layout.tsx`, không với tới đây. Chấp nhận được: màn hình hiếm và
+ * cụt đường, giữ đúng màu + token quan trọng hơn giữ font.
+ *
+ * ⚠️ Chỗ dự phòng đó chỉ đúng TỪ 2026-09-03. Trước đó `globals.css` viết
+ * `var(--font-roboto)` không kèm giá trị dự phòng, mà một `var()` không xác định
+ * làm hỏng **cả** khai báo `font-family` — nên màn này thật ra đang hiện **Times
+ * New Roman**, không phải Segoe UI như bản đầu của comment này ghi. Đo trên bản
+ * production rồi sửa ở `globals.css`; đừng bỏ `system-ui` trong `var()` đó.
  */
 export default async function GlobalNotFound() {
   const vi = await getTranslations({ locale: 'vi', namespace: 'notFound' })
