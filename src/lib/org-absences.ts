@@ -58,6 +58,29 @@ export function groupAbsencesByMember(absences: OrgAbsence[]): Map<string, OrgAb
 export function deductedDayCount(
   byMember: Map<string, OrgAbsence[]>,
   memberId: string,
+  /**
+   * 🔴 F-004 (2026-09-04) — hai mốc của **chính người đó**. Bỏ qua ⇒ đếm cả
+   * những ngày vắng **ngoài khoảng họ thuộc tổ chức**.
+   *
+   * Vì sao chuyện đó xảy ra được: guard `assert_within_membership_dates` chỉ
+   * bắn lúc **TẠO** hàng vắng; `joined_at`/`left_at` sửa được sau đó. Đổi mốc
+   * xong, hàng vắng cũ nằm ngoài cửa sổ mới — vừa không được lương (đã bị
+   * prorate cắt), vừa **vẫn bị trừ một ngày**. Cùng một ngày tính tiền hai lần.
+   *
+   * Để tuỳ chọn (không bắt buộc như `memberDays`): tổ chức không quản lý mốc
+   * gọi hàm này y như cũ, và kết quả không đổi.
+   */
+  bounds?: { joined_at?: string | null; left_at?: string | null },
 ): number {
-  return byMember.get(memberId)?.length ?? 0
+  const rows = byMember.get(memberId) ?? []
+  if (!bounds?.joined_at && !bounds?.left_at) return rows.length
+
+  const from = bounds.joined_at?.slice(0, 10)
+  const to = bounds.left_at?.slice(0, 10)
+  return rows.filter((row) => {
+    const d = row.date.slice(0, 10)
+    if (from && d < from) return false
+    if (to && d > to) return false
+    return true
+  }).length
 }

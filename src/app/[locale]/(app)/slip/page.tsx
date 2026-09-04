@@ -40,6 +40,7 @@ import {
   hasCustomPayPeriod,
   hourlyIncome,
   isWithinSpan,
+  membershipWindow,
   monthlySalaryIncome,
   monthSpanLabelParts,
   netIncomeFrom,
@@ -483,8 +484,10 @@ async function OrgSlipSection({
   const monthlyIncome = monthlyBlock
     ? monthlySalaryIncome({
         baseSalary: monthlyBlock.baseSalary,
-        deductedDays: deductedDayCount(groupAbsencesByMember(absences), target.id),
+        // F-004 — xem ghi chú ở `OrgReconcile`; hai chỗ phải ra CÙNG một số.
+        deductedDays: deductedDayCount(groupAbsencesByMember(absences), target.id, target),
         standardWorkDays: monthlyBlock.standardWorkDays,
+        ...membershipWindow(span.start, span.end, target.joined_at, target.left_at),
       })
     : 0
 

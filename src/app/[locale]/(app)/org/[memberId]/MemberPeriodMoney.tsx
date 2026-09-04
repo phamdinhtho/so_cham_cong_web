@@ -8,6 +8,7 @@ import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
 import {
   allowanceDailyRate,
   allowancesForMember,
+  membershipWindow,
   monthlySalaryIncome,
   netIncomeFrom,
   spanDays,
@@ -117,12 +118,27 @@ export async function MemberPeriodMoney({
    * để `undefined` thì khối rơi vào nhánh "chưa có số nào" bên dưới, tức nói đúng.
    */
   const hasBaseSalary = typeof member.base_salary === 'number'
+  /*
+   * 🔴 F-004 — số ngày vắng phải đếm trong **cửa sổ thuộc tổ chức**, không phải
+   * cả kỳ. Chỗ này trước dùng thẳng `absences.length` — đường đếm thứ ba, bỏ qua
+   * cả `deductedDayCount`. Hàng vắng còn sót ngoài cửa sổ (mốc `joined_at` sửa
+   * sau khi đã đánh dấu) vừa không được lương, vừa vẫn bị trừ: **cùng một ngày
+   * tính tiền hai lần**.
+   */
+  const window = membershipWindow(span.start, span.end, member.joined_at, member.left_at)
+  const deductedInWindow = absences.filter((a) => {
+    const d = a.date.slice(0, 10)
+    if (member.joined_at && d < member.joined_at.slice(0, 10)) return false
+    if (member.left_at && d > member.left_at.slice(0, 10)) return false
+    return true
+  }).length
   const monthlyIncome =
     isMonthly && hasBaseSalary
       ? monthlySalaryIncome({
           baseSalary: member.base_salary,
-          deductedDays: absences.length,
+          deductedDays: deductedInWindow,
           standardWorkDays,
+          ...window,
         })
       : 0
 

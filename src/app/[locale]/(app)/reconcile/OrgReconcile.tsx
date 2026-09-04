@@ -15,6 +15,7 @@ import {
   allowanceDailyRate,
   allowancesForMember,
   hourlyIncome,
+  membershipWindow,
   monthlySalaryIncome,
   netIncomeFrom,
   spanDays,
@@ -193,8 +194,11 @@ export async function OrgReconcile({
             sum +
             monthlySalaryIncome({
               baseSalary: m.base_salary,
-              deductedDays: deductedDayCount(absencesByMember, m.id),
+              // F-004 — vắng ngoài khoảng thuộc tổ chức thì không trừ (tránh tính hai lần).
+              deductedDays: deductedDayCount(absencesByMember, m.id, m),
               standardWorkDays,
+              // F-004 — vào làm / nghỉ việc giữa kỳ thì lương chia theo tỷ lệ.
+              ...membershipWindow(span.start, span.end, m.joined_at, m.left_at),
             }),
           0,
         )

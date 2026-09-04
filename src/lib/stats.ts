@@ -528,6 +528,49 @@ export function netIncomeFrom(input: {
  * Câu *"công thức chỉ tồn tại ở MỘT hàm"* (điều kiện của O17 Open Question 3) đã hoàn thành
  * đúng việc nó tồn tại để làm: port là **một hàm**, không phải đi lùng mọi chỗ có phép nhân.
  */
+/**
+ * Số **ngày dương lịch** người này thuộc tổ chức trong kỳ — F-004, 2026-09-04.
+ *
+ * 🔴 **Bản thứ hai của `membership_window()`** ở
+ * `so_cham_cong_backend/src/modules/attendance/period_lock/period_lock.salary.ts`.
+ * Không compiler nào bắt được chỗ lệch; thứ duy nhất giữ chúng khớp là **cùng
+ * bộ ca test**. Sửa một bên ⇒ sửa cả ba (backend · web · app) trong một lượt.
+ *
+ * Đếm **bao gồm cả hai đầu**. `null`/`undefined` = không có biên tương ứng —
+ * `undefined` nghĩa là *backend đang chạy chưa gửi field*, và nó phải hiểu
+ * giống `null`, nên dùng `!= null` chứ đừng `typeof === 'string'`.
+ *
+ * 🔴 Kết quả bị **kẹp về `[0, periodDays]`**: `left_at` trước kỳ cho ra số âm,
+ * và số âm đó đi thẳng vào `base × d / n` → **lương âm in trên phiếu**. Kẹp ở
+ * cuối `monthlySalaryIncome` không cứu được, vì dòng "lương cơ bản kỳ này"
+ * được in riêng.
+ */
+export function membershipWindow(
+  periodStart: string,
+  periodEnd: string,
+  joinedAt: string | null | undefined,
+  leftAt: string | null | undefined,
+): { memberDays: number; periodDays: number } {
+  // Cắt 10 ký tự: dữ liệu có thể tới dạng `2026-08-20T00:00:00.000Z`, và
+  // `Number('20T00:00:00.000Z')` ra `NaN` — một lương `NaN` không ném lỗi ở đâu.
+  const day = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+    return Date.UTC(y, m - 1, d) / 86_400_000
+  }
+  const start = day(periodStart)
+  const end = day(periodEnd)
+  const periodDays = end - start + 1
+
+  const from = joinedAt != null ? Math.max(start, day(joinedAt)) : start
+  const to = leftAt != null ? Math.min(end, day(leftAt)) : end
+
+  const raw = to - from + 1
+  return {
+    memberDays: Math.min(Math.max(raw, 0), Math.max(periodDays, 0)),
+    periodDays,
+  }
+}
+
 export function monthlySalaryIncome(input: {
   /** Lương cơ bản tháng. `null` = người này không hưởng lương tháng → trả `0`. */
   baseSalary: number | null | undefined
@@ -535,9 +578,38 @@ export function monthlySalaryIncome(input: {
   deductedDays: number
   /** Mẫu số — `organizations.standard_work_days`, mặc định 26. */
   standardWorkDays: number
+  /**
+   * F-004 — số ngày dương lịch người đó **thuộc tổ chức** trong kỳ, và độ dài kỳ.
+   *
+   * 🔴 **Bắt buộc cả hai**, không `?`: bỏ qua ở một nơi gọi là người vào làm
+   * ngày 20 nhận **trọn lương tháng** — loại sai không ai kêu. Bắt buộc thì chỗ
+   * quên sẽ **không biên dịch được**.
+   *
+   * Tổ chức không quản lý mốc: truyền `memberDays === periodDays`.
+   */
+  memberDays: number
+  periodDays: number
 }): number {
   const base = input.baseSalary ?? 0
   if (base <= 0) return 0
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════
+   * F-004 — chia theo tỷ lệ khi vào làm / nghỉ việc GIỮA KỲ
+   * ═══════════════════════════════════════════════════════════════════════════
+   *
+   * 🟢 **Ngắn mạch khi phủ trọn kỳ** — mạnh hơn điều kiện "cả hai mốc null":
+   * một tổ chức CÓ quản lý mốc, người vào làm từ trước kỳ, cũng phải ở nguyên
+   * code path cũ. `31/31` không đảm bảo ra đúng `1.0` về mặt bit, mà
+   * `total_income` được so BẰNG với ảnh chụp đã đóng băng.
+   *
+   * 🔴 **NHÂN TRƯỚC, CHIA SAU** — `base * d / n` và `base / n * d` ra hai số
+   * double khác nhau. Ba repo, ba người viết: thứ tự chốt ở đây.
+   */
+  const prorated =
+    input.memberDays >= input.periodDays || input.periodDays <= 0
+      ? base
+      : (base * input.memberDays) / input.periodDays
 
   /*
    * ⚠️ `standardWorkDays <= 0` → trả **nguyên lương**, không chia.
@@ -547,10 +619,16 @@ export function monthlySalaryIncome(input: {
    * rồi hiện lên màn hình ở ô "thực nhận". Một CHECK ở DB đã chặn giá trị này, nên
    * nhánh đây chỉ để phòng dữ liệu tới từ một backend chưa deploy.
    */
-  if (input.standardWorkDays <= 0) return base
+  if (input.standardWorkDays <= 0) return prorated
 
+  /*
+   * ⚠️ Đơn giá một ngày vắng vẫn là `base / standardWorkDays` — lương **GỐC**,
+   * không phải lương đã chia tỷ lệ. Đúng, không phải bỏ sót: lương đã chia tỷ lệ
+   * tương đương `hệ số × standardWorkDays` ngày công, nên mỗi ngày vắng vẫn trừ
+   * đúng một ngày. Chia lại lần hai là **trừ thiếu**.
+   */
   const perDay = base / input.standardWorkDays
-  const income = base - input.deductedDays * perDay
+  const income = prorated - input.deductedDays * perDay
 
   /*
    * 🔴 Kẹp về 0 (REQ-2.2) — khác hẳn `netIncomeFrom`, hàm CỐ Ý cho số âm.

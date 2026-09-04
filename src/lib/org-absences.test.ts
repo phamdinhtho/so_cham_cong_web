@@ -84,6 +84,9 @@ describe('nối với monthlySalaryIncome — chứng minh sợi dây chạy đ�
       baseSalary: BASE,
       deductedDays: deductedDayCount(groupAbsencesByMember(absences), memberId),
       standardWorkDays: STANDARD,
+      // F-004 — bo ca nay khong quan ly moc: phu tron ky.
+      memberDays: 31,
+      periodDays: 31,
     })
 
   it('không hàng nào ⇒ ĐỦ lương', () => {

@@ -10,6 +10,7 @@ import {
   isWithinSpan,
   monthSpanLabelParts,
   hourlyIncome,
+  membershipWindow,
   monthlySalaryIncome,
   netIncomeFrom,
   parseAnchor,
@@ -339,14 +340,15 @@ describe('monthlySalaryIncome', () => {
   ])(
     'lương $baseSalary / $standardWorkDays ngày chuẩn, vắng $deductedDays → $expected',
     ({ expected, ...input }) => {
-      expect(monthlySalaryIncome(input)).toBe(expected)
+      // F-004 — bang ca cu deu la PHU TRON KY; prorate co bang rieng o duoi.
+      expect(monthlySalaryIncome({ ...input, memberDays: 31, periodDays: 31 })).toBe(expected)
     },
   )
 
   it('không hưởng lương tháng (`null`/`undefined`) → 0', () => {
-    expect(monthlySalaryIncome({ baseSalary: null, deductedDays: 0, standardWorkDays: 26 })).toBe(0)
+    expect(monthlySalaryIncome({ baseSalary: null, deductedDays: 0, standardWorkDays: 26, memberDays: 31, periodDays: 31 })).toBe(0)
     expect(
-      monthlySalaryIncome({ baseSalary: undefined, deductedDays: 0, standardWorkDays: 26 }),
+      monthlySalaryIncome({ baseSalary: undefined, deductedDays: 0, standardWorkDays: 26, memberDays: 31, periodDays: 31 }),
     ).toBe(0)
   })
 
@@ -355,6 +357,9 @@ describe('monthlySalaryIncome', () => {
       baseSalary: 13_000_000,
       deductedDays: 5,
       standardWorkDays: 0,
+      // F-004 — ca cu = phu TRON ky (khong prorate), giu nguyen y nghia.
+      memberDays: 31,
+      periodDays: 31,
     })
     expect(Number.isFinite(out)).toBe(true)
     expect(out).toBe(13_000_000)
@@ -365,7 +370,7 @@ describe('monthlySalaryIncome', () => {
     // nhưng "người này nợ công ty tiền lương" là kết luận sản phẩm không được rút.
     // Ca này tồn tại để chặn việc "sửa cho đối xứng" với `netIncomeFrom`.
     expect(
-      monthlySalaryIncome({ baseSalary: 13_000_000, deductedDays: 100, standardWorkDays: 26 }),
+      monthlySalaryIncome({ baseSalary: 13_000_000, deductedDays: 100, standardWorkDays: 26, memberDays: 31, periodDays: 31 }),
     ).toBe(0)
   })
 })
@@ -783,5 +788,74 @@ describe('computePeriodStats — unconvertibleCount (F-012)', () => {
     expect(s.unconvertibleCount).toBe(1)
     expect(s.entryCount).toBe(2)
     expect(s.entriesIncome).toBe(300_000)
+  })
+})
+
+// ═════════════════════════════════════════════════════════════════════════════
+// F-004 — chia theo tỷ lệ khi vào làm / nghỉ việc GIỮA KỲ
+//
+// ⚠️ **BẢNG NÀY LÀ HỢP ĐỒNG BA REPO.** Cùng bộ ca tồn tại ở
+// `so_cham_cong_backend/src/modules/attendance/period_lock/__tests__/period_lock_salary.test.ts`
+// và `so_cham_cong_app/test/features/stats/org_salary_test.dart`.
+// Không compiler nào bắt được chỗ lệch — sửa một bên thì sửa cả ba.
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('membershipWindow (F-004)', () => {
+  const P = ['2026-08-01', '2026-08-31'] as const
+
+  it.each([
+    { name: 'không mốc nào', joined: null, left: null, days: 31 },
+    { name: 'vào làm 20/08', joined: '2026-08-20', left: null, days: 12 },
+    { name: 'nghỉ việc 10/08', joined: null, left: '2026-08-10', days: 10 },
+    { name: 'vào 05 nghỉ 15', joined: '2026-08-05', left: '2026-08-15', days: 11 },
+    { name: 'vào làm TRƯỚC kỳ', joined: '2026-07-01', left: null, days: 31 },
+    { name: 'nghỉ việc SAU kỳ', joined: null, left: '2026-09-30', days: 31 },
+    { name: '`undefined` hiểu như `null`', joined: undefined, left: undefined, days: 31 },
+  ])('$name -> $days ngày', ({ joined, left, days }) => {
+    const w = membershipWindow(P[0], P[1], joined, left)
+    expect(w.memberDays).toBe(days)
+    expect(w.periodDays).toBe(31)
+  })
+
+  /* 🔴 Chặn LƯƠNG ÂM in trên phiếu — kẹp ở cuối `monthlySalaryIncome` không cứu
+     được, vì dòng "lương cơ bản kỳ này" được in riêng. */
+  it.each([
+    { name: 'nghỉ việc TRƯỚC kỳ', joined: null, left: '2026-07-20' },
+    { name: 'vào làm SAU kỳ', joined: '2026-09-10', left: null },
+  ])('$name -> kẹp về 0', ({ joined, left }) => {
+    expect(membershipWindow(P[0], P[1], joined, left).memberDays).toBe(0)
+  })
+
+  it('chuỗi có phần giờ không làm ra NaN', () => {
+    expect(membershipWindow(P[0], P[1], '2026-08-20T00:00:00.000Z', null).memberDays).toBe(12)
+  })
+})
+
+describe('monthlySalaryIncome — prorate (F-004)', () => {
+  const base = { baseSalary: 13_000_000, standardWorkDays: 26, periodDays: 31 }
+
+  it.each([
+    { name: '(a) vào làm 20/08', memberDays: 12, deductedDays: 0, expected: 5_032_258.064516129 },
+    { name: '(b) nghỉ việc 10/08', memberDays: 10, deductedDays: 0, expected: 4_193_548.387096774 },
+    { name: '(c) trọn kỳ', memberDays: 31, deductedDays: 0, expected: 13_000_000 },
+    { name: '(d) vào 20/08 + 2 vắng', memberDays: 12, deductedDays: 2, expected: 4_032_258.064516129 },
+    { name: 'kẹp: 12 ngày + 11 vắng', memberDays: 12, deductedDays: 11, expected: 0 },
+  ])('$name -> $expected', ({ memberDays, deductedDays, expected }) => {
+    expect(monthlySalaryIncome({ ...base, memberDays, deductedDays })).toBeCloseTo(expected, 6)
+  })
+
+  /* 🔴 Đơn giá ngày vắng tính trên lương GỐC, không trên lương đã prorate —
+     chia lại lần hai là trừ thiếu tiền. */
+  it('đơn giá ngày vắng tính trên lương GỐC', () => {
+    expect(monthlySalaryIncome({ ...base, memberDays: 12, deductedDays: 1 })).toBeCloseTo(
+      5_032_258.064516129 - 500_000,
+      6,
+    )
+  })
+
+  it('phủ trọn kỳ ra số BIT-IDENTICAL với không prorate', () => {
+    expect(monthlySalaryIncome({ ...base, memberDays: 31, deductedDays: 3 })).toBe(
+      13_000_000 - 3 * (13_000_000 / 26),
+    )
   })
 })
