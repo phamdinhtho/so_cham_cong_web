@@ -30,11 +30,18 @@ export function AccountPanel({
   user,
   info,
   deletionDueAt,
+  blockingOrgNames,
 }: {
   user: AuthUser
   info: UserInfo | null
   /** `null` = không có yêu cầu xoá nào đang chờ. */
   deletionDueAt: string | null
+  /**
+   * REQ-1.1 (`../../specs/deletion_data_lifecycle/`) — tên tổ chức người này còn
+   * thuộc về. `null` = không còn ràng buộc nào, **hoặc** không đọc được; cả hai
+   * trường hợp đều hiện form và để server quyết.
+   */
+  blockingOrgNames: string | null
 }) {
   const t = useTranslations('account')
   const tErrors = useTranslations('errors')
@@ -273,6 +280,14 @@ export function AccountPanel({
               {t('cancelDeletion')}
             </button>
           </>
+        ) : blockingOrgNames ? (
+          /*
+           * REQ-1.1 — chặn SỚM, không để gõ mật khẩu rồi mới báo. Server vẫn
+           * chặn độc lập (`ACC_DEL_006`); đây chỉ là lớp trải nghiệm.
+           */
+          <p className={s.dangerLead}>
+            {t('deleteBlockedMembership', { names: blockingOrgNames })}
+          </p>
         ) : (
           <>
             <p className={s.dangerLead}>{t('deleteExplain')}</p>

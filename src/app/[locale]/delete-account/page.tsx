@@ -123,9 +123,15 @@ export default async function DeleteAccountPage({
           {s2('duLieuXoa.heading')}
         </h2>
         <ul>
+          {/*
+            🔴 Thứ tự CÓ NGHĨA — `specs/deletion_data_lifecycle/` REQ-6.
+            `before` đứng đầu vì nó là điều kiện: đọc ba gạch kia trước rồi mới
+            biết mình còn chưa xoá được là đọc ngược.
+          */}
+          <li>{s2.rich('duLieuXoa.before', { b })}</li>
           <li>{s2.rich('duLieuXoa.server', { b })}</li>
-          <li>{s2.rich('duLieuXoa.device', { b })}</li>
           <li>{s2.rich('duLieuXoa.org', { b })}</li>
+          <li>{s2.rich('duLieuXoa.device', { b })}</li>
         </ul>
       </section>
 

@@ -68,10 +68,39 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
     deletionDueAt = null
   }
 
+  /*
+   * REQ-1.1 (`../../../../../specs/deletion_data_lifecycle/`) — chặn SỚM.
+   *
+   * Còn thuộc một tổ chức thì server sẽ từ chối (`ACC_DEL_006`). Để người dùng
+   * đọc cảnh báo 30 ngày, GÕ MẬT KHẨU rồi mới báo "không được" là bắt họ trả giá
+   * cho một câu trả lời mà trang này đã biết trước.
+   *
+   * ⚠️ Chỉ là lớp **trải nghiệm** — server vẫn là nguồn sự thật và vẫn chặn độc
+   * lập. Ẩn form ở đây không thay thế guard nào.
+   *
+   * `catch {}` trả `null`: không đọc được membership thì **hiện form như cũ** và
+   * để server quyết. Ẩn form vì một lỗi mạng là khoá người dùng khỏi một quyền
+   * họ có — sai hướng an toàn hơn hẳn việc để họ gặp một 403 rõ ràng.
+   */
+  let blockingOrgNames: string | null = null
+  try {
+    const membership = await apiFetch<{ organization: { name: string } } | null>(
+      '/organizations/me',
+    )
+    blockingOrgNames = membership?.organization?.name ?? null
+  } catch {
+    blockingOrgNames = null
+  }
+
   return (
     <>
       <h1>{t('title')}</h1>
-      <AccountPanel user={user} info={info} deletionDueAt={deletionDueAt} />
+      <AccountPanel
+        user={user}
+        info={info}
+        deletionDueAt={deletionDueAt}
+        blockingOrgNames={blockingOrgNames}
+      />
     </>
   )
 }

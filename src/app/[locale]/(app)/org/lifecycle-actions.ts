@@ -51,6 +51,19 @@ function revalidateOrgWide() {
   for (const route of ORG_SURFACE_ROUTES) {
     revalidatePath(`/[locale]/${route}`, 'page')
   }
+  /*
+   * 🔴 **LAYOUT, không chỉ page** — thêm 2026-09-04 (`specs/deletion_data_lifecycle/`
+   * T23, đóng **F-111**).
+   *
+   * `(app)/layout.tsx` tự đọc membership để dựng thanh điều hướng và bộ chọn công ty.
+   * Làm mới từng `page` mà bỏ layout thì sau khi rời tổ chức người dùng **kẹt lại
+   * đúng công ty vừa rời**: layout vẫn là bản cache cũ, vẫn hiện tên công ty đó, và
+   * đường thoát duy nhất là xoá cookie.
+   *
+   * Từ 13/08 một tài khoản thuộc được nhiều công ty, nên đây không còn là ca hiếm —
+   * rời công ty A mà layout vẫn ghim A thì công ty B cũng không vào được.
+   */
+  revalidatePath('/[locale]/(app)', 'layout')
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

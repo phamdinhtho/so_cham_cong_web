@@ -95,7 +95,12 @@
     "ORG_044": "This person's take-home pay can't be calculated yet (a deleted work type or invalid entry). Fix the attendance data, then mark again.",
     "ORG_045": "Someone is already offering this shift.",
     "ORG_046": "This request just changed — check the list and try again.",
-    "ORG_047": "This shift's date has passed — it can no longer be swapped."
+    "ORG_047": "This shift's date has passed — it can no longer be swapped.",
+    "ACC_DEL_002": "You are the organization owner. Transfer ownership or delete the organization first, then you can delete your account.",
+    "ACC_DEL_006": "You are still a member of an organization. Leave — or ask the owner to end your employment — before deleting your account.",
+    "ORG_048": "This person has already left.",
+    "ORG_049": "This download link has expired. Sign in and request a new one.",
+    "ORG_050": "This person is on leave, so they cannot be scheduled or clocked in. Reactivate them first."
   },
   "auth": {
     "shared": {
@@ -708,9 +713,10 @@
       },
       "duLieuXoa": {
         "heading": "What gets deleted",
-        "server": "<b>On the server:</b> account info (email, username, phone) is anonymized and the profile cleared; synced work-log/work-type/allowance data is permanently deleted once the request is confirmed.",
-        "device": "<b>On your device:</b> deleting your server account does <b>not</b> automatically erase local data on your phone — uninstall the app or clear its app data in OS settings if you also want that removed.",
-        "org": "<b>Organizations you own:</b> if the account currently owns an organization, the deletion request is blocked until ownership is transferred or the organization is dissolved."
+        "before": "<b>Before you can delete:</b> if you belong to an organisation, the request is refused. Leave that organisation, or ask its owner to end your employment. If you are the <b>owner</b>, transfer ownership to someone else or delete the organisation first.",
+        "server": "<b>Your Personal data — really deleted:</b> account details (email, username, phone number) are anonymised, your profile is removed, and every logged day, work type, allowance, advance and workplace belonging to Personal mode is <b>permanently erased</b> from the server.",
+        "org": "<b>What you recorded inside an organisation — stays:</b> it is that organisation’s shared attendance book, and the people still there need it to reconcile the periods you took part in. Your name remains in the staff list under former members. When that organisation is deleted, its data is kept for a further <b>12 months</b> and then permanently erased.",
+        "device": "<b>On your device:</b> deleting the account on the server does <b>not</b> automatically delete local data on your phone — uninstall the app or clear its data in your operating system settings if you want that gone too."
       },
       "thoiGian": {
         "heading": "Processing time",
@@ -857,8 +863,8 @@
         "item4": "<b>Opt out of sync:</b> switch back to offline/Personal mode at any time in Settings to stop sending data to our server."
       },
       "luuGiu": {
-        "heading": "Data retention",
-        "body": "Local data persists on your device indefinitely until you delete it. Server-side account/sync data is retained for as long as your account is active, and is permanently deleted once we confirm your account-deletion request."
+        "heading": "How long we keep data",
+        "body": "Local data stays on your device indefinitely until you delete it. If you belong to an organisation, you need to leave it — or have the owner end your employment — before you can request account deletion. When the deletion runs, your Personal-mode data (logged days, work types, allowances, advances, workplaces) is permanently removed from the server. What you recorded inside an organisation stays with that organisation: it is a shared attendance book, and the people still there need it to reconcile the periods you took part in; your name remains in the staff list under former members. When an organisation is deleted, its data is kept for a further 12 months and then permanently erased; during the first 30 days the owner can cancel the deletion, and we send a link to download all of the data before it goes."
       },
       "treEm": {
         "heading": "Children's privacy",
@@ -1256,7 +1262,9 @@
     "modeOrg": "Organization",
     "modeOrgHint": "Time tracking for a business",
     "modeOrgNone": "No organization yet — tap to create or join",
-    "orgSwitchLabel": "Working in"
+    "orgSwitchLabel": "Working in",
+    "deleteBlockedMembership": "You still belong to {names}. Leave — or ask the owner to end your employment — before deleting your account.",
+    "deleteBlockedOwner": "You are the organization owner. Transfer ownership or delete the organization first."
   },
   "overview": {
     "metaTitle": "Overview — Attendance",
@@ -1403,7 +1411,8 @@
     },
     "status": {
       "ACTIVE": "Active",
-      "INACTIVE": "Inactive"
+      "INACTIVE": "Inactive",
+      "RESIGNED": "Left"
     },
     "metricTotal": "People",
     "metricActive": "Active",
@@ -1829,7 +1838,9 @@
     },
     "payrollMinePaid": "This period: paid on {date}",
     "payrollMineUnpaid": "This period: not paid yet",
-    "payrollLink": "Payroll"
+    "payrollLink": "Payroll",
+    "resignedGroup": "Former members",
+    "resignDatePrompt": "Leaving date (yyyy-MM-dd). From then on they cannot be clocked in or scheduled."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -2381,5 +2392,16 @@
     "s7Alt": "The attendance QR scanning screen in the app: a square green viewfinder centred on a black screen, with a hint below telling you to line the QR code up inside it.",
     "s7Cap2": "The first time, your phone asks for camera permission. Declining is fine — the other ways of logging attendance still work.",
     "s7Alt2": "The Android dialog asking whether to allow Attendance to take pictures and record video, with three choices: while using the app, only this time, or don’t allow."
+  },
+  "orgExport": {
+    "metaTitle": "Download organization data — Attendance",
+    "title": "Download organization data",
+    "ready": "A full copy of your organization data is ready. Save it before the link expires.",
+    "download": "Download",
+    "expiresOn": "This link works until {date}.",
+    "expiredTitle": "Link expired",
+    "expiredBody": "This link no longer works. Sign in with the owner account and request a new one.",
+    "signIn": "Sign in",
+    "missingToken": "Missing download code. Please open the link from the email we sent."
   }
 }

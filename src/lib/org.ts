@@ -69,7 +69,17 @@ export type OrgRole = 'OWNER' | 'MANAGER' | 'ACCOUNTANT' | 'MEMBER'
  */
 export type SalaryModel = 'PIECE_RATE' | 'MONTHLY' | 'HOURLY'
 
-export type MemberStatus = 'ACTIVE' | 'INACTIVE'
+/**
+ * Ba trạng thái quan hệ lao động — `../../specs/deletion_data_lifecycle/` REQ-9.
+ *
+ * `INACTIVE` = **tạm nghỉ** — nghỉ phép/thời vụ, quay lại được, KHÔNG đặt `left_at`.
+ * `RESIGNED` = **đã nghỉ hẳn** — chấm dứt, CÓ `left_at`, thống kê kẹp từ mốc đó.
+ *
+ * 🔴 `RESIGNED` **khác** `deleted_at`: hàng nhân sự vẫn còn và tên vẫn hiện trong
+ * danh sách (nhóm "Đã nghỉ", làm mờ) — REQ-11. Lọc họ khỏi danh sách là đúng thứ
+ * REQ-11 cấm.
+ */
+export type MemberStatus = 'ACTIVE' | 'INACTIVE' | 'RESIGNED'
 
 /**
  * Chế độ duyệt công 3 mức do Chủ chọn — `../../specs/org_entry_approval/` REQ-1,

@@ -95,7 +95,12 @@
     "ORG_044": "Chưa tính được thực nhận của người này (có loại công đã xoá hoặc dữ liệu công không hợp lệ). Sửa dữ liệu công trước rồi đánh dấu lại.",
     "ORG_045": "Ca này đang có người nhường rồi.",
     "ORG_046": "Đề nghị này vừa thay đổi — xem lại danh sách rồi thử lại.",
-    "ORG_047": "Ngày của ca đã qua, không đổi ca được nữa."
+    "ORG_047": "Ngày của ca đã qua, không đổi ca được nữa.",
+    "ACC_DEL_002": "Bạn đang là Chủ doanh nghiệp. Hãy chuyển quyền cho người khác hoặc xoá doanh nghiệp trước, rồi mới xoá được tài khoản.",
+    "ACC_DEL_006": "Bạn vẫn là thành viên của một doanh nghiệp. Hãy rời khỏi đó — hoặc nhờ Chủ cho bạn nghỉ — rồi mới xoá được tài khoản.",
+    "ORG_048": "Nhân sự này đã nghỉ việc rồi.",
+    "ORG_049": "Liên kết tải dữ liệu đã hết hạn. Hãy đăng nhập và xin cấp lại.",
+    "ORG_050": "Nhân sự này đang nghỉ nên không chấm công hay xếp ca được. Hãy mở lại hoạt động trước."
   },
   "auth": {
     "shared": {
@@ -708,9 +713,10 @@
       },
       "duLieuXoa": {
         "heading": "Dữ liệu nào bị xoá",
-        "server": "<b>Trên máy chủ:</b> thông tin tài khoản (email, tên đăng nhập, số điện thoại) được ẩn danh hoá, hồ sơ được xoá; dữ liệu chấm công/loại công/phụ cấp đã đồng bộ bị xoá vĩnh viễn sau khi yêu cầu được xác nhận.",
-        "device": "<b>Trên thiết bị:</b> việc xoá tài khoản trên máy chủ <b>không</b> tự động xoá dữ liệu cục bộ trên điện thoại của bạn — hãy gỡ ứng dụng hoặc xoá dữ liệu ứng dụng trong Cài đặt hệ điều hành nếu muốn xoá luôn phần này.",
-        "org": "<b>Tổ chức bạn sở hữu:</b> nếu tài khoản đang là chủ sở hữu (Owner) của một tổ chức, yêu cầu xoá sẽ bị từ chối cho tới khi tổ chức được chuyển quyền sở hữu hoặc giải thể."
+        "before": "<b>Trước khi xoá được:</b> nếu bạn đang thuộc một doanh nghiệp, yêu cầu xoá sẽ bị từ chối. Hãy rời khỏi doanh nghiệp đó, hoặc nhờ chủ doanh nghiệp cho bạn nghỉ. Nếu bạn đang là <b>chủ</b> doanh nghiệp thì phải chuyển quyền cho người khác hoặc xoá doanh nghiệp trước.",
+        "server": "<b>Dữ liệu Cá nhân của bạn — xoá thật:</b> thông tin tài khoản (email, tên đăng nhập, số điện thoại) được ẩn danh hoá, hồ sơ được xoá, và toàn bộ ngày công, loại công, phụ cấp, tạm ứng, nơi làm việc thuộc chế độ Cá nhân bị <b>xoá vĩnh viễn</b> khỏi máy chủ.",
+        "org": "<b>Dữ liệu bạn đã ghi trong một doanh nghiệp — ở lại:</b> đó là sổ chấm công chung của doanh nghiệp, những người còn lại cần nó để đối soát các kỳ bạn từng tham gia. Tên bạn vẫn hiện trong danh sách nhân sự ở mục đã nghỉ. Khi doanh nghiệp đó bị xoá, dữ liệu của nó được giữ thêm <b>12 tháng</b> rồi xoá vĩnh viễn.",
+        "device": "<b>Trên thiết bị:</b> việc xoá tài khoản trên máy chủ <b>không</b> tự động xoá dữ liệu cục bộ trên điện thoại của bạn — hãy gỡ ứng dụng hoặc xoá dữ liệu ứng dụng trong Cài đặt hệ điều hành nếu muốn xoá luôn phần này."
       },
       "thoiGian": {
         "heading": "Thời gian xử lý",
@@ -858,7 +864,7 @@
       },
       "luuGiu": {
         "heading": "Thời gian lưu giữ dữ liệu",
-        "body": "Dữ liệu cục bộ được lưu vô thời hạn trên thiết bị của bạn cho đến khi bạn xoá nó. Dữ liệu tài khoản/đồng bộ trên máy chủ được lưu giữ trong thời gian tài khoản của bạn còn hoạt động và sẽ bị xoá vĩnh viễn sau khi chúng tôi xác nhận yêu cầu xoá tài khoản của bạn."
+        "body": "Dữ liệu cục bộ được lưu vô thời hạn trên thiết bị của bạn cho đến khi bạn xoá nó. Nếu bạn đang thuộc một doanh nghiệp, bạn cần rời khỏi doanh nghiệp đó — hoặc được chủ doanh nghiệp cho nghỉ — trước khi yêu cầu xoá tài khoản. Khi yêu cầu xoá được thực hiện, dữ liệu chế độ Cá nhân của bạn (ngày công, loại công, phụ cấp, tạm ứng, nơi làm việc) bị xoá vĩnh viễn khỏi máy chủ. Riêng những gì bạn đã ghi trong một doanh nghiệp thì ở lại với doanh nghiệp đó: đó là sổ chấm công chung, những người còn lại cần nó để đối soát các kỳ bạn từng tham gia; tên bạn vẫn hiện trong danh sách nhân sự ở mục đã nghỉ. Khi một doanh nghiệp bị xoá, dữ liệu của doanh nghiệp đó được giữ thêm 12 tháng rồi xoá vĩnh viễn; trong 30 ngày đầu chủ doanh nghiệp huỷ được yêu cầu xoá, và chúng tôi gửi một liên kết để tải toàn bộ dữ liệu về trước khi mất."
       },
       "treEm": {
         "heading": "Trẻ em",
@@ -1256,7 +1262,9 @@
     "modeOrg": "Tổ chức",
     "modeOrgHint": "Chấm công cho doanh nghiệp",
     "modeOrgNone": "Chưa có tổ chức — bấm để tạo hoặc tham gia",
-    "orgSwitchLabel": "Công ty đang làm việc"
+    "orgSwitchLabel": "Công ty đang làm việc",
+    "deleteBlockedMembership": "Bạn vẫn thuộc doanh nghiệp {names}. Hãy rời khỏi đó — hoặc nhờ Chủ cho bạn nghỉ — rồi mới xoá được tài khoản.",
+    "deleteBlockedOwner": "Bạn đang là Chủ doanh nghiệp. Hãy chuyển quyền cho người khác hoặc xoá doanh nghiệp trước."
   },
   "overview": {
     "metaTitle": "Tổng quan — Sổ Chấm Công",
@@ -1403,7 +1411,8 @@
     },
     "status": {
       "ACTIVE": "Đang làm",
-      "INACTIVE": "Đã ngưng"
+      "INACTIVE": "Đã ngưng",
+      "RESIGNED": "Đã nghỉ"
     },
     "metricTotal": "Tổng nhân sự",
     "metricActive": "Đang làm",
@@ -1829,7 +1838,9 @@
     },
     "payrollMinePaid": "Kỳ này: đã trả ngày {date}",
     "payrollMineUnpaid": "Kỳ này: chưa trả lương",
-    "payrollLink": "Trả lương"
+    "payrollLink": "Trả lương",
+    "resignedGroup": "Đã nghỉ",
+    "resignDatePrompt": "Ngày nghỉ việc (yyyy-MM-dd). Từ mốc này họ không chấm công hay xếp ca được nữa."
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
@@ -2381,5 +2392,16 @@
     "s7Alt": "Màn quét mã chấm công trên ứng dụng: khung ngắm vuông màu xanh ở giữa màn hình đen, bên dưới là dòng hướng dẫn đưa mã QR vào khung ngắm.",
     "s7Cap2": "Lần đầu dùng, điện thoại hỏi quyền máy ảnh. Từ chối cũng không sao — các cách chấm công khác vẫn dùng được.",
     "s7Alt2": "Hộp thoại của Android hỏi cho phép Sổ Chấm Công chụp ảnh và quay video, với ba lựa chọn: khi dùng ứng dụng, chỉ lần này, hoặc không cho phép."
+  },
+  "orgExport": {
+    "metaTitle": "Tải dữ liệu doanh nghiệp — Sổ Chấm Công",
+    "title": "Tải dữ liệu doanh nghiệp",
+    "ready": "Bản sao đầy đủ dữ liệu doanh nghiệp của bạn đã sẵn sàng. Hãy lưu về máy trước khi liên kết hết hạn.",
+    "download": "Tải xuống",
+    "expiresOn": "Liên kết còn hiệu lực đến {date}.",
+    "expiredTitle": "Liên kết đã hết hạn",
+    "expiredBody": "Liên kết này không còn dùng được. Hãy đăng nhập bằng tài khoản Chủ doanh nghiệp và xin cấp một liên kết mới.",
+    "signIn": "Đăng nhập",
+    "missingToken": "Thiếu mã tải. Hãy mở liên kết từ email chúng tôi đã gửi."
   }
 }

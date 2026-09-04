@@ -218,14 +218,21 @@ export async function updateMemberRole(memberId: string, role: OrgRole): Promise
   }
 }
 
+/**
+ * Ba trạng thái quan hệ lao động — `specs/deletion_data_lifecycle/` REQ-9.
+ *
+ * `leftAt` (`yyyy-MM-dd`) **chỉ** đi cùng `RESIGNED`; gửi kèm `ACTIVE`/`INACTIVE`
+ * thì server trả 400. Chiều ngược lại không cần gửi gì — server tự xoá `left_at`.
+ */
 export async function updateMemberStatus(
   memberId: string,
   status: MemberStatus,
+  leftAt?: string,
 ): Promise<ActionResult> {
   try {
     await apiFetch(`/organizations/members/${memberId}/status`, {
       method: 'PATCH',
-      body: { status },
+      body: leftAt ? { status, left_at: leftAt } : { status },
     })
     revalidateOrg()
     return { ok: true }

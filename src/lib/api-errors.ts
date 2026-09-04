@@ -146,6 +146,22 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_045', // ca này đang có người nhường rồi
   'ORG_046', // đề nghị vừa đổi trạng thái — tải lại danh sách
   'ORG_047', // ngày của ca đã qua
+  /*
+   * deletion_data_lifecycle (2026-09-04) — vòng đời dữ liệu khi xoá.
+   *
+   * 🔴 `ACC_DEL_006` là mã `ACC_DEL_*` **đầu tiên** web chạm tới, nên câu "còn bỏ
+   * nhóm ACC_DEL_*" ở docblock trên đã hết đúng — đúng như cảnh báo ngay dưới nó.
+   *
+   * 🔴 `ACC_DEL_002` và `ACC_DEL_006` **không được gộp**: cùng là "không xoá được
+   * vì còn dính tổ chức", nhưng đường gỡ khác hẳn — Chủ phải chuyển quyền hoặc
+   * xoá tổ chức (Chủ **không tự rời được**); thành viên thường chỉ cần rời. Một
+   * mã chung là hiển thị sai hướng dẫn cho một trong hai.
+   */
+  'ACC_DEL_002', // đang là Chủ tổ chức — chuyển quyền hoặc xoá tổ chức trước
+  'ACC_DEL_006', // còn là thành viên — rời tổ chức trước (details.organizations)
+  'ORG_048', // nhân sự này đã nghỉ việc rồi
+  'ORG_049', // liên kết tải gói xuất đã hết hạn
+  'ORG_050', // nhân sự đang nghỉ — không chấm công/xếp ca được
   'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
   'ORG_015', // không có ca đang mở
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.

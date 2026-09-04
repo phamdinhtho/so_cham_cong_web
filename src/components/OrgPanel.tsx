@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useId, useState, useTransition } from 'react'
+import { Fragment, useId, useState, useTransition } from 'react'
 import {
   addManagedMember,
   createInviteForMember,
@@ -30,7 +30,7 @@ import {
   approvalModeLabelKey,
   effectiveApprovalMode,
 } from '@/lib/org-approval'
-import type { ApprovalMode } from '@/lib/org'
+import type { ApprovalMode, MemberStatus } from '@/lib/org'
 import {
   assignableRoles,
   canManageMembers,
@@ -136,6 +136,16 @@ export function OrgPanel({
         return wpFilter === 'none' ? ids.length === 0 : ids.includes(wpFilter)
       })
     : members
+
+  /*
+   * Hai khối — `../../specs/deletion_data_lifecycle/` REQ-11.
+   *
+   * Người đã nghỉ hẳn **vẫn hiện**, không bị lọc đi: các kỳ chấm công có họ tham
+   * gia phải đối soát được. Nhưng họ không nằm lẫn giữa người đang làm, vì bảng
+   * này là chỗ để bấm vào mà xếp ca và chấm công.
+   */
+  const workingMembers = visibleMembers.filter((m) => m.status !== 'RESIGNED')
+  const resignedMembers = visibleMembers.filter((m) => m.status === 'RESIGNED')
 
   const [addOpen, setAddOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
@@ -468,11 +478,27 @@ export function OrgPanel({
               </tr>
             </thead>
             <tbody>
-              {visibleMembers.map((m) => {
+              {[...workingMembers, ...resignedMembers].map((m, idx) => {
                 const rowBusy = busy === m.id && pending
                 const isOwnerRow = m.role === 'OWNER'
+                /*
+                 * Hàng tiêu đề chèn ngay TRƯỚC người đã nghỉ đầu tiên. 🔴 Ẩn hẳn
+                 * khi không có ai — một tiêu đề "Đã nghỉ" trên khoảng trống bắt
+                 * mọi tổ chức chưa từng cho ai nghỉ phải đọc một mục không liên
+                 * quan gì đến họ.
+                 */
+                const isFirstResigned =
+                  resignedMembers.length > 0 && idx === workingMembers.length
                 return (
-                  <tr key={m.id} className={m.status === 'INACTIVE' ? s.inactiveRow : undefined}>
+                  <Fragment key={m.id}>
+                    {isFirstResigned && (
+                      <tr className={s.groupRow}>
+                        <td colSpan={5 + (showWorkplaces ? 1 : 0) + (canManage ? 1 : 0)}>
+                          {t('resignedGroup')}
+                        </td>
+                      </tr>
+                    )}
+                  <tr className={m.status !== 'ACTIVE' ? s.inactiveRow : undefined}>
                     <th scope="row" className={s.memberCell}>
                       {/*
                         ══════════════════════════════════════════════════════════════
@@ -555,22 +581,46 @@ export function OrgPanel({
                     )}
 
                     <td>
+                      {/*
+                        🔴 Bộ chọn BA mức thay công tắc nhị phân cũ
+                        (`../../specs/deletion_data_lifecycle/` REQ-9).
+
+                        Công tắc cũ lật `ACTIVE ⇄ INACTIVE`. Với giá trị thứ ba nó
+                        vừa **không đặt được** `RESIGNED`, vừa xử sai người đang ở
+                        trạng thái đó: bấm vào một người đã nghỉ hẳn sẽ đưa họ
+                        thẳng về `ACTIVE`, bỏ qua cả bước xác nhận lẫn ngày nghỉ.
+
+                        ⚠️ Chọn "đã nghỉ hẳn" hỏi ngày nghỉ trước khi gửi. Chiều
+                        ngược lại không gửi `left_at` — server tự xoá mốc đó.
+                      */}
                       {canManage && !isOwnerRow ? (
-                        <button
-                          type="button"
+                        <select
                           className={m.status === 'ACTIVE' ? s.statusOn : s.statusOff}
                           disabled={rowBusy}
-                          onClick={() =>
-                            run(m.id, () =>
-                              updateMemberStatus(
-                                m.id,
-                                m.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE',
-                              ),
-                            )
-                          }
+                          value={m.status}
+                          onChange={(e) => {
+                            const next = e.target.value as MemberStatus
+                            if (next === m.status) return
+                            if (next === 'RESIGNED') {
+                              const answer = window.prompt(
+                                t('resignDatePrompt'),
+                                new Date().toISOString().slice(0, 10),
+                              )
+                              if (!answer || !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return
+                              run(m.id, () => updateMemberStatus(m.id, next, answer))
+                              return
+                            }
+                            run(m.id, () => updateMemberStatus(m.id, next))
+                          }}
                         >
-                          {t(`status.${m.status}`)}
-                        </button>
+                          {(['ACTIVE', 'INACTIVE', 'RESIGNED'] as MemberStatus[]).map(
+                            (option) => (
+                              <option key={option} value={option}>
+                                {t(`status.${option}`)}
+                              </option>
+                            ),
+                          )}
+                        </select>
                       ) : (
                         <span>{t(`status.${m.status}`)}</span>
                       )}
@@ -746,6 +796,7 @@ export function OrgPanel({
                       </td>
                     )}
                   </tr>
+                  </Fragment>
                 )
               })}
             </tbody>

@@ -681,3 +681,20 @@ a.memberName:focus-visible {
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+
+/*
+ * Hàng tiêu đề nhóm "Đã nghỉ" — `../../specs/deletion_data_lifecycle/` REQ-11.
+ *
+ * Dùng lại biến màu muted sẵn có, KHÔNG thêm token: đây là một phân cách trong
+ * bảng, không phải một hạng mục mới của ngôn ngữ hình ảnh.
+ */
+.groupRow td {
+  padding-top: 18px;
+  padding-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-default);
+}
