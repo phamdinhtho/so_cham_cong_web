@@ -207,6 +207,25 @@ export interface PeriodStats {
    * `totalIncome` mang đúng con số này và đó là **lỗi lệch số với app**.
    */
   entriesIncome: number
+  /**
+   * Số bản ghi **có giờ nhưng KHÔNG quy đổi được ra công/tiền** — F-012, thêm
+   * 2026-09-04.
+   *
+   * 🔴 Trước hôm nay hai nhánh `continue` ở dưới bỏ qua chúng **im lặng**:
+   * `entryCount` và `totalHours` có đếm, còn `totalWorkUnits`/`entriesIncome`/
+   * `totalIncome` thì không. Người dùng thấy *"8 giờ"* cạnh *"0 đ"* trên đúng
+   * trang họ mang đi đối soát, và không có gì giải thích.
+   *
+   * Hai nguyên nhân, gộp một con số vì cách xử giống hệt nhau:
+   *   1. loại công **đã xoá mềm** — `GET /work-types` lọc `is_delete: false`
+   *      nên client không còn hệ số/đơn giá;
+   *   2. `standard_hours <= 0` — không có mẫu số để quy đổi.
+   *
+   * ⚠️ Đây là **đếm và nói ra**, KHÔNG phải định giá. Cùng luật đã áp cho đường
+   * Doanh nghiệp (`org-timesheet.ts` → `unconvertibleCount`, ô hiện `?`).
+   * Định giá chúng cần backend trả cả loại công đã xoá — quyết định khác, lớn hơn.
+   */
+  unconvertibleCount: number
   /** Phụ cấp phân bổ cho kỳ = Σ `allowanceDailyRate` × số ngày của kỳ. */
   allowanceIncome: number
   /** Tổng thu nhập = `entriesIncome + allowanceIncome` — khớp công thức app. */
@@ -661,6 +680,7 @@ export function computePeriodStats(
   let totalIncome = 0
   const days = new Set<string>()
   const perType = new Map<string, { entryCount: number; workUnits: number; income: number }>()
+  let unconvertibleCount = 0
   const perWorkplace = new Map<string, { entryCount: number; workUnits: number; income: number }>()
 
   for (const entry of inSpan) {
@@ -670,10 +690,19 @@ export function computePeriodStats(
     const workType = workTypeById.get(entry.work_type_id)
     // Loại công đã xoá mềm: entry vẫn tính vào số giờ/số ngày (nó có thật), nhưng
     // không quy đổi được ra công/tiền vì thiếu hệ số + đơn giá.
-    if (!workType) continue
+    // 🔴 F-012 — bỏ qua thì phải ĐẾM. Im lặng là để người dùng nhìn "8 giờ / 0 đ"
+    // rồi tự đoán.
+    if (!workType) {
+      unconvertibleCount += 1
+      continue
+    }
 
     const workUnits = workUnitsFor(workType, entry.hours)
-    if (workUnits === null) continue
+    if (workUnits === null) {
+      // `standard_hours <= 0` — cùng hệ quả, cùng cách xử.
+      unconvertibleCount += 1
+      continue
+    }
     // 🔴 Đơn giá qua `resolveUnitRate`, KHÔNG dùng thẳng `workType.unit_rate`:
     // cặp (nơi làm việc, loại công) có thể có đơn giá riêng đè lên (P9 REQ-5).
     // Dùng thẳng `unit_rate` là tính sai tiền cho mọi buổi có gán nơi làm việc.
@@ -743,6 +772,7 @@ export function computePeriodStats(
     totalHours,
     totalWorkUnits,
     entriesIncome: totalIncome,
+    unconvertibleCount,
     allowanceIncome,
     totalIncome: totalIncome + allowanceIncome,
     breakdown,

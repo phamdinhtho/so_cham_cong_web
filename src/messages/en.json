@@ -853,7 +853,7 @@
         "row1Why": "Show the daily check-in reminder (only if you enable it)",
         "row2Permission": "Storage / file access",
         "row2Why": "Save & pick CSV/JSON files when you export a report or import a backup",
-        "muted": "The app never requests location, camera, contacts, or microphone permissions."
+        "muted": "Camera: used only to scan the attendance QR code in Organization mode, when the organisation turns that on — no photo is stored. Location: read once, at the moment you check in, for shifts where the organisation requires location verification; never tracked in the background. The app does not request contacts or microphone permissions."
       },
       "quyenCuaBan": {
         "heading": "Your rights",
@@ -1294,7 +1294,8 @@
       "emptyDays": "{count} elapsed day(s) this period have no entry and no day-off.",
       "negativeNet": "Net pay is negative — advances exceed the work pay this period.",
       "emailUnverified": "Email not verified.",
-      "goalDefault": "Using the default goal of 26 work units — the server has no goal for you yet (the app has never run \"Back up to server\")."
+      "goalDefault": "Using the default goal of 26 work units — the server has no goal for you yet (the app has never run \"Back up to server\").",
+      "unconvertible": "{count} record(s) have hours but cannot be converted into work units or money (the work type was deleted, or it has no standard hours) — they are NOT included in the totals."
     }
   },
   "csv": {

@@ -727,3 +727,61 @@ describe('allowancesForMember', () => {
     expect(allowancesForMember([], 'me')).toEqual([])
   })
 })
+
+// ═════════════════════════════════════════════════════════════════════════════
+// F-012 — bản ghi không quy đổi được phải được ĐẾM, không bỏ qua im lặng
+//
+// 🔴 Trước 2026-09-04 hai nhánh `continue` bỏ qua chúng mà không nói gì:
+// `entryCount` + `totalHours` có đếm, `totalWorkUnits`/`entriesIncome` thì
+// không. Người dùng nhìn "8 giờ / 0 đ" trên đúng trang mang đi đối soát.
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('computePeriodStats — unconvertibleCount (F-012)', () => {
+  const span = { start: '2026-07-01', end: '2026-07-31' }
+  const wt = (over: Partial<WorkType> = {}): WorkType =>
+    ({
+      id: 'wt-1',
+      name: 'Công thường',
+      coefficient: 1,
+      standard_hours: 8,
+      unit_rate: 300_000,
+      is_delete: false,
+      ...over,
+    }) as WorkType
+  const en = (over: Partial<Entry> = {}): Entry =>
+    ({ id: 'e', date: '2026-07-01', hours: 8, work_type_id: 'wt-1', ...over }) as Entry
+
+  const run = (entries: Entry[], workTypes: WorkType[]) =>
+    computePeriodStats(entries, workTypes, span)
+
+  it('loại công đã xoá (không có trong danh sách) -> đếm 1, KHÔNG vào tiền', () => {
+    const s = run([en({ work_type_id: 'wt-da-xoa' })], [wt()])
+
+    expect(s.unconvertibleCount).toBe(1)
+    expect(s.totalHours).toBe(8) // giờ vẫn thật
+    expect(s.totalWorkUnits).toBe(0)
+    expect(s.entriesIncome).toBe(0)
+  })
+
+  it('standard_hours <= 0 -> cùng đếm vào đó', () => {
+    const s = run([en()], [wt({ standard_hours: 0 })])
+
+    expect(s.unconvertibleCount).toBe(1)
+    expect(s.totalWorkUnits).toBe(0)
+  })
+
+  it('bản ghi bình thường -> 0, và tiền vẫn đúng', () => {
+    const s = run([en()], [wt()])
+
+    expect(s.unconvertibleCount).toBe(0)
+    expect(s.entriesIncome).toBe(300_000)
+  })
+
+  it('trộn lẫn: chỉ đếm cái hỏng, cái lành vẫn ra tiền', () => {
+    const s = run([en({ id: 'a' }), en({ id: 'b', work_type_id: 'mat-tieu' })], [wt()])
+
+    expect(s.unconvertibleCount).toBe(1)
+    expect(s.entryCount).toBe(2)
+    expect(s.entriesIncome).toBe(300_000)
+  })
+})

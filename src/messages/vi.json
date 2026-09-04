@@ -853,7 +853,7 @@
         "row1Why": "Hiển thị nhắc nhở chấm công hằng ngày (chỉ khi bạn bật)",
         "row2Permission": "Lưu trữ / chọn tệp",
         "row2Why": "Lưu & chọn tệp CSV/JSON khi bạn xuất báo cáo hoặc nhập sao lưu",
-        "muted": "Ứng dụng không yêu cầu quyền vị trí, máy ảnh, danh bạ hay micro."
+        "muted": "Máy ảnh: chỉ dùng để quét mã QR chấm công ở chế độ Doanh nghiệp, khi doanh nghiệp bật tính năng này — ảnh không được lưu. Vị trí: chỉ lấy một lần đúng lúc bạn bấm chấm công, cho ca mà doanh nghiệp yêu cầu xác minh vị trí; không theo dõi ở nền. Ứng dụng không yêu cầu quyền danh bạ hay micro."
       },
       "quyenCuaBan": {
         "heading": "Quyền của bạn",
@@ -1294,7 +1294,8 @@
       "emptyDays": "{count} ngày đã qua trong kỳ chưa chấm và chưa đánh dấu nghỉ.",
       "negativeNet": "Thực nhận đang âm — đã ứng quá tiền công kỳ này.",
       "emailUnverified": "Email chưa xác minh.",
-      "goalDefault": "Đang dùng mục tiêu mặc định 26 công — máy chủ chưa có mục tiêu của bạn (app chưa từng \"Sao lưu lên máy chủ\")."
+      "goalDefault": "Đang dùng mục tiêu mặc định 26 công — máy chủ chưa có mục tiêu của bạn (app chưa từng \"Sao lưu lên máy chủ\").",
+      "unconvertible": "{count} bản ghi có giờ nhưng chưa quy đổi được ra công/tiền (loại công đã bị xoá, hoặc chưa có giờ chuẩn) — chúng KHÔNG được cộng vào tổng."
     }
   },
   "csv": {

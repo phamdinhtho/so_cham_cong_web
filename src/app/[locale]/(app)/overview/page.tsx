@@ -187,6 +187,21 @@ export default async function OverviewPage({
   if (stats.netIncome < 0) {
     alerts.push({ key: 'negativeNet', href: '/reconcile' })
   }
+  if (stats.unconvertibleCount > 0) {
+    /*
+     * 🔴 F-012 — trước 2026-09-04 những bản ghi này bị bỏ qua **im lặng**: giờ
+     * có đếm, tiền thì không. Người dùng nhìn "8 giờ" cạnh "0 đ" trên đúng
+     * trang họ mang đi đối soát và không có gì giải thích.
+     *
+     * Dùng lại đúng khuôn `alerts` sẵn có, cùng cách nói với đường Doanh nghiệp
+     * (`org.timesheetIncomplete`) — không dựng một kiểu cảnh báo thứ hai.
+     */
+    alerts.push({
+      key: 'unconvertible',
+      href: '/entries',
+      values: { count: stats.unconvertibleCount },
+    })
+  }
   if (!user.email_verified) {
     /*
      * ⚠️ Không đáng tin tuyệt đối theo chiều ngược lại: `user.model.ts` đặt
