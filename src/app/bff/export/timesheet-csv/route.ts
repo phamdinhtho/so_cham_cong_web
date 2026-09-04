@@ -133,7 +133,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     >()
     for (const member of members) {
       if (member.salary_model !== 'HOURLY') continue
-      const { totalHours, hoursByDay } = hourlyMemberHours(visibleEntries, member.id, span)
+      const { totalHours, hoursByDay } = hourlyMemberHours(visibleEntries, member, span)
       const income =
         withMoney && typeof member.hourly_rate === 'number'
           ? hourlyIncome({

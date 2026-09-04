@@ -315,6 +315,28 @@ export function countsTowardTotals(entry: Pick<OrgEntry, 'status'>): boolean {
   return entry.status !== 'rejected'
 }
 
+/**
+ * Ngày này có nằm trong **cửa sổ thuộc tổ chức** của người đó không — F-065,
+ * chốt 2026-09-05.
+ *
+ * 🔴 Cùng một vị ngữ với `countsTowardTotals`, và cùng một lý do: nhóm lương giờ
+ * và khoán ăn tiền **từ bản ghi**, nên một bản ghi nằm ngoài `joined_at…left_at`
+ * vẫn sinh tiền cho người đã nghỉ việc. Nhóm lương tháng đã được `membershipWindow`
+ * lo (F-004) — đây là nửa còn lại.
+ *
+ * ⚠️ `undefined` ≠ `null`: backend cũ chưa biết khái niệm mốc thì **không kẹp gì**.
+ * Xem docblock `joined_at` trong `org.ts`.
+ */
+export function withinMembership(
+  date: string,
+  member: Pick<OrgMember, 'joined_at' | 'left_at'>,
+): boolean {
+  const day = date.slice(0, 10)
+  if (member.joined_at != null && day < member.joined_at.slice(0, 10)) return false
+  if (member.left_at != null && day > member.left_at.slice(0, 10)) return false
+  return true
+}
+
 export function nonPieceRateMemberIds(
   members: readonly Pick<OrgMember, 'id' | 'salary_model'>[],
 ): string[] {
@@ -334,9 +356,12 @@ export function nonPieceRateMemberIds(
  */
 export function hourlyMemberHours(
   entries: readonly OrgEntry[],
-  memberId: string,
+  member: string | Pick<OrgMember, 'id' | 'joined_at' | 'left_at'>,
   span: DateSpan,
 ): { totalHours: number; hoursByDay: Map<string, number> } {
+  // Nhận cả `string`: `OrgMyEntriesList` chỉ có id, và backend đã lọc sẵn cho nó.
+  const memberId = typeof member === 'string' ? member : member.id
+  const window = typeof member === 'string' ? null : member
   const hoursByDay = new Map<string, number>()
   let totalHours = 0
   for (const entry of entries) {
@@ -345,6 +370,8 @@ export function hourlyMemberHours(
     if (entry.is_open) continue
     // F-009 — bản ghi bị từ chối không vào giờ, và giờ ở đây ra thẳng tiền.
     if (!countsTowardTotals(entry)) continue
+    // F-065 — giờ ngoài cửa sổ thuộc tổ chức cũng ra thẳng tiền.
+    if (window && !withinMembership(entry.date, window)) continue
     hoursByDay.set(entry.date, (hoursByDay.get(entry.date) ?? 0) + entry.hours)
     totalHours += entry.hours
   }
@@ -542,6 +569,7 @@ export function buildTimesheetMatrix(
   // vòng lặp dưới chạy một lần cho MỖI bản ghi.
   const excludedFromTotals = new Set(opts.excludeFromTotalsMemberIds ?? [])
 
+  const memberById = new Map(members.map((m) => [m.id, m]))
   const rowById = new Map<string, TimesheetRow>()
   const newRow = (id: string, memberName: string | null): TimesheetRow => ({
     id,
@@ -562,6 +590,9 @@ export function buildTimesheetMatrix(
     if (!isWithinSpan(entry.date, span)) continue
     // F-009 — không vào ô, cũng không vào tổng: ma trận là bề mặt TỔNG.
     if (!countsTowardTotals(entry)) continue
+    // F-065 — cùng lẽ: bản ghi ngoài cửa sổ thuộc tổ chức không vào tổng nào.
+    const owner = entry.member_id === null ? undefined : memberById.get(entry.member_id)
+    if (owner && !withinMembership(entry.date, owner)) continue
     const index = dayIndex.get(entry.date)
     // Ngày nằm trong `span` nhưng không có cột: chỉ xảy ra khi `span` dài hơn
     // `MAX_DAYS`. Bỏ qua **cả** khỏi tổng, chứ không cộng vào một ô không hiện —

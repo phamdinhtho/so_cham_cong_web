@@ -2226,6 +2226,7 @@
     "bulkTitle": "Đánh dấu trả cả kỳ",
     "bulkTotal": "Tổng tiền sẽ đánh dấu",
     "bulkSkippedZero": "{count} người thực nhận 0 đ sẽ được bỏ qua.",
+    "bulkSkippedNegative": "{count} người đang nợ tổ chức (thực nhận âm) sẽ được bỏ qua — xử lý riêng từng người.",
     "bulkConfirm": "Đánh dấu tất cả",
     "bulkCancel": "Huỷ",
     "errUnknown": "Không thực hiện được, thử lại sau.",

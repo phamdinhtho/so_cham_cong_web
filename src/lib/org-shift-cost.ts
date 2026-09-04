@@ -23,6 +23,39 @@ export interface CostWorkType {
   coefficient: number
   standard_hours: number
   unit_rate?: number
+  /** O23 — khung giờ ca, `HH:mm`. Có thì nó mới là ĐỘ DÀI THẬT của ca. */
+  shift_start?: string | null
+  shift_end?: string | null
+}
+
+/**
+ * Độ dài thật của một ca, tính giờ — F-096, chốt 2026-09-05.
+ *
+ * 🔴 Một loại công mang **hai** con số độ dài mà không chỗ nào bắt chúng khớp:
+ * `standard_hours` (đơn vị quy đổi ra công) và cặp `shift_start`/`shift_end`
+ * (khung giờ thật). Ca `22:00→06:00` với `standard_hours: 8` là hợp lệ, và cũng
+ * là ca 8 giờ — nhưng `06:00→18:00` với `standard_hours: 8` thì lệch 4 giờ, và
+ * mọi ước tính tiền + cảnh báo làm thêm đều đọc nhầm con số ngắn hơn.
+ *
+ * Không có khung giờ thì lùi về `standard_hours` — không bịa ra số nào.
+ *
+ * ⚠️ Chỉ dùng cho nhóm **lương giờ**. Nhóm khoán ăn theo `standard_hours` như
+ * đơn vị quy đổi, không phải như thời lượng; đổi chỗ đó là đổi tiền thật.
+ */
+export function shiftLengthHours(wt: CostWorkType): number {
+  const { shift_start: start, shift_end: end } = wt
+  if (!start || !end) return wt.standard_hours
+  const toMinutes = (hm: string): number | null => {
+    const [h, m] = hm.split(':').map(Number)
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return null
+    return h * 60 + m
+  }
+  const a = toMinutes(start)
+  const b = toMinutes(end)
+  if (a === null || b === null) return wt.standard_hours
+  // Qua đêm: `22:00→06:00` là 8 giờ, không phải −16.
+  const minutes = b > a ? b - a : b + 24 * 60 - a
+  return minutes / 60
 }
 
 /**
@@ -75,11 +108,13 @@ export function projectedShiftCost(input: {
 
     if (member.salary_model === 'HOURLY') {
       // `<= 0` cùng lý do workUnitsFor: ca không có độ dài thì không ước được.
-      if (workType.standard_hours <= 0 || member.hourly_rate === undefined) {
+      // F-096 — độ dài THẬT của ca, không phải đơn vị quy đổi.
+      const shiftHours = shiftLengthHours(workType)
+      if (shiftHours <= 0 || member.hourly_rate === undefined) {
         uncomputable += 1
         continue
       }
-      total += workType.standard_hours * member.hourly_rate
+      total += shiftHours * member.hourly_rate
       continue
     }
 
@@ -121,9 +156,12 @@ export function shiftOtWarnings(
   for (const a of assignments) {
     if (!hourlyIds.has(a.member_id)) continue
     const wt = workTypesById.get(a.work_type_id)
-    if (!wt || wt.standard_hours <= 0) continue
+    if (!wt) continue
+    // F-096 — cùng lẽ: cảnh báo làm thêm phải đo bằng giờ thật của ca.
+    const shiftHours = shiftLengthHours(wt)
+    if (shiftHours <= 0) continue
     const key = `${a.member_id}|${a.date}`
-    hoursByKey.set(key, (hoursByKey.get(key) ?? 0) + wt.standard_hours)
+    hoursByKey.set(key, (hoursByKey.get(key) ?? 0) + shiftHours)
   }
 
   const warnings: ShiftOtWarning[] = []

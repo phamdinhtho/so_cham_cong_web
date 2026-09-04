@@ -214,7 +214,7 @@ export default async function OrgTimesheetPrintPage({
   >()
   for (const member of members) {
     if (member.salary_model !== 'HOURLY') continue
-    const { totalHours, hoursByDay } = hourlyMemberHours(visibleEntries, member.id, span)
+    const { totalHours, hoursByDay } = hourlyMemberHours(visibleEntries, member, span)
     const income =
       showMoney && typeof member.hourly_rate === 'number'
         ? hourlyIncome({

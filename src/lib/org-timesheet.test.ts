@@ -9,6 +9,7 @@ import {
   buildTimesheetMatrix,
   chunkMatrixDays,
   dayColumnTotals,
+  hourlyMemberHours,
 } from './org-timesheet'
 import type { DateSpan } from './stats'
 
@@ -637,5 +638,72 @@ describe('buildTimesheetMatrix — loại bản ghi bị từ chối (F-009)', (
     expect(matrix.totals.income).toBe(900_000)
     // Dòng tổng phải bằng Σ hàng — nếu không thì hai chỗ lọc khác nhau.
     expect(sumRows(matrix.rows, 'income')).toBe(900_000)
+  })
+})
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════
+ * F-065 — bản ghi NGOÀI cửa sổ thuộc tổ chức không vào tổng nào
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * F-004 đã kẹp nhóm **lương tháng** bằng `membershipWindow` (lương chia theo tỷ
+ * lệ ngày thuộc tổ chức). Đây là nửa còn lại: nhóm **lương giờ** và **khoán** ăn
+ * tiền thẳng từ bản ghi, nên một bản ghi ghi sau `left_at` vẫn sinh tiền cho
+ * người đã nghỉ việc — trên ma trận, CSV, phiếu công O19 và bảng ký O14.
+ *
+ * ⚠️ `undefined` ≠ `null`: backend cũ chưa biết khái niệm mốc thì **không kẹp
+ * gì** (xem docblock `joined_at` trong `org.ts`). Ca cuối khoá điều đó lại.
+ */
+describe('F-065 — kẹp theo ngày vào làm / nghỉ việc', () => {
+  const LEFT = { left_at: '2026-07-02' }
+
+  it('hourlyMemberHours bỏ giờ ghi SAU ngày nghỉ việc', () => {
+    const { totalHours } = hourlyMemberHours(
+      [entry({ date: '2026-07-01' }), entry({ id: 'e-2', date: '2026-07-03' })],
+      member(LEFT),
+      SPAN,
+    )
+    expect(totalHours).toBe(8)
+  })
+
+  it('hourlyMemberHours bỏ giờ ghi TRƯỚC ngày vào làm', () => {
+    const { totalHours } = hourlyMemberHours(
+      [entry({ date: '2026-07-01' }), entry({ id: 'e-2', date: '2026-07-03' })],
+      member({ joined_at: '2026-07-03' }),
+      SPAN,
+    )
+    expect(totalHours).toBe(8)
+  })
+
+  it('ma trận không cộng bản ghi ngoài cửa sổ vào tổng', () => {
+    const matrix = buildTimesheetMatrix(
+      [entry({ date: '2026-07-01' }), entry({ id: 'e-2', date: '2026-07-03' })],
+      [workType()],
+      [member(LEFT)],
+      SPAN,
+      { withMoney: true },
+    )
+    expect(matrix.totals.workUnits).toBe(1)
+    expect(matrix.rows[0].total.workUnits).toBe(1)
+  })
+
+  /* Không khai mốc ⇒ giữ nguyên hành vi cũ, không kẹp gì. */
+  it('backend chưa trả mốc (`undefined`) ⇒ cộng đủ như trước', () => {
+    const { totalHours } = hourlyMemberHours(
+      [entry({ date: '2026-07-01' }), entry({ id: 'e-2', date: '2026-07-03' })],
+      member(),
+      SPAN,
+    )
+    expect(totalHours).toBe(16)
+  })
+
+  /* Gọi bằng id trần (`OrgMyEntriesList` — backend đã lọc sẵn) không kẹp gì. */
+  it('gọi bằng id trần ⇒ không kẹp', () => {
+    const { totalHours } = hourlyMemberHours(
+      [entry({ date: '2026-07-01' }), entry({ id: 'e-2', date: '2026-07-03' })],
+      'm-1',
+      SPAN,
+    )
+    expect(totalHours).toBe(16)
   })
 })

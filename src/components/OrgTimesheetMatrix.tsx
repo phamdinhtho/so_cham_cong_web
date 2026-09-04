@@ -161,7 +161,7 @@ export async function OrgTimesheetMatrix({
   >()
   for (const member of members) {
     if (!hourlyIds.has(member.id)) continue
-    const { totalHours, hoursByDay } = hourlyMemberHours(entries, member.id, span)
+    const { totalHours, hoursByDay } = hourlyMemberHours(entries, member, span)
     const income =
       withMoney && typeof member.hourly_rate === 'number'
         ? hourlyIncome({

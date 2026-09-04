@@ -2226,6 +2226,7 @@
     "bulkTitle": "Mark whole period paid",
     "bulkTotal": "Total to be marked",
     "bulkSkippedZero": "{count} people with 0 take-home will be skipped.",
+    "bulkSkippedNegative": "{count} people owe the organisation (negative take-home) and will be skipped — handle them individually.",
     "bulkConfirm": "Mark all",
     "bulkCancel": "Cancel",
     "errUnknown": "Something went wrong, please try again.",

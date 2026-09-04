@@ -45,6 +45,7 @@ interface Strings {
   bulkTitle: string
   bulkTotal: string
   bulkSkippedZero: string
+  bulkSkippedNegative: string
   bulkConfirm: string
   bulkCancel: string
   errUnknown: string
@@ -85,8 +86,14 @@ export function PayrollTable({
     })
   }
 
-  const unpaid = rows.filter((r) => !r.settlement && r.current_net !== null && r.current_net !== 0)
+  // F-096/F-068 — `> 0`, không phải `!== 0`: số ÂM nghĩa là nhân sự đang nợ tổ
+  // chức (ứng nhiều hơn công). Đóng dấu "đã trả" lên đó là ghi một câu sai vào
+  // sổ, và hàng settlement thì bất biến. Backend cũng bỏ qua (`skipped_negative`).
+  const unpaid = rows.filter((r) => !r.settlement && r.current_net !== null && r.current_net > 0)
   const zeroCount = rows.filter((r) => !r.settlement && r.current_net === 0).length
+  const negCount = rows.filter(
+    (r) => !r.settlement && r.current_net !== null && r.current_net < 0,
+  ).length
   const bulkTotal = unpaid.reduce((sum, r) => sum + (r.current_net ?? 0), 0)
 
   return (
@@ -202,6 +209,9 @@ export function PayrollTable({
               {tr.bulkTotal}: <strong>{num.format(bulkTotal)}</strong>
             </p>
             {zeroCount > 0 && <p className={s.bulkNote}>{tr.bulkSkippedZero.replace('{count}', String(zeroCount))}</p>}
+            {negCount > 0 && (
+              <p className={s.bulkNote}>{tr.bulkSkippedNegative.replace('{count}', String(negCount))}</p>
+            )}
             <div className={s.dialogActions}>
               <button className={s.ghost} disabled={isPending} onClick={() => setBulkOpen(false)}>
                 {tr.bulkCancel}

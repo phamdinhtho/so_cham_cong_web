@@ -178,6 +178,7 @@ export default async function PayrollPage({
              * `[locale]/page.tsx` — đó là tiền lệ của cách này trong repo.
              */
             bulkSkippedZero: t('bulkSkippedZero', { count: '{count}' }),
+            bulkSkippedNegative: t('bulkSkippedNegative', { count: '{count}' }),
             bulkConfirm: t('bulkConfirm'),
             bulkCancel: t('bulkCancel'),
             errUnknown: t('errUnknown'),

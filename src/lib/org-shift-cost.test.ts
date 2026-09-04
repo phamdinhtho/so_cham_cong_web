@@ -167,3 +167,74 @@ describe('shiftOtWarnings', () => {
     ])
   })
 })
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════
+ * F-096 — ĐỘ DÀI CA đọc từ khung giờ, không từ `standard_hours`
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Một loại công mang **hai** con số độ dài mà không chỗ nào bắt chúng khớp:
+ * `standard_hours` (đơn vị quy đổi ra công) và cặp `shift_start`/`shift_end`
+ * (khung giờ thật). `work_type.service.ts` chỉ kiểm hai mốc có đi thành cặp
+ * không, không kiểm chúng có khớp `standard_hours` không.
+ *
+ * 🔴 Hậu quả trước 05/09: ca `06:00→18:00` khai `standard_hours: 8` cho ra ước
+ * tính tiền thiếu **4 giờ/ca**, và cảnh báo làm thêm thì im lặng — đúng ca dài
+ * nhất là ca ít được cảnh báo nhất. Bảng lương thật thì tính theo giờ chấm
+ * thật, nên hai màn hình nói hai con số khác nhau mà không ai báo lệch.
+ */
+describe('F-096 — độ dài ca lấy từ khung giờ', () => {
+  const hourly = { id: 'm1', salary_model: 'HOURLY' as const, hourly_rate: 40_000 }
+  const long = wt({ shift_start: '06:00', shift_end: '18:00', standard_hours: 8 })
+
+  it('ước tính tiền dùng 12 giờ thật, không phải 8 giờ khai', () => {
+    const r = projectedShiftCost({
+      assignments: [shift()],
+      workTypes: [long],
+      members: [hourly],
+      memberRates: [],
+    })
+    expect(r.total).toBe(12 * 40_000)
+  })
+
+  it('cảnh báo làm thêm nhìn thấy ca dài mà `standard_hours` giấu đi', () => {
+    const warnings = shiftOtWarnings([shift()], [long], [hourly], 8)
+    expect(warnings).toEqual([{ memberId: 'm1', date: '2026-09-07', plannedHours: 12 }])
+  })
+
+  it('ca QUA ĐÊM `22:00→06:00` là 8 giờ, không phải −16', () => {
+    const r = projectedShiftCost({
+      assignments: [shift()],
+      workTypes: [wt({ shift_start: '22:00', shift_end: '06:00', standard_hours: 8 })],
+      members: [hourly],
+      memberRates: [],
+    })
+    expect(r.total).toBe(8 * 40_000)
+  })
+
+  /* Không khai khung giờ thì lùi về `standard_hours` — không bịa ra số nào. */
+  it('không có khung giờ ⇒ vẫn dùng `standard_hours`', () => {
+    const r = projectedShiftCost({
+      assignments: [shift()],
+      workTypes: [wt({ standard_hours: 8 })],
+      members: [hourly],
+      memberRates: [],
+    })
+    expect(r.total).toBe(8 * 40_000)
+  })
+
+  /*
+   * ⚠️ Nhóm KHOÁN cố ý KHÔNG đổi: ở đó `standard_hours` là **đơn vị quy đổi**,
+   * không phải thời lượng. Preset "Làm theo giờ" ship với `standard_hours: 1`,
+   * nên đọc nó như số giờ là định giá lại tiền thật.
+   */
+  it('nhóm khoán KHÔNG bị ảnh hưởng bởi khung giờ', () => {
+    const r = projectedShiftCost({
+      assignments: [shift()],
+      workTypes: [long],
+      members: [{ id: 'm1' }],
+      memberRates: [],
+    })
+    expect(r.total).toBe(300_000)
+  })
+})

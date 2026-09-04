@@ -165,7 +165,7 @@ export async function OrgReconcile({
   let hourlyIncomeTotal = 0
   for (const member of members) {
     if (member.salary_model !== 'HOURLY') continue
-    const { totalHours: memberHours, hoursByDay } = hourlyMemberHours(entries, member.id, span)
+    const { totalHours: memberHours, hoursByDay } = hourlyMemberHours(entries, member, span)
     hourlyHoursTotal += memberHours
     if (withMoney && typeof member.hourly_rate === 'number') {
       hourlyIncomeTotal += hourlyIncome({

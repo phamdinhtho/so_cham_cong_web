@@ -532,11 +532,7 @@ async function OrgSlipSection({
   const ot = orgOvertimeConfig(membership)
   const hourlyBlock = (() => {
     if (!isHourly) return undefined
-    const { totalHours: hourlyHours, hoursByDay } = hourlyMemberHours(
-      memberEntries,
-      target.id,
-      span,
-    )
+    const { totalHours: hourlyHours, hoursByDay } = hourlyMemberHours(memberEntries, target, span)
     let overtimeHours = 0
     for (const dayHours of hoursByDay.values()) {
       overtimeHours += Math.max(0, dayHours - ot.thresholdHours)
