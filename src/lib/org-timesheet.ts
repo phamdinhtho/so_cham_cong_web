@@ -81,13 +81,22 @@ export interface OrgEntry {
    */
   workplace_id: string | null
   /**
-   * ⚠️ **Không lọc theo field này ở web.** Cả `pending` và `rejected` đều được cộng
-   * vào tổng của bản này — màn **duyệt công** là O3 Phase 2, ngoài phạm vi
-   * `org_entries`. Lọc ở web sẽ tạo ra một luật nghiệp vụ **chỉ tồn tại trên web**,
-   * và làm số của web lệch số của app cho cùng một kỳ.
+   * 🔴 **SỬA 2026-09-04 — F-009.** Bản trước của docblock này ghi *"Không lọc theo
+   * field này ở web. Cả `pending` và `rejected` đều được cộng vào tổng"*, với lý do
+   * *"màn duyệt công là O3 Phase 2, ngoài phạm vi `org_entries`"*. **Lý do đó hết
+   * hiệu lực** từ khi duyệt công ship — và hệ quả là bản ghi **đã bị từ chối** vẫn
+   * sinh tiền trong ma trận, CSV, phiếu công và bảng ký.
    *
-   * Nhánh Nhân sự **hiện** trạng thái ra (không lọc) để người chấm biết công của
-   * mình còn đang chờ duyệt — REQ-8.
+   * Luật hiện tại — xem [countsTowardTotals]:
+   * - `rejected` → **không** cộng vào bất kỳ tổng nào
+   * - `pending`  → **vẫn** cộng (công đã làm, chưa ai phủ nhận — OQ-3 của O22)
+   *
+   * ⚠️ Đây **không** phải luật chỉ có ở web: backend loại `rejected` ngay ở tầng
+   * query của `member_income.service.ts`, nên hai phía cho cùng một con số.
+   *
+   * Nhánh Nhân sự **hiện** trạng thái ra để người chấm biết công của mình còn đang
+   * chờ duyệt — REQ-8. Bản ghi bị từ chối cũng **vẫn hiện** ở bảng kê chi tiết kèm
+   * `status_reason`; nó chỉ không vào **tổng**.
    */
   status: OrgEntryStatus
   /**
@@ -287,6 +296,25 @@ export interface BuildTimesheetOptions {
  * Tiền của hai nhóm này do `monthlySalaryIncome()` / `hourlyIncome()` sở hữu — cộng
  * thêm thu nhập khoán suy từ bản ghi công của họ là **trả lương hai lần**.
  */
+/**
+ * Bản ghi này có được cộng vào **tổng** không — F-009, chốt 2026-09-04.
+ *
+ * 🔴 Một vị ngữ, dùng ở **mọi** bề mặt tổng. Trước hôm nay điều kiện này không tồn
+ * tại ở đâu cả, nên bản ghi **đã bị từ chối** vẫn sinh tiền trong ma trận, CSV,
+ * phiếu công O19 và bảng ký O14.
+ *
+ * ⚠️ **Chỉ loại đúng một giá trị.** `pending` là công **đã làm** mà chưa ai phủ
+ * nhận — loại nó là trả thiếu tiền cho người thật (OQ-3 của `hourly_pay_model`).
+ * Đừng "dọn cho nhất quán" bằng cách loại cả hai.
+ *
+ * ⚠️ Đây là câu hỏi về **TỔNG**, không phải về **hiển thị**. Bảng kê chi tiết ngày
+ * vẫn phải hiện dòng bị từ chối kèm `status_reason` — nhân sự cần đọc được vì sao
+ * công của mình không được tính. Xem `buildEntryRows`.
+ */
+export function countsTowardTotals(entry: Pick<OrgEntry, 'status'>): boolean {
+  return entry.status !== 'rejected'
+}
+
 export function nonPieceRateMemberIds(
   members: readonly Pick<OrgMember, 'id' | 'salary_model'>[],
 ): string[] {
@@ -315,6 +343,8 @@ export function hourlyMemberHours(
     if (entry.member_id !== memberId) continue
     if (!isWithinSpan(entry.date, span)) continue
     if (entry.is_open) continue
+    // F-009 — bản ghi bị từ chối không vào giờ, và giờ ở đây ra thẳng tiền.
+    if (!countsTowardTotals(entry)) continue
     hoursByDay.set(entry.date, (hoursByDay.get(entry.date) ?? 0) + entry.hours)
     totalHours += entry.hours
   }
@@ -530,6 +560,8 @@ export function buildTimesheetMatrix(
 
   for (const entry of entries) {
     if (!isWithinSpan(entry.date, span)) continue
+    // F-009 — không vào ô, cũng không vào tổng: ma trận là bề mặt TỔNG.
+    if (!countsTowardTotals(entry)) continue
     const index = dayIndex.get(entry.date)
     // Ngày nằm trong `span` nhưng không có cột: chỉ xảy ra khi `span` dài hơn
     // `MAX_DAYS`. Bỏ qua **cả** khỏi tổng, chứ không cộng vào một ô không hiện —
@@ -781,7 +813,15 @@ export function buildEntryRows(
     .map((entry) => {
       const workType = workTypeById.get(entry.work_type_id)
       const priced = priceEntry(entry, workType, ratesByPair, opts.withMoney)
-      addToTotals(totals, priced, opts.withMoney)
+      /*
+       * 🔴 F-009 — dòng bị từ chối **VẪN HIỆN** ở đây, chỉ không vào `totals`.
+       *
+       * Khác hai bề mặt kia có chủ đích: đây là bảng kê chi tiết, và nhân sự cần
+       * đọc được **vì sao** công của mình không được tính (`status_reason` ngay
+       * trên dòng). Lọc nó đi là làm công của họ biến mất không lời giải thích —
+       * đúng thứ khiến người ta đi hỏi quản lý.
+       */
+      if (countsTowardTotals(entry)) addToTotals(totals, priced, opts.withMoney)
       return {
         id: entry.id,
         date: entry.date,

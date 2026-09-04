@@ -571,3 +571,71 @@ describe('chunkMatrixDays — chia trục ngày cho vừa trang A4 ngang (O14 W1
     )
   })
 })
+
+// ═════════════════════════════════════════════════════════════════════════════
+// F-009 — bản ghi ĐÃ BỊ TỪ CHỐI không cộng vào bất kỳ tổng nào
+//
+// 🔴 Trước 2026-09-04 điều kiện này không tồn tại ở đâu cả: bản ghi bị từ chối
+// vẫn sinh tiền trong ma trận, CSV, phiếu công O19 và bảng ký O14 — và đi thẳng
+// vào ảnh chụp khoá sổ, tức thành chứng từ. Từ chối là thao tác BÌNH THƯỜNG khi
+// bật duyệt công, nên đây là tình huống thường gặp, không phải ca biên.
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('buildTimesheetMatrix — loại bản ghi bị từ chối (F-009)', () => {
+  it('`rejected` không vào tổng, `approved` cùng người thì vào', () => {
+    const matrix = buildTimesheetMatrix(
+      [
+        entry({ id: 'e-ok', member_id: 'm-1' }),
+        entry({ id: 'e-no', member_id: 'm-1', status: 'rejected' }),
+      ],
+      [workType()],
+      [member({ id: 'm-1' })],
+      SPAN,
+      { withMoney: true },
+    )
+
+    expect(matrix.totals.entryCount).toBe(1)
+    expect(matrix.totals.workUnits).toBe(1)
+    expect(matrix.totals.income).toBe(300_000)
+  })
+
+  /*
+   * ⚠️ Ca giữ ranh giới: chỉ loại ĐÚNG MỘT giá trị. `pending` là công đã làm mà
+   * chưa ai phủ nhận — loại nó là trả thiếu tiền cho người thật (OQ-3 của O22).
+   * Không có ca này thì lần "dọn cho nhất quán" tiếp theo sẽ loại cả hai và
+   * không gì kêu.
+   */
+  it('`pending` VẪN vào tổng', () => {
+    const matrix = buildTimesheetMatrix(
+      [entry({ id: 'e-p', member_id: 'm-1', status: 'pending' })],
+      [workType()],
+      [member({ id: 'm-1' })],
+      SPAN,
+      { withMoney: true },
+    )
+
+    expect(matrix.totals.entryCount).toBe(1)
+    expect(matrix.totals.income).toBe(300_000)
+  })
+
+  /*
+   * Ca của chính finding gốc: 3 approved + 1 rejected của cùng một người, đơn giá
+   * 300.000đ ⇒ cả bảng công lẫn lúc chốt sổ đều phải ra 3 công / 900.000đ.
+   */
+  it('3 approved + 1 rejected ⇒ 3 công / 900.000đ (ca của F-009)', () => {
+    const entries = [
+      entry({ id: 'a1', date: '2026-07-01' }),
+      entry({ id: 'a2', date: '2026-07-02' }),
+      entry({ id: 'a3', date: '2026-07-03' }),
+      entry({ id: 'r1', date: '2026-07-04', status: 'rejected' }),
+    ]
+    const matrix = buildTimesheetMatrix(entries, [workType()], [member({ id: 'm-1' })], SPAN, {
+      withMoney: true,
+    })
+
+    expect(matrix.totals.workUnits).toBe(3)
+    expect(matrix.totals.income).toBe(900_000)
+    // Dòng tổng phải bằng Σ hàng — nếu không thì hai chỗ lọc khác nhau.
+    expect(sumRows(matrix.rows, 'income')).toBe(900_000)
+  })
+})
