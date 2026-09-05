@@ -372,13 +372,15 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
           <span className={doc.num}>5</span>
           {g('knowHeading')}
         </h2>
-        {/* Ba điểm này là ba câu độc lập, không phải hai thẻ + một callout —
+        {/* Bốn điểm này là bốn câu độc lập, không phải thẻ + callout —
             mỗi câu đã tự mở đầu bằng phần in đậm nên không cần tiêu đề riêng.
-            Bọc chúng vào minicard sẽ phải bịa ra ba cái tiêu đề. */}
+            Bọc chúng vào minicard sẽ phải bịa ra bốn cái tiêu đề. Điểm 4 là hạn
+            chế đã biết (F-005, chốt 05/09 không chặn v2.0.0) — gỡ khi v2.1 có nghỉ giữa ca. */}
         <ul>
           <li>{g.rich('know1', { b })}</li>
           <li>{g.rich('know2', { b })}</li>
           <li>{g.rich('know3', { b })}</li>
+          <li>{g.rich('know4', { b })}</li>
         </ul>
         <div className={doc.callout}>
           <span>
