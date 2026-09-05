@@ -55,6 +55,33 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldDisplayName')
     case 'owner_display_name':
       return t('activityFieldOwnerDisplayName')
+    // ── deletion_data_lifecycle: hai mốc thuộc tổ chức ──────────────────────
+    // 🔴 T32 (2026-09-05) bắt được `left_at` in thô trên /activity — đúng lớp lỗi
+    // đã sửa 2026-07-31, lặp lại vì REQ-9 thêm cột mà không thêm nhãn.
+    case 'joined_at':
+      return t('activityFieldJoinedAt')
+    case 'left_at':
+      return t('activityFieldLeftAt')
+    // ── F-073: sáu tham số ra tiền của PATCH /organizations ─────────────────
+    case 'approval_mode':
+      return t('activityFieldApprovalMode')
+    case 'pay_period_end_day':
+      return t('activityFieldPayPeriodEndDay')
+    case 'standard_work_days':
+      return t('activityFieldStandardWorkDays')
+    case 'ot_threshold_hours':
+      return t('activityFieldOtThresholdHours')
+    case 'ot_multiplier':
+      return t('activityFieldOtMultiplier')
+    case 'annual_leave_days':
+      return t('activityFieldAnnualLeaveDays')
+    // ── O12 / F-070: gán công trình · O9: đánh dấu trả · REQ-8.3: liên kết tải ──
+    case 'workplace_ids':
+      return t('activityFieldWorkplaces')
+    case 'net_amount':
+      return t('activityFieldNetAmount')
+    case 'expires_at':
+      return t('activityFieldExpiresAt')
     // ── O12: trường của dòng CÔNG TRÌNH ─────────────────────────────────────
     case 'name':
       return t('activityFieldName')
@@ -97,6 +124,13 @@ function enumValueLabel(t: LabelT, field: string, value: string): string | null 
   if (field === 'status') {
     if (value === 'ACTIVE') return t('activityStatusActive')
     if (value === 'INACTIVE') return t('activityStatusInactive')
+    // T32 (2026-09-05) — trạng thái thứ ba của REQ-9; thiếu là in "RESIGNED" thô.
+    if (value === 'RESIGNED') return t('activityStatusResigned')
+  }
+  if (field === 'approval_mode') {
+    if (value === 'auto') return t('activityApprovalAuto')
+    if (value === 'manager') return t('activityApprovalManager')
+    if (value === 'owner') return t('activityApprovalOwner')
   }
   if (field === 'salary_model') {
     if (value === 'PIECE_RATE') return t('activitySalaryPieceRate')
@@ -117,6 +151,20 @@ export function targetTypeLabel(t: LabelT, target: AuditTargetType): string {
       return t('activityTargetMember')
     case 'workplace':
       return t('activityTargetWorkplace')
+    case 'organization':
+      return t('activityTargetOrganization')
+    case 'member_workplace':
+      return t('activityTargetMemberWorkplace')
+    case 'manager_scope':
+      return t('activityTargetManagerScope')
+    case 'payroll_settlement':
+      return t('activityTargetPayrollSettlement')
+    case 'period_lock':
+      return t('activityTargetPeriodLock')
+    case 'org_deletion':
+      return t('activityTargetOrgDeletion')
+    case 'owner_transfer':
+      return t('activityTargetOwnerTransfer')
     case 'entry':
     default:
       return t('activityTargetEntry')
@@ -138,9 +186,13 @@ export function targetTypeLabel(t: LabelT, target: AuditTargetType): string {
  * tác. Nếu ô lọc ghi "Sửa" mà danh sách ghi "Cập nhật" thì người dùng không biết mình
  * đang lọc cái gì.
  */
-export function actionLabel(t: LabelT, action: AuditAction): string {
+export function actionLabel(t: LabelT, action: AuditAction, target?: AuditTargetType): string {
   switch (action) {
     case 'create':
+      // T32 (2026-09-05): "Chấm công" là động từ của BẢN GHI CÔNG. Một dòng đánh dấu
+      // trả lương hay gán công trình đọc là "Chấm công · Chủ · đánh dấu trả lương…"
+      // thì sai nghĩa. Bộ lọc (không có target) vẫn dùng nhãn cũ.
+      if (target && target !== 'entry') return t('activityActionCreateGeneric')
       return t('activityActionCreate')
     case 'update':
       return t('activityActionUpdate')
@@ -248,7 +300,7 @@ export async function ActivityLogList({
                 không phải cảnh báo. Tô đỏ mọi dòng xoá sẽ làm một nhật ký bình thường
                 đọc như một danh sách sự cố, và người dùng sẽ sợ chính dữ liệu của mình.
               */}
-              <span className={s.action}>{actionLabel(t, row.action)}</span>
+              <span className={s.action}>{actionLabel(t, row.action, row.target_type)}</span>
 
               {/*
                 `actor_display_name` là `null` khi **hệ thống** ghi (O4

@@ -39,7 +39,20 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number]
  * 📌 Khi `org_teams` thêm `manager_scope` + `member_workplace`: sửa mảng này **và**
  * thêm nhãn ở `messages/{vi,en}.json` — hai việc, cùng một commit.
  */
-export const AUDIT_TARGET_TYPES = ['entry', 'member', 'workplace'] as const
+export const AUDIT_TARGET_TYPES = [
+  'entry',
+  'member',
+  'workplace',
+  // 2026-09-05 (T32) — bay loai da co o backend từ lâu nhưng web chưa khai. Thiếu là
+  // `targetTypeLabel` rơi về "bản ghi công" cho một dòng đổi cài đặt tổ chức.
+  'organization',
+  'member_workplace',
+  'manager_scope',
+  'payroll_settlement',
+  'period_lock',
+  'org_deletion',
+  'owner_transfer',
+] as const
 
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number]
 

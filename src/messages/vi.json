@@ -981,7 +981,7 @@
     "dayOffCount": "Ngày nghỉ"
   },
   "contact": {
-    "metaTitle": "Liên hệ & hỗ trợ — Sổ Chấm Công",
+    "metaTitle": "Liên hệ & hỗ trợ",
     "metaDescription": "Gửi tin nhắn cho đội hỗ trợ Sổ Chấm Công, hoặc liên hệ qua email và điện thoại.",
     "badge": "Liên hệ & hỗ trợ",
     "title": "Cần giúp gì, cứ nói với chúng tôi",
@@ -1049,7 +1049,7 @@
   },
   "newsletter": {
     "confirm": {
-      "metaTitle": "Xác nhận đăng ký nhận tin — Sổ Chấm Công",
+      "metaTitle": "Xác nhận đăng ký nhận tin",
       "pending": "Đang xác nhận đăng ký của bạn…",
       "successTitle": "Đã xác nhận",
       "successBody": "Địa chỉ {email} đã được thêm vào danh sách nhận tin. Chúng tôi chỉ gửi khi có tính năng mới hoặc thay đổi quan trọng, và mọi thư đều có link huỷ nhận.",
@@ -1059,7 +1059,7 @@
       "expiredBody": "Link xác nhận chỉ có hiệu lực trong 7 ngày và không gia hạn được. Bạn đăng ký lại là chúng tôi gửi link mới."
     },
     "unsubscribe": {
-      "metaTitle": "Huỷ nhận tin — Sổ Chấm Công",
+      "metaTitle": "Huỷ nhận tin",
       "pending": "Đang huỷ đăng ký nhận tin…",
       "successTitle": "Đã huỷ nhận tin",
       "successBody": "Chúng tôi sẽ không gửi thư nào tới địa chỉ này nữa. Bấm nhầm? Bạn đăng ký lại được ngay bên dưới.",
@@ -1070,7 +1070,7 @@
     "missingToken": "Link thiếu mã xác thực. Hãy mở lại đúng link trong thư — một số ứng dụng thư cắt bớt địa chỉ khi chuyển tiếp."
   },
   "advanceDeductions": {
-    "metaTitle": "Tạm ứng & khoản trừ — Sổ Chấm Công",
+    "metaTitle": "Tạm ứng & khoản trừ",
     "title": "Tạm ứng & khoản trừ",
     "periodDefault": "Tháng {month}/{year}",
     "periodCustom": "Tháng {month}/{year} ({start} – {end})",
@@ -1094,7 +1094,7 @@
     "amountInvalid": "Số tiền phải lớn hơn 0."
   },
   "allowances": {
-    "metaTitle": "Phụ cấp — Sổ Chấm Công",
+    "metaTitle": "Phụ cấp",
     "title": "Phụ cấp định kỳ",
     "lead": "Khoản cộng thêm theo định kỳ (ăn trưa, xăng xe…), độc lập với đơn giá loại công. Được phân bổ theo số ngày của kỳ ở Thống kê.",
     "empty": "Chưa có phụ cấp nào.",
@@ -1119,7 +1119,7 @@
     }
   },
   "dayOffs": {
-    "metaTitle": "Ngày nghỉ — Sổ Chấm Công",
+    "metaTitle": "Ngày nghỉ",
     "title": "Ngày nghỉ",
     "lead": "Ghi lại ngày không đi làm. Ngày nghỉ không sinh công và không sinh thu nhập — nó không phải một loại công.",
     "empty": "Kỳ này chưa có ngày nghỉ nào.",
@@ -1147,7 +1147,7 @@
     }
   },
   "workplaces": {
-    "metaTitle": "Nơi làm việc — Sổ Chấm Công",
+    "metaTitle": "Nơi làm việc",
     "title": "Nơi làm việc",
     "lead": "Dùng khi bạn làm cho nhiều chủ / nhiều công trình, để đối soát riêng từng nơi. Tạo nơi đầu tiên là bật tính năng — bộ chọn khi chấm công sẽ xuất hiện.",
     "empty": "Chưa có nơi làm việc nào.",
@@ -1168,7 +1168,7 @@
     "archiveVsDeleteHint": "Lưu trữ: giữ lịch sử, chỉ không cho gán mới. Xoá: chỉ dùng được khi nơi chưa gán cho bản ghi nào — nếu đã gán, hãy lưu trữ để không mất nhãn của các bản ghi cũ."
   },
   "reconcile": {
-    "metaTitle": "Đối soát — Sổ Chấm Công",
+    "metaTitle": "Đối soát",
     "title": "Đối soát kỳ",
     "ledgerTitle": "Thu nhập kỳ này",
     "byWorkplaceTitle": "Theo nơi làm việc",
@@ -1184,7 +1184,7 @@
     "workSlip": "Phiếu công"
   },
   "timesheet": {
-    "metaTitle": "Chấm công — Sổ Chấm Công",
+    "metaTitle": "Chấm công",
     "title": "Chấm công",
     "addEntry": "+ Chấm",
     "markDayOff": "Nghỉ",
@@ -1192,7 +1192,7 @@
     "nextPeriod": "Kỳ sau"
   },
   "settings": {
-    "metaTitle": "Thiết lập — Sổ Chấm Công",
+    "metaTitle": "Thiết lập",
     "title": "Thiết lập",
     "workTypesTitle": "Loại công",
     "workplacesTitle": "Nơi làm việc",
@@ -1217,7 +1217,7 @@
     "save": "Lưu"
   },
   "account": {
-    "metaTitle": "Tài khoản — Sổ Chấm Công",
+    "metaTitle": "Tài khoản",
     "title": "Tài khoản & bảo mật",
     "navProfile": "Thông tin cá nhân",
     "navPassword": "Đổi mật khẩu",
@@ -1267,7 +1267,7 @@
     "deleteBlockedOwner": "Bạn đang là Chủ doanh nghiệp. Hãy chuyển quyền cho người khác hoặc xoá doanh nghiệp trước."
   },
   "overview": {
-    "metaTitle": "Tổng quan — Sổ Chấm Công",
+    "metaTitle": "Tổng quan",
     "title": "Tổng quan",
     "todayTitle": "Hôm nay",
     "todayNotLogged": "Chưa chấm công hôm nay.",
@@ -1320,7 +1320,7 @@
     "netIncome": "Thực nhận"
   },
   "slip": {
-    "metaTitle": "Phiếu công — Sổ Chấm Công",
+    "metaTitle": "Phiếu công",
     "title": "PHIẾU CÔNG",
     "print": "In / Lưu PDF",
     "hideMoney": "Ẩn cột tiền",
@@ -1557,6 +1557,7 @@
     "activityFilterClear": "Xoá bộ lọc",
     "activityFilterAll": "Tất cả",
     "activityActionCreate": "Chấm công",
+    "activityActionCreateGeneric": "Tạo",
     "activityActionUpdate": "Sửa",
     "activityActionDelete": "Xoá",
     "activityActionApprove": "Duyệt",
@@ -1666,6 +1667,13 @@
     "activityTargetEntry": "Bản ghi công",
     "activityTargetMember": "Nhân sự",
     "activityTargetWorkplace": "Nơi làm việc",
+    "activityTargetOrganization": "Thiết lập tổ chức",
+    "activityTargetMemberWorkplace": "Công trình của nhân sự",
+    "activityTargetManagerScope": "Phạm vi quản lý",
+    "activityTargetPayrollSettlement": "Đánh dấu trả lương",
+    "activityTargetPeriodLock": "Chốt sổ kỳ",
+    "activityTargetOrgDeletion": "Xoá tổ chức",
+    "activityTargetOwnerTransfer": "Chuyển quyền Chủ",
     "activityForTarget": "{type} {name}",
     "activityFieldRole": "Vai trò",
     "activityFieldStatus": "Trạng thái",
@@ -1677,12 +1685,27 @@
     "activityFieldWorkplaceNote": "Ghi chú",
     "activityFieldIsArchived": "Đã lưu trữ",
     "activityFieldOwnerDisplayName": "Chủ tổ chức",
+    "activityFieldJoinedAt": "Ngày vào làm",
+    "activityFieldLeftAt": "Ngày nghỉ việc",
+    "activityFieldApprovalMode": "Chế độ duyệt công",
+    "activityFieldPayPeriodEndDay": "Ngày chốt kỳ lương",
+    "activityFieldStandardWorkDays": "Ngày công chuẩn",
+    "activityFieldOtThresholdHours": "Ngưỡng làm thêm (giờ/ngày)",
+    "activityFieldOtMultiplier": "Hệ số làm thêm",
+    "activityFieldAnnualLeaveDays": "Phép năm (ngày)",
+    "activityFieldWorkplaces": "Công trình",
+    "activityFieldNetAmount": "Thực nhận",
+    "activityFieldExpiresAt": "Hạn liên kết",
     "activityRoleOwner": "Chủ tổ chức",
     "activityRoleManager": "Quản lý",
     "activityRoleAccountant": "Kế toán",
     "activityRoleMember": "Nhân sự",
     "activityStatusActive": "Đang làm",
     "activityStatusInactive": "Ngừng hoạt động",
+    "activityStatusResigned": "Đã nghỉ",
+    "activityApprovalAuto": "Tự động",
+    "activityApprovalManager": "Quản lý duyệt",
+    "activityApprovalOwner": "Chủ duyệt",
     "activitySalaryPieceRate": "Khoán theo công",
     "activitySalaryMonthly": "Lương tháng cố định",
     "activitySalaryHourly": "Lương theo giờ",
@@ -2396,7 +2419,7 @@
     "s7Alt2": "Hộp thoại của Android hỏi cho phép Sổ Chấm Công chụp ảnh và quay video, với ba lựa chọn: khi dùng ứng dụng, chỉ lần này, hoặc không cho phép."
   },
   "orgExport": {
-    "metaTitle": "Tải dữ liệu doanh nghiệp — Sổ Chấm Công",
+    "metaTitle": "Tải dữ liệu doanh nghiệp",
     "title": "Tải dữ liệu doanh nghiệp",
     "ready": "Bản sao đầy đủ dữ liệu doanh nghiệp của bạn đã sẵn sàng. Hãy lưu về máy trước khi liên kết hết hạn.",
     "download": "Tải xuống",

@@ -31,6 +31,7 @@ import {
   effectiveApprovalMode,
 } from '@/lib/org-approval'
 import type { ApprovalMode, MemberStatus } from '@/lib/org'
+import { todayLocalIso } from '@/lib/stats'
 import {
   assignableRoles,
   canManageMembers,
@@ -604,7 +605,9 @@ export function OrgPanel({
                             if (next === 'RESIGNED') {
                               const answer = window.prompt(
                                 t('resignDatePrompt'),
-                                new Date().toISOString().slice(0, 10),
+                                // T32 (2026-09-05): theo giờ máy. `toISOString()` là UTC —
+                                // từ 0h đến 7h sáng giờ VN nó đề sẵn ngày HÔM QUA.
+                                todayLocalIso(),
                               )
                               if (!answer || !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return
                               run(m.id, () => updateMemberStatus(m.id, next, answer))

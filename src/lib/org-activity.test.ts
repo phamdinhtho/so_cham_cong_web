@@ -30,8 +30,10 @@ describe('isAuditTargetType', () => {
    * giá trị đó vào `<option>` và **next-intl ném lúc CHẠY** trong khi `build` vẫn xanh.
    */
   it('loại giá trị web chưa biết (org_teams deploy trước web)', () => {
-    expect(isAuditTargetType('manager_scope')).toBe(false)
-    expect(isAuditTargetType('member_workplace')).toBe(false)
+    // 2026-09-05: `manager_scope` + `member_workplace` đã được web biết (T32) — ca này
+    // giữ Ý ("loại lạ phải bị từ chối") bằng hai giá trị vẫn còn lạ thật.
+    expect(isAuditTargetType('shift_assignment')).toBe(false)
+    expect(isAuditTargetType('member_workplace_v2')).toBe(false)
   })
 
   it('loại giá trị rác và kiểu sai', () => {

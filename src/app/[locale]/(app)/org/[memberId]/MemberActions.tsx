@@ -51,7 +51,16 @@ export async function MemberActions({
     <section className={s.section}>
       <h2 className={s.sectionTitle}>{t('actionsTitle')}</h2>
 
-      <MemberActionControls member={member} role={role} />
+      {/*
+        T32 (2026-09-05): `key` theo trạng thái + hai mốc để component REMOUNT khi server
+        trả dữ liệu mới. Không có nó, ô "Nghỉ việc" (state khởi tạo từ prop) vẫn giữ
+        2026-09-05 sau khi đổi về "Đang làm" — bấm "Lưu" là đặt lại mốc cho người đang làm.
+      */}
+      <MemberActionControls
+        key={`${member.status}|${member.joined_at ?? ''}|${member.left_at ?? ''}`}
+        member={member}
+        role={role}
+      />
 
       {/* Quản lý không đổi được vai trò và mốc ngày (chỉ Chủ) — nói ra để họ không đi
           tìm một cái nút không tồn tại. */}

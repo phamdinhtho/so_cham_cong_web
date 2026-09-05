@@ -44,8 +44,17 @@ export async function MemberIdentityCard({
     }
   }
 
-  const statusLabel = (status: MemberStatus): string =>
-    status === 'ACTIVE' ? tOrg('status.ACTIVE') : tOrg('status.INACTIVE')
+  // T32 (2026-09-05): ba trạng thái — không còn gộp `RESIGNED` vào "Đã ngưng".
+  const statusLabel = (status: MemberStatus): string => {
+    switch (status) {
+      case 'ACTIVE':
+        return tOrg('status.ACTIVE')
+      case 'RESIGNED':
+        return tOrg('status.RESIGNED')
+      default:
+        return tOrg('status.INACTIVE')
+    }
+  }
 
   /*
    * `salary_model` **vắng** khi backend đang chạy chưa deploy O17 ⇒ coi như khoán, đúng

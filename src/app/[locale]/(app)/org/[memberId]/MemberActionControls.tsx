@@ -12,7 +12,15 @@ import {
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { offerOwnerTransfer } from '../lifecycle-actions'
 import { resetTrustedDevice, setKioskPin } from '../kiosk-actions'
-import { assignableRoles, canManageMembers, isOwner, type OrgMember, type OrgRole } from '@/lib/org'
+import {
+  assignableRoles,
+  canManageMembers,
+  isOwner,
+  type MemberStatus,
+  type OrgMember,
+  type OrgRole,
+} from '@/lib/org'
+import { todayLocalIso } from '@/lib/stats'
 import s from './profile.module.css'
 
 /**
@@ -138,22 +146,40 @@ export function MemberActionControls({
         </button>
       ) : null}
 
-      {/* Trạng thái: Chủ + Quản lý. Dòng của Chủ tổ chức không ngưng được. */}
+      {/*
+        Trạng thái: Chủ + Quản lý. Dòng của Chủ tổ chức không ngưng được.
+
+        🔴 SỬA 2026-09-05 (T32) — bộ chọn BA mức, gương của `OrgPanel`. Bản trước là
+        nút lật `ACTIVE ⇄ INACTIVE`: người đã nghỉ hẳn (`RESIGNED`) hiện thành "Đã
+        ngưng", và MỘT cú bấm đưa họ thẳng về `ACTIVE` — bỏ qua cả xác nhận lẫn ngày
+        nghỉ. Đúng lỗi `OrgPanel` đã sửa ở danh sách, còn hồ sơ thì bị bỏ quên.
+
+        Chọn "đã nghỉ" hỏi ngày, mặc định HÔM NAY theo giờ máy — không `toISOString()`
+        (UTC lệch một ngày từ 0h–7h giờ VN). Chiều ngược lại không gửi `left_at`,
+        server tự xoá mốc.
+      */}
       {canManage && !isOwnerRow ? (
         <label className={s.actionField}>
           {t('colStatus')}
-          <button
-            type="button"
-            className={s.actionBtn}
+          <select
             disabled={pending}
-            onClick={() =>
-              run(() =>
-                updateMemberStatus(member.id, member.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'),
-              )
-            }
+            value={member.status}
+            onChange={(e) => {
+              const next = e.target.value as MemberStatus
+              if (next === member.status) return
+              if (next === 'RESIGNED') {
+                const answer = window.prompt(t('resignDatePrompt'), todayLocalIso())
+                if (!answer || !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return
+                run(() => updateMemberStatus(member.id, next, answer))
+                return
+              }
+              run(() => updateMemberStatus(member.id, next))
+            }}
           >
-            {member.status === 'ACTIVE' ? t('status.ACTIVE') : t('status.INACTIVE')}
-          </button>
+            <option value="ACTIVE">{t('status.ACTIVE')}</option>
+            <option value="INACTIVE">{t('status.INACTIVE')}</option>
+            <option value="RESIGNED">{t('status.RESIGNED')}</option>
+          </select>
         </label>
       ) : null}
 

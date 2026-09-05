@@ -981,7 +981,7 @@
     "dayOffCount": "Days off"
   },
   "contact": {
-    "metaTitle": "Contact & support — Attendance",
+    "metaTitle": "Contact & support",
     "metaDescription": "Send a message to the Attendance support team, or reach us by email and phone.",
     "badge": "Contact & support",
     "title": "Tell us what you need help with",
@@ -1049,7 +1049,7 @@
   },
   "newsletter": {
     "confirm": {
-      "metaTitle": "Confirm your subscription — Attendance",
+      "metaTitle": "Confirm your subscription",
       "pending": "Confirming your subscription…",
       "successTitle": "Subscription confirmed",
       "successBody": "{email} has been added to the list. We only write when there is a new feature or an important change, and every email has an unsubscribe link.",
@@ -1059,7 +1059,7 @@
       "expiredBody": "Confirmation links are valid for 7 days and cannot be extended. Subscribe again and we will send a new one."
     },
     "unsubscribe": {
-      "metaTitle": "Unsubscribe — Attendance",
+      "metaTitle": "Unsubscribe",
       "pending": "Unsubscribing…",
       "successTitle": "You have been unsubscribed",
       "successBody": "We will not send anything to this address again. Clicked by mistake? You can subscribe again below.",
@@ -1070,7 +1070,7 @@
     "missingToken": "This link is missing its token. Please open the original link from the email — some mail apps truncate the address when forwarding."
   },
   "advanceDeductions": {
-    "metaTitle": "Advances & deductions — Attendance",
+    "metaTitle": "Advances & deductions",
     "title": "Advances & deductions",
     "periodDefault": "{month}/{year}",
     "periodCustom": "{month}/{year} ({start} – {end})",
@@ -1094,7 +1094,7 @@
     "amountInvalid": "Amount must be greater than 0."
   },
   "allowances": {
-    "metaTitle": "Allowances — Attendance",
+    "metaTitle": "Allowances",
     "title": "Recurring allowances",
     "lead": "Recurring add-ons (lunch, fuel…), independent of work-type rates. Allocated across the days of the period in Stats.",
     "empty": "No allowances yet.",
@@ -1119,7 +1119,7 @@
     }
   },
   "dayOffs": {
-    "metaTitle": "Days off — Attendance",
+    "metaTitle": "Days off",
     "title": "Days off",
     "lead": "Record days you did not work. A day off produces no work units and no income — it is not a work type.",
     "empty": "No days off in this period yet.",
@@ -1147,7 +1147,7 @@
     }
   },
   "workplaces": {
-    "metaTitle": "Workplaces — Attendance",
+    "metaTitle": "Workplaces",
     "title": "Workplaces",
     "lead": "For working across several employers or sites, so each can be reconciled separately. Creating your first workplace turns the feature on — the picker will appear when logging work.",
     "empty": "No workplaces yet.",
@@ -1168,7 +1168,7 @@
     "archiveVsDeleteHint": "Archive: keeps history, only blocks new assignments. Delete: only possible while unused — if already assigned, archive instead so existing records keep their label."
   },
   "reconcile": {
-    "metaTitle": "Reconcile — Attendance",
+    "metaTitle": "Reconcile",
     "title": "Period reconciliation",
     "ledgerTitle": "Income this period",
     "byWorkplaceTitle": "By workplace",
@@ -1184,7 +1184,7 @@
     "workSlip": "Work slip"
   },
   "timesheet": {
-    "metaTitle": "Timesheet — Attendance",
+    "metaTitle": "Timesheet",
     "title": "Timesheet",
     "addEntry": "+ Log",
     "markDayOff": "Day off",
@@ -1192,7 +1192,7 @@
     "nextPeriod": "Next period"
   },
   "settings": {
-    "metaTitle": "Settings — Attendance",
+    "metaTitle": "Settings",
     "title": "Settings",
     "workTypesTitle": "Work types",
     "workplacesTitle": "Workplaces",
@@ -1217,7 +1217,7 @@
     "save": "Save"
   },
   "account": {
-    "metaTitle": "Account — Attendance",
+    "metaTitle": "Account",
     "title": "Account & security",
     "navProfile": "Profile",
     "navPassword": "Change password",
@@ -1267,7 +1267,7 @@
     "deleteBlockedOwner": "You are the organization owner. Transfer ownership or delete the organization first."
   },
   "overview": {
-    "metaTitle": "Overview — Attendance",
+    "metaTitle": "Overview",
     "title": "Overview",
     "todayTitle": "Today",
     "todayNotLogged": "No work logged today.",
@@ -1320,7 +1320,7 @@
     "netIncome": "Net pay"
   },
   "slip": {
-    "metaTitle": "Work slip — Attendance",
+    "metaTitle": "Work slip",
     "title": "WORK SLIP",
     "print": "Print / Save PDF",
     "hideMoney": "Hide money column",
@@ -1557,6 +1557,7 @@
     "activityFilterClear": "Clear filters",
     "activityFilterAll": "All",
     "activityActionCreate": "Logged",
+    "activityActionCreateGeneric": "Created",
     "activityActionUpdate": "Edited",
     "activityActionDelete": "Deleted",
     "activityActionApprove": "Approved",
@@ -1666,6 +1667,13 @@
     "activityTargetEntry": "Work record",
     "activityTargetMember": "Member",
     "activityTargetWorkplace": "Workplace",
+    "activityTargetOrganization": "Organisation settings",
+    "activityTargetMemberWorkplace": "Member workplaces",
+    "activityTargetManagerScope": "Manager scope",
+    "activityTargetPayrollSettlement": "Paid mark",
+    "activityTargetPeriodLock": "Period lock",
+    "activityTargetOrgDeletion": "Organisation deletion",
+    "activityTargetOwnerTransfer": "Ownership transfer",
     "activityForTarget": "{type} {name}",
     "activityFieldRole": "Role",
     "activityFieldStatus": "Status",
@@ -1677,12 +1685,27 @@
     "activityFieldWorkplaceNote": "Note",
     "activityFieldIsArchived": "Archived",
     "activityFieldOwnerDisplayName": "Organisation owner",
+    "activityFieldJoinedAt": "Joined on",
+    "activityFieldLeftAt": "Left on",
+    "activityFieldApprovalMode": "Approval mode",
+    "activityFieldPayPeriodEndDay": "Pay period end day",
+    "activityFieldStandardWorkDays": "Standard work days",
+    "activityFieldOtThresholdHours": "Overtime threshold (hours/day)",
+    "activityFieldOtMultiplier": "Overtime multiplier",
+    "activityFieldAnnualLeaveDays": "Annual leave (days)",
+    "activityFieldWorkplaces": "Workplaces",
+    "activityFieldNetAmount": "Net pay",
+    "activityFieldExpiresAt": "Link expiry",
     "activityRoleOwner": "Owner",
     "activityRoleManager": "Manager",
     "activityRoleAccountant": "Accountant",
     "activityRoleMember": "Member",
     "activityStatusActive": "Active",
     "activityStatusInactive": "Inactive",
+    "activityStatusResigned": "Left",
+    "activityApprovalAuto": "Automatic",
+    "activityApprovalManager": "Manager approves",
+    "activityApprovalOwner": "Owner approves",
     "activitySalaryPieceRate": "Piece rate",
     "activitySalaryMonthly": "Fixed monthly",
     "activitySalaryHourly": "Hourly pay",
@@ -2396,7 +2419,7 @@
     "s7Alt2": "The Android dialog asking whether to allow Attendance to take pictures and record video, with three choices: while using the app, only this time, or don’t allow."
   },
   "orgExport": {
-    "metaTitle": "Download organization data — Attendance",
+    "metaTitle": "Download organization data",
     "title": "Download organization data",
     "ready": "A full copy of your organization data is ready. Save it before the link expires.",
     "download": "Download",
