@@ -2383,6 +2383,8 @@
     "s1Note": "<b>Why ask for the business type?</b> So the software can later offer settings that suit your trade — a café and a construction crew need two different ways of logging attendance. For now it is only recorded; it does not change anything you see on screen.",
     "s1Cap": "The Create button only lights up once you pick a business type — the question is required, but always answerable because “Other” is there.",
     "s1Alt": "The create-organisation screen on the web version, with a name filled in, size under 10 people, and the Café business type selected.",
+    "s1Cap2": "In the app: the same three questions — name, size, business type. Anyone not in an organization yet sees the Create / Enter code screen as soon as they switch to Organization mode.",
+    "s1Alt2": "The Create organization screen in the app with a name field, size options and the list of business types.",
     "s2Title": "Set the pay period and closing day",
     "s2Body": "This is the most important setting: it decides when your period starts and ends, and every figure for days and money after that counts from it. In the app go to <b>Settings → Organization setup</b> and choose “by month” or “fixed closing day”, then slide to the day you want. The same screen also holds the <b>standard working days</b> (the divisor for one day’s pay, which only affects people on a monthly salary), the <b>default leave allowance</b>, the <b>shift window</b>, and the <b>overtime rules</b>.",
     "s2Note": "<b>The shift window only applies to clocking in.</b> Clocking out always goes through, even outside the window — blocking it would leave the shift hanging with no end time, and nothing to calculate at the end of the period.",

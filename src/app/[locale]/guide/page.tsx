@@ -54,7 +54,14 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
     key: 'Setup',
     id: 'dung-doanh-nghiep',
     steps: [
-      { n: 1, tags: ['web'], shots: [{ file: 'web-08-create-org-business-type', w: 1040, h: 1060, kind: 'wide' }] },
+      {
+        n: 1,
+        tags: ['web', 'app'],
+        shots: [
+          { file: 'web-08-create-org-business-type', w: 1040, h: 1060, kind: 'wide' },
+          { file: 'app-14-create-org', w: 540, h: 1200, kind: 'phone' },
+        ],
+      },
       {
         n: 2,
         tags: ['app', 'web'],

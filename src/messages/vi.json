@@ -2383,6 +2383,8 @@
     "s1Note": "<b>Vì sao hỏi loại hình?</b> Để sau này phần mềm tự đưa ra thiết lập phù hợp với nghề của bạn — một quán cà phê và một tổ thầu xây dựng cần hai cách chấm công khác nhau. Hiện tại nó chỉ được ghi lại, chưa làm thay đổi gì trong màn hình bạn thấy.",
     "s1Cap": "Nút Tạo tổ chức chỉ sáng lên sau khi bạn chọn loại hình — đây là câu hỏi bắt buộc, nhưng luôn trả lời được vì có ô “Khác”.",
     "s1Alt": "Màn tạo tổ chức trên bản web, đang điền tên quán, chọn quy mô dưới 10 người và loại hình Cà phê / trà sữa.",
+    "s1Cap2": "Trên ứng dụng: cùng ba câu hỏi — tên, quy mô, loại hình. Ai chưa thuộc doanh nghiệp nào sẽ thấy màn Tạo / Nhập mã ngay khi vào chế độ Doanh nghiệp.",
+    "s1Alt2": "Màn Tạo doanh nghiệp trên ứng dụng với ô tên doanh nghiệp, lựa chọn quy mô và danh sách loại hình kinh doanh.",
     "s2Title": "Đặt kỳ lương và ngày chốt công",
     "s2Body": "Đây là thiết lập quan trọng nhất: nó quyết định “một kỳ” của bạn bắt đầu và kết thúc ngày nào, và mọi con số công và tiền sau đó đều đếm theo mốc này. Trên ứng dụng vào <b>Cài đặt → Thiết lập tổ chức</b>, chọn “theo tháng” hoặc “chốt ngày cố định” rồi kéo tới ngày bạn muốn. Cùng màn này còn có <b>số ngày công chuẩn</b> (mẫu số để tính lương một ngày, chỉ ảnh hưởng người hưởng lương tháng), <b>quỹ phép mặc định</b>, <b>khung giờ ca</b> và <b>luật làm thêm</b>.",
     "s2Note": "<b>Khung giờ ca chỉ áp cho lúc Vào ca.</b> Lúc Tan ca thì luôn ghi nhận được, dù ngoài khung giờ — nếu chặn thì ca làm sẽ bị treo giữa, không có giờ kết thúc, và cuối kỳ không tính ra tiền.",
