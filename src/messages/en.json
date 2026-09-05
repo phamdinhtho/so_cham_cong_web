@@ -100,6 +100,7 @@
     "ACC_DEL_006": "You are still a member of an organization. Leave — or ask the owner to end your employment — before deleting your account.",
     "ORG_048": "This person has already left.",
     "ORG_049": "This download link has expired. Sign in and request a new one.",
+    "ORG_051": "Someone has already been marked as paid for the current period. Wait until it ends, or clear the paid mark before changing the closing day.",
     "ORG_050": "This person is on leave, so they cannot be scheduled or clocked in. Reactivate them first."
   },
   "auth": {
@@ -1870,7 +1871,12 @@
     "entryLeaveConflictNotice": "This day has an approved leave ({from} → {to}). The entry is recorded and counted; the leave day is not deducted.",
     "leaveReturnedDays": "{n} day(s) returned — worked on leave",
     "matrixCellOnLeave": "Approved leave on this day",
-    "resignDatePrompt": "Leaving date (yyyy-MM-dd). From then on they cannot be clocked in or scheduled."
+    "resignConfirm": "Confirm leaving",
+    "otRecomputeWarning": "Changing the overtime threshold or multiplier recalculates the open period's pay for everyone with hours over the threshold. Locked periods do not change.",
+    "salaryDaysRecomputeWarning": "Changing the standard work days recalculates the daily rate of {count} monthly-paid people in the open period. Locked periods do not change.",
+    "salaryLeaveDaysRecomputeWarning": "Changing the annual leave days recalculates the remaining balance of {count} people for this year.",
+    "salaryMemberRecomputeWarning": "Leaving the field saves — this person's pay for the open period will be recalculated.",
+    "resignDatePrompt": "Leaving date. From then on they cannot be clocked in or scheduled."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

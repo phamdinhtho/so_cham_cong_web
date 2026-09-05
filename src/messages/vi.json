@@ -100,6 +100,7 @@
     "ACC_DEL_006": "Bạn vẫn là thành viên của một doanh nghiệp. Hãy rời khỏi đó — hoặc nhờ Chủ cho bạn nghỉ — rồi mới xoá được tài khoản.",
     "ORG_048": "Nhân sự này đã nghỉ việc rồi.",
     "ORG_049": "Liên kết tải dữ liệu đã hết hạn. Hãy đăng nhập và xin cấp lại.",
+    "ORG_051": "Kỳ này đã có người được đánh dấu đã trả lương. Hãy đợi qua kỳ, hoặc bỏ dấu đã trả rồi đổi ngày chốt.",
     "ORG_050": "Nhân sự này đang nghỉ nên không chấm công hay xếp ca được. Hãy mở lại hoạt động trước."
   },
   "auth": {
@@ -1870,7 +1871,12 @@
     "entryLeaveConflictNotice": "Ngày này có đơn nghỉ đã duyệt ({from} → {to}). Công vẫn được ghi và tính; ngày nghỉ không bị trừ.",
     "leaveReturnedDays": "Trả lại {n} ngày vì đã đi làm",
     "matrixCellOnLeave": "Có đơn nghỉ đã duyệt",
-    "resignDatePrompt": "Ngày nghỉ việc (yyyy-MM-dd). Từ mốc này họ không chấm công hay xếp ca được nữa."
+    "resignConfirm": "Xác nhận cho nghỉ",
+    "otRecomputeWarning": "Đổi ngưỡng hoặc hệ số tăng ca sẽ tính lại tiền kỳ đang mở cho mọi người có giờ vượt ngưỡng. Kỳ đã chốt sổ không đổi.",
+    "salaryDaysRecomputeWarning": "Đổi số ngày công chuẩn sẽ tính lại lương ngày của {count} người lương tháng trong kỳ đang mở. Kỳ đã chốt sổ không đổi.",
+    "salaryLeaveDaysRecomputeWarning": "Đổi số ngày phép năm sẽ tính lại quỹ phép còn lại của {count} người ngay trong năm nay.",
+    "salaryMemberRecomputeWarning": "Rời ô là lưu — tiền của người này trong kỳ đang mở sẽ tính lại.",
+    "resignDatePrompt": "Ngày nghỉ việc. Từ mốc này họ không chấm công hay xếp ca được nữa."
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",

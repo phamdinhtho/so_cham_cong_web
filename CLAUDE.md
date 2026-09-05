@@ -57,6 +57,12 @@ Web front-end của "Sổ Chấm Công", repo độc lập trong workspace 4-rep
   | *"repo này **không** [có hai nhánh]"* | Có **`develop`** và **`main`**; HEAD làm việc ở `develop` |
   | *"mọi thứ ship ở đây là **lên production ngay**"* | **Không.** Vercel **Production Branch = `main`**; commit lên `develop` **không** ra production, phải qua một PR `develop → main` |
 
+  🔀 **SỬA 2026-09-05 (quyết định 5.12)**: HEAD làm việc giờ ở **`main`** (`develop` sau 25
+  commit, 0 đi trước) — hàng *"HEAD làm việc ở `develop`"* ở trên là lịch sử. Vì Vercel
+  Production Branch = `main`: **commit** lên `main` chưa deploy gì, **push** `origin/main` mới
+  deploy — push là quyết định của chủ dự án, và theo 5.13 web phải lên **trước** backend
+  (trang `/org-export` phải có sẵn khi email gói xuất bắt đầu trỏ tới).
+
   Hệ quả: repo này **an toàn hơn** bản mô tả cũ, không phải nguy hiểm hơn. Có một cửa
   thật giữa `develop` và production. Đừng đọc câu cũ rồi tự dựng thêm rào.
 

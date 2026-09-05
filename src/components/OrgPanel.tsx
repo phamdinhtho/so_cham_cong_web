@@ -161,6 +161,9 @@ export function OrgPanel({
   const [datesFor, setDatesFor] = useState<string | null>(null)
   const [joinedAt, setJoinedAt] = useState('')
   const [leftAt, setLeftAt] = useState('')
+  // 5.8 (2026-09-05) — hàng inline hỏi ngày nghỉ, thay `window.prompt`.
+  const [resignFor, setResignFor] = useState<string | null>(null)
+  const [resignDate, setResignDate] = useState('')
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [orgName, setOrgName] = useState(organization.name)
@@ -610,29 +613,17 @@ export function OrgPanel({
                         <select
                           className={m.status === 'ACTIVE' ? s.statusOn : s.statusOff}
                           disabled={rowBusy}
-                          value={m.status}
+                          value={resignFor === m.id ? 'RESIGNED' : m.status}
                           onChange={(e) => {
                             const next = e.target.value as MemberStatus
                             if (next === m.status) return
                             if (next === 'RESIGNED') {
-                              const answer = window.prompt(
-                                t('resignDatePrompt'),
-                                // T32 (2026-09-05): theo giờ máy. `toISOString()` là UTC —
-                                // từ 0h đến 7h sáng giờ VN nó đề sẵn ngày HÔM QUA.
-                                todayLocalIso(),
-                              )
-                              if (!answer || !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return
-                              // F-065 residual — mốc lùi quá khứ đè lên công đã có thì nói ra.
-                              run(
-                                m.id,
-                                () => updateMemberStatus(m.id, next, answer),
-                                (r) =>
-                                  setNotice(
-                                    r.entriesAfterLeftAt
-                                      ? t('resignEntriesAfterNotice', { count: r.entriesAfterLeftAt })
-                                      : null,
-                                  ),
-                              )
+                              // 5.8 (2026-09-05): hàng inline thay `window.prompt` — prompt gõ
+                              // sai định dạng là im lặng quay về, không ai biết vì sao. Mặc
+                              // định theo giờ máy: `toISOString()` là UTC, từ 0h đến 7h sáng
+                              // giờ VN nó đề sẵn ngày HÔM QUA.
+                              setResignDate(todayLocalIso())
+                              setResignFor(m.id)
                               return
                             }
                             run(m.id, () => updateMemberStatus(m.id, next))
@@ -649,6 +640,48 @@ export function OrgPanel({
                       ) : (
                         <span>{t(`status.${m.status}`)}</span>
                       )}
+                      {resignFor === m.id ? (
+                        <div className={s.datesEdit}>
+                          <label>
+                            {t('resignDatePrompt')}
+                            <input
+                              type="date"
+                              value={resignDate}
+                              onChange={(e) => setResignDate(e.target.value)}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className={s.primary}
+                            disabled={rowBusy || !/^\d{4}-\d{2}-\d{2}$/.test(resignDate)}
+                            onClick={() =>
+                              run(
+                                m.id,
+                                () => updateMemberStatus(m.id, 'RESIGNED', resignDate),
+                                (r) => {
+                                  setResignFor(null)
+                                  // F-065 residual — mốc lùi quá khứ đè lên công đã có thì nói ra.
+                                  setNotice(
+                                    r.entriesAfterLeftAt
+                                      ? t('resignEntriesAfterNotice', { count: r.entriesAfterLeftAt })
+                                      : null,
+                                  )
+                                },
+                              )
+                            }
+                          >
+                            {t('resignConfirm')}
+                          </button>
+                          <button
+                            type="button"
+                            className={s.linkish}
+                            disabled={rowBusy}
+                            onClick={() => setResignFor(null)}
+                          >
+                            {t('cancel')}
+                          </button>
+                        </div>
+                      ) : null}
                     </td>
 
                     <td>

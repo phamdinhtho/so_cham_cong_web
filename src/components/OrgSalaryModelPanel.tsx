@@ -61,6 +61,8 @@ export function OrgSalaryModelPanel({
    * số không ảnh hưởng gì, và một ô cài đặt không ảnh hưởng gì là một ô gây phân vân.
    */
   const hasMonthly = members.some((m) => m.salary_model === 'MONTHLY')
+  // F-073 / 5.7 — cảnh báo trước khi lưu nói RÕ bao nhiêu người bị tính lại.
+  const monthlyCount = members.filter((m) => m.salary_model === 'MONTHLY').length
 
   function saveModel(member: OrgMember, next: SalaryModel, base?: number, rate?: number) {
     setMessage(null)
@@ -142,6 +144,9 @@ export function OrgSalaryModelPanel({
             />
             <span className={s.hint}>{t('salaryStandardDaysHint')}</span>
           </label>
+          {days !== standardWorkDays ? (
+            <p className={s.warning}>{t('salaryDaysRecomputeWarning', { count: monthlyCount })}</p>
+          ) : null}
           {editable ? (
             <button className={s.submit} type="submit" disabled={pending || days === standardWorkDays}>
               {pending ? t('salarySaving') : t('salarySave')}
@@ -172,6 +177,11 @@ export function OrgSalaryModelPanel({
           />
           <span className={s.hint}>{t('leaveAnnualDaysHint')}</span>
         </label>
+        {leaveDays !== annualLeaveDays ? (
+          <p className={s.warning}>
+            {t('salaryLeaveDaysRecomputeWarning', { count: members.length })}
+          </p>
+        ) : null}
         {editable ? (
           <button
             className={s.submit}
@@ -231,6 +241,11 @@ function SalaryRow({
 
   const isMonthly = model === 'MONTHLY'
   const isHourly = model === 'HOURLY'
+  // F-073 / 5.7 — đang gõ khác giá trị đã lưu: rời ô là lưu, nên nói trước.
+  const rowDirty =
+    model !== savedModel ||
+    (isMonthly && base !== (member.base_salary ?? 0)) ||
+    (isHourly && rate !== (member.hourly_rate ?? 0))
   /*
    * ⚠️ `base_salary` có thể **vắng key** (Quản lý) chứ không phải bằng 0. Chỉ tính lương
    * ngày khi thật sự có số — nếu không sẽ hiện "0 đ/ngày" như một sự thật đã đo được.
@@ -271,6 +286,7 @@ function SalaryRow({
           <option value="MONTHLY">{t('salaryModelMonthly')}</option>
           <option value="HOURLY">{t('salaryModelHourly')}</option>
         </select>
+        {rowDirty ? <span className={s.rowWarning}>{t('salaryMemberRecomputeWarning')}</span> : null}
       </td>
       {withMoney && (
         <td>

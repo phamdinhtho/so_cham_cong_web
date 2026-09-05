@@ -99,6 +99,10 @@ export function OrgOvertimeForm({
         </label>
       </div>
 
+      {/* F-073 / 5.7 (2026-09-05) — nói TRƯỚC khi lưu, khuôn REQ-6 của org_pay_period.
+          Không confirm() của trình duyệt: không dịch được, repo không dùng. */}
+      {dirty ? <p className={s.warning}>{t('otRecomputeWarning')}</p> : null}
+
       {message ? <p className={s.note}>{message}</p> : null}
 
       {canEdit ? (

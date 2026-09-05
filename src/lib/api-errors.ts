@@ -162,6 +162,7 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_048', // nhân sự này đã nghỉ việc rồi
   'ORG_049', // liên kết tải gói xuất đã hết hạn
   'ORG_050', // nhân sự đang nghỉ — không chấm công/xếp ca được
+  'ORG_051', // đổi ngày chốt khi kỳ hiện tại đã có phiếu đã trả (F-046 chính sách B)
   'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
   'ORG_015', // không có ca đang mở
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.

@@ -71,6 +71,9 @@ export function MemberActionControls({
    */
   const [joinedAt, setJoinedAt] = useState(member.joined_at ?? '')
   const [leftAt, setLeftAt] = useState(member.left_at ?? '')
+  // 5.8 (2026-09-05) — hàng inline hỏi ngày nghỉ, thay `window.prompt`.
+  const [resignOpen, setResignOpen] = useState(false)
+  const [resignDate, setResignDate] = useState('')
   // O24 — PIN đang gõ (không bao giờ hiển thị PIN cũ — chỉ có hash trên server).
   const [pinDraft, setPinDraft] = useState('')
 
@@ -166,23 +169,15 @@ export function MemberActionControls({
           {t('colStatus')}
           <select
             disabled={pending}
-            value={member.status}
+            value={resignOpen ? 'RESIGNED' : member.status}
             onChange={(e) => {
               const next = e.target.value as MemberStatus
               if (next === member.status) return
               if (next === 'RESIGNED') {
-                const answer = window.prompt(t('resignDatePrompt'), todayLocalIso())
-                if (!answer || !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return
-                // F-065 residual — mốc lùi quá khứ đè lên công đã có thì nói ra.
-                run(
-                  () => updateMemberStatus(member.id, next, answer),
-                  (r) =>
-                    setNotice(
-                      r.entriesAfterLeftAt
-                        ? t('resignEntriesAfterNotice', { count: r.entriesAfterLeftAt })
-                        : null,
-                    ),
-                )
+                // 5.8 (2026-09-05): hàng inline thay `window.prompt` (gõ sai định dạng là
+                // im lặng quay về). Mặc định hôm nay theo giờ máy, không `toISOString()`.
+                setResignDate(todayLocalIso())
+                setResignOpen(true)
                 return
               }
               run(() => updateMemberStatus(member.id, next))
@@ -193,6 +188,44 @@ export function MemberActionControls({
             <option value="RESIGNED">{t('status.RESIGNED')}</option>
           </select>
         </label>
+      ) : null}
+
+      {canManage && !isOwnerRow && resignOpen ? (
+        <div className={s.actions}>
+          <label className={s.actionField}>
+            {t('resignDatePrompt')}
+            <input type="date" value={resignDate} onChange={(e) => setResignDate(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            className={s.actionPrimary}
+            disabled={pending || !/^\d{4}-\d{2}-\d{2}$/.test(resignDate)}
+            onClick={() =>
+              run(
+                () => updateMemberStatus(member.id, 'RESIGNED', resignDate),
+                (r) => {
+                  setResignOpen(false)
+                  // F-065 residual — mốc lùi quá khứ đè lên công đã có thì nói ra.
+                  setNotice(
+                    r.entriesAfterLeftAt
+                      ? t('resignEntriesAfterNotice', { count: r.entriesAfterLeftAt })
+                      : null,
+                  )
+                },
+              )
+            }
+          >
+            {t('resignConfirm')}
+          </button>
+          <button
+            type="button"
+            className={s.actionBtn}
+            disabled={pending}
+            onClick={() => setResignOpen(false)}
+          >
+            {t('cancel')}
+          </button>
+        </div>
       ) : null}
 
       {/* Mốc ngày: **chỉ Chủ**, và chỉ khi backend đang chạy đã có `PATCH .../dates`. */}
