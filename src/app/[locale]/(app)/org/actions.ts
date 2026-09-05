@@ -394,6 +394,20 @@ export async function updateOrgSettings(input: {
  * `JSON.stringify` **bỏ hẳn** key có giá trị `undefined`, nên trải có điều kiện
  * như dưới đây truyền đúng ngữ nghĩa đó qua dây.
  */
+/** org_work_calendar REQ-1.1 — ngày nghỉ tuần riêng của một người; `null` = theo tổ chức. Chỉ Chủ. */
+export async function updateMemberRestDays(memberId: string, days: number[] | null): Promise<ActionResult> {
+  try {
+    await apiFetch(`/organizations/members/${memberId}/rest-days`, {
+      method: 'PATCH',
+      body: { weekly_rest_days: days },
+    })
+    revalidateOrg()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
+  }
+}
+
 export async function updateMemberDates(
   memberId: string,
   dates: { joined_at?: string | null; left_at?: string | null },

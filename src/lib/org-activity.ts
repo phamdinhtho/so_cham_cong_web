@@ -52,6 +52,8 @@ export const AUDIT_TARGET_TYPES = [
   'period_lock',
   'org_deletion',
   'owner_transfer',
+  // org_work_calendar REQ-4 — lịch là đầu vào của tiền, có vết.
+  'org_calendar',
 ] as const
 
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number]

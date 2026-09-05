@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import {
   createInviteForMember,
   updateMemberDates,
+  updateMemberRestDays,
   updateMemberRole,
   updateMemberStatus,
   type ActionResult,
@@ -21,6 +22,7 @@ import {
   type OrgRole,
 } from '@/lib/org'
 import { todayLocalIso } from '@/lib/stats'
+import { ISO_WEEKDAYS, normalizeRestDays, weekdayShortKey } from '@/lib/org-calendar'
 import s from './profile.module.css'
 
 /**
@@ -74,6 +76,9 @@ export function MemberActionControls({
   // 5.8 (2026-09-05) — hàng inline hỏi ngày nghỉ, thay `window.prompt`.
   const [resignOpen, setResignOpen] = useState(false)
   const [resignDate, setResignDate] = useState('')
+  // org_work_calendar REQ-1.1 — ngày nghỉ tuần riêng (7 ô inline).
+  const [restOpen, setRestOpen] = useState(false)
+  const [restDraft, setRestDraft] = useState<number[]>(member.weekly_rest_days ?? [])
   // O24 — PIN đang gõ (không bao giờ hiển thị PIN cũ — chỉ có hash trên server).
   const [pinDraft, setPinDraft] = useState('')
 
@@ -225,6 +230,80 @@ export function MemberActionControls({
           >
             {t('cancel')}
           </button>
+        </div>
+      ) : null}
+
+      {/*
+        org_work_calendar REQ-1.1 — ngày nghỉ tuần RIÊNG của người này; `null` = theo tổ
+        chức. Chỉ Chủ. Áp từ lần chấm tiếp theo (REQ-3.1). Ẩn khi backend cũ chưa trả field.
+      */}
+      {owner && member.weekly_rest_days !== undefined ? (
+        <div className={s.actions}>
+          <span className={s.actionField}>
+            {t('memberRestDaysLabel')}
+            <strong>
+              {member.weekly_rest_days && member.weekly_rest_days.length > 0
+                ? t('memberRestDaysOwn', {
+                    days: member.weekly_rest_days.map((d) => t(weekdayShortKey(d))).join(', '),
+                  })
+                : t('memberRestDaysFollowOrg')}
+            </strong>
+          </span>
+          {!restOpen ? (
+            <button
+              type="button"
+              className={s.actionBtn}
+              disabled={pending}
+              onClick={() => {
+                setRestDraft(member.weekly_rest_days ?? [])
+                setRestOpen(true)
+              }}
+            >
+              {t('memberRestDaysEdit')}
+            </button>
+          ) : (
+            <>
+              <span className={s.restDays}>
+                {ISO_WEEKDAYS.map((d) => (
+                  <label key={d} className={s.restDay}>
+                    <input
+                      type="checkbox"
+                      checked={restDraft.includes(d)}
+                      disabled={pending}
+                      onChange={(e) =>
+                        setRestDraft(e.target.checked ? [...restDraft, d] : restDraft.filter((x) => x !== d))
+                      }
+                    />
+                    {t(weekdayShortKey(d))}
+                  </label>
+                ))}
+              </span>
+              <button
+                type="button"
+                className={s.actionPrimary}
+                disabled={pending || restDraft.length === 0 || restDraft.length === 7}
+                onClick={() =>
+                  run(
+                    () => updateMemberRestDays(member.id, normalizeRestDays(restDraft)),
+                    () => setRestOpen(false),
+                  )
+                }
+              >
+                {t('save')}
+              </button>
+              <button
+                type="button"
+                className={s.actionBtn}
+                disabled={pending}
+                onClick={() => run(() => updateMemberRestDays(member.id, null), () => setRestOpen(false))}
+              >
+                {t('memberRestDaysUseOrg')}
+              </button>
+              <button type="button" className={s.actionBtn} disabled={pending} onClick={() => setRestOpen(false)}>
+                {t('cancel')}
+              </button>
+            </>
+          )}
         </div>
       ) : null}
 

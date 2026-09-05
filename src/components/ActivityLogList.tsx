@@ -73,6 +73,12 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldOtThresholdHours')
     case 'ot_multiplier':
       return t('activityFieldOtMultiplier')
+    case 'weekly_rest_days':
+      return t('activityFieldWeeklyRestDays')
+    case 'holiday':
+      return t('activityFieldHoliday')
+    case 'holidays_seeded':
+      return t('activityFieldHolidaysSeeded')
     case 'annual_leave_days':
       return t('activityFieldAnnualLeaveDays')
     // ── O12 / F-070: gán công trình · O9: đánh dấu trả · REQ-8.3: liên kết tải ──
@@ -165,6 +171,8 @@ export function targetTypeLabel(t: LabelT, target: AuditTargetType): string {
       return t('activityTargetOrgDeletion')
     case 'owner_transfer':
       return t('activityTargetOwnerTransfer')
+    case 'org_calendar':
+      return t('activityTargetOrgCalendar')
     case 'entry':
     default:
       return t('activityTargetEntry')

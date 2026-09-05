@@ -171,6 +171,8 @@ export interface Organization {
    */
   ot_threshold_hours?: number
   ot_multiplier?: number
+  /** org_work_calendar REQ-1 — ISO weekday 1..7 (7 = Chủ nhật). Vắng = backend cũ. */
+  weekly_rest_days?: number[]
 
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
@@ -305,6 +307,8 @@ export interface OrgMember {
    */
   joined_at?: string | null
   left_at?: string | null
+  /** org_work_calendar REQ-1.1 — ngày nghỉ tuần riêng; `null` = theo tổ chức. Vắng = backend cũ. */
+  weekly_rest_days?: number[] | null
   /**
    * O12 REQ-7 — công trình nhân sự này làm việc
    * (`../../../specs/org_teams/` design.api.md Changelog 2026-08-31).

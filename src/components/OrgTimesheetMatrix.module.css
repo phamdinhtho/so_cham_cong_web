@@ -232,3 +232,12 @@
   /* Số tiền thẳng cột khi liệt kê nhiều người. */
   font-variant-numeric: tabular-nums;
 }
+
+/* org_work_calendar — ô có công ngày lễ / nghỉ tuần. Chỉ tô nền, số giữ nguyên. */
+.cellHoliday {
+  background: rgba(217, 162, 166, 0.22);
+}
+
+.cellRest {
+  background: var(--surface-2);
+}

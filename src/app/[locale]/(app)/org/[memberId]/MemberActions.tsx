@@ -57,7 +57,7 @@ export async function MemberActions({
         2026-09-05 sau khi đổi về "Đang làm" — bấm "Lưu" là đặt lại mốc cho người đang làm.
       */}
       <MemberActionControls
-        key={`${member.status}|${member.joined_at ?? ''}|${member.left_at ?? ''}`}
+        key={`${member.status}|${member.joined_at ?? ''}|${member.left_at ?? ''}|${(member.weekly_rest_days ?? []).join(',')}`}
         member={member}
         role={role}
       />

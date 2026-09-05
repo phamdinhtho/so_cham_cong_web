@@ -18,6 +18,7 @@ import { formatShiftMinutes, lateEarlyTotals } from '@/lib/org-shift'
 import { snapshotDrift, type PeriodLockSnapshotRow } from '@/lib/org-period-lock'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { DateSpan } from '@/lib/stats'
+import { dayKindLabelKey } from '@/lib/org-calendar'
 import s from './OrgTimesheetMatrix.module.css'
 
 /**
@@ -500,11 +501,22 @@ export async function OrgTimesheetMatrix({
                             : cellText(cell?.workUnits, cell !== null)
                         // 0.6 / REQ-4.3 — có công TRONG ngày nghỉ đã duyệt: hai dấu, tổng không đổi.
                         const both = onLeave && cell !== null && cell.entryCount > 0
+                        // org_work_calendar — ô có công ngày lễ / nghỉ tuần: tô nền + title, KHÔNG đổi số.
+                        const kindKey = dayKindLabelKey(cell?.dayKind)
+                        const kindClass =
+                          cell?.dayKind === 'holiday'
+                            ? s.cellHoliday
+                            : cell?.dayKind === 'weekly_rest'
+                              ? s.cellRest
+                              : ''
+                        const titles = [both ? t('matrixCellOnLeave') : null, kindKey ? t(kindKey) : null].filter(
+                          Boolean,
+                        )
                         return (
                           <td
                             key={matrix.days[index]}
-                            className={s.cell}
-                            title={both ? t('matrixCellOnLeave') : undefined}
+                            className={kindClass ? `${s.cell} ${kindClass}` : s.cell}
+                            title={titles.length ? titles.join(' · ') : undefined}
                           >
                             {text}
                             {both ? '*' : ''}

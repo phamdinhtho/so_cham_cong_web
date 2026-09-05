@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntryStatus } from '@/lib/org-timesheet'
+import { dayKindLabelKey } from '@/lib/org-calendar'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { createOrgEntry, deleteOrgEntry, updateOrgEntry } from './org-entry-actions'
 import { OrgReasonPrompt, reasonMissing } from './OrgReasonPrompt'
@@ -51,6 +52,8 @@ export function OrgEntryRowForm({
     hours: number
     note: string | null
     status: OrgEntryStatus
+    /** org_work_calendar REQ-3 — server đóng dấu; chỉ để hiện nhãn. */
+    day_kind?: string
     workplace_id?: string | null
     /** O23 — cặp mốc vào–ra (ISO). Bản ghi kiểu tick không có. */
     clock_in?: string | null
@@ -322,6 +325,10 @@ export function OrgEntryRowForm({
       */}
       {entry?.status === 'pending' ? (
         <span className={s.statusChip}>{t('attendancePending')}</span>
+      ) : null}
+      {/* org_work_calendar — nhãn loại ngày (Lễ / Nghỉ tuần); ngày thường không hiện gì. */}
+      {dayKindLabelKey(entry?.day_kind) ? (
+        <span className={s.statusChip}>{t(dayKindLabelKey(entry?.day_kind)!)}</span>
       ) : null}
       {notice ? (
         <span className={s.statusChip} role="status">

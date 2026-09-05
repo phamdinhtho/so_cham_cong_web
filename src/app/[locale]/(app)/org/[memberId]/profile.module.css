@@ -376,3 +376,19 @@
   font-size: 13.5px;
   color: var(--text-muted);
 }
+
+/* org_work_calendar — 7 ô ngày nghỉ tuần riêng, inline cạnh nút. */
+.restDays {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+
+.restDay {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--text);
+}

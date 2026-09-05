@@ -29,6 +29,7 @@ import type { OrgMember } from './org'
 import type { OrgWorkType } from './org-catalog'
 import type { OrgWorkplaceRate } from './org-rates'
 import { isWithinSpan, spanDays, workUnitsFor, type DateSpan } from './stats'
+import { strongerDayKind, type DayKind } from './org-calendar'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Kiểu dữ liệu — khớp response `GET /entries?scope=org`
@@ -80,6 +81,8 @@ export interface OrgEntry {
    * sự**, không theo field này — xem `specs/org_teams/`.
    */
   workplace_id: string | null
+  /** org_work_calendar REQ-3 — dấu loại ngày server đóng lúc ghi; vắng = backend cũ. */
+  day_kind?: DayKind
   /**
    * 🔴 **SỬA 2026-09-04 — F-009.** Bản trước của docblock này ghi *"Không lọc theo
    * field này ở web. Cả `pending` và `rejected` đều được cộng vào tổng"*, với lý do
@@ -150,6 +153,8 @@ export interface OrgEntry {
  */
 export interface TimesheetCell {
   entryCount: number
+  /** Ô có công vào ngày lễ / nghỉ tuần (lễ thắng, REQ-3.2). Chỉ để tô + title, không đổi số. */
+  dayKind?: DayKind
   /**
    * Σ công quy đổi của ngày đó — nhiều bản ghi cùng ngày là **hợp lệ** (O3 cho phép
    * 2 loại công trong một ngày) và ô hiện **tổng**, chi tiết từng loại để cho O5.
@@ -616,6 +621,7 @@ export function buildTimesheetMatrix(
     if (entry.is_open) {
       const openCell = row.cells[index] ?? { entryCount: 0 }
       openCell.entryCount += 1
+      openCell.dayKind = strongerDayKind(openCell.dayKind, entry.day_kind)
       row.cells[index] = openCell
       continue
     }
@@ -629,6 +635,7 @@ export function buildTimesheetMatrix(
 
     const cell = row.cells[index] ?? { entryCount: 0 }
     cell.entryCount += 1
+    cell.dayKind = strongerDayKind(cell.dayKind, entry.day_kind)
     if (priced.workUnits !== undefined) cell.workUnits = (cell.workUnits ?? 0) + priced.workUnits
     row.cells[index] = cell
 

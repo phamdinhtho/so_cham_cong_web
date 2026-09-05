@@ -8,6 +8,7 @@ import { OrgAllowanceManager } from '@/components/OrgAllowanceManager'
 import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
 import { OrgShiftPolicyForm } from '@/components/OrgShiftPolicyForm'
 import { OrgOvertimeForm } from '@/components/OrgOvertimeForm'
+import { OrgCalendarForm } from '@/components/OrgCalendarForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
 import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
@@ -16,6 +17,7 @@ import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canReadOrgAllowances, type OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
+import type { OrgCalendar } from '@/lib/org-calendar'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import { canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
 import { isOwner, type OrgMember, type OrgMembership } from '@/lib/org'
@@ -54,7 +56,13 @@ export async function generateMetadata({
  *
  * Không có `export const dynamic = 'error'`: trang đọc cookie session.
  */
-export default async function SettingsPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function SettingsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { locale } = await params
   setRequestLocale(locale)
   /*
@@ -65,7 +73,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
    * thấy CÙNG một câu trả lời.
    */
   if ((await resolveAppMode()) === 'org') {
-    return <OrgSettingsSection locale={locale} />
+    // O33 — năm của bảng ngày lễ đọc từ query (`?calendarYear=2027`); lạ ⇒ năm nay.
+    const raw = (await searchParams).calendarYear
+    const year = Number(Array.isArray(raw) ? raw[0] : raw)
+    const calendarYear = Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : undefined
+    return <OrgSettingsSection locale={locale} calendarYear={calendarYear} />
   }
 
   const t = await getTranslations({ locale, namespace: 'settings' })
@@ -133,7 +145,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
  * — nên chúng ở cùng một màn, đúng như bản cá nhân gộp loại công + nơi làm việc +
  * ma trận đơn giá.
  */
-async function OrgSettingsSection({ locale }: { locale: string }) {
+async function OrgSettingsSection({ locale, calendarYear }: { locale: string; calendarYear?: number }) {
   const tOrg = await getTranslations({ locale, namespace: 'orgCatalog' })
   /*
    * 🔴 Tên **khác** `tOrg`/`tPeriod` là bắt buộc, không phải gu: `check-messages.mjs`
@@ -211,7 +223,7 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
    * ✅ **Không** cần gác theo vai — `GET /workplaces?scope=org` cho **mọi vai** đọc
    * (REQ-1.2), khác hai lời gọi tiền ở trên. Tên công trình không phải trường tiền.
    */
-  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces, periodLocks] =
+  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces, periodLocks, calendar] =
     await requireSession(locale, () =>
       Promise.all([
         apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -236,6 +248,10 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
          * một kết quả: không hiện cảnh báo. Để 404 nổi lên là vỡ cả trang Thiết lập.
          */
         apiFetch<unknown[]>('/period-locks').catch(() => [] as unknown[]),
+        // O33 — backend đang chạy có thể chưa có route này ⇒ `null`, card ẩn, không lỗi.
+        apiFetch<OrgCalendar>(
+          `/organizations/calendar${calendarYear ? `?year=${calendarYear}` : ''}`,
+        ).catch(() => null),
       ]),
     )
 
@@ -305,6 +321,21 @@ async function OrgSettingsSection({ locale }: { locale: string }) {
                 initialMultiplier={membership.organization.ot_multiplier ?? 1.5}
                 canEdit={isOwner(role)}
               />
+              {/*
+                O33 — lịch làm việc & ngày lễ, cùng cột "luật giờ của tổ chức": nó quyết
+                loại ngày đóng lên từng công (đầu vào của hệ số). `null` = backend chưa có
+                route ⇒ ẩn. `key` đổi theo dữ liệu để form nhận bản mới sau revalidate
+                (draft nghỉ tuần reset), thay cho việc tự sync state với props.
+              */}
+              {calendar ? (
+                <OrgCalendarForm
+                  key={`${calendar.year}|${calendar.weekly_rest_days.join(',')}|${calendar.holidays
+                    .map((h) => `${h.id}:${h.enabled ? 1 : 0}:${h.name}`)
+                    .join('|')}`}
+                  initial={calendar}
+                  canEdit={isOwner(role)}
+                />
+              ) : null}
             </div>
 
             <div className={s.periodCol}>
