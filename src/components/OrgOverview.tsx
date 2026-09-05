@@ -423,30 +423,11 @@ export async function OrgOverview({
           </section>
 
           {/*
-            🔴 Câu quan trọng nhất của cả bảng này, và là lý do nó tồn tại thay vì
-            hiện một bảng rỗng:
-
-            Nhân sự phải biết rằng công họ **tự chấm hiện vẫn là dữ liệu CÁ NHÂN** —
-            tổ chức KHÔNG thấy nó. Để họ tưởng ngược lại là để họ chấm cả tháng rồi
-            phát hiện chủ không nhận được gì.
+            Từ 31/07 chấm công cấp tổ chức đã mở, nên khối "tổ chức CHƯA thấy công bạn"
+            cũ nói sai. Câu còn cần nói: công trong tổ chức thì Chủ/Quản lý thấy, công
+            ở chế độ Cá nhân thì không — ranh giới đó vẫn đúng và vẫn dễ hiểu nhầm.
           */}
-          {/* O9 phần sau — REQ-2.2: nhánh của NHÂN SỰ (nhánh manages có bản riêng
-              kèm link Trả lương). Trạng thái của CHÍNH họ, không phải tiền ai khác. */}
-          {mySettlement && (
-            <p className={s.myPayroll}>
-              {mySettlement.paid && mySettlement.paid_at
-                ? t('payrollMinePaid', {
-                    date: mySettlement.paid_at.slice(0, 10).split('-').reverse().join('/'),
-                  })
-                : t('payrollMineUnpaid')}
-            </p>
-          )}
-
-          <section className={s.notYet}>
-            <h2>{t('dashboardMemberTimesheetTitle')}</h2>
-            <p className={s.warn}>{t('dashboardMemberNotShared')}</p>
-            <p>{t('dashboardMemberUsePersonal')}</p>
-          </section>
+          <p className={s.visibility}>{t('dashboardMemberVisibility')}</p>
 
           {/*
             🔓 REQ-10 — bản ghi công của CHÍNH nhân sự, thay khối "chưa có" thứ hai.

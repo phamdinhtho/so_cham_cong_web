@@ -47,7 +47,7 @@ interface Shot {
  * ở đây chỉ khai **thứ tự** và **ảnh** — hai thứ không dịch được.
  *
  * 📌 Thứ tự là trình tự THẬT: chưa đặt kỳ lương (bước 2) thì không chốt lương
- * (bước 13) được. Vì vậy số bước có nghĩa, không phải hoa văn.
+ * (bước 14) được. Vì vậy số bước có nghĩa, không phải hoa văn.
  */
 const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web')[]; shots: Shot[] }[] }[] = [
   {
@@ -66,15 +66,23 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
       { n: 3, tags: ['web', 'app'], shots: [{ file: 'web-02-settings', w: 1040, h: 2978, kind: 'wide', tall: true }] },
       {
         n: 4,
+        tags: ['web'],
+        shots: [
+          { file: 'web-11-rate-scheme', w: 1040, h: 1135, kind: 'wide' },
+          { file: 'web-12-calendar', w: 1040, h: 1737, kind: 'wide', tall: true },
+        ],
+      },
+      {
+        n: 5,
         tags: ['app', 'web'],
         shots: [
           { file: 'app-05-allowances', w: 540, h: 1200, kind: 'phone' },
           { file: 'app-06-allowance-add', w: 540, h: 1200, kind: 'phone' },
         ],
       },
-      { n: 5, tags: ['web', 'app'], shots: [{ file: 'web-01-org', w: 1040, h: 699, kind: 'wide' }] },
+      { n: 6, tags: ['web', 'app'], shots: [{ file: 'web-01-org', w: 1040, h: 699, kind: 'wide' }] },
       {
-        n: 6,
+        n: 7,
         tags: ['app', 'web'],
         shots: [
           { file: 'app-08-member-salary', w: 540, h: 1200, kind: 'phone' },
@@ -88,7 +96,7 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
     id: 'hang-ngay',
     steps: [
       {
-        n: 7,
+        n: 8,
         tags: ['app'],
         shots: [
           { file: 'app-12-qr-scan', w: 540, h: 1200, kind: 'phone' },
@@ -96,27 +104,27 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
         ],
       },
       {
-        n: 8,
+        n: 9,
         tags: ['app', 'web'],
         shots: [
           { file: 'app-07-team', w: 540, h: 1200, kind: 'phone' },
           { file: 'web-03-entries', w: 1040, h: 1483, kind: 'wide', tall: true },
         ],
       },
-      { n: 9, tags: ['app', 'web'], shots: [] },
       { n: 10, tags: ['app', 'web'], shots: [] },
+      { n: 11, tags: ['app', 'web'], shots: [] },
     ],
   },
   {
     key: 'Period',
     id: 'cuoi-ky',
     steps: [
-      { n: 11, tags: ['web'], shots: [{ file: 'web-04-overview', w: 1040, h: 699, kind: 'wide' }] },
-      { n: 12, tags: ['web', 'app'], shots: [{ file: 'web-05-reconcile', w: 1040, h: 699, kind: 'wide' }] },
-      { n: 13, tags: ['web'], shots: [] },
-      { n: 14, tags: ['web'], shots: [{ file: 'web-06-payroll', w: 1040, h: 699, kind: 'wide' }] },
+      { n: 12, tags: ['web'], shots: [{ file: 'web-04-overview', w: 1040, h: 699, kind: 'wide' }] },
+      { n: 13, tags: ['web', 'app'], shots: [{ file: 'web-05-reconcile', w: 1040, h: 699, kind: 'wide' }] },
+      { n: 14, tags: ['web'], shots: [] },
+      { n: 15, tags: ['web'], shots: [{ file: 'web-06-payroll', w: 1040, h: 699, kind: 'wide' }] },
       {
-        n: 15,
+        n: 16,
         tags: ['web'],
         shots: [
           { file: 'web-07-timesheet-print', w: 1040, h: 973, kind: 'wide' },
@@ -127,8 +135,8 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
   },
 ]
 
-/** Bước 8 và 10 cố ý không có ghi chú — xem chỗ dùng ở dưới. */
-const NO_NOTE = new Set([8, 10])
+/** Bước 9 và 11 cố ý không có ghi chú — xem chỗ dùng ở dưới. */
+const NO_NOTE = new Set([9, 11])
 
 const WHERE_ROWS = [
   { key: 'R1', app: 'strong', web: 'yes' },
@@ -143,6 +151,7 @@ const WHERE_ROWS = [
   { key: 'R10', app: 'dash', web: 'strongWeb' },
   { key: 'R11', app: 'yes', web: 'strongWeb' },
   { key: 'R12', app: 'dash', web: 'strongWeb' },
+  { key: 'R13', app: 'dash', web: 'onlyWeb' },
 ] as const
 
 export default async function GuidePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -175,7 +184,7 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
       case 'dash':
         return '—'
       default:
-        return g('s5Yes')
+        return g('s6Yes')
     }
   }
 
@@ -243,52 +252,52 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
               </div>
               <p>{g.rich(`s${step.n}Body`, { b })}</p>
 
-              {/* Bảng vai trò chỉ có ở bước 5 — nó là thứ người đọc quay lại tra
+              {/* Bảng vai trò chỉ có ở bước 6 — nó là thứ người đọc quay lại tra
                   nhiều nhất, nên đặt ngay tại bước thêm người thay vì cuối trang. */}
-              {step.n === 5 && (
+              {step.n === 6 && (
                 <>
-                  <h4>{g('s5RolesHeading')}</h4>
+                  <h4>{g('s6RolesHeading')}</h4>
                   <table className={doc.data}>
                     <tbody>
                       <tr>
-                        <th>{g('s5ColRole')}</th>
-                        <th>{g('s5ColEntries')}</th>
-                        <th>{g('s5ColMoney')}</th>
-                        <th>{g('s5ColPeople')}</th>
+                        <th>{g('s6ColRole')}</th>
+                        <th>{g('s6ColEntries')}</th>
+                        <th>{g('s6ColMoney')}</th>
+                        <th>{g('s6ColPeople')}</th>
                       </tr>
                       <tr>
                         <td>
-                          <strong>{g('s5RoleOwner')}</strong>
+                          <strong>{g('s6RoleOwner')}</strong>
                         </td>
-                        <td>{g('s5Yes')}</td>
-                        <td>{g('s5Yes')}</td>
-                        <td>{g('s5Yes')}</td>
+                        <td>{g('s6Yes')}</td>
+                        <td>{g('s6Yes')}</td>
+                        <td>{g('s6Yes')}</td>
                       </tr>
                       <tr>
                         <td>
-                          <strong>{g('s5RoleManager')}</strong>
+                          <strong>{g('s6RoleManager')}</strong>
                         </td>
-                        <td>{g('s5Yes')}</td>
+                        <td>{g('s6Yes')}</td>
                         <td>
-                          <strong>{g('s5No')}</strong>
+                          <strong>{g('s6No')}</strong>
                         </td>
-                        <td>{g('s5Partial')}</td>
+                        <td>{g('s6Partial')}</td>
                       </tr>
                       <tr>
                         <td>
-                          <strong>{g('s5RoleAccountant')}</strong>
+                          <strong>{g('s6RoleAccountant')}</strong>
                         </td>
-                        <td>{g('s5No')}</td>
-                        <td>{g('s5Yes')}</td>
-                        <td>{g('s5No')}</td>
+                        <td>{g('s6No')}</td>
+                        <td>{g('s6Yes')}</td>
+                        <td>{g('s6No')}</td>
                       </tr>
                       <tr>
                         <td>
-                          <strong>{g('s5RoleMember')}</strong>
+                          <strong>{g('s6RoleMember')}</strong>
                         </td>
-                        <td>{g('s5Own')}</td>
-                        <td>{g('s5Own')}</td>
-                        <td>{g('s5No')}</td>
+                        <td>{g('s6Own')}</td>
+                        <td>{g('s6Own')}</td>
+                        <td>{g('s6No')}</td>
                       </tr>
                     </tbody>
                   </table>
