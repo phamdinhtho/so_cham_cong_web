@@ -17,7 +17,7 @@ import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import { deductedDayCount, groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
-import { buildEntryRows, hourlyMemberHours, type OrgEntry } from '@/lib/org-timesheet'
+import { buildEntryRows, hourlyMemberHours, type OrgEntry, memberPremiumHours } from '@/lib/org-timesheet'
 import type { OrgAdvance } from '../reconcile/org-advance-types'
 import { requireSession } from '@/lib/require-session'
 import s from './slip.module.css'
@@ -50,6 +50,7 @@ import {
   resolveUnitRate,
   shiftMonthSpan,
   spanDays,
+  monthlyPremium,
 } from '@/lib/stats'
 
 export async function generateMetadata({
@@ -488,7 +489,15 @@ async function OrgSlipSection({
         deductedDays: deductedDayCount(groupAbsencesByMember(absences), target.id, target),
         standardWorkDays: monthlyBlock.standardWorkDays,
         ...membershipWindow(span.start, span.end, target.joined_at, target.left_at),
-      })
+      }) +
+      // org_time_blocks REQ-9 — phụ trội chỉ ở `by_time`; `ot` khai ở dưới nên đọc thẳng config.
+      (orgOvertimeConfig(membership).rateScheme === 'by_time'
+        ? monthlyPremium({
+            baseSalary: monthlyBlock.baseSalary,
+            standardWorkDays: monthlyBlock.standardWorkDays,
+            premiumHours: memberPremiumHours(entries, target, span),
+          })
+        : 0)
     : 0
 
   let slipAdvances = 0
@@ -532,7 +541,7 @@ async function OrgSlipSection({
   const ot = orgOvertimeConfig(membership)
   const hourlyBlock = (() => {
     if (!isHourly) return undefined
-    const { totalHours: hourlyHours, hoursByDay } = hourlyMemberHours(memberEntries, target, span)
+    const { totalHours: hourlyHours, hoursByDay, weightedByDay } = hourlyMemberHours(memberEntries, target, span)
     let overtimeHours = 0
     for (const dayHours of hoursByDay.values()) {
       overtimeHours += Math.max(0, dayHours - ot.thresholdHours)
@@ -540,10 +549,15 @@ async function OrgSlipSection({
     const income =
       typeof target.hourly_rate === 'number'
         ? hourlyIncome({
-            entries: [...hoursByDay].map(([date, dayHours]) => ({ date, hours: dayHours })),
+            entries: [...hoursByDay].map(([date, dayHours]) => ({
+              date,
+              hours: dayHours,
+              weighted_hours: weightedByDay.get(date),
+            })),
             hourlyRate: target.hourly_rate,
             otThresholdHours: ot.thresholdHours,
             otMultiplier: ot.multiplier,
+            rateScheme: ot.rateScheme,
           })
         : 0
     return {

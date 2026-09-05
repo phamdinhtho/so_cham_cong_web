@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { readRateScheme } from '@/lib/org-rate-scheme'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
@@ -336,6 +337,7 @@ export default async function OrgMemberProfilePage({
         allowances={allowances}
         absences={memberAbsences}
         standardWorkDays={orgStandardWorkDays(membership)}
+        rateScheme={readRateScheme(membership.organization)}
       />
 
       <MemberRecentActivity

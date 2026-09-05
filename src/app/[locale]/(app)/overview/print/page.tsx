@@ -214,14 +214,15 @@ export default async function OrgTimesheetPrintPage({
   >()
   for (const member of members) {
     if (member.salary_model !== 'HOURLY') continue
-    const { totalHours, hoursByDay } = hourlyMemberHours(visibleEntries, member, span)
+    const { totalHours, hoursByDay, weightedByDay } = hourlyMemberHours(visibleEntries, member, span)
     const income =
       showMoney && typeof member.hourly_rate === 'number'
         ? hourlyIncome({
-            entries: [...hoursByDay].map(([date, hours]) => ({ date, hours })),
+            entries: [...hoursByDay].map(([date, hours]) => ({ date, hours, weighted_hours: weightedByDay.get(date) })),
             hourlyRate: member.hourly_rate,
             otThresholdHours: ot.thresholdHours,
             otMultiplier: ot.multiplier,
+            rateScheme: ot.rateScheme,
           })
         : null
     hourlyData.set(member.id, { totalHours, hoursByDay, income })

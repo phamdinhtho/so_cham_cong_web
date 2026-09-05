@@ -173,6 +173,16 @@ export interface Organization {
   ot_multiplier?: number
   /** org_work_calendar REQ-1 — ISO weekday 1..7 (7 = Chủ nhật). Vắng = backend cũ. */
   weekly_rest_days?: number[]
+  /** org_time_blocks REQ-8 — 'flat' | 'by_time'; vắng = backend cũ = flat. 8 hệ số DECIMAL về dạng string. */
+  rate_scheme?: string
+  rate_day_regular?: number | string
+  rate_night_regular?: number | string
+  rate_day_ot?: number | string
+  rate_night_ot?: number | string
+  rate_rest_day?: number | string
+  rate_rest_night?: number | string
+  rate_holiday_day?: number | string
+  rate_holiday_night?: number | string
 
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
@@ -666,9 +676,12 @@ export function isHourlySalary(member: Pick<OrgMember, 'salary_model'>): boolean
 export function orgOvertimeConfig(membership: OrgMembership): {
   thresholdHours: number
   multiplier: number
+  /** org_time_blocks REQ-2 — `by_time` ⇒ tiền đọc `weighted_hours`, không nhân hệ số ở web. */
+  rateScheme: 'flat' | 'by_time'
 } {
   return {
     thresholdHours: membership.organization.ot_threshold_hours ?? 8,
     multiplier: membership.organization.ot_multiplier ?? 1.5,
+    rateScheme: membership.organization.rate_scheme === 'by_time' ? 'by_time' : 'flat',
   }
 }

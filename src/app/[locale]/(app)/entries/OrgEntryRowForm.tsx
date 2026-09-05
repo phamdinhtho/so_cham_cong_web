@@ -1,11 +1,12 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntryStatus } from '@/lib/org-timesheet'
 import { dayKindLabelKey } from '@/lib/org-calendar'
+import { blockSummary, hasBreakdown, type TimeBlockJson } from '@/lib/org-rate-scheme'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { createOrgEntry, deleteOrgEntry, updateOrgEntry } from './org-entry-actions'
 import { OrgReasonPrompt, reasonMissing } from './OrgReasonPrompt'
@@ -54,6 +55,8 @@ export function OrgEntryRowForm({
     status: OrgEntryStatus
     /** org_work_calendar REQ-3 — server đóng dấu; chỉ để hiện nhãn. */
     day_kind?: string
+    /** org_time_blocks — khối giờ server sinh; chỉ để hiện dòng bóc tách (OQ-2: mọi vai). */
+    blocks?: TimeBlockJson[]
     workplace_id?: string | null
     /** O23 — cặp mốc vào–ra (ISO). Bản ghi kiểu tick không có. */
     clock_in?: string | null
@@ -65,6 +68,7 @@ export function OrgEntryRowForm({
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
+  const locale = useLocale()
   // Tên khác `t`/`tErrors` — `check-messages.mjs` dò cặp biến ↔ namespace bằng regex.
   const tWorkplace = useTranslations('orgWorkplace')
   const tClock = useTranslations('orgClock')
@@ -329,6 +333,10 @@ export function OrgEntryRowForm({
       {/* org_work_calendar — nhãn loại ngày (Lễ / Nghỉ tuần); ngày thường không hiện gì. */}
       {dayKindLabelKey(entry?.day_kind) ? (
         <span className={s.statusChip}>{t(dayKindLabelKey(entry?.day_kind)!)}</span>
+      ) : null}
+      {/* org_time_blocks OQ-2 — bóc tách khối cho MỌI vai; `flat` một khối ×1 ⇒ không hiện gì. */}
+      {hasBreakdown(entry?.blocks) ? (
+        <span className={s.blockLine}>{blockSummary(entry!.blocks!, (k) => t(k), locale)}</span>
       ) : null}
       {notice ? (
         <span className={s.statusChip} role="status">

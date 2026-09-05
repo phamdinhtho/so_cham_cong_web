@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import type { AuditAction, AuditLogRow, AuditTargetType } from '@/lib/org-activity'
+import { rateLabelKey } from '@/lib/org-rate-scheme'
 import s from './ActivityLogList.module.css'
 
 /**
@@ -79,6 +80,17 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldHoliday')
     case 'holidays_seeded':
       return t('activityFieldHolidaysSeeded')
+    case 'rate_scheme':
+      return t('activityFieldRateScheme')
+    case 'rate_day_regular':
+    case 'rate_night_regular':
+    case 'rate_day_ot':
+    case 'rate_night_ot':
+    case 'rate_rest_day':
+    case 'rate_rest_night':
+    case 'rate_holiday_day':
+    case 'rate_holiday_night':
+      return t(rateLabelKey(field))
     case 'annual_leave_days':
       return t('activityFieldAnnualLeaveDays')
     // ── O12 / F-070: gán công trình · O9: đánh dấu trả · REQ-8.3: liên kết tải ──

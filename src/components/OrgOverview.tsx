@@ -27,6 +27,7 @@ import { OrgMyEntriesList } from './OrgMyEntriesList'
 import { OrgPeriodLockPanel } from './OrgPeriodLockPanel'
 import { OrgPeriodNav } from './OrgPeriodNav'
 import { OrgTimesheetMatrix } from './OrgTimesheetMatrix'
+import { readRateScheme } from '@/lib/org-rate-scheme'
 import s from './OrgOverview.module.css'
 
 /**
@@ -357,6 +358,7 @@ export async function OrgOverview({
             /* O22 — luật làm-thêm cho cột tiền của nhóm lương giờ. Vắng ⇒ 8 / 1.5. */
             otThresholdHours={organization.ot_threshold_hours}
             otMultiplier={organization.ot_multiplier}
+            rateScheme={readRateScheme(organization)}
           />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>
@@ -467,6 +469,7 @@ export async function OrgOverview({
             selfMember={selfMember}
             otThresholdHours={organization.ot_threshold_hours}
             otMultiplier={organization.ot_multiplier}
+            rateScheme={readRateScheme(organization)}
           />
 
           <nav className={s.actions} aria-label={t('dashboardActions')}>

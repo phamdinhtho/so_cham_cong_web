@@ -30,6 +30,7 @@ import type { OrgWorkType } from './org-catalog'
 import type { OrgWorkplaceRate } from './org-rates'
 import { isWithinSpan, spanDays, workUnitsFor, type DateSpan } from './stats'
 import { strongerDayKind, type DayKind } from './org-calendar'
+import type { TimeBlockJson } from './org-rate-scheme'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Kiểu dữ liệu — khớp response `GET /entries?scope=org`
@@ -83,6 +84,10 @@ export interface OrgEntry {
   workplace_id: string | null
   /** org_work_calendar REQ-3 — dấu loại ngày server đóng lúc ghi; vắng = backend cũ. */
   day_kind?: DayKind
+  /** org_time_blocks — Σ khối × hệ số (DECIMAL về string); null = chưa sinh khối. */
+  weighted_hours?: number | string | null
+  premium_hours?: number | string | null
+  blocks?: TimeBlockJson[]
   /**
    * 🔴 **SỬA 2026-09-04 — F-009.** Bản trước của docblock này ghi *"Không lọc theo
    * field này ở web. Cả `pending` và `rejected` đều được cộng vào tổng"*, với lý do
@@ -363,11 +368,13 @@ export function hourlyMemberHours(
   entries: readonly OrgEntry[],
   member: string | Pick<OrgMember, 'id' | 'joined_at' | 'left_at'>,
   span: DateSpan,
-): { totalHours: number; hoursByDay: Map<string, number> } {
+): { totalHours: number; hoursByDay: Map<string, number>; weightedByDay: Map<string, number> } {
   // Nhận cả `string`: `OrgMyEntriesList` chỉ có id, và backend đã lọc sẵn cho nó.
   const memberId = typeof member === 'string' ? member : member.id
   const window = typeof member === 'string' ? null : member
   const hoursByDay = new Map<string, number>()
+  // org_time_blocks — giờ đã nhân hệ số theo ngày (`by_time`); vắng field ⇒ bằng giờ thô.
+  const weightedByDay = new Map<string, number>()
   let totalHours = 0
   for (const entry of entries) {
     if (entry.member_id !== memberId) continue
@@ -378,9 +385,33 @@ export function hourlyMemberHours(
     // F-065 — giờ ngoài cửa sổ thuộc tổ chức cũng ra thẳng tiền.
     if (window && !withinMembership(entry.date, window)) continue
     hoursByDay.set(entry.date, (hoursByDay.get(entry.date) ?? 0) + entry.hours)
+    weightedByDay.set(entry.date, (weightedByDay.get(entry.date) ?? 0) + Number(entry.weighted_hours ?? entry.hours))
     totalHours += entry.hours
   }
-  return { totalHours, hoursByDay }
+  return { totalHours, hoursByDay, weightedByDay }
+}
+
+/**
+ * org_time_blocks REQ-9 — Σ `premium_hours` của một người trong kỳ (cùng bộ lọc với
+ * `hourlyMemberHours`): phần THÊM của lương tháng khi tổ chức ở `by_time`.
+ */
+export function memberPremiumHours(
+  entries: readonly OrgEntry[],
+  member: string | Pick<OrgMember, 'id' | 'joined_at' | 'left_at'>,
+  span: DateSpan,
+): number {
+  const memberId = typeof member === 'string' ? member : member.id
+  const window = typeof member === 'string' ? null : member
+  let total = 0
+  for (const entry of entries) {
+    if (entry.member_id !== memberId) continue
+    if (!isWithinSpan(entry.date, span)) continue
+    if (entry.is_open) continue
+    if (!countsTowardTotals(entry)) continue
+    if (window && !withinMembership(entry.date, window)) continue
+    total += Number(entry.premium_hours ?? 0)
+  }
+  return total
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -449,3 +449,10 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* org_time_blocks — dòng bóc tách khối giờ (ngày / đêm / làm thêm × hệ số), mờ, dưới dòng giờ. */
+.blockLine {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}

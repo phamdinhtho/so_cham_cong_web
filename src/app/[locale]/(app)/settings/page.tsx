@@ -9,6 +9,7 @@ import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
 import { OrgShiftPolicyForm } from '@/components/OrgShiftPolicyForm'
 import { OrgOvertimeForm } from '@/components/OrgOvertimeForm'
 import { OrgCalendarForm } from '@/components/OrgCalendarForm'
+import { OrgRateSchemeForm } from '@/components/OrgRateSchemeForm'
 import { OrgRateMatrix } from '@/components/OrgRateMatrix'
 import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
@@ -18,6 +19,7 @@ import { resolveAppMode } from '@/lib/mode-server'
 import { canReadOrgAllowances, type OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgCalendar } from '@/lib/org-calendar'
+import { readRateScheme, readRates as readRateTable } from '@/lib/org-rate-scheme'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import { canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
 import { isOwner, type OrgMember, type OrgMembership } from '@/lib/org'
@@ -319,6 +321,16 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
               <OrgOvertimeForm
                 initialThresholdHours={membership.organization.ot_threshold_hours ?? 8}
                 initialMultiplier={membership.organization.ot_multiplier ?? 1.5}
+                canEdit={isOwner(role)}
+              />
+              {/*
+                org_time_blocks REQ-8 — chế độ hệ số + 8 hệ số, ngay dưới Làm thêm giờ: cùng
+                một câu hỏi "giờ này ra bao nhiêu tiền". Vắng field (backend chưa deploy) ⇒
+                flat + mặc định luật, lần Lưu đầu sẽ ghi thật.
+              */}
+              <OrgRateSchemeForm
+                initialScheme={readRateScheme(membership.organization)}
+                initialRates={readRateTable(membership.organization as unknown as Record<string, unknown>)}
                 canEdit={isOwner(role)}
               />
               {/*

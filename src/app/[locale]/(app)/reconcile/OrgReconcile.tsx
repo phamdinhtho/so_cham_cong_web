@@ -10,7 +10,7 @@ import { isPeriodLocked, type PeriodLock } from '@/lib/org-period-lock'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
-import { buildEntryRows, hourlyMemberHours, nonPieceRateMemberIds, type OrgEntry } from '@/lib/org-timesheet'
+import { buildEntryRows, hourlyMemberHours, nonPieceRateMemberIds, type OrgEntry, memberPremiumHours } from '@/lib/org-timesheet'
 import {
   allowanceDailyRate,
   allowancesForMember,
@@ -20,6 +20,7 @@ import {
   netIncomeFrom,
   spanDays,
   type DateSpan,
+  monthlyPremium,
 } from '@/lib/stats'
 import { OrgAdvanceForm } from './OrgAdvanceForm'
 import type { OrgAdvance } from './org-advance-types'
@@ -63,6 +64,7 @@ export async function OrgReconcile({
   periodLock = null,
   otThresholdHours = 8,
   otMultiplier = 1.5,
+  rateScheme = 'flat',
 }: {
   locale: string
   role: OrgRole
@@ -98,6 +100,8 @@ export async function OrgReconcile({
    */
   otThresholdHours?: number
   otMultiplier?: number
+  /** org_time_blocks — `by_time` ⇒ tiền giờ đọc `weighted_hours`, lương tháng cộng phụ trội. */
+  rateScheme?: 'flat' | 'by_time'
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   /* Chuỗi khoá sổ ở namespace riêng — xem `OrgPeriodLockPanel`. */
@@ -165,14 +169,19 @@ export async function OrgReconcile({
   let hourlyIncomeTotal = 0
   for (const member of members) {
     if (member.salary_model !== 'HOURLY') continue
-    const { totalHours: memberHours, hoursByDay } = hourlyMemberHours(entries, member, span)
+    const { totalHours: memberHours, hoursByDay, weightedByDay } = hourlyMemberHours(entries, member, span)
     hourlyHoursTotal += memberHours
     if (withMoney && typeof member.hourly_rate === 'number') {
       hourlyIncomeTotal += hourlyIncome({
-        entries: [...hoursByDay].map(([date, dayHours]) => ({ date, hours: dayHours })),
+        entries: [...hoursByDay].map(([date, dayHours]) => ({
+          date,
+          hours: dayHours,
+          weighted_hours: weightedByDay.get(date),
+        })),
         hourlyRate: member.hourly_rate,
         otThresholdHours,
         otMultiplier,
+        rateScheme,
       })
     }
   }
@@ -199,7 +208,15 @@ export async function OrgReconcile({
               standardWorkDays,
               // F-004 — vào làm / nghỉ việc giữa kỳ thì lương chia theo tỷ lệ.
               ...membershipWindow(span.start, span.end, m.joined_at, m.left_at),
-            }),
+            }) +
+            // org_time_blocks REQ-9 — phụ trội (làm thêm / đêm / lễ) chỉ ở `by_time`.
+            (rateScheme === 'by_time'
+              ? monthlyPremium({
+                  baseSalary: m.base_salary,
+                  standardWorkDays,
+                  premiumHours: memberPremiumHours(entries, m, span),
+                })
+              : 0),
           0,
         )
     : 0

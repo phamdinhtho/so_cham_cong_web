@@ -4,7 +4,7 @@ import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
-import { buildEntryRows, type OrgEntry } from '@/lib/org-timesheet'
+import { buildEntryRows, type OrgEntry, memberPremiumHours } from '@/lib/org-timesheet'
 import {
   allowanceDailyRate,
   allowancesForMember,
@@ -13,6 +13,7 @@ import {
   netIncomeFrom,
   spanDays,
   type DateSpan,
+  monthlyPremium,
 } from '@/lib/stats'
 import type { OrgAdvance } from '../../reconcile/org-advance-types'
 import s from './profile.module.css'
@@ -48,6 +49,7 @@ export async function MemberPeriodMoney({
   allowances,
   absences,
   standardWorkDays,
+  rateScheme = 'flat',
 }: {
   locale: string
   /** Vai của **người đang xem**, không phải của `member`. */
@@ -71,6 +73,8 @@ export async function MemberPeriodMoney({
   absences: OrgAbsence[]
   /** Mẫu số của `lương ngày` — `organizations.standard_work_days`, mặc định 26. */
   standardWorkDays: number
+  /** org_time_blocks — `by_time` ⇒ lương tháng cộng phụ trội từ `premium_hours`. */
+  rateScheme?: 'flat' | 'by_time'
 }) {
   const t = await getTranslations({ locale, namespace: 'orgMemberProfile' })
   const tOrg = await getTranslations({ locale, namespace: 'org' })
@@ -139,7 +143,15 @@ export async function MemberPeriodMoney({
           deductedDays: deductedInWindow,
           standardWorkDays,
           ...window,
-        })
+        }) +
+        // org_time_blocks REQ-9 — phụ trội (làm thêm / đêm / lễ) chỉ ở `by_time`.
+        (rateScheme === 'by_time'
+          ? monthlyPremium({
+              baseSalary: member.base_salary,
+              standardWorkDays,
+              premiumHours: memberPremiumHours(entries, member, span),
+            })
+          : 0)
       : 0
 
   /*

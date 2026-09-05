@@ -1,0 +1,150 @@
+/* org_time_blocks — bảng hệ số của tổ chức. Token từ globals.css, kiểm cả light/dark. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.help {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.schemes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.scheme {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.schemeHint {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.6rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.input {
+  width: 6rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.floor {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.below {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #b3261e;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.actions {
+  margin-top: 0.25rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.submit {
+  padding: 0.45rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.linkish {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--brand);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.linkish:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Cùng khối với OrgPeriodSettingsForm (REQ-6): nói TRƯỚC khi lưu. */
+.warning {
+  margin: 0;
+  font-size: 13px;
+  background: var(--surface-2);
+  border-left: 3px solid #d9a2a6;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text-muted);
+}
+
+:global([data-theme='dark']) .warning {
+  border-left-color: #6b3a3d;
+}

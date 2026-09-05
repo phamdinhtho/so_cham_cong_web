@@ -53,6 +53,7 @@ export async function OrgMyEntriesList({
   selfMember,
   otThresholdHours = 8,
   otMultiplier = 1.5,
+  rateScheme = 'flat',
 }: {
   locale: string
   /** Vai trò của **người đang xem**. Xem khối 🔴 ở trên trước khi thêm điều kiện nào. */
@@ -77,6 +78,8 @@ export async function OrgMyEntriesList({
   /** O22 — luật làm-thêm của tổ chức. Mặc định 8 / 1.5 (default migration). */
   otThresholdHours?: number
   otMultiplier?: number
+  /** org_time_blocks — `by_time` ⇒ tiền giờ đọc `weighted_hours`. */
+  rateScheme?: 'flat' | 'by_time'
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   // O23 — mốc giờ + badge đang-trong-ca. Tên khác `t`: check-messages dò biến ↔ namespace.
@@ -98,21 +101,28 @@ export async function OrgMyEntriesList({
   const viewerHourly = selfMember?.salary_model === 'HOURLY'
   let hourlyTotalHours = 0
   const hourlyHoursByDay = new Map<string, number>()
+  const hourlyWeightedByDay = new Map<string, number>()
   if (viewerHourly) {
     for (const e of entries) {
       if (!isWithinSpan(e.date, span)) continue
       if (e.is_open) continue
       hourlyHoursByDay.set(e.date, (hourlyHoursByDay.get(e.date) ?? 0) + e.hours)
+      hourlyWeightedByDay.set(e.date, (hourlyWeightedByDay.get(e.date) ?? 0) + Number(e.weighted_hours ?? e.hours))
       hourlyTotalHours += e.hours
     }
   }
   const hourlyTotalIncome =
     viewerHourly && withMoney && typeof selfMember?.hourly_rate === 'number'
       ? hourlyIncome({
-          entries: [...hourlyHoursByDay].map(([date, dayHours]) => ({ date, hours: dayHours })),
+          entries: [...hourlyHoursByDay].map(([date, dayHours]) => ({
+            date,
+            hours: dayHours,
+            weighted_hours: hourlyWeightedByDay.get(date),
+          })),
           hourlyRate: selfMember.hourly_rate,
           otThresholdHours,
           otMultiplier,
+          rateScheme,
         })
       : null
 

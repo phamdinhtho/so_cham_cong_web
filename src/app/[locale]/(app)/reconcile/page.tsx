@@ -293,6 +293,7 @@ async function OrgReconcileSection({ locale, rawAnchor }: { locale: string; rawA
       /* O22 — luật làm-thêm cho tiền của nhóm lương giờ. */
       otThresholdHours={orgOvertimeConfig(membership).thresholdHours}
       otMultiplier={orgOvertimeConfig(membership).multiplier}
+      rateScheme={orgOvertimeConfig(membership).rateScheme}
     />
   )
 }

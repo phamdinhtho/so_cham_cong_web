@@ -5,6 +5,7 @@ import { canWriteEntries } from '@/lib/org'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntry } from '@/lib/org-timesheet'
 import { dayKindLabelKey } from '@/lib/org-calendar'
+import { blockSummary, hasBreakdown } from '@/lib/org-rate-scheme'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { isDateLocked, type PeriodLock } from '@/lib/org-period-lock'
 import { OrgEntryHistory } from './OrgEntryHistory'
@@ -369,6 +370,7 @@ export async function OrgDayEntries({
                           work_type_id: entry.work_type_id,
                           hours: entry.hours,
                           day_kind: entry.day_kind,
+                          blocks: entry.blocks,
                           note: entry.note ?? null,
                           status: entry.status,
                           // O23 — thiếu 2 dòng này là cùng lớp lỗi với
@@ -406,6 +408,7 @@ export async function OrgDayEntries({
                         · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
                         {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
                         {dayKindLabelKey(entry.day_kind) ? ` · ${t(dayKindLabelKey(entry.day_kind)!)}` : ''}
+                        {hasBreakdown(entry.blocks) ? ` · ${blockSummary(entry.blocks!, (k) => t(k), locale)}` : ''}
                         {/* org_entry_approval REQ-5 — trạng thái từ chối + lý do. */}
                         {entry.status === 'rejected'
                           ? ` · ${t('attendanceRejected')}${entry.status_reason ? ` — ${entry.status_reason}` : ''}`

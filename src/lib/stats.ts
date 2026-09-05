@@ -682,17 +682,27 @@ export function monthlySalaryIncome(input: {
  * + bảng ca ở cả hai bên trong cùng một lượt**.
  */
 export function hourlyIncome(input: {
-  /** Bản ghi công của MỘT nhân sự trong kỳ — chỉ cần 3 trường này. */
-  entries: { date: string; hours: number; is_open?: boolean }[]
+  /** Bản ghi công của MỘT nhân sự trong kỳ — `weighted_hours` chỉ dùng ở `by_time`. */
+  entries: { date: string; hours: number; is_open?: boolean; weighted_hours?: number | null }[]
   /** Đơn giá 1 giờ. `null`/vắng = không được xem hoặc chưa đặt → trả `0`. */
   hourlyRate: number | null | undefined
-  /** `organizations.ot_threshold_hours` — ngưỡng làm-thêm theo NGÀY. */
+  /** `organizations.ot_threshold_hours` — ngưỡng làm-thêm theo NGÀY (chỉ `flat`). */
   otThresholdHours: number
-  /** `organizations.ot_multiplier` — hệ số phần giờ vượt. */
+  /** `organizations.ot_multiplier` — hệ số phần giờ vượt (chỉ `flat`). */
   otMultiplier: number
+  /** org_time_blocks REQ-2 — `by_time`: ngưỡng/hệ số đã phân bổ LÚC GHI vào khối; ở đây chỉ cộng. */
+  rateScheme?: 'flat' | 'by_time'
 }): number {
   const rate = input.hourlyRate ?? 0
   if (rate <= 0) return 0
+  if (input.rateScheme === 'by_time') {
+    let sum = 0
+    for (const e of input.entries) {
+      if (e.is_open) continue
+      sum += Number(e.weighted_hours ?? e.hours) * rate
+    }
+    return sum
+  }
 
   const hoursByDay = new Map<string, number>()
   for (const e of input.entries) {
@@ -867,4 +877,19 @@ export function computePeriodStats(
       totalDeductions,
     }),
   }
+}
+
+/**
+ * org_time_blocks REQ-9 — phần THÊM của lương tháng ở `by_time`:
+ * `premiumHours × (lương ÷ ngày công chuẩn ÷ 8)`. Lương tháng đã bao phần giờ thường.
+ * Gương của backend `monthly_premium` — sửa một bên phải sửa bên kia (cùng bộ test).
+ */
+export function monthlyPremium(input: {
+  baseSalary: number | null | undefined
+  standardWorkDays: number
+  premiumHours: number
+}): number {
+  const base = input.baseSalary ?? 0
+  if (base <= 0 || input.standardWorkDays <= 0 || input.premiumHours <= 0) return 0
+  return (input.premiumHours * base) / input.standardWorkDays / 8
 }

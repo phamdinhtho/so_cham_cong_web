@@ -71,3 +71,25 @@ export async function updateOvertimeConfig(
     return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
   }
 }
+
+/**
+ * org_time_blocks REQ-8 — chế độ + 8 hệ số của tổ chức (một PATCH, cùng đường với `ot_*`).
+ * Áp cho công chấm từ giờ trở đi (REQ-8.1) nên revalidate cả các trang tính tiền.
+ */
+export async function updateRateScheme(
+  scheme: 'flat' | 'by_time',
+  rates: Record<string, number>,
+): Promise<ActionResult> {
+  try {
+    await apiFetch('/organizations', {
+      method: 'PATCH',
+      body: { rate_scheme: scheme, ...rates },
+    })
+    for (const route of ['settings', 'overview', 'entries', 'reconcile', 'slip']) {
+      revalidatePath(`/[locale]/${route}`, 'page')
+    }
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}

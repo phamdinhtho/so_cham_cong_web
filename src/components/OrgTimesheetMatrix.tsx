@@ -19,6 +19,7 @@ import { snapshotDrift, type PeriodLockSnapshotRow } from '@/lib/org-period-lock
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
 import type { DateSpan } from '@/lib/stats'
 import { dayKindLabelKey } from '@/lib/org-calendar'
+import type { RateScheme } from '@/lib/org-rate-scheme'
 import s from './OrgTimesheetMatrix.module.css'
 
 /**
@@ -72,6 +73,7 @@ export async function OrgTimesheetMatrix({
   lockedSnapshots,
   otThresholdHours,
   otMultiplier,
+  rateScheme,
 }: {
   locale: string
   /** Vai trò của **người đang xem** — chỉ dùng để quyết định có cột tiền hay không. */
@@ -128,6 +130,8 @@ export async function OrgTimesheetMatrix({
    */
   otThresholdHours?: number
   otMultiplier?: number
+  /** org_time_blocks — `by_time` ⇒ tiền giờ đọc `weighted_hours`. */
+  rateScheme?: RateScheme
 }) {
   const t = await getTranslations({ locale, namespace: 'org' })
   /* Chỉ dùng cho nhãn link sang bản in (O14 W7) — chuỗi đó thuộc tài liệu in, nên nó ở
@@ -169,14 +173,15 @@ export async function OrgTimesheetMatrix({
   >()
   for (const member of members) {
     if (!hourlyIds.has(member.id)) continue
-    const { totalHours, hoursByDay } = hourlyMemberHours(entries, member, span)
+    const { totalHours, hoursByDay, weightedByDay } = hourlyMemberHours(entries, member, span)
     const income =
       withMoney && typeof member.hourly_rate === 'number'
         ? hourlyIncome({
-            entries: [...hoursByDay].map(([date, hours]) => ({ date, hours })),
+            entries: [...hoursByDay].map(([date, hours]) => ({ date, hours, weighted_hours: weightedByDay.get(date) })),
             hourlyRate: member.hourly_rate,
             otThresholdHours: otThresholdHours ?? 8,
             otMultiplier: otMultiplier ?? 1.5,
+            rateScheme,
           })
         : null
     hourlyData.set(member.id, { totalHours, hoursByDay, income })
