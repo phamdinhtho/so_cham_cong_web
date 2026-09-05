@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { OrgAbsence } from './org-absences'
-import { deductedDayCount, groupAbsencesByMember } from './org-absences'
+import { deductedDayCount, groupAbsencesByMember, isDeductible } from './org-absences'
 import { monthlySalaryIncome } from './stats'
 
 /**
@@ -105,5 +105,27 @@ describe('nối với monthlySalaryIncome — chứng minh sợi dây chạy đ�
     const absences = [absence({ id: '1', member_id: 'm-2' })]
     expect(incomeFor(absences, 'm-1')).toBe(BASE)
     expect(incomeFor(absences, 'm-2')).toBe(BASE - BASE / STANDARD)
+  })
+})
+
+/*
+ * 0.6 / `org_absence_precedence` REQ-2 — hàng vắng bị bản ghi công thay thế không trừ.
+ * Cùng ba ca với backend `member_income` và app `deductedDaysIn` (BR-5). Web KHÔNG tự
+ * suy luận: nó chỉ đọc `superseded_by_entry_id` do server tính.
+ */
+describe('isDeductible + deductedDayCount — bị thay thế (0.6)', () => {
+  it('có superseded_by_entry_id ⇒ không trừ', () => {
+    expect(isDeductible(absence({ superseded_by_entry_id: 'e-1' }))).toBe(false)
+  })
+  it('null / undefined (backend cũ) ⇒ vẫn trừ', () => {
+    expect(isDeductible(absence({ superseded_by_entry_id: null }))).toBe(true)
+    expect(isDeductible(absence())).toBe(true)
+  })
+  it('deductedDayCount bỏ hàng bị thay thế, giữ hàng còn lại', () => {
+    const byMember = groupAbsencesByMember([
+      absence({ id: 'a-1', date: '2026-07-10', superseded_by_entry_id: 'e-1' }),
+      absence({ id: 'a-2', date: '2026-07-11' }),
+    ])
+    expect(deductedDayCount(byMember, 'm-1')).toBe(1)
   })
 })

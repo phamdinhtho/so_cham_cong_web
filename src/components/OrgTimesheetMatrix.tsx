@@ -12,7 +12,8 @@ import {
   type OrgEntry,
 } from '@/lib/org-timesheet'
 import { hourlyIncome } from '@/lib/stats'
-import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
+import { groupAbsencesByMember, isDeductible, type OrgAbsence } from '@/lib/org-absences'
+import type { MemberDatePair } from '@/lib/org-shifts'
 import { formatShiftMinutes, lateEarlyTotals } from '@/lib/org-shift'
 import { snapshotDrift, type PeriodLockSnapshotRow } from '@/lib/org-period-lock'
 import type { OrgWorkplaceRate } from '@/lib/org-rates'
@@ -64,6 +65,7 @@ export async function OrgTimesheetMatrix({
   members,
   memberRates,
   absences = [],
+  leaveDays = [],
   anchor,
   selectedWorkplace,
   lockedSnapshots,
@@ -88,6 +90,8 @@ export async function OrgTimesheetMatrix({
    * Ngày vắng bị trừ lương của kỳ — O17. Mặc định rỗng để mọi chỗ gọi cũ vẫn chạy.
    */
   absences?: OrgAbsence[]
+  /** 0.6 / REQ-4.3 — ngày nghỉ đã duyệt (đã nở ra từng ngày) để đánh dấu ô. */
+  leaveDays?: MemberDatePair[]
   /**
    * Neo kỳ (`span.start`) — **chỉ** dùng để dựng link xuất CSV.
    *
@@ -140,12 +144,15 @@ export async function OrgTimesheetMatrix({
    */
   const monthlyIds = new Set(members.filter((m) => m.salary_model === 'MONTHLY').map((m) => m.id))
   const hourlyIds = new Set(members.filter((m) => m.salary_model === 'HOURLY').map((m) => m.id))
+  // 0.6 / REQ-2 — hàng vắng bị bản ghi công thay thế không còn là "V".
   const absentDaysByMember = new Map(
     [...groupAbsencesByMember(absences)].map(([id, list]) => [
       id,
-      new Set(list.map((a) => a.date)),
+      new Set(list.filter(isDeductible).map((a) => a.date)),
     ]),
   )
+  // 0.6 / REQ-4.3 — ô vừa có công vừa có đơn nghỉ đã duyệt ⇒ hiện CẢ HAI dấu.
+  const leaveKeys = new Set(leaveDays.map((l) => `${l.memberId}|${l.date}`))
 
   /*
    * O22 — số của nhóm lương GIỜ: giờ theo ngày (ô), tổng giờ (cột công) và tiền
@@ -482,17 +489,28 @@ export async function OrgTimesheetMatrix({
                           <span className={s.monthlyChip}>{t('salaryModelHourly')}</span>
                         ) : null}
                       </th>
-                      {row.cells.map((cell, index) => (
-                        <td key={matrix.days[index]} className={s.cell}>
-                          {monthly
-                            ? absentDays?.has(matrix.days[index])
-                              ? 'V'
-                              : ''
-                            : hourly
-                              ? cellText(hourlyRow?.hoursByDay.get(matrix.days[index]), cell !== null)
-                              : cellText(cell?.workUnits, cell !== null)}
-                        </td>
-                      ))}
+                      {row.cells.map((cell, index) => {
+                        const onLeave = leaveKeys.has(`${row.id}|${matrix.days[index]}`)
+                        const text = monthly
+                          ? absentDays?.has(matrix.days[index])
+                            ? 'V'
+                            : ''
+                          : hourly
+                            ? cellText(hourlyRow?.hoursByDay.get(matrix.days[index]), cell !== null)
+                            : cellText(cell?.workUnits, cell !== null)
+                        // 0.6 / REQ-4.3 — có công TRONG ngày nghỉ đã duyệt: hai dấu, tổng không đổi.
+                        const both = onLeave && cell !== null && cell.entryCount > 0
+                        return (
+                          <td
+                            key={matrix.days[index]}
+                            className={s.cell}
+                            title={both ? t('matrixCellOnLeave') : undefined}
+                          >
+                            {text}
+                            {both ? '*' : ''}
+                          </td>
+                        )
+                      })}
                       {/*
                         O5b REQ-6.2 — kỳ đã chốt ⇒ hai cột tổng đọc từ **ảnh chụp**.
 

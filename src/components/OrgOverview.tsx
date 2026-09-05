@@ -14,7 +14,7 @@ import {
   type OrgRole,
   type Organization,
 } from '@/lib/org'
-import type { ShiftReconcile } from '@/lib/org-shifts'
+import type { MemberDatePair, ShiftReconcile } from '@/lib/org-shifts'
 import { approvalModeLabelKey, effectiveApprovalMode } from '@/lib/org-approval'
 import type { PeriodLock } from '@/lib/org-period-lock'
 import type { OrgWorkType } from '@/lib/org-catalog'
@@ -64,6 +64,7 @@ export async function OrgOverview({
   selectedWorkplace,
   anchorForLinks,
   shiftStats,
+  leaveDays = [],
   emptyDays,
   orgWorkTypes,
   memberRates,
@@ -110,6 +111,8 @@ export async function OrgOverview({
    * (đội chưa dùng tính năng thì 0/0/0/0 là nhiễu).
    */
   shiftStats: ShiftReconcile | null
+  /** 0.6 / REQ-4.3 — ngày nghỉ đã duyệt của kỳ, đã nở ra từng ngày. */
+  leaveDays?: MemberDatePair[]
   /**
    * O25 REQ-3 — ngày làm việc đã qua trong kỳ mà CẢ ĐỘI 0 bản ghi. Tính ở
    * `overview/page.tsx` trên entries CHƯA lọc công trình (`entries` prop ở
@@ -322,6 +325,13 @@ export async function OrgOverview({
                 absent: shiftStats.absent,
                 unplanned: shiftStats.unplanned,
               })}
+              {/* 0.6 / REQ-1 — nhóm thứ 5, chỉ hiện khi có: "vắng" ở trên đã trừ nhóm này. */}
+              {shiftStats.onLeave > 0 ? (
+                <>
+                  {' · '}
+                  {t('reconcileOnLeave', { count: shiftStats.onLeave })}
+                </>
+              ) : null}
               {canWriteEntries(role) && (
                 <>
                   {' · '}
@@ -340,6 +350,7 @@ export async function OrgOverview({
             members={members}
             memberRates={memberRates}
             absences={absences}
+            leaveDays={leaveDays}
             anchor={anchorForLinks}
             selectedWorkplace={selectedWorkplace}
             lockedSnapshots={periodLock?.snapshots}

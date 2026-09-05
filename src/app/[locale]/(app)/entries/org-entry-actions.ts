@@ -31,6 +31,8 @@ const ORG_SCOPE = 'scope=org'
 export interface ActionResult {
   ok: boolean
   errorCode?: string
+  /** 0.6 / REQ-4 — chỉ `createOrgEntry`: ngày có đơn nghỉ đã duyệt. Không phải lỗi. */
+  leaveConflict?: { leave_request_id: string; leave_type: string; start_date: string; end_date: string } | null
 }
 
 export interface CreateOrgEntryInput {
@@ -110,7 +112,9 @@ function revalidateAttendance() {
  */
 export async function createOrgEntry(input: CreateOrgEntryInput): Promise<ActionResult> {
   try {
-    await apiFetch(`/entries?${ORG_SCOPE}`, {
+    const created = await apiFetch<{
+      leave_conflict?: { leave_request_id: string; leave_type: string; start_date: string; end_date: string } | null
+    } | null>(`/entries?${ORG_SCOPE}`, {
       method: 'POST',
       body: {
         member_id: input.member_id,
@@ -126,7 +130,8 @@ export async function createOrgEntry(input: CreateOrgEntryInput): Promise<Action
       },
     })
     revalidateAttendance()
-    return { ok: true }
+    // 0.6 / REQ-4 — ngày có đơn nghỉ đã duyệt: KHÔNG phải lỗi, nhưng phải nói ra.
+    return { ok: true, leaveConflict: created?.leave_conflict ?? null }
   } catch (error) {
     return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
   }

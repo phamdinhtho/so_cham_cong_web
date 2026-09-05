@@ -25,6 +25,17 @@ export interface OrgAbsence {
    * và nó lộ nhiều hơn một ô tick trên bảng chấm công dán tường.
    */
   reason: string
+  /**
+   * 0.6 / `org_absence_precedence` REQ-2.3 — hàng vắng do **đơn nghỉ** sinh ra mà cùng
+   * ngày có bản ghi công **được tính** ⇒ bị **thay thế**: không trừ, giữ làm lịch sử.
+   * Server tính lúc đọc; web **không** tự suy luận lại. `?` vì backend cũ không trả.
+   */
+  superseded_by_entry_id?: string | null
+}
+
+/** Hàng vắng này còn **trừ** không — một chỗ quyết, mọi phép đếm đi qua đây. */
+export function isDeductible(a: Pick<OrgAbsence, 'superseded_by_entry_id'>): boolean {
+  return a.superseded_by_entry_id == null
 }
 
 /**
@@ -72,7 +83,8 @@ export function deductedDayCount(
    */
   bounds?: { joined_at?: string | null; left_at?: string | null },
 ): number {
-  const rows = byMember.get(memberId) ?? []
+  // 0.6 — hàng bị thay thế bởi bản ghi công không trừ (REQ-2).
+  const rows = (byMember.get(memberId) ?? []).filter(isDeductible)
   if (!bounds?.joined_at && !bounds?.left_at) return rows.length
 
   const from = bounds.joined_at?.slice(0, 10)

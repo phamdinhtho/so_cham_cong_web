@@ -31,6 +31,8 @@ export interface LeaveBalance {
   quota: number
   used: number
   remaining: number
+  /** 0.6 / REQ-3.2 — ngày phép đã duyệt nhưng vẫn đi làm, đã trả lại quỹ. `?` vì backend cũ. */
+  returned_days?: number
 }
 
 /** Hàng chờ của quản lý — ngày bắt đầu gần nhất lên trước (sắp đến hạn). */

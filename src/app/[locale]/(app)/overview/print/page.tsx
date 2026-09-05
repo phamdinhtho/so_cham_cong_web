@@ -9,7 +9,7 @@ import {
   type OrgMember,
   type OrgMembership,
 } from '@/lib/org'
-import { groupAbsencesByMember, type OrgAbsence } from '@/lib/org-absences'
+import { groupAbsencesByMember, isDeductible, type OrgAbsence } from '@/lib/org-absences'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import {
@@ -238,10 +238,11 @@ export default async function OrgTimesheetPrintPage({
    * nên một phép tìm tuyến tính trong ô sẽ thành O(n × m). Cùng khuôn `OrgTimesheetMatrix`.
    */
   const monthlyIdSet = new Set(monthlyIds)
+  // 0.6 / REQ-2 — hàng vắng bị bản ghi công thay thế không in "V".
   const absentDaysByMember = new Map(
     [...groupAbsencesByMember(absences)].map(([id, list]) => [
       id,
-      new Set(list.map((a) => a.date)),
+      new Set(list.filter(isDeductible).map((a) => a.date)),
     ]),
   )
 

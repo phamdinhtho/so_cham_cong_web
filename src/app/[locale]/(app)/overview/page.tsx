@@ -8,7 +8,8 @@ import { resolveAppMode } from '@/lib/mode-server'
 import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
 import { isStaleOrgSelection } from '@/lib/org-select'
 import { resolveMemberships, resolveSelectedOrgId } from '@/lib/org-select-server'
-import { shiftReconcile, type ShiftAssignment } from '@/lib/org-shifts'
+import { expandLeaveDays, shiftReconcile, type ShiftAssignment } from '@/lib/org-shifts'
+import type { LeaveRequest } from '@/lib/org-leave'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import {
   filterEntriesByWorkplace,
@@ -463,6 +464,14 @@ async function OrgOverviewSection({
    * `rejected` bị loại — công bị từ chối không phải là có đến làm.
    * `null` khi kỳ không xếp ca nào: đội chưa dùng tính năng thì 0/0/0/0 là nhiễu.
    */
+  // 0.6 / REQ-1 — đơn nghỉ đã duyệt trong kỳ: người đang nghỉ phép hợp lệ không là "vắng".
+  // Chỉ hỏi khi có ca xếp; lỗi ⇒ [] (đối soát vẫn chạy như trước, chỉ thiếu nhóm 5).
+  const approvedLeaves =
+    shiftAssignments.length > 0
+      ? await apiFetch<LeaveRequest[]>(
+          `/leave-requests?scope=org&status=approved&from=${span.start}&to=${span.end}`,
+        ).catch(() => [] as LeaveRequest[])
+      : []
   const shiftStats =
     shiftAssignments.length > 0
       ? shiftReconcile(
@@ -470,6 +479,7 @@ async function OrgOverviewSection({
           entries
             .filter((e) => e.status !== 'rejected' && e.member_id != null)
             .map((e) => ({ memberId: e.member_id as string, date: e.date })),
+          expandLeaveDays(approvedLeaves, span),
         )
       : null
 
@@ -488,6 +498,7 @@ async function OrgOverviewSection({
       selectedWorkplace={selectedWorkplace}
       anchorForLinks={span.start}
       shiftStats={shiftStats}
+      leaveDays={expandLeaveDays(approvedLeaves, span)}
       /* O25 REQ-3 — trên entries ĐẦY ĐỦ (chưa lọc công trình), cùng lý do shiftStats. */
       emptyDays={emptyTeamDays(entries, span, todayLocalIso())}
       orgWorkTypes={orgWorkTypes}

@@ -28,6 +28,8 @@ export interface ActionResult {
    * lương thiếu.
    */
   entriesAfterLeftAt?: number
+  /** 0.6 / REQ-4 — chỉ `createOrgEntry`: ngày có đơn nghỉ đã duyệt. Không phải lỗi. */
+  leaveConflict?: { leave_request_id: string; leave_type: string; start_date: string; end_date: string } | null
 }
 
 /**

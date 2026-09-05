@@ -73,14 +73,12 @@ export interface ShiftOpening {
  * từng-ca sẽ ra họ vừa vắng vừa phát sinh trong cùng một ngày.
  */
 export interface ShiftReconcile {
-  /** Số ngày-người có ít nhất một ca xếp. */
   scheduled: number
-  /** Trong `scheduled`, bao nhiêu ngày-người CÓ bản ghi công. */
   worked: number
-  /** Xếp mà không chấm — `scheduled - worked`. */
   absent: number
-  /** Chấm mà không xếp — nằm NGOÀI `scheduled` hoàn toàn. */
   unplanned: number
+  /** 0.6 / REQ-1 — ngày được xếp ca, có đơn nghỉ đã duyệt, không có công: **không** là vắng. */
+  onLeave: number
 }
 
 export interface MemberDatePair {
@@ -96,13 +94,22 @@ export interface MemberDatePair {
 export function shiftReconcile(
   assignments: readonly MemberDatePair[],
   entries: readonly MemberDatePair[],
+  /**
+   * 0.6 / `org_absence_precedence` REQ-1 — ngày **nghỉ có phép** (đơn đã duyệt, đã nở
+   * ra từng ngày). Ca xếp là kế hoạch: người đang nghỉ phép hợp lệ **không** là "vắng".
+   * Ngày vừa có phép vừa có công ⇒ *đã làm* (thực tế thắng), không phải *nghỉ có phép*.
+   */
+  leaveDays: readonly MemberDatePair[] = [],
 ): ShiftReconcile {
   const scheduledKeys = new Set(assignments.map((a) => `${a.memberId}|${a.date}`))
   const workedKeys = new Set(entries.map((e) => `${e.memberId}|${e.date}`))
+  const leaveKeys = new Set(leaveDays.map((l) => `${l.memberId}|${l.date}`))
 
   let worked = 0
+  let onLeave = 0
   for (const key of scheduledKeys) {
     if (workedKeys.has(key)) worked += 1
+    else if (leaveKeys.has(key)) onLeave += 1
   }
   let unplanned = 0
   for (const key of workedKeys) {
@@ -111,9 +118,29 @@ export function shiftReconcile(
   return {
     scheduled: scheduledKeys.size,
     worked,
-    absent: scheduledKeys.size - worked,
+    absent: scheduledKeys.size - worked - onLeave,
     unplanned,
+    onLeave,
   }
+}
+
+/**
+ * Nở đơn nghỉ **đã duyệt** thành từng ngày (người, ngày) trong `span` — đầu vào cho
+ * `shiftReconcile`. Chỉ đơn `approved`; đơn chờ duyệt chưa phải là nghỉ.
+ */
+export function expandLeaveDays(
+  requests: readonly { status: string; start_date: string; end_date: string; member: { id: string } }[],
+  span: { start: string; end: string },
+): MemberDatePair[] {
+  const out: MemberDatePair[] = []
+  for (const r of requests) {
+    if (r.status !== 'approved') continue
+    const from = r.start_date < span.start ? span.start : r.start_date
+    const to = r.end_date > span.end ? span.end : r.end_date
+    if (from > to) continue
+    for (let d = from; d <= to; d = addDays(d, 1)) out.push({ memberId: r.member.id, date: d })
+  }
+  return out
 }
 
 /** `yyyy-MM-dd` của thứ Hai tuần chứa [iso] — tuần VN bắt đầu thứ Hai. */

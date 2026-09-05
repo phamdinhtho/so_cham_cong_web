@@ -71,7 +71,8 @@ export function OrgAbsenceRow({
     return (
       <div className={s.absenceMarked}>
         <span className={s.absenceLabel}>
-          {t('absenceDeducted')} · {absence.reason}
+          {/* 0.6 / REQ-2.3 — bị bản ghi công thay thế: không trừ, nói ra thay vì ẩn. */}
+          {absence.superseded_by_entry_id ? t('absenceSuperseded') : t('absenceDeducted')} · {absence.reason}
         </span>
         {canWrite ? (
           <button className={s.absenceUndo} type="button" onClick={unmark} disabled={pending}>

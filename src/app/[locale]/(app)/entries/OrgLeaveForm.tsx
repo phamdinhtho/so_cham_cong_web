@@ -69,6 +69,8 @@ export function OrgLeaveForm({
             quota: balance.quota,
             year: balance.year,
           })}
+          {/* 0.6 / REQ-3.2 — nói ra số ngày trả lại vì đã đi làm, không âm thầm cộng. */}
+          {balance.returned_days ? <> · {t('leaveReturnedDays', { n: balance.returned_days })}</> : null}
         </p>
       )}
 

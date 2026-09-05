@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, mondayOf, shiftReconcile, weekDates } from './org-shifts'
+import { addDays, expandLeaveDays, mondayOf, shiftReconcile, weekDates } from './org-shifts'
 
 /**
  * O7 REQ-4 — đối chiếu theo NGÀY-NGƯỜI (REQ-4.1).
@@ -19,6 +19,7 @@ describe('shiftReconcile', () => {
       worked: 0,
       absent: 0,
       unplanned: 0,
+      onLeave: 0,
     })
   })
 
@@ -28,7 +29,7 @@ describe('shiftReconcile', () => {
         [pair('m1', '2026-08-03'), pair('m2', '2026-08-03')],
         [pair('m1', '2026-08-03'), pair('m2', '2026-08-03')],
       ),
-    ).toEqual({ scheduled: 2, worked: 2, absent: 0, unplanned: 0 })
+    ).toEqual({ scheduled: 2, worked: 2, absent: 0, unplanned: 0, onLeave: 0 })
   })
 
   it('xep ma khong cham -> absent', () => {
@@ -37,7 +38,7 @@ describe('shiftReconcile', () => {
         [pair('m1', '2026-08-03'), pair('m1', '2026-08-04')],
         [pair('m1', '2026-08-03')],
       ),
-    ).toEqual({ scheduled: 2, worked: 1, absent: 1, unplanned: 0 })
+    ).toEqual({ scheduled: 2, worked: 1, absent: 1, unplanned: 0, onLeave: 0 })
   })
 
   it('cham ma khong xep -> unplanned', () => {
@@ -46,7 +47,7 @@ describe('shiftReconcile', () => {
         [pair('m1', '2026-08-03')],
         [pair('m1', '2026-08-03'), pair('m2', '2026-08-03')],
       ),
-    ).toEqual({ scheduled: 1, worked: 1, absent: 0, unplanned: 1 })
+    ).toEqual({ scheduled: 1, worked: 1, absent: 0, unplanned: 1, onLeave: 0 })
   })
 
   it('REQ-4.1: xep ca sang nhung cham ca toi van la CO DEN LAM — khong vua vang vua phat sinh', () => {
@@ -57,13 +58,13 @@ describe('shiftReconcile', () => {
         [pair('m1', '2026-08-03'), pair('m1', '2026-08-03')],
         [pair('m1', '2026-08-03')],
       ),
-    ).toEqual({ scheduled: 1, worked: 1, absent: 0, unplanned: 0 })
+    ).toEqual({ scheduled: 1, worked: 1, absent: 0, unplanned: 0, onLeave: 0 })
   })
 
   it('nhieu ban ghi cung ngay cung nguoi -> van mot ngay-nguoi', () => {
     expect(
       shiftReconcile([], [pair('m1', '2026-08-03'), pair('m1', '2026-08-03')]),
-    ).toEqual({ scheduled: 0, worked: 0, absent: 0, unplanned: 1 })
+    ).toEqual({ scheduled: 0, worked: 0, absent: 0, unplanned: 1, onLeave: 0 })
   })
 
   it('cung ngay khac nguoi la hai ngay-nguoi doc lap', () => {
@@ -72,7 +73,7 @@ describe('shiftReconcile', () => {
         [pair('m1', '2026-08-03'), pair('m2', '2026-08-03')],
         [pair('m2', '2026-08-03'), pair('m3', '2026-08-03')],
       ),
-    ).toEqual({ scheduled: 2, worked: 1, absent: 1, unplanned: 1 })
+    ).toEqual({ scheduled: 2, worked: 1, absent: 1, unplanned: 1, onLeave: 0 })
   })
 })
 
@@ -98,6 +99,52 @@ describe('tuan helpers', () => {
       '2026-08-07',
       '2026-08-08',
       '2026-08-09',
+    ])
+  })
+})
+
+/*
+ * 0.6 / `org_absence_precedence` REQ-1 — ca xếp là kế hoạch: người có đơn nghỉ đã duyệt
+ * KHÔNG là "vắng"; ngày vừa có phép vừa có công là "đã làm" (thực tế thắng).
+ */
+describe('shiftReconcile — nghỉ có phép (0.6)', () => {
+  const pair = (memberId: string, date: string) => ({ memberId, date })
+
+  it('xếp + nghỉ đã duyệt, không công ⇒ onLeave, không vắng', () => {
+    expect(
+      shiftReconcile([pair('m1', '2026-08-03'), pair('m1', '2026-08-04')], [], [pair('m1', '2026-08-03')]),
+    ).toEqual({ scheduled: 2, worked: 0, absent: 1, unplanned: 0, onLeave: 1 })
+  })
+
+  it('vừa nghỉ vừa có công ⇒ đã làm, không phải nghỉ có phép', () => {
+    expect(
+      shiftReconcile([pair('m1', '2026-08-03')], [pair('m1', '2026-08-03')], [pair('m1', '2026-08-03')]),
+    ).toEqual({ scheduled: 1, worked: 1, absent: 0, unplanned: 0, onLeave: 0 })
+  })
+
+  it('không truyền leaveDays ⇒ hành vi cũ, onLeave 0', () => {
+    expect(shiftReconcile([pair('m1', '2026-08-03')], [])).toEqual({
+      scheduled: 1,
+      worked: 0,
+      absent: 1,
+      unplanned: 0,
+      onLeave: 0,
+    })
+  })
+})
+
+describe('expandLeaveDays', () => {
+  it('chỉ đơn approved, cắt theo span, nở từng ngày', () => {
+    const days = expandLeaveDays(
+      [
+        { status: 'approved', start_date: '2026-08-30', end_date: '2026-09-02', member: { id: 'm1' } },
+        { status: 'pending', start_date: '2026-09-01', end_date: '2026-09-01', member: { id: 'm2' } },
+      ],
+      { start: '2026-09-01', end: '2026-09-30' },
+    )
+    expect(days).toEqual([
+      { memberId: 'm1', date: '2026-09-01' },
+      { memberId: 'm1', date: '2026-09-02' },
     ])
   })
 })

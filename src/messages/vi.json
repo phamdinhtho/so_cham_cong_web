@@ -1865,6 +1865,11 @@
     "payrollLink": "Trả lương",
     "resignedGroup": "Đã nghỉ",
     "resignEntriesAfterNotice": "Đã cho nghỉ. Còn {count} ngày công ghi sau mốc nghỉ việc — chúng không được tính nữa. Nếu mốc sai, sửa lại ở ô ngày.",
+    "reconcileOnLeave": "Nghỉ có phép {count}",
+    "absenceSuperseded": "Đã thay bằng công ngày này — không trừ",
+    "entryLeaveConflictNotice": "Ngày này có đơn nghỉ đã duyệt ({from} → {to}). Công vẫn được ghi và tính; ngày nghỉ không bị trừ.",
+    "leaveReturnedDays": "Trả lại {n} ngày vì đã đi làm",
+    "matrixCellOnLeave": "Có đơn nghỉ đã duyệt",
     "resignDatePrompt": "Ngày nghỉ việc (yyyy-MM-dd). Từ mốc này họ không chấm công hay xếp ca được nữa."
   },
   "orgCatalog": {

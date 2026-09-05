@@ -67,6 +67,8 @@ export function OrgEntryRowForm({
   const tClock = useTranslations('orgClock')
   const [pending, startTransition] = useTransition()
   const [errorCode, setErrorCode] = useState<string | null>(null)
+  // 0.6 / REQ-4 — ghi chú (không phải lỗi) khi công vừa tạo trùng ngày nghỉ đã duyệt.
+  const [notice, setNotice] = useState<string | null>(null)
 
   const editing = entry !== undefined
 
@@ -178,10 +180,25 @@ export function OrgEntryRowForm({
         }
       : {}
 
-  function run(action: () => Promise<{ ok: boolean; errorCode?: string }>) {
+  function run(
+    action: () => Promise<{
+      ok: boolean
+      errorCode?: string
+      leaveConflict?: { start_date: string; end_date: string } | null
+    }>,
+  ) {
     setErrorCode(null)
+    setNotice(null)
     startTransition(async () => {
       const result = await action()
+      if (result.ok && result.leaveConflict) {
+        setNotice(
+          t('entryLeaveConflictNotice', {
+            from: result.leaveConflict.start_date,
+            to: result.leaveConflict.end_date,
+          }),
+        )
+      }
       // Lỗi hiện **tại hàng này**, không phải một thông báo chung: khi chấm cho 10
       // người mà 1 người lỗi, "có lỗi" là vô dụng (REQ — UI States).
       if (!result.ok) setErrorCode(result.errorCode ?? 'UNKNOWN')
@@ -305,6 +322,11 @@ export function OrgEntryRowForm({
       */}
       {entry?.status === 'pending' ? (
         <span className={s.statusChip}>{t('attendancePending')}</span>
+      ) : null}
+      {notice ? (
+        <span className={s.statusChip} role="status">
+          {notice}
+        </span>
       ) : null}
 
       <div className={s.rowActions}>

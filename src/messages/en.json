@@ -1865,6 +1865,11 @@
     "payrollLink": "Payroll",
     "resignedGroup": "Former members",
     "resignEntriesAfterNotice": "Marked as left. {count} work entries are dated after the leaving date — they no longer count. If the date is wrong, fix it in the date field.",
+    "reconcileOnLeave": "On approved leave {count}",
+    "absenceSuperseded": "Replaced by a work entry — not deducted",
+    "entryLeaveConflictNotice": "This day has an approved leave ({from} → {to}). The entry is recorded and counted; the leave day is not deducted.",
+    "leaveReturnedDays": "{n} day(s) returned — worked on leave",
+    "matrixCellOnLeave": "Approved leave on this day",
     "resignDatePrompt": "Leaving date (yyyy-MM-dd). From then on they cannot be clocked in or scheduled."
   },
   "orgCatalog": {
