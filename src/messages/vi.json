@@ -1864,6 +1864,7 @@
     "payrollMineUnpaid": "Kỳ này: chưa trả lương",
     "payrollLink": "Trả lương",
     "resignedGroup": "Đã nghỉ",
+    "resignEntriesAfterNotice": "Đã cho nghỉ. Còn {count} ngày công ghi sau mốc nghỉ việc — chúng không được tính nữa. Nếu mốc sai, sửa lại ở ô ngày.",
     "resignDatePrompt": "Ngày nghỉ việc (yyyy-MM-dd). Từ mốc này họ không chấm công hay xếp ca được nữa."
   },
   "orgCatalog": {

@@ -59,6 +59,7 @@ export function MemberActionControls({
   const tErrors = useTranslations('errors')
 
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   /*
@@ -82,11 +83,13 @@ export function MemberActionControls({
   const canManage = canManageMembers(role)
   const isOwnerRow = member.role === 'OWNER'
 
-  function run(action: () => Promise<ActionResult>) {
+  function run(action: () => Promise<ActionResult>, onDone?: (result: ActionResult) => void) {
     setError(null)
+    setNotice(null)
     startTransition(async () => {
       const result = await action()
       if (!result.ok) setError(errorMessageKeyForCode(result.errorCode))
+      else onDone?.(result)
     })
   }
 
@@ -170,7 +173,16 @@ export function MemberActionControls({
               if (next === 'RESIGNED') {
                 const answer = window.prompt(t('resignDatePrompt'), todayLocalIso())
                 if (!answer || !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return
-                run(() => updateMemberStatus(member.id, next, answer))
+                // F-065 residual — mốc lùi quá khứ đè lên công đã có thì nói ra.
+                run(
+                  () => updateMemberStatus(member.id, next, answer),
+                  (r) =>
+                    setNotice(
+                      r.entriesAfterLeftAt
+                        ? t('resignEntriesAfterNotice', { count: r.entriesAfterLeftAt })
+                        : null,
+                    ),
+                )
                 return
               }
               run(() => updateMemberStatus(member.id, next))
@@ -296,6 +308,7 @@ export function MemberActionControls({
         </button>
       ) : null}
 
+      {notice ? <p className={s.note}>{notice}</p> : null}
       {error ? <p className={s.error}>{tErrors(error)}</p> : null}
     </div>
   )

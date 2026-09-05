@@ -21,6 +21,13 @@ import type { ApprovalMode, BusinessType, MemberStatus, OrgRole, OrgSize } from 
 export interface ActionResult {
   ok: boolean
   errorCode?: string
+  /**
+   * F-065 residual (2026-09-05) — chỉ `updateMemberStatus` với `RESIGNED`: số ngày
+   * công ghi **sau** mốc nghỉ việc. Chúng rời khỏi tiền theo cửa sổ thuộc tổ chức,
+   * nên UI phải nói ra ngay sau khi lưu — im lặng là cách một mốc gõ nhầm trở thành
+   * lương thiếu.
+   */
+  entriesAfterLeftAt?: number
 }
 
 /**
@@ -230,12 +237,15 @@ export async function updateMemberStatus(
   leftAt?: string,
 ): Promise<ActionResult> {
   try {
-    await apiFetch(`/organizations/members/${memberId}/status`, {
-      method: 'PATCH',
-      body: leftAt ? { status, left_at: leftAt } : { status },
-    })
+    const data = await apiFetch<{ entries_after_left_at?: number } | null>(
+      `/organizations/members/${memberId}/status`,
+      {
+        method: 'PATCH',
+        body: leftAt ? { status, left_at: leftAt } : { status },
+      },
+    )
     revalidateOrg()
-    return { ok: true }
+    return { ok: true, entriesAfterLeftAt: data?.entries_after_left_at }
   } catch (err) {
     return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
   }

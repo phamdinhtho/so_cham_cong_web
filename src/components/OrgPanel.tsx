@@ -107,6 +107,8 @@ export function OrgPanel({
   const uid = useId()
 
   const [error, setError] = useState<string | null>(null)
+
+  const [notice, setNotice] = useState<string | null>(null)
   /** `id` của dòng/khối đang chờ server — để chỉ khoá đúng nó, không khoá cả bảng. */
   const [busy, setBusy] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -178,13 +180,18 @@ export function OrgPanel({
   const counts = computeHeadcount(members, todayIso)
   const num = new Intl.NumberFormat(locale)
 
-  function run(key: string, action: () => Promise<ActionResult>, onDone?: () => void) {
+  function run(
+    key: string,
+    action: () => Promise<ActionResult>,
+    onDone?: (result: ActionResult) => void,
+  ) {
     setError(null)
+    setNotice(null)
     setBusy(key)
     startTransition(async () => {
       const result = await action()
       setBusy(null)
-      if (result.ok) onDone?.()
+      if (result.ok) onDone?.(result)
       else setError(errorMessageKeyForCode(result.errorCode))
     })
   }
@@ -235,6 +242,11 @@ export function OrgPanel({
         )}
       </header>
 
+      {notice && (
+        <p className={s.hint} role="status">
+          {notice}
+        </p>
+      )}
       {error && (
         <p className={s.error} role="alert">
           {tErrors(error)}
@@ -610,7 +622,17 @@ export function OrgPanel({
                                 todayLocalIso(),
                               )
                               if (!answer || !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return
-                              run(m.id, () => updateMemberStatus(m.id, next, answer))
+                              // F-065 residual — mốc lùi quá khứ đè lên công đã có thì nói ra.
+                              run(
+                                m.id,
+                                () => updateMemberStatus(m.id, next, answer),
+                                (r) =>
+                                  setNotice(
+                                    r.entriesAfterLeftAt
+                                      ? t('resignEntriesAfterNotice', { count: r.entriesAfterLeftAt })
+                                      : null,
+                                  ),
+                              )
                               return
                             }
                             run(m.id, () => updateMemberStatus(m.id, next))

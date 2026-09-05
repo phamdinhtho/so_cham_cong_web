@@ -1864,6 +1864,7 @@
     "payrollMineUnpaid": "This period: not paid yet",
     "payrollLink": "Payroll",
     "resignedGroup": "Former members",
+    "resignEntriesAfterNotice": "Marked as left. {count} work entries are dated after the leaving date — they no longer count. If the date is wrong, fix it in the date field.",
     "resignDatePrompt": "Leaving date (yyyy-MM-dd). From then on they cannot be clocked in or scheduled."
   },
   "orgCatalog": {
