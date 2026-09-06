@@ -1724,6 +1724,7 @@
     "approvalSourceSuspectDevice": "Thiết bị chưa đăng ký",
     "approvalSourceSuspectLocation": "Vị trí đáng ngờ",
     "approvalSourceMissingClockOut": "Thiếu giờ tan ca",
+    "approvalSourceUnverifiedOut": "Tan ca chưa xác minh",
     "approvalApprove": "Duyệt",
     "approvalReject": "Từ chối",
     "approvalRejectConfirm": "Xác nhận từ chối",

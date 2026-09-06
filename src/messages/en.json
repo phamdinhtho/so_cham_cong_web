@@ -1724,6 +1724,7 @@
     "approvalSourceSuspectDevice": "Unregistered device",
     "approvalSourceSuspectLocation": "Suspicious location",
     "approvalSourceMissingClockOut": "Missing clock-out",
+    "approvalSourceUnverifiedOut": "Clock-out not verified",
     "approvalApprove": "Approve",
     "approvalReject": "Reject",
     "approvalRejectConfirm": "Confirm reject",

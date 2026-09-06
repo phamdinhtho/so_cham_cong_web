@@ -33,7 +33,7 @@ export interface ApprovalQueueItem {
    * Ba nhãn sau thêm 06/09: trước đó `suspect_device` (chấm từ máy chưa đăng ký) chỉ
    * hiện "Chờ duyệt" chung, Chủ không biết vì sao — mà đó là lúc cần biết nhất.
    */
-  pendingSource: 'self' | 'out_of_window' | 'suspect_device' | 'suspect_location' | 'missing_clock_out' | null
+  pendingSource: 'self' | 'out_of_window' | 'suspect_device' | 'suspect_location' | 'missing_clock_out' | 'unverified_out' | null
   /** Câu server giải thích (vd. "Chấm từ thiết bị chưa đăng ký — …"), hiện dưới nhãn. */
   statusReason: string | null
 }
@@ -57,6 +57,7 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
     suspect_device: 'approvalSourceSuspectDevice',
     suspect_location: 'approvalSourceSuspectLocation',
     missing_clock_out: 'approvalSourceMissingClockOut',
+    unverified_out: 'approvalSourceUnverifiedOut',
   } as const
   const sourceLabel = (source: ApprovalQueueItem['pendingSource']) =>
     source && source in SOURCE_KEY
