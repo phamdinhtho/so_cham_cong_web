@@ -193,6 +193,7 @@
   },
   "common": {
     "brand": "Sổ Chấm Công",
+    "loading": "Loading…",
     "nav": {
       "home": "Home",
       "privacy": "Privacy",
@@ -1948,7 +1949,10 @@
     "blockHoliday": "holiday",
     "blockHolidayNight": "holiday night",
     "activityFieldRateScheme": "Hour weighting scheme",
-    "resignDatePrompt": "Leaving date. From then on they cannot be clocked in or scheduled."
+    "resignDatePrompt": "Leaving date. From then on they cannot be clocked in or scheduled.",
+    "starterPresetToggle": "Create sample data",
+    "starterPresetToggleHint": "Work types and shifts that suit {businessType}. Edit or delete them any time.",
+    "starterPresetCreated": "Created {workTypes} work types and {workplaces} workplaces."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -2030,7 +2034,13 @@
       "day": "Per day",
       "week": "Per week",
       "month": "Per month"
-    }
+    },
+    "starterPresetTitle": "Sample data for your trade",
+    "starterPresetLead": "These items will be added to your organization. Existing ones are skipped.",
+    "starterPresetNothing": "Your organization already has the full sample set for this trade.",
+    "starterPresetWillAdd": "Will be added",
+    "starterPresetSkipped": "Skipped, already there",
+    "starterPresetApply": "Add to organization"
   },
   "csvActivity": {
     "colStamp": "Timestamp",

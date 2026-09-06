@@ -7,6 +7,7 @@ import { WorkplaceManager } from '@/components/WorkplaceManager'
 import { OrgAllowanceManager } from '@/components/OrgAllowanceManager'
 import { OrgPeriodSettingsForm } from '@/components/OrgPeriodSettingsForm'
 import { OrgShiftPolicyForm } from '@/components/OrgShiftPolicyForm'
+import { OrgStarterPresetSection } from '@/components/OrgStarterPresetSection'
 import { OrgOvertimeForm } from '@/components/OrgOvertimeForm'
 import { OrgCalendarForm } from '@/components/OrgCalendarForm'
 import { OrgRateSchemeForm } from '@/components/OrgRateSchemeForm'
@@ -32,6 +33,12 @@ import {
   readPayPeriodEndDay,
 } from '@/lib/stats'
 import s from './settings.module.css'
+
+/** org_starter_preset REQ-8.2 — payload xem truoc. Chi TEN, chua co id. */
+interface OrgStarterPreset {
+  will_add: { work_types: string[]; workplaces: string[] }
+  skipped: { work_types: string[]; workplaces: string[] }
+}
 
 export async function generateMetadata({
   params,
@@ -225,7 +232,16 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
    * ✅ **Không** cần gác theo vai — `GET /workplaces?scope=org` cho **mọi vai** đọc
    * (REQ-1.2), khác hai lời gọi tiền ở trên. Tên công trình không phải trường tiền.
    */
-  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces, periodLocks, calendar] =
+  /*
+   * org_starter_preset REQ-8.2/8.4 — xem truoc bo mau con thieu.
+   *
+   * ⚠️ Goi CHI khi la Chu. Goi roi bat 403 la moi lan Ke toan/Quan ly mo Cai dat lai
+   * co mot request chac chan hong trong log — nhieu va vo ich.
+   *
+   * `.catch(() => null)` — backend chua deploy route nay (404) va "khong co gi de
+   * them" cho cung mot ket qua o UI: an muc. De 404 noi len la vo ca trang Thiet lap.
+   */
+  const [orgWorkTypes, members, rates, allowances, userSettings, workplaces, periodLocks, calendar, starterPreset] =
     await requireSession(locale, () =>
       Promise.all([
         apiFetch<OrgWorkType[]>('/work-types?scope=org'),
@@ -254,6 +270,14 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
         apiFetch<OrgCalendar>(
           `/organizations/calendar${calendarYear ? `?year=${calendarYear}` : ''}`,
         ).catch(() => null),
+        isOwner(role)
+          ? apiFetch<OrgStarterPreset>(
+              // 🔴 PHAI truyen locale, va phai la CUNG locale ma nut ap gui di. Thieu no
+              // thi may chu mac dinh `vi`: xem truoc so khop ten tieng Viet trong khi ap
+              // lai ghi ten tieng Anh — nguoi dung thay mot dang, nhan mot dang khac.
+              `/organizations/starter-preset?locale=${locale}`,
+            ).catch(() => null)
+          : Promise.resolve(null),
       ]),
     )
 
@@ -309,6 +333,36 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
                 Vắng field (backend chưa deploy O23) ⇒ 'pending' — đúng mặc
                 định của migration, form vẫn hiện và lần Lưu đầu sẽ ghi thật.
               */}
+              {/*
+                org_starter_preset REQ-8.1 — CHI Chu (`starterPreset` chi khac null khi
+                `isOwner`). An voi vai khac la an cho do vo duyen; may chu van chot bang
+                `assert_owner`.
+
+                Chuoi resolve o day roi truyen xuong prop — doc namespace trong Client
+                Component se nhoi payload vao MOI trang, xem `OrgPeriodSettingsForm`.
+              */}
+              {starterPreset && (
+                <div>
+                  <h3 className={s.periodColTitle}>{tOrg('starterPresetTitle')}</h3>
+                  <OrgStarterPresetSection
+                    willAdd={[
+                      ...starterPreset.will_add.work_types,
+                      ...starterPreset.will_add.workplaces,
+                    ]}
+                    skipped={[
+                      ...starterPreset.skipped.work_types,
+                      ...starterPreset.skipped.workplaces,
+                    ]}
+                    labels={{
+                      lead: tOrg('starterPresetLead'),
+                      nothing: tOrg('starterPresetNothing'),
+                      willAdd: tOrg('starterPresetWillAdd'),
+                      skipped: tOrg('starterPresetSkipped'),
+                      apply: tOrg('starterPresetApply'),
+                    }}
+                  />
+                </div>
+              )}
               <OrgShiftPolicyForm
                 initialPolicy={membership.organization.out_of_window_policy ?? 'pending'}
                 canEdit={isOwner(role)}

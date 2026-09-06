@@ -28,6 +28,12 @@ export interface ActionResult {
    * lương thiếu.
    */
   entriesAfterLeftAt?: number
+  /**
+   * `org_starter_preset` REQ-6 — chỉ `createOrganization`: bộ dữ liệu mẫu vừa dựng.
+   * `null`/vắng = đã tắt công tắc, hoặc preset thất bại âm thầm (REQ-7 — tổ chức
+   * vẫn được tạo). Cả hai trường hợp UI **không** hiện lỗi.
+   */
+  starterPreset?: { work_types: number; workplaces: number; weekly_rest_days_set: boolean } | null
   /** 0.6 / REQ-4 — chỉ `createOrgEntry`: ngày có đơn nghỉ đã duyệt. Không phải lỗi. */
   leaveConflict?: { leave_request_id: string; leave_type: string; start_date: string; end_date: string } | null
 }
@@ -62,16 +68,31 @@ export async function createOrganization(
   // `org_business_type` REQ-3 — bắt buộc bên backend (400 nếu thiếu). Không cho
   // `undefined` ở đây để TypeScript bắt chỗ gọi thiếu, thay vì phát hiện lúc chạy.
   businessType: BusinessType,
+  // `org_starter_preset` REQ-5 — gửi TƯỜNG MINH. Backend mặc định bật khi thiếu
+  // trường (để app cũ vẫn được hưởng preset), nên client mới phải nói rõ ý người dùng:
+  // quên gửi thì cái tắt của họ không có tác dụng và không có gì kêu lên.
+  applyStarterPreset: boolean,
+  // REQ-1.2 — ngôn ngữ tên loại công được tạo, lấy từ locale của route.
+  locale: string,
 ): Promise<ActionResult> {
   const trimmed = name.trim()
   if (!trimmed) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED }
   try {
-    await apiFetch('/organizations', {
-      method: 'POST',
-      body: { name: trimmed, size, business_type: businessType },
-    })
+    const created = await apiFetch<{ starter_preset?: ActionResult['starterPreset'] }>(
+      '/organizations',
+      {
+        method: 'POST',
+        body: {
+          name: trimmed,
+          size,
+          business_type: businessType,
+          apply_starter_preset: applyStarterPreset,
+          locale: locale === 'en' ? 'en' : 'vi',
+        },
+      },
+    )
     revalidateOrg()
-    return { ok: true }
+    return { ok: true, starterPreset: created?.starter_preset ?? null }
   } catch (err) {
     return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
   }

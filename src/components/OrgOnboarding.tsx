@@ -2,11 +2,13 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
+import { useLocale } from 'next-intl'
 import {
   createOrganization,
   joinOrganization,
   type ActionResult,
 } from '@/app/[locale]/(app)/org/actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { BUSINESS_TYPES, type BusinessType, type OrgSize } from '@/lib/org'
 import s from './OrgOnboarding.module.css'
@@ -38,12 +40,24 @@ export function OrgOnboarding() {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const locale = useLocale()
 
-  function run(action: () => Promise<ActionResult>) {
+  // `org_starter_preset` REQ-5 — mặc định BẬT. Tạo tổ chức xong mà sổ trắng thì chủ
+  // phải tự nghĩ ra "loại công" là gì, khái niệm của phần mềm chứ không phải của nghề.
+  const [applyPreset, setApplyPreset] = useState(true)
+  // REQ-6 — số lượng vừa tạo, để nói ra ngay. `null` = tắt công tắc, hoặc preset thất
+  // bại âm thầm; cả hai đều KHÔNG hiện lỗi (REQ-7).
+  const [preset, setPreset] = useState<ActionResult['starterPreset']>(null)
+  /** Đường đi nào đang chờ server — hai nút dùng chung `pending`. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
+
+  function run(key: string, action: () => Promise<ActionResult>) {
     setError(null)
+    setBusyKey(key)
     startTransition(async () => {
       const result = await action()
       if (!result.ok) setError(errorMessageKeyForCode(result.errorCode))
+      else if (result.starterPreset) setPreset(result.starterPreset)
     })
   }
 
@@ -128,6 +142,36 @@ export function OrgOnboarding() {
             ))}
           </fieldset>
 
+          {/*
+            `org_starter_preset` REQ-5 — ẩn hẳn khi chưa chọn loại hình: chưa biết sẽ
+            tạo gì thì một công tắc không nói được điều gì.
+          */}
+          {businessType !== null && (
+            <label className={s.radio}>
+              <input
+                type="checkbox"
+                checked={applyPreset}
+                onChange={(e) => setApplyPreset(e.target.checked)}
+              />
+              <span>
+                <strong>{t('starterPresetToggle')}</strong>
+                <br />
+                {t('starterPresetToggleHint', {
+                  businessType: t(`businessType.${businessType}`),
+                })}
+              </span>
+            </label>
+          )}
+
+          {preset && (
+            <p className={s.hint}>
+              {t('starterPresetCreated', {
+                workTypes: preset.work_types,
+                workplaces: preset.workplaces,
+              })}
+            </p>
+          )}
+
           <button
             type="button"
             className={s.primary}
@@ -135,11 +179,15 @@ export function OrgOnboarding() {
             // để server trả 400: người dùng thấy ngay nút chưa bấm được, không
             // phải bấm rồi đọc thông báo lỗi.
             disabled={pending || !name.trim() || businessType === null}
+            aria-busy={pending && busyKey === 'create'}
             onClick={() =>
               businessType &&
-              run(() => createOrganization(name, size, businessType))
+              run('create', () =>
+                createOrganization(name, size, businessType, applyPreset, locale),
+              )
             }
           >
+            {pending && busyKey === 'create' ? <ButtonSpinner /> : null}
             {t('createSubmit')}
           </button>
         </section>
@@ -170,8 +218,10 @@ export function OrgOnboarding() {
             type="button"
             className={s.primary}
             disabled={pending || code.trim().length < 6}
-            onClick={() => run(() => joinOrganization(code))}
+            aria-busy={pending && busyKey === 'join'}
+            onClick={() => run('join', () => joinOrganization(code))}
           >
+            {pending && busyKey === 'join' ? <ButtonSpinner /> : null}
             {t('joinSubmit')}
           </button>
         </section>
