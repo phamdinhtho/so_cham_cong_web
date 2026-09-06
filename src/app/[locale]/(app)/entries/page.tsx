@@ -368,6 +368,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
       workTypeName: workTypeNameById.get(entry.work_type_id) ?? tOrg('attendanceUnknownWorkType'),
       hours: entry.hours,
       pendingSource: entry.pending_source ?? null,
+      statusReason: entry.status_reason ?? null,
     }))
 
   // O23 — ca đang mở của chính người xem (nếu có), cho thẻ Vào/Tan ca.

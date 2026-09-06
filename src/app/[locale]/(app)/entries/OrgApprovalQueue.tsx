@@ -28,8 +28,14 @@ export interface ApprovalQueueItem {
   memberName: string
   workTypeName: string
   hours: number
-  /** `'self'` · `'out_of_window'` · `null` (pending cũ trước migration). */
-  pendingSource: 'self' | 'out_of_window' | null
+  /**
+   * Vì sao chờ duyệt — server đặt lúc ghi. `null` = pending cũ trước migration.
+   * Ba nhãn sau thêm 06/09: trước đó `suspect_device` (chấm từ máy chưa đăng ký) chỉ
+   * hiện "Chờ duyệt" chung, Chủ không biết vì sao — mà đó là lúc cần biết nhất.
+   */
+  pendingSource: 'self' | 'out_of_window' | 'suspect_device' | 'suspect_location' | 'missing_clock_out' | null
+  /** Câu server giải thích (vd. "Chấm từ thiết bị chưa đăng ký — …"), hiện dưới nhãn. */
+  statusReason: string | null
 }
 
 export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
@@ -45,12 +51,17 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
 
   if (items.length === 0) return null
 
+  const SOURCE_KEY = {
+    self: 'approvalSourceSelf',
+    out_of_window: 'approvalSourceOutOfWindow',
+    suspect_device: 'approvalSourceSuspectDevice',
+    suspect_location: 'approvalSourceSuspectLocation',
+    missing_clock_out: 'approvalSourceMissingClockOut',
+  } as const
   const sourceLabel = (source: ApprovalQueueItem['pendingSource']) =>
-    source === 'self'
-      ? t('approvalSourceSelf')
-      : source === 'out_of_window'
-        ? t('approvalSourceOutOfWindow')
-        : t('approvalSourceUnknown')
+    source && source in SOURCE_KEY
+      ? t(SOURCE_KEY[source as keyof typeof SOURCE_KEY])
+      : t('approvalSourceUnknown')
 
   const handleResult = (res: { ok: boolean; errorCode?: string }) => {
     if (res.ok) {
@@ -92,6 +103,7 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
                 {item.date} · {item.workTypeName} · {item.hours}h
               </span>
               <span className={s.source}>{sourceLabel(item.pendingSource)}</span>
+              {item.statusReason && <span className={s.detail}>{item.statusReason}</span>}
             </div>
             <div className={s.actions}>
               <button

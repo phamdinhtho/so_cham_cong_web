@@ -118,7 +118,7 @@ export interface OrgEntry {
    * `'out_of_window'` = vào/ra ngoài khung giờ ca · `null`/vắng = pending cũ
    * trước migration — hiện nhãn "chờ duyệt" chung, không đoán.
    */
-  pending_source?: 'self' | 'out_of_window' | null
+  pending_source?: 'self' | 'out_of_window' | 'suspect_device' | 'suspect_location' | 'missing_clock_out' | null
   /**
    * Ghi chú của bản ghi.
    *
