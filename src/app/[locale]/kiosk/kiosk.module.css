@@ -149,6 +149,12 @@
   letter-spacing: 0.6rem;
 }
 
+/* Vòng quay thay chỗ 4 dấu PIN trong lúc gọi server. `letter-spacing` của hàng
+   dấu sẽ cộng một khoảng vào SAU phần tử này và đẩy nó lệch tâm, nên đặt lại. */
+.pinBusy {
+  letter-spacing: normal;
+}
+
 .numpad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

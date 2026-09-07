@@ -14,7 +14,7 @@ import {
   type KioskMember,
 } from '@/lib/kiosk'
 import { cssColor } from '@/lib/entity-colors'
-import { ButtonSpinner } from '@/components/Spinner'
+import { ButtonSpinner, Spinner } from '@/components/Spinner'
 import s from './kiosk.module.css'
 
 /**
@@ -181,7 +181,13 @@ export function KioskBoard() {
       if (needShiftPick) {
         setPickingShift(true)
       } else {
-        // `null`: vòng quay của thẻ tên nằm SAU lớp phủ, không ai thấy.
+        /*
+         * `null`: vòng quay của thẻ tên nằm SAU lớp phủ, không ai thấy.
+         *
+         * Phản hồi của đường này nằm ở HÀNG DẤU PIN (xem `s.pinBusy` bên dưới),
+         * không phải ở một nút — 12 nút numpad thì vòng quay trong nút nào cũng
+         * vô nghĩa, mà để trống thì cả lượt chấm công chạy không dấu hiệu gì.
+         */
         void act(active, board?.work_types[0]?.id ?? null, next, null)
       }
     }
@@ -262,7 +268,13 @@ export function KioskBoard() {
 
             {active.has_pin && !pickingShift ? (
               <>
-                <p className={s.pinDots}>{'●'.repeat(pin.length).padEnd(4, '○')}</p>
+                <p className={s.pinDots} aria-busy={busy || undefined}>
+                  {busy ? (
+                    <Spinner className={s.pinBusy} />
+                  ) : (
+                    '●'.repeat(pin.length).padEnd(4, '○')
+                  )}
+                </p>
                 <div className={s.numpad}>
                   {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((key, i) =>
                     key === '' ? (

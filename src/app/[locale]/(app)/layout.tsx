@@ -95,27 +95,39 @@ export default async function AppLayout({
   let memberships: OrgMembershipSummary[] = []
   const selectedOrgId = await resolveSelectedOrgId()
   if (mode === 'org') {
-    try {
-      const membership = await apiFetch<OrgMembership | null>('/organizations/me')
-      orgName = membership?.organization.name ?? null
-      // 🔴 Top-level của MEMBERSHIP, không phải organization — smoke T13 đã bắt
-      // đúng lỗi đọc nhầm chỗ này (banner câm lặng vĩnh viễn).
-      deletionScheduledAt = membership?.deletion_scheduled_at ?? null
-      isOwner = membership?.role === 'OWNER'
-    } catch {
+    /*
+     * 🔴 BA lời gọi này chạy SONG SONG, không tuần tự — sửa 07/09/2026.
+     *
+     * Chúng độc lập hoàn toàn (không cái nào dùng kết quả của cái kia), nhưng bản
+     * trước `await` lần lượt, nên MỌI trang ở chế độ Tổ chức phải chờ **ba** vòng
+     * round-trip cộng dồn trước khi khung app dựng xong. Đó là độ trễ THẬT, có ở
+     * mọi lượt điều hướng — khác phần khung chờ/vòng quay chỉ chữa cảm giác.
+     *
+     * 🔴 `.catch()` đặt trên TỪNG promise, KHÔNG phải một `try` bọc `Promise.all`:
+     * `Promise.all` vỡ ngay ở lỗi đầu tiên, nên bọc ngoài sẽ để một lỗi mạng ở
+     * chuông thông báo xoá luôn tên tổ chức và bộ chọn công ty. Ba nhánh hỏng ở
+     * đây phải độc lập nhau — đó là điều ba khối `catch` riêng của bản cũ bảo đảm,
+     * và là thứ dễ mất nhất khi gộp song song.
+     */
+    const [membership, unread, memberList] = await Promise.all([
       // `null` = "chưa thuộc tổ chức nào" theo đúng nghĩa công tắc cần; lỗi mạng ở
       // đây không được làm vỡ khung app.
-    }
-    try {
-      const res = await apiFetch<{ count: number }>('/notifications/unread-count?scope=org')
-      unreadCount = res?.count ?? 0
-    } catch {
+      apiFetch<OrgMembership | null>('/organizations/me').catch(() => null),
       // Backend chưa deploy O10 (404) hoặc lỗi mạng ⇒ chuông không có huy hiệu.
       // Khung app không được vỡ vì một con số trang trí.
-    }
-    // Lỗi (backend chưa deploy rbac_tenant, mạng) ⇒ mảng rỗng, xử lý bên
-    // trong `resolveMemberships`: tiện ích hỏng thì ẩn, khung app vẫn dựng.
-    memberships = await resolveMemberships()
+      apiFetch<{ count: number }>('/notifications/unread-count?scope=org').catch(() => null),
+      // Lỗi (backend chưa deploy rbac_tenant, mạng) ⇒ mảng rỗng, xử lý bên
+      // trong `resolveMemberships`: tiện ích hỏng thì ẩn, khung app vẫn dựng.
+      resolveMemberships(),
+    ])
+
+    orgName = membership?.organization.name ?? null
+    // 🔴 Top-level của MEMBERSHIP, không phải organization — smoke T13 đã bắt
+    // đúng lỗi đọc nhầm chỗ này (banner câm lặng vĩnh viễn).
+    deletionScheduledAt = membership?.deletion_scheduled_at ?? null
+    isOwner = membership?.role === 'OWNER'
+    unreadCount = unread?.count ?? 0
+    memberships = memberList
   }
 
   return (
