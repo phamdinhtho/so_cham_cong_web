@@ -319,6 +319,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 />
               </div>
               <p className={s.ctaNote}>{t('ctaNote')}</p>
+              {/*
+                Lối vào hướng dẫn sử dụng — trước 07/09/2026 trang chủ KHÔNG có
+                đường nào tới `/guide` dù nó đã nằm trong `NAV`, vì trang chủ dùng
+                chân trang 4 cột (bỏ qua hàng link của `NAV`).
+
+                Là LINK CHỮ, không phải nút thứ ba: cụm CTA đã có "Tạo tài khoản"
+                + "Đăng nhập", thêm nút nữa là ba nút ngang cấp và loãng mất hành
+                động chính. Đặt NGOÀI `HomeAuthCta` vì nó đúng cho cả người đã và
+                chưa đăng nhập — giống nút "Liên hệ" ở topbar.
+
+                🔴 Màu khai tay trong `.heroGuide`, xem cảnh báo đầu
+                `home.module.css`: `a` global lấy `--brand-dark` (xanh đậm), trên
+                nền banner tối thì gần như vô hình.
+              */}
+              <p className={s.heroGuide}>
+                <Link href="/guide">
+                  {t('ctaGuide')}
+                  <IconChevronRight />
+                </Link>
+              </p>
               {/* Hai chế độ — tín hiệu sớm nhất trên trang rằng đây không chỉ
                   là app chấm công cá nhân. Đặt SAU cụm CTA: nó là thông tin
                   định vị, không phải nút, không được tranh chỗ với "Tạo tài
@@ -779,11 +799,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </>
             }
             docsHeading={t('footerCols.docsHeading')}
-            docsLinks={LEGAL.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href}>{common(`nav.${item.key}`)}</Link>
-              </li>
-            ))}
+            docsLinks={
+              <>
+                {/*
+                  Hướng dẫn đứng ĐẦU cột "Tài liệu": nó là tài liệu người dùng thật
+                  sự cần đọc, ba trang dưới là trang phải có.
+
+                  Cố ý KHÔNG thêm vào `LEGAL` — mảng đó còn dùng cho dải link pháp
+                  lý phía trên (`aria-label` là "pháp lý"), mà hướng dẫn sử dụng
+                  không phải văn bản pháp lý.
+                */}
+                <li>
+                  <Link href="/guide">{common('nav.guide')}</Link>
+                </li>
+                {LEGAL.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href}>{common(`nav.${item.key}`)}</Link>
+                  </li>
+                ))}
+              </>
+            }
             contactHeading={t('footerCols.contactHeading')}
             contactLinks={
               <>

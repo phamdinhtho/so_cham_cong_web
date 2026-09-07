@@ -247,6 +247,21 @@ export function AccountMenu({
 
           <li className={s.divider} role="separator" />
 
+          {/*
+            Hướng dẫn sử dụng đứng ĐẦU nhóm link, trước cả "Thông tin": đây là menu
+            duy nhất người đã đăng nhập mở ra trên mọi trang, và hướng dẫn là thứ
+            người mới cần nhất. Xếp nó dưới ba mục tài khoản là chôn nó lại đúng
+            chỗ vừa gỡ ra.
+
+            📌 Dùng `common.nav.guide` — cùng nhãn với chân trang và `NAV`, không
+            khai khoá thứ hai cho cùng một đích.
+          */}
+          <li role="none">
+            <Link className={s.item} href="/guide" role="menuitem" onClick={() => setOpen(false)}>
+              {t('nav.guide')}
+            </Link>
+          </li>
+
           <li role="none">
             <Link className={s.item} href="/account" role="menuitem" onClick={() => setOpen(false)}>
               {tAccount('navProfile')}

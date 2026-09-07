@@ -185,6 +185,38 @@
   color: var(--text-muted);
 }
 
+/* Link "xem hướng dẫn sử dụng" trong hero.
+
+   🔴 Màu khai TAY, không dựa token: phần tử này nằm trong `.heroBanner` (nền tối
+   cố định ở cả 2 theme) và `a` global lấy `--brand-dark` = xanh đậm ⇒ để nguyên
+   là link gần như vô hình. Xem cảnh báo ở đầu file.
+
+   Gạch chân giữ nguyên: đây là link chữ giữa hai nút, bỏ gạch chân là mất tín
+   hiệu duy nhất cho biết nó bấm được. */
+.heroGuide {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.heroGuide a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.heroGuide a:hover {
+  color: var(--banner-text-soft);
+}
+
+.heroGuide svg {
+  width: 1em;
+  height: 1em;
+}
+
 /* ── Dải "hai chế độ" trong hero ──────────────────────────────────────────────
    Tín hiệu sớm nhất rằng sản phẩm có cả chế độ doanh nghiệp. Nằm TRONG
    `.heroBanner` nên mọi màu phải khai tay cho nền tối (xem cảnh báo đầu file):
