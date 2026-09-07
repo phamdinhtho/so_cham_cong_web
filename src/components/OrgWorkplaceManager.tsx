@@ -14,6 +14,7 @@ import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { cssColor, DEFAULT_ENTITY_COLOR, ENTITY_COLOR_PALETTE } from '@/lib/entity-colors'
 import type { OrgRole } from '@/lib/org'
 import { argbToNumber } from '@/lib/org-catalog'
+import { ISO_WEEKDAYS, normalizeRestDays, weekdayShortKey } from '@/lib/org-calendar'
 import { canWriteOrgWorkplaces, sortOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
 import s from './OrgWorkTypeManager.module.css'
 
@@ -40,11 +41,21 @@ import s from './OrgWorkTypeManager.module.css'
 export function OrgWorkplaceManager({
   role,
   items,
+  workTypes = [],
 }: {
   /** Vai trò của **người đang xem**, từ `GET /organizations/me`. */
   role: OrgRole
   /** Nguyên văn `GET /workplaces?scope=org` — **gồm cả** hàng đã lưu trữ. */
   items: OrgWorkplace[]
+  /**
+   * `org_branches` REQ-4 — loại công của tổ chức, để chọn ca nào áp cho chi nhánh nào.
+   *
+   * ⚠️ Mặc định `[]` nên **đứt tầng truyền prop không làm `typecheck`/`lint`/`test`
+   * đỏ** — khối chọn ca chỉ im lặng biến mất. Đúng cái đã đứt một lần thật với prop
+   * `workplaces` của `OrgDayEntries` (02/08). Nếu khối không hiện, kiểm
+   * `settings/page.tsx` trước khi nghi component.
+   */
+  workTypes?: { id: string; name: string; is_archived?: boolean }[]
 }) {
   const t = useTranslations('orgWorkplace')
   const tErrors = useTranslations('errors')
@@ -150,7 +161,7 @@ export function OrgWorkplaceManager({
                 editing === item.id ? (
                   <tr key={item.id} className={s.formRow}>
                     <td colSpan={columnCount}>
-                      <WorkplaceForm
+                      <WorkplaceForm workTypes={workTypes}
                         initial={editingItem}
                         busy={busy === item.id}
                         onCancel={closeForm}
@@ -217,7 +228,7 @@ export function OrgWorkplaceManager({
       )}
 
       {canWrite && editing === 'new' && (
-        <WorkplaceForm busy={busy === 'new'} onCancel={closeForm} onSubmit={submit} />
+        <WorkplaceForm workTypes={workTypes} busy={busy === 'new'} onCancel={closeForm} onSubmit={submit} />
       )}
 
       {canWrite && editing === null && (
@@ -237,13 +248,21 @@ function WorkplaceForm({
   busy,
   onCancel,
   onSubmit,
+  workTypes,
 }: {
   initial?: OrgWorkplace
   busy: boolean
   onCancel: () => void
   onSubmit: (values: OrgWorkplaceInput) => void
+  workTypes: { id: string; name: string; is_archived?: boolean }[]
 }) {
   const t = useTranslations('orgWorkplace')
+  /*
+   * Tên thứ trong tuần dùng lại `org.weekdayShort*` — namespace `org` đã có 7 khoá đó
+   * từ O33 và đã ở trong `clientMessages`. Thêm bộ thứ hai vào `orgWorkplace` là hai
+   * chỗ dịch cùng một chữ, rồi lệch nhau.
+   */
+  const tOrg = useTranslations('org')
   const id = useId()
 
   const [name, setName] = useState(initial?.name ?? '')
@@ -269,6 +288,25 @@ function WorkplaceForm({
    * dấu hiệu gì — người dùng bấm lại, hoặc kết luận nút hỏng.
    */
   const [geoBusy, setGeoBusy] = useState(false)
+
+  /*
+   * `org_branches` REQ-3 — BA trạng thái, và `null` là một trong ba:
+   *   `null` = theo cả doanh nghiệp (chưa cấu hình)
+   *   `[]`   = cố ý không nghỉ ngày nào
+   *   `[1]`  = nghỉ Thứ Hai
+   *
+   * 🔴 Vì thế state là `number[] | null`, không phải `number[]`. Gộp `null` với `[]`
+   * ở đây là làm Chủ không còn đường quay về "theo doanh nghiệp" — và mất luôn phân
+   * biệt mà cột nullable ở DB được dựng lên để giữ.
+   */
+  const [restDays, setRestDays] = useState<number[] | null>(initial?.weekly_rest_days ?? null)
+  const [branchWorkTypes, setBranchWorkTypes] = useState<string[]>(initial?.work_type_ids ?? [])
+
+  // Ca đã lưu trữ vẫn hiện NẾU chi nhánh đang áp nó — bỏ đi là lần Lưu kế tiếp gỡ mất
+  // một cấu hình mà Chủ không hề đụng tới.
+  const selectableWorkTypes = workTypes.filter(
+    (wt) => !wt.is_archived || branchWorkTypes.includes(wt.id),
+  )
 
   const parseNum = (v: string) => {
     const trimmed = v.trim().replace(',', '.')
@@ -332,6 +370,9 @@ function WorkplaceForm({
           latitude: latN,
           longitude: lngN,
           radius_m: radiusN,
+          // `org_branches` — `null` đi qua NGUYÊN VẸN (xoá cấu hình), không ép thành `[]`.
+          weekly_rest_days: restDays === null ? null : normalizeRestDays(restDays),
+          work_type_ids: branchWorkTypes,
         })
       }}
     >
@@ -405,6 +446,77 @@ function WorkplaceForm({
             {t('geoUseCurrent')}
           </button>
           {geoError && <p className={s.hint}>{geoError}</p>}
+        </div>
+
+        {/*
+          org_branches REQ-3 — ngày nghỉ tuần riêng của chi nhánh.
+
+          🔴 Cả form này CHỈ Chủ thấy (`canWriteOrgWorkplaces` = `isOwner`), nên hai
+          khối dưới đây đã được gác đúng theo REQ-5.3 mà không cần điều kiện thêm. Đó
+          cũng là lý do chúng đặt trong FORM chứ không thành CỘT của bảng: bảng thì mọi
+          vai đọc được, kể cả Quản lý — và ngày nghỉ tuần chạm tiền.
+        */}
+        <span>{t('restDaysTitle')}</span>
+        <div>
+          {restDays === null ? (
+            <button type="button" onClick={() => setRestDays([])}>
+              {t('restDaysFollowOrg')}
+            </button>
+          ) : (
+            <>
+              <span className={s.swatches}>
+                {ISO_WEEKDAYS.map((d) => (
+                  <label key={d}>
+                    <input
+                      type="checkbox"
+                      checked={restDays.includes(d)}
+                      onChange={(event) =>
+                        setRestDays(
+                          event.target.checked
+                            ? [...restDays, d]
+                            : restDays.filter((x) => x !== d),
+                        )
+                      }
+                    />
+                    {tOrg(weekdayShortKey(d))}
+                  </label>
+                ))}
+              </span>
+              <button type="button" onClick={() => setRestDays(null)}>
+                {t('restDaysFollowOrg')}
+              </button>
+              {restDays.length === 0 && <p className={s.hint}>{t('restDaysNone')}</p>}
+            </>
+          )}
+          <p className={s.hint}>{t('restDaysHint')}</p>
+        </div>
+
+        {/*
+          org_branches REQ-4 / REQ-4.2 — rỗng hiện thành "tất cả ca của doanh nghiệp",
+          KHÔNG hiện thành danh sách trống. Người đọc "không ca nào" sẽ đi tìm xem tại
+          sao nhân viên không chấm được công, trong khi thực tế mọi ca đều áp dụng.
+        */}
+        <span>{t('workTypesTitle')}</span>
+        <div>
+          {branchWorkTypes.length === 0 && <p className={s.hint}>{t('workTypesAll')}</p>}
+          <span className={s.swatches}>
+            {selectableWorkTypes.map((wt) => (
+              <label key={wt.id}>
+                <input
+                  type="checkbox"
+                  checked={branchWorkTypes.includes(wt.id)}
+                  onChange={(event) =>
+                    setBranchWorkTypes(
+                      event.target.checked
+                        ? [...branchWorkTypes, wt.id]
+                        : branchWorkTypes.filter((x) => x !== wt.id),
+                    )
+                  }
+                />
+                {wt.name}
+              </label>
+            ))}
+          </span>
         </div>
 
         {initial && (

@@ -1,4 +1,4 @@
-import { isOwner, type OrgRole } from './org'
+import { isOwner, type BusinessType, type OrgRole } from './org'
 
 /**
  * **Công trình / địa điểm cấp tổ chức** — O12, spec `../../../specs/org_workplaces/`.
@@ -38,6 +38,25 @@ export interface OrgWorkplace {
   /** Đã lưu trữ — vẫn trả về vì bản ghi công cũ còn trỏ tới. */
   is_archived: boolean
   sort_order: number
+  /**
+   * `org_branches` REQ-3 — ngày nghỉ tuần **riêng** của chi nhánh, ISO weekday 1..7.
+   *
+   * 🔴 Ba giá trị, ba nghĩa — đừng coi `null` và `[]` là một:
+   *   `null` = chưa cấu hình → **không thêm** ngày nghỉ nào (REQ-5.2.2)
+   *   `[]`   = Chủ cố ý đặt chi nhánh này không nghỉ ngày nào
+   *   `[1]`  = nghỉ Thứ Hai
+   *
+   * `undefined` = backend chưa deploy `org_branches`. Web deploy **độc lập** với
+   * backend nên trường hợp này có thật, cùng lý do đã ghi ở `business_type?`.
+   */
+  weekly_rest_days?: number[] | null
+  /**
+   * `org_branches` REQ-4 — ca nào áp cho chi nhánh này.
+   *
+   * 🔴 **Rỗng = MỌI ca đều áp dụng** (REQ-4.2), không phải "không ca nào". Đọc mảng này
+   * rồi kết luận chi nhánh không có ca nào là làm nhân viên không chấm được công.
+   */
+  work_type_ids?: string[]
 }
 
 /** Kết quả `DELETE /workplaces/:id?scope=org` — cùng khuôn `OrgWorkTypeDeleteOutcome`. */
@@ -104,6 +123,83 @@ export function sortOrgWorkplaces(items: readonly OrgWorkplace[]): OrgWorkplace[
  */
 export function activeOrgWorkplaces(items: readonly OrgWorkplace[]): OrgWorkplace[] {
   return items.filter((item) => !item.is_archived)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// org_branches — chiều chi nhánh: khi nào hiện, và gọi nó là gì
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * `org_branches` REQ-2 — chiều chi nhánh chỉ tồn tại từ **2 chi nhánh chưa lưu trữ**
+ * trở lên.
+ *
+ * 🔴 **Đây là một hàm, không phải một điều kiện để chép ở 4 trang.** Điều kiện cũ ở
+ * `/overview` là `workplaces.length > 0` — tức **một** chi nhánh cũng hiện bộ lọc, và đó
+ * là vi phạm REQ-2 (*"dưới 2 chi nhánh thì ẩn hoàn toàn"*). Chỉ cần một trang tự đếm sai
+ * là chữ "chi nhánh" rò ra với tổ chức một điểm, và không có gì cảnh báo.
+ *
+ * ⚠️ Đếm **chưa lưu trữ**: hai chi nhánh mà một cái đã đóng cửa thì doanh nghiệp đang
+ * vận hành **một** điểm, và K2 (*"≤ 2 phút tới ngày chấm đầu"*) không cho phép bắt họ
+ * đi qua một bộ chọn một lựa chọn.
+ */
+export function hasBranches(items: readonly OrgWorkplace[]): boolean {
+  return items.filter((item) => !item.is_archived).length >= 2
+}
+
+/**
+ * `org_branches` REQ-1 (K7) — khoá i18n của **chữ trên màn hình**, theo loại hình
+ * kinh doanh (O32). Dữ liệu là **một** thực thể; chỉ chữ đổi.
+ *
+ * Khoá nằm trong namespace `orgWorkplace` — namespace đó đã ở trong `clientMessages`
+ * nên cả Server lẫn Client Component đọc được.
+ *
+ * 🔴 **`check:messages` KHÔNG nhìn thấy được `t(BRANCH_LABEL_KEY[type])`** vì khoá là
+ * biến, không phải chuỗi literal ở chỗ gọi. Phần bù là `org-workplaces.test.ts`: nó
+ * khẳng định mọi giá trị `BUSINESS_TYPES` map sang một khoá **có mặt ở cả `vi.json` và
+ * `en.json`**. Không có test đó thì thêm loại hình thứ 9 sẽ ra *"message not found"*
+ * **lúc chạy**, đúng lớp lỗi mà `build` xanh không bắt được.
+ */
+export const BRANCH_LABEL_KEY: Record<BusinessType, string> = {
+  CAFE: 'labelBranch',
+  RESTAURANT: 'labelBranch',
+  RETAIL: 'labelBranch',
+  SERVICE: 'labelBranch',
+  CONSTRUCTION: 'labelSite',
+  MANUFACTURING: 'labelWorkshop',
+  TRANSPORT: 'labelDepot',
+  OTHER: 'labelNeutral',
+}
+
+/**
+ * Khoá nhãn cho một tổ chức. `null`/`undefined` → nhãn trung tính.
+ *
+ * 📌 `business_type` là `BusinessType | null | undefined`: `null` = tổ chức tạo **trước**
+ * O32, `undefined` = backend chưa deploy O32. Cả hai rơi vào nhãn trung tính — và
+ * **không** được viết `?? 'OTHER'` (luật của `src/lib/org.ts`).
+ */
+export function branchLabelKey(businessType: BusinessType | null | undefined): string {
+  return businessType ? BRANCH_LABEL_KEY[businessType] : 'labelNeutral'
+}
+
+/**
+ * `org_branches` REQ-4.1 — lọc loại công theo chi nhánh đang chọn.
+ *
+ * 🔴 **Hai đường vào đều KHÔNG lọc**, và cả hai là luật nghiệp vụ:
+ *   - chi nhánh chưa cấu hình (`work_type_ids` rỗng/vắng) → mọi ca áp dụng (REQ-4.2)
+ *   - lọc ra **rỗng** → **bỏ lọc**, hiện đủ
+ *
+ * Lý do đường thứ hai: một cấu hình sai sẽ chặn ghi công, và *"mất công là mất tiền của
+ * người lao động"*. Cùng luật với app và với máy chủ (máy chủ **không** từ chối cặp
+ * ngoài cấu hình) — ba nơi, một luật.
+ */
+export function workTypesForBranch<T extends { id: string }>(
+  workTypes: readonly T[],
+  branch: OrgWorkplace | null | undefined,
+): T[] {
+  const allowed = branch?.work_type_ids
+  if (!allowed || allowed.length === 0) return [...workTypes]
+  const filtered = workTypes.filter((wt) => allowed.includes(wt.id))
+  return filtered.length > 0 ? filtered : [...workTypes]
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -22,7 +22,7 @@ import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgCalendar } from '@/lib/org-calendar'
 import { readRateScheme, readRates as readRateTable } from '@/lib/org-rate-scheme'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
-import { canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
+import { branchLabelKey, canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
 import { isOwner, type OrgMember, type OrgMembership } from '@/lib/org'
 import { requireSession } from '@/lib/require-session'
 import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
@@ -453,8 +453,22 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
         */}
         {(workplaces.length > 0 || canWriteOrgWorkplaces(role)) && (
           <section className={s.card}>
-            <h2 className={s.sectionTitle}>{tWorkplace('title')}</h2>
-            <OrgWorkplaceManager role={role} items={workplaces} />
+            {/*
+              org_branches REQ-1 (K7) — tiêu đề khối theo **loại hình kinh doanh**. Đây
+              là chỗ quan trọng nhất của REQ-1: chủ quán cà phê đọc "Nơi làm việc" thì
+              không nhận ra đây là chỗ khai chi nhánh — đúng lỗ hổng làm cả epic O35 tồn
+              tại. Dữ liệu KHÔNG đổi, chỉ chữ đổi.
+            */}
+            <h2 className={s.sectionTitle}>
+              {tWorkplace(branchLabelKey(membership.organization.business_type))}
+            </h2>
+            {/*
+              org_branches REQ-4 — `workTypes` để chọn ca nào áp cho chi nhánh nào.
+              ⚠️ Prop này có mặc định `[]` nên đứt ở đây KHÔNG làm build đỏ, khối chọn ca
+              chỉ im lặng biến mất. Cùng bẫy đã đứt một lần với `workplaces` của
+              `OrgDayEntries` (02/08).
+            */}
+            <OrgWorkplaceManager role={role} items={workplaces} workTypes={orgWorkTypes} />
           </section>
         )}
 

@@ -62,6 +62,7 @@ export async function OrgOverview({
   nextHref,
   entries,
   workplaceOptions,
+  branchLabelKey = 'labelNeutral',
   selectedWorkplace,
   anchorForLinks,
   shiftStats,
@@ -96,6 +97,11 @@ export async function OrgOverview({
    * nào ⇒ **không render** dải lọc, đúng REQ-4: màn hình phải trông giống hệt hôm nay.
    */
   workplaceOptions: WorkplaceFilterOption[]
+  /**
+   * `org_branches` REQ-1 — khoá i18n của chữ gọi thực thể địa điểm, theo loại hình
+   * kinh doanh. Trang truyền xuống vì nó có `membership`; component không tự đoán.
+   */
+  branchLabelKey?: string
   /** `undefined` = tất cả · `null` = chưa gán · id = công trình đó. */
   selectedWorkplace: string | null | undefined
   /**
@@ -248,7 +254,7 @@ export async function OrgOverview({
             sẻ được bằng URL. Mỗi link mang theo `anchor` để không nhảy kỳ.
           */}
           {workplaceOptions.length > 0 && (
-            <nav className={s.workplaceFilter} aria-label={tWorkplace('filterLabel')}>
+            <nav className={s.workplaceFilter} aria-label={tWorkplace('filterLabel', { label: tWorkplace(branchLabelKey) })}>
               <Link
                 href={`/overview?anchor=${anchorForLinks}`}
                 aria-current={selectedWorkplace === undefined ? 'true' : undefined}

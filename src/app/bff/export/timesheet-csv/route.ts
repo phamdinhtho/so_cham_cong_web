@@ -23,7 +23,7 @@ import {
   nonPieceRateMemberIds,
   type OrgEntry,
 } from '@/lib/org-timesheet'
-import { filterEntriesByWorkplace, type OrgWorkplace } from '@/lib/org-workplaces'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { hourlyIncome, parseAnchor, resolveMonthSpan } from '@/lib/stats'
 
 /**
@@ -89,7 +89,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const [members, entries, orgWorkTypes, memberRates, absences, workplaces] = await Promise.all([
       apiFetch<OrgMember[]>('/organizations/members'),
-      apiFetch<OrgEntry[]>(`/entries?scope=org&from=${span.start}&to=${span.end}`),
+      apiFetch<OrgEntry[]>(
+        // org_branches REQ-8 — lọc TẠI MÁY CHỦ. Được ở đây vì cả file chỉ nói về MỘT chi
+        // nhánh; khác /overview, nơi bảng đối chiếu ca cần danh sách đầy đủ.
+        `/entries?scope=org&from=${span.start}&to=${span.end}${
+          rawWorkplace === undefined ? '' : `&workplace=${encodeURIComponent(rawWorkplace)}`
+        }`,
+      ),
       apiFetch<OrgWorkType[]>('/work-types?scope=org'),
       /*
        * 🔴 Đơn giá riêng theo người — tầng 3 của `resolve_rate`. Thiếu nó thì cột thu
@@ -109,7 +115,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // `null` = chưa gán · id = công trình đó.
     const selectedWorkplace =
       rawWorkplace === undefined ? undefined : rawWorkplace === 'none' ? null : rawWorkplace
-    const visibleEntries = filterEntriesByWorkplace(entries, selectedWorkplace)
+    /*
+     * 🔴 KHÔNG lọc lại ở đây — máy chủ đã lọc (REQ-8). Giữ `filterEntriesByWorkplace`
+     * thêm một lượt là lọc hai lần: vô hại hôm nay, nhưng nó nói sai rằng bộ lọc nằm ở
+     * client, và người sửa sau sẽ đi tìm lý do.
+     *
+     * `selectedWorkplace` vẫn cần cho **tiêu đề** của file CSV bên dưới.
+     */
+    const visibleEntries = entries
 
     const withMoney = canSeeMoney(membership.role)
     const monthlyIds = new Set(

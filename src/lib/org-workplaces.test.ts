@@ -1,15 +1,21 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import type { OrgRole } from './org'
-import { canSeeMoney } from './org'
+import { BUSINESS_TYPES, canSeeMoney } from './org'
 import type { OrgWorkplace } from './org-workplaces'
 import {
   activeOrgWorkplaces,
+  BRANCH_LABEL_KEY,
+  branchLabelKey,
   canReadOrgWorkplaces,
   canWriteOrgWorkplaces,
   filterEntriesByWorkplace,
+  hasBranches,
   sortOrgWorkplaces,
   workplaceFilterOptions,
+  workTypesForBranch,
 } from './org-workplaces'
 
 /**
@@ -169,5 +175,105 @@ describe('filterEntriesByWorkplace', () => {
   it('không sửa mảng gốc khi trả "tất cả"', () => {
     const out = filterEntriesByWorkplace(entries, undefined)
     expect(out).not.toBe(entries)
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// org_branches (O35) — chieu chi nhanh
+// ─────────────────────────────────────────────────────────────────────────────
+
+function messages(locale: 'vi' | 'en'): Record<string, string> {
+  const p = join(process.cwd(), 'src', 'messages', `${locale}.json`)
+  const json = JSON.parse(readFileSync(p, 'utf8')) as {
+    orgWorkplace?: Record<string, string>
+  }
+  return json.orgWorkplace ?? {}
+}
+
+describe('BRANCH_LABEL_KEY — REQ-1, và là phần bù cho check:messages', () => {
+  it('mọi BusinessType có một khoá nhãn', () => {
+    for (const type of BUSINESS_TYPES) {
+      expect(BRANCH_LABEL_KEY[type], type).toBeTruthy()
+    }
+    // Không nhiều hơn 8: thêm khoá cho một loại hình không tồn tại là rác im lặng.
+    expect(Object.keys(BRANCH_LABEL_KEY).sort()).toEqual([...BUSINESS_TYPES].sort())
+  })
+
+  it('mọi khoá nhãn CÓ MẶT ở cả vi.json và en.json', () => {
+    const vi = messages('vi')
+    const en = messages('en')
+    for (const type of BUSINESS_TYPES) {
+      const key = BRANCH_LABEL_KEY[type]
+      expect(vi[key], `vi thiếu orgWorkplace.${key} (${type})`).toBeTruthy()
+      expect(en[key], `en thiếu orgWorkplace.${key} (${type})`).toBeTruthy()
+    }
+  })
+
+  it('4 nhóm có địa điểm cố định đọc là "Chi nhánh"; xây dựng/xưởng/vận tải riêng', () => {
+    expect(BRANCH_LABEL_KEY.CAFE).toBe('labelBranch')
+    expect(BRANCH_LABEL_KEY.RESTAURANT).toBe('labelBranch')
+    expect(BRANCH_LABEL_KEY.RETAIL).toBe('labelBranch')
+    expect(BRANCH_LABEL_KEY.SERVICE).toBe('labelBranch')
+    expect(BRANCH_LABEL_KEY.CONSTRUCTION).toBe('labelSite')
+    expect(BRANCH_LABEL_KEY.MANUFACTURING).toBe('labelWorkshop')
+    expect(BRANCH_LABEL_KEY.TRANSPORT).toBe('labelDepot')
+    expect(BRANCH_LABEL_KEY.OTHER).toBe('labelNeutral')
+  })
+
+  it('null và undefined → nhãn trung tính, KHÔNG suy thành OTHER', () => {
+    // `null` = tổ chức tạo trước O32 · `undefined` = backend chưa deploy O32.
+    // Luật của `src/lib/org.ts`: đừng viết `?? 'OTHER'` ở bất kỳ đâu.
+    expect(branchLabelKey(null)).toBe('labelNeutral')
+    expect(branchLabelKey(undefined)).toBe('labelNeutral')
+    expect(branchLabelKey('CAFE')).toBe('labelBranch')
+  })
+})
+
+describe('hasBranches — REQ-2', () => {
+  it('0 và 1 chi nhánh → false (ẩn hoàn toàn chiều chi nhánh)', () => {
+    expect(hasBranches([])).toBe(false)
+    expect(hasBranches([workplace()])).toBe(false)
+  })
+
+  it('2 chi nhánh chưa lưu trữ → true', () => {
+    expect(hasBranches([workplace({ id: 'a' }), workplace({ id: 'b' })])).toBe(true)
+  })
+
+  it('🔴 2 chi nhánh mà 1 đã lưu trữ → false: doanh nghiệp đang vận hành MỘT điểm', () => {
+    expect(hasBranches([workplace({ id: 'a' }), workplace({ id: 'b', is_archived: true })])).toBe(false)
+  })
+
+  it('điều kiện cũ `length > 0` đã vi phạm REQ-2 — ca này khoá lại', () => {
+    const one = [workplace()]
+    expect(one.length > 0).toBe(true) // hành vi cũ
+    expect(hasBranches(one)).toBe(false) // hành vi đúng
+  })
+})
+
+describe('workTypesForBranch — REQ-4.1, REQ-4.2', () => {
+  const types = [{ id: 'wt1' }, { id: 'wt2' }, { id: 'wt3' }]
+
+  it('REQ-4.2: chi nhánh chưa cấu hình → KHÔNG lọc (mọi ca áp dụng)', () => {
+    expect(workTypesForBranch(types, workplace())).toHaveLength(3)
+    expect(workTypesForBranch(types, workplace({ work_type_ids: [] }))).toHaveLength(3)
+    expect(workTypesForBranch(types, null)).toHaveLength(3)
+    expect(workTypesForBranch(types, undefined)).toHaveLength(3)
+  })
+
+  it('có cấu hình → chỉ ca đã áp', () => {
+    const got = workTypesForBranch(types, workplace({ work_type_ids: ['wt1', 'wt3'] }))
+    expect(got.map((w) => w.id)).toEqual(['wt1', 'wt3'])
+  })
+
+  it('🔴 lọc ra RỖNG → bỏ lọc, hiện đủ. Cấu hình sai không được chặn ghi công', () => {
+    // Ca thật: Chủ áp một ca rồi lưu trữ chính ca đó, nên `work_type_ids` trỏ tới thứ
+    // không còn trong danh sách. Trả rỗng ở đây là nhân viên không chấm được công.
+    const got = workTypesForBranch(types, workplace({ work_type_ids: ['da-luu-tru'] }))
+    expect(got).toHaveLength(3)
+  })
+
+  it('trả mảng MỚI, không sửa tại chỗ', () => {
+    const got = workTypesForBranch(types, workplace())
+    expect(got).not.toBe(types)
   })
 })

@@ -8,7 +8,7 @@ import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntryStatus } from '@/lib/org-timesheet'
 import { dayKindLabelKey } from '@/lib/org-calendar'
 import { blockSummary, hasBreakdown, type TimeBlockJson } from '@/lib/org-rate-scheme'
-import type { OrgWorkplace } from '@/lib/org-workplaces'
+import { workTypesForBranch, type OrgWorkplace } from '@/lib/org-workplaces'
 import { createOrgEntry, deleteOrgEntry, updateOrgEntry } from './org-entry-actions'
 import { OrgReasonPrompt, reasonMissing } from './OrgReasonPrompt'
 import { combineClock, hhmmFromIso, isNextDay } from '@/lib/org-shift'
@@ -33,6 +33,7 @@ export function OrgEntryRowForm({
   date,
   workTypes,
   workplaces = [],
+  branchLabelKey = 'labelNeutral',
   entry,
   isOwner,
   autoFocusHint,
@@ -47,6 +48,14 @@ export function OrgEntryRowForm({
    * ô chọn **không render**, đúng REQ-4: màn hình phải trông giống hệt hôm nay.
    */
   workplaces?: OrgWorkplace[]
+  /**
+   * `org_branches` REQ-1 — khoá i18n của chữ gọi thực thể địa điểm, theo loại hình
+   * kinh doanh (O32). Trang truyền xuống qua `OrgDayEntries`.
+   *
+   * ⚠️ Có mặc định nên **đứt tầng không làm build đỏ** — nhãn chỉ âm thầm quay về
+   * "Nơi làm việc". Cùng bẫy ba tầng đã đứt một lần với `workplaces` (02/08).
+   */
+  branchLabelKey?: string
   /** `undefined` = đang **tạo mới**. Có giá trị = đang **sửa**. */
   entry?: {
     id: string
@@ -112,6 +121,26 @@ export function OrgEntryRowForm({
    * `''` không phải một `workplace_id` hợp lệ và backend sẽ trả 404.
    */
   const [workplaceId, setWorkplaceId] = useState(entry?.workplace_id ?? '')
+
+  /*
+   * `org_branches` REQ-4.1 — chỉ đưa ra ca đã áp cho chi nhánh đang chọn.
+   *
+   * Tính SAU `workplaceId` vì nó phụ thuộc giá trị đó; `selectable` ở trên vẫn là
+   * danh sách đầy đủ và vẫn là thứ khởi tạo `workTypeId` — đổi chỗ hai cái là đổi luôn
+   * hành vi khởi tạo.
+   *
+   * 🔴 LUÔN giữ `workTypeId` hiện tại trong danh sách, cùng luật với ca đã lưu trữ ở
+   * trên: nếu nó rơi ra thì `<select>` tự nhảy sang mục khác và một lần Lưu bình thường
+   * sẽ **âm thầm đổi loại công** của bản ghi.
+   *
+   * `workTypesForBranch` tự bỏ lọc khi chi nhánh chưa cấu hình (REQ-4.2) hoặc khi lọc
+   * ra rỗng — cấu hình sai không được chặn ghi công.
+   */
+  const branch = selectableWorkplaces.find((wp) => wp.id === workplaceId) ?? null
+  const branchWorkTypes = workTypesForBranch(selectable, branch)
+  const selectableForBranch = branchWorkTypes.some((wt) => wt.id === workTypeId)
+    ? branchWorkTypes
+    : [...branchWorkTypes, ...selectable.filter((wt) => wt.id === workTypeId)]
   /*
    * 🔴 O23 — làm tròn hiển thị khi bản ghi CÓ cặp mốc: `hours` lúc đó = phút/60
    * nên một ca 1 phút ra `0.016666666666666666` và ô nhập hiện 18 ký tự không
@@ -233,7 +262,7 @@ export function OrgEntryRowForm({
         disabled={pending}
         autoFocus={autoFocusHint}
       >
-        {selectable.map((wt) => (
+        {selectableForBranch.map((wt) => (
           <option key={wt.id} value={wt.id}>
             {wt.name}
             {wt.is_archived ? ` (${t('attendanceArchived')})` : ''}
@@ -252,7 +281,7 @@ export function OrgEntryRowForm({
       {selectableWorkplaces.length > 0 && (
         <select
           className={s.field}
-          aria-label={tWorkplace('filterLabel')}
+          aria-label={tWorkplace('filterLabel', { label: tWorkplace(branchLabelKey) })}
           value={workplaceId}
           onChange={(e) => setWorkplaceId(e.target.value)}
           disabled={pending}

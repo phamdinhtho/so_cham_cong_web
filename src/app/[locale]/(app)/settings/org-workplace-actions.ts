@@ -69,6 +69,19 @@ export interface OrgWorkplaceInput {
   latitude?: number | null
   longitude?: number | null
   radius_m?: number | null
+  /**
+   * `org_branches` REQ-3 — ngày nghỉ tuần riêng của chi nhánh, ISO weekday 1..7.
+   *
+   * 🔴 `null` là **giá trị**, không phải "không gửi": nó là cách Chủ **xoá** cấu hình để
+   * chi nhánh quay về theo doanh nghiệp. Khác `[]` (cố ý không nghỉ ngày nào). Vì thế
+   * kiểu là `number[] | null` và mọi chỗ đọc phải so `!== undefined`, không truthy.
+   */
+  weekly_rest_days?: number[] | null
+  /**
+   * `org_branches` REQ-4 — ca nào áp cho chi nhánh này. Mảng rỗng = gỡ hết ⇒ quay về
+   * *"mọi ca đều áp dụng"* (REQ-4.2), **không** phải "không ca nào".
+   */
+  work_type_ids?: string[]
 }
 
 /**
@@ -84,6 +97,12 @@ export interface OrgWorkplaceInput {
 function revalidate_workplace_surfaces() {
   revalidatePath('/[locale]/settings', 'page')
   revalidatePath('/[locale]/overview', 'page')
+  /*
+   * 🆕 `org_branches` REQ-4.1 — `/entries` cũng phải mới lại. Ô chọn loại công ở đó lọc
+   * theo `work_type_ids` của chi nhánh, nên đổi cấu hình mà không revalidate là Chủ sửa
+   * xong, sang màn chấm công vẫn thấy danh sách ca cũ.
+   */
+  revalidatePath('/[locale]/entries', 'page')
 }
 
 export async function createOrgWorkplace(input: OrgWorkplaceInput): Promise<ActionResult> {

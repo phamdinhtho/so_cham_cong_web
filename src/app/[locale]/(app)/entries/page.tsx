@@ -20,6 +20,7 @@ import {
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgAbsence } from '@/lib/org-absences'
 import type { OrgEntry } from '@/lib/org-timesheet'
+import { branchLabelKey } from '@/lib/org-workplaces'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { requireSession } from '@/lib/require-session'
 import type { DayOff, Entry, UserSetting, WorkType, Workplace } from '@/lib/models'
@@ -427,6 +428,7 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
         selfMemberId={membership.member_id}
         absences={absences}
         workplaces={workplaces}
+        branchLabelKey={branchLabelKey(membership.organization.business_type)}
         periodLock={periodLock}
         disputes={disputes}
         leaveDays={leaveDays}

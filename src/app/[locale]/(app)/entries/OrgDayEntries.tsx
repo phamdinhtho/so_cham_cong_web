@@ -72,6 +72,7 @@ export async function OrgDayEntries({
   futureBlocked,
   selfMemberId,
   workplaces = [],
+  branchLabelKey = 'labelNeutral',
   periodLock = null,
   disputes = [],
   leaveDays,
@@ -103,6 +104,8 @@ export async function OrgDayEntries({
    * trông giống hệt trước O12.
    */
   workplaces?: OrgWorkplace[]
+  /** `org_branches` REQ-1 — chuyển tiếp xuống `OrgEntryRowForm`, xem docblock ở đó. */
+  branchLabelKey?: string
   /**
    * O5b — khoá sổ của **kỳ chứa `date`** (REQ-6.1).
    *
@@ -182,6 +185,9 @@ export async function OrgDayEntries({
    * Không có bảng này thì dòng nhật ký đổi loại công hiện nguyên **UUID**.
    */
   const workTypeNames = new Map(workTypes.map((w) => [w.id, w.name]))
+  // org_branches REQ-7 — Map, khong phai .find() trong vong lap: mot to chuc nhieu chi
+  // nhanh x nhieu ban ghi thi .find() la N*M cho mot cai nhan.
+  const branchNames = new Map(workplaces.map((wp) => [wp.id, wp.name]))
 
   const byMember = new Map<string, OrgEntry[]>()
   for (const entry of entries) {
@@ -365,6 +371,7 @@ export async function OrgDayEntries({
                         date={date}
                         workTypes={workTypes}
                         workplaces={workplaces}
+                        branchLabelKey={branchLabelKey}
                         entry={{
                           id: entry.id,
                           work_type_id: entry.work_type_id,
@@ -406,6 +413,13 @@ export async function OrgDayEntries({
                         {workTypes.find((wt) => wt.id === entry.work_type_id)?.name ??
                           t('attendanceUnknownWorkType')}{' '}
                         · {entry.hours}h{entry.note ? ` · ${entry.note}` : ''}
+                        {/*
+                          org_branches REQ-7 — ten chi nhanh tren ban ghi. Chi o hang
+                          CHI-DOC: hang sua duoc da co o chon chi nhanh nen da hien ten.
+                        */}
+                        {entry.workplace_id && branchNames.has(entry.workplace_id)
+                          ? ` · ${branchNames.get(entry.workplace_id)}`
+                          : ''}
                         {entry.status === 'pending' ? ` · ${t('attendancePending')}` : ''}
                         {dayKindLabelKey(entry.day_kind) ? ` · ${t(dayKindLabelKey(entry.day_kind)!)}` : ''}
                         {hasBreakdown(entry.blocks) ? ` · ${blockSummary(entry.blocks!, (k) => t(k), locale)}` : ''}
@@ -433,6 +447,7 @@ export async function OrgDayEntries({
                   date={date}
                   workTypes={workTypes}
                   workplaces={workplaces}
+                  branchLabelKey={branchLabelKey}
                   // Truyền kể cả ở chế độ tạo mới (nơi lý do không dùng tới): prop
                   // bắt buộc nên TS bắt được nếu ai đó thêm luồng sửa mà quên nó.
                   isOwner={isOwner}

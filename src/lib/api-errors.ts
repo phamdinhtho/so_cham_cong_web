@@ -184,6 +184,7 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_051', // đổi ngày chốt khi kỳ hiện tại đã có phiếu đã trả (F-046 chính sách B)
   'ORG_052', // ngày lễ trùng một ngày đã có (org_work_calendar)
   'ORG_053', // bảng tra chưa có năm này — tự thêm tay (org_work_calendar)
+  'ORG_054', // ca không thuộc doanh nghiệp / đã lưu trữ (org_branches)
   'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
   'ORG_015', // không có ca đang mở
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.

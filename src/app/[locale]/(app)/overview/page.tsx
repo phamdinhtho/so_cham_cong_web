@@ -14,6 +14,8 @@ import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import {
   filterEntriesByWorkplace,
   workplaceFilterOptions,
+  hasBranches,
+  branchLabelKey,
   type OrgWorkplace,
 } from '@/lib/org-workplaces'
 import { emptyTeamDays, type PeriodLock } from '@/lib/org-period-lock'
@@ -454,7 +456,15 @@ async function OrgOverviewSection({
    */
   const selectedWorkplace =
     rawWorkplace === undefined ? undefined : rawWorkplace === 'none' ? null : rawWorkplace
-  const filterOptions = workplaces.length > 0 ? workplaceFilterOptions(workplaces, entries) : []
+  /*
+   * 🔴 `org_branches` REQ-2 — điều kiện là `hasBranches()`, KHÔNG phải `length > 0`.
+   *
+   * Bản cũ hiện dải lọc ngay từ **một** chi nhánh, tức một tổ chức một điểm vẫn thấy
+   * chữ "chi nhánh" và một bộ lọc chỉ có một lựa chọn. REQ-2 nói *"dưới 2 chi nhánh thì
+   * ẩn hoàn toàn"*, và `hasBranches` còn đếm **chưa lưu trữ** — hai chi nhánh mà một cái
+   * đã đóng cửa thì họ đang vận hành một điểm.
+   */
+  const filterOptions = hasBranches(workplaces) ? workplaceFilterOptions(workplaces, entries) : []
   const visibleEntries = filterEntriesByWorkplace(entries, selectedWorkplace)
 
   /*
@@ -495,6 +505,8 @@ async function OrgOverviewSection({
       nextHref={`/overview?anchor=${nextSpan.start}`}
       entries={visibleEntries}
       workplaceOptions={filterOptions}
+      // REQ-1 (K7) — chữ trên màn hình theo loại hình kinh doanh (O32).
+      branchLabelKey={branchLabelKey(membership.organization.business_type)}
       selectedWorkplace={selectedWorkplace}
       anchorForLinks={span.start}
       shiftStats={shiftStats}
