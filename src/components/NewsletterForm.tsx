@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { apiErrorCode } from '@/lib/api-errors'
 import { http } from '@/lib/http'
 import s from './NewsletterForm.module.css'
@@ -146,7 +147,8 @@ export function NewsletterForm({
             không tạo bản ghi thứ hai (UNIQUE trên `email`) nhưng đốt một suất
             hạn mức và có thể trả `confirmation_recently_sent`, tức người dùng
             thấy "đã gửi trước đó rồi" cho chính lần đăng ký ĐẦU TIÊN của mình. */}
-        <button className={s.submit} type="submit" disabled={submitting}>
+        <button className={s.submit} type="submit" disabled={submitting} aria-busy={submitting}>
+          {submitting ? <ButtonSpinner /> : null}
           {submitting ? submittingLabel : submitLabel}
         </button>
       </form>

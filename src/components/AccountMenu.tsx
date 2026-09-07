@@ -7,6 +7,7 @@ import { Link, useRouter } from '@/i18n/navigation'
 import { http } from '@/lib/http'
 import type { AppMode } from '@/lib/mode'
 import type { OrgMembershipSummary } from '@/lib/org'
+import { ButtonSpinner } from '@/components/Spinner'
 import s from './AccountMenu.module.css'
 import { OrgSwitcher } from './OrgSwitcher'
 
@@ -66,6 +67,8 @@ export function AccountMenu({
   const [open, setOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [switching, startSwitching] = useTransition()
+  /** Chế độ vừa bấm — hai mục dùng chung `switching`, không có nó thì cả hai cùng quay. */
+  const [busyKey, setBusyKey] = useState<AppMode | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
 
   /**
@@ -81,6 +84,7 @@ export function AccountMenu({
       setOpen(false)
       return
     }
+    setBusyKey(next)
     startSwitching(async () => {
       await setAppMode(next)
       router.refresh()
@@ -185,9 +189,15 @@ export function AccountMenu({
               aria-checked={mode === 'personal'}
               className={mode === 'personal' ? s.modeItemOn : s.modeItem}
               disabled={switching}
+              aria-busy={switching && busyKey === 'personal'}
               onClick={() => switchMode('personal')}
             >
-              <span className={s.modeName}>{tAccount('modePersonal')}</span>
+              {/* Vòng quay NẰM TRONG dòng tên: `.modeItem` xếp dọc, để ngoài là nó
+                  chiếm riêng một dòng và đẩy cả mục cao lên. */}
+              <span className={s.modeName}>
+                {switching && busyKey === 'personal' ? <ButtonSpinner /> : null}
+                {tAccount('modePersonal')}
+              </span>
               <span className={s.modeHint}>{tAccount('modePersonalHint')}</span>
             </button>
           </li>
@@ -198,9 +208,13 @@ export function AccountMenu({
               aria-checked={mode === 'org'}
               className={mode === 'org' ? s.modeItemOn : s.modeItem}
               disabled={switching}
+              aria-busy={switching && busyKey === 'org'}
               onClick={() => switchMode('org')}
             >
-              <span className={s.modeName}>{tAccount('modeOrg')}</span>
+              <span className={s.modeName}>
+                {switching && busyKey === 'org' ? <ButtonSpinner /> : null}
+                {tAccount('modeOrg')}
+              </span>
               {/*
                 Nói trước hệ quả: chưa có tổ chức thì bật chế độ này sẽ ra màn
                 tạo/tham gia, không phải một bảng điều khiển. Nói ở đây thì người
@@ -273,7 +287,9 @@ export function AccountMenu({
               role="menuitem"
               onClick={logout}
               disabled={loggingOut}
+              aria-busy={loggingOut}
             >
+              {loggingOut ? <ButtonSpinner /> : null}
               {t('logout')}
             </button>
           </li>

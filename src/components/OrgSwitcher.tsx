@@ -1,8 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { selectOrganization } from '@/app/[locale]/(app)/org-select-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import type { OrgMembershipSummary } from '@/lib/org'
 import s from './OrgSwitcher.module.css'
@@ -37,6 +38,8 @@ export function OrgSwitcher({
   const tOrg = useTranslations('org')
   const router = useRouter()
   const [switching, startSwitching] = useTransition()
+  /** Công ty nào đang được đổi sang — một cờ `switching` cho cả danh sách nút. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   /*
    * Chưa có cookie thì công ty đang dùng là bản **tạo sớm nhất** — đúng luật
@@ -51,6 +54,7 @@ export function OrgSwitcher({
       onSwitched()
       return
     }
+    setBusyKey(orgId)
     startSwitching(async () => {
       await selectOrganization(orgId)
       // `revalidatePath` của Server Action mới chỉ đánh dấu cache; cây đang
@@ -81,9 +85,15 @@ export function OrgSwitcher({
               aria-checked={on}
               className={on ? s.orgItemOn : s.orgItem}
               disabled={switching}
+              aria-busy={switching && busyKey === m.organization.id}
               onClick={() => switchOrg(m.organization.id)}
             >
-              <span className={s.orgName}>{m.organization.name}</span>
+              {/* Vòng quay NẰM TRONG dòng tên: `.orgItem` xếp dọc, để ngoài là nó chiếm
+                  riêng một dòng và đẩy mọi mục dưới nó xuống. */}
+              <span className={s.orgName}>
+                {switching && busyKey === m.organization.id ? <ButtonSpinner /> : null}
+                {m.organization.name}
+              </span>
               <span className={s.orgHint}>{tOrg(`role.${m.role}`)}</span>
             </button>
           </li>

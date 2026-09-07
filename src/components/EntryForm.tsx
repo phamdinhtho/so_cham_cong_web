@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
+import { ButtonSpinner } from '@/components/Spinner'
 import { cssColor } from '@/lib/entity-colors'
 import type { Entry, WorkType, Workplace } from '@/lib/models'
 import s from '@/styles/form.module.css'
@@ -35,6 +36,7 @@ export function EntryForm({
   onSubmit,
   onCancel,
   submitting,
+  saving = submitting,
 }: {
   existing?: Entry
   /** Chỉ loại công còn sống — dropdown không nên chứa loại công đã xoá mềm. */
@@ -51,6 +53,14 @@ export function EntryForm({
   onSubmit: (values: EntryFormValues) => void
   onCancel: () => void
   submitting: boolean
+  /**
+   * Đang chạy đúng lượt lưu CỦA FORM NÀY.
+   *
+   * Tách khỏi `submitting` vì chỗ gọi dùng một cờ chung cho cả form và nút xoá từng
+   * hàng: mở form rồi xoá một hàng sẽ làm nút Lưu quay oan. `submitting` vẫn là thứ
+   * khoá nút — khoá rộng là đúng, chỉ vòng quay mới cần hẹp.
+   */
+  saving?: boolean
 }) {
   const t = useTranslations('entries.form')
 
@@ -161,7 +171,8 @@ export function EntryForm({
       </div>
 
       <div className={w.formActions}>
-        <button className={s.submit} type="submit" disabled={submitting}>
+        <button className={s.submit} type="submit" disabled={submitting} aria-busy={saving}>
+          {saving ? <ButtonSpinner /> : null}
           {existing ? t('save') : t('create')}
         </button>
         <button className={w.cancel} type="button" onClick={onCancel} disabled={submitting}>

@@ -19,6 +19,7 @@ import {
   type OrgWorkType,
 } from '@/lib/org-catalog'
 import { WORK_TYPE_ICONS } from '@/lib/work-type-icons'
+import { ButtonSpinner } from '@/components/Spinner'
 import { MaterialSymbol } from './MaterialSymbol'
 import { WorkTypeBadge } from './WorkTypeBadge'
 import s from './OrgWorkTypeManager.module.css'
@@ -220,6 +221,7 @@ export function OrgWorkTypeManager({
                       canSeeRate={canSeeRate}
                       canEditShift={canEditShift}
                       submitting={pending}
+                      saving={pending && busy === 'new'}
                       onSubmit={submit}
                       onCancel={closeForm}
                     />
@@ -296,8 +298,13 @@ export function OrgWorkTypeManager({
                             type="button"
                             className={s.danger}
                             disabled={pending}
+                            /* `busy` là id của DÒNG đang chờ, không nói rõ đang xoá hay
+                               đang lưu form — loại nhánh lưu ra để nút Xoá không quay
+                               theo nút Lưu của chính dòng đó. */
+                            aria-busy={rowBusy && editing !== item.id}
                             onClick={() => remove(item)}
                           >
+                            {rowBusy && editing !== item.id ? <ButtonSpinner /> : null}
                             {t('workTypeDelete')}
                           </button>
                         )}
@@ -320,6 +327,7 @@ export function OrgWorkTypeManager({
                       canSeeRate={canSeeRate}
                       canEditShift={canEditShift}
                       submitting={pending}
+                      saving={pending && busy === editingItem.id}
                       onSubmit={submit}
                       onCancel={closeForm}
                     />
@@ -377,6 +385,7 @@ function CatalogRowForm({
   canSeeRate,
   canEditShift,
   submitting,
+  saving,
   onSubmit,
   onCancel,
 }: {
@@ -386,6 +395,8 @@ function CatalogRowForm({
   /** O23 — `false` ⇒ không render 3 ô khung giờ, không gửi field (chỉ Owner). */
   canEditShift: boolean
   submitting: boolean
+  /** Riêng dòng NÀY đang chờ server — `submitting` là cờ chung của cả bảng. */
+  saving: boolean
   onSubmit: (values: OrgWorkTypeInput) => void
   onCancel: () => void
 }) {
@@ -652,7 +663,8 @@ function CatalogRowForm({
       )}
 
       <div className={s.formActions}>
-        <button type="submit" className={s.primary} disabled={submitting}>
+        <button type="submit" className={s.primary} disabled={submitting} aria-busy={saving}>
+          {saving ? <ButtonSpinner /> : null}
           {t('workTypeSave')}
         </button>
         <button type="button" className={s.ghost} onClick={onCancel} disabled={submitting}>

@@ -14,6 +14,7 @@ import {
   type KioskMember,
 } from '@/lib/kiosk'
 import { cssColor } from '@/lib/entity-colors'
+import { ButtonSpinner } from '@/components/Spinner'
 import s from './kiosk.module.css'
 
 /**
@@ -34,6 +35,8 @@ export function KioskBoard() {
   const [board, setBoard] = useState<KioskBoardData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** Nút vừa chạm — `busy` là MỘT cờ cho cả bảng, không có nó thì mọi nút cùng quay. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   /** Người đang thao tác + PIN đã gõ (numpad). */
   const [active, setActive] = useState<KioskMember | null>(null)
   const [pin, setPin] = useState('')
@@ -108,8 +111,14 @@ export function KioskBoard() {
     setError(null)
   }
 
-  async function act(member: KioskMember, workTypeId: string | null, pinValue: string | null) {
+  async function act(
+    member: KioskMember,
+    workTypeId: string | null,
+    pinValue: string | null,
+    key: string | null,
+  ) {
     if (!token || busy) return
+    setBusyKey(key)
     setBusy(true)
     setError(null)
     try {
@@ -157,7 +166,7 @@ export function KioskBoard() {
     setPickingShift(!member.has_pin && needShiftPick)
     if (!member.has_pin && !needShiftPick) {
       // Không PIN + (tan ca hoặc chỉ một loại công) → đi thẳng.
-      void act(member, board?.work_types[0]?.id ?? null, null)
+      void act(member, board?.work_types[0]?.id ?? null, null, `member:${member.id}`)
       setActive(null)
     }
   }
@@ -172,7 +181,8 @@ export function KioskBoard() {
       if (needShiftPick) {
         setPickingShift(true)
       } else {
-        void act(active, board?.work_types[0]?.id ?? null, next)
+        // `null`: vòng quay của thẻ tên nằm SAU lớp phủ, không ai thấy.
+        void act(active, board?.work_types[0]?.id ?? null, next, null)
       }
     }
   }
@@ -220,9 +230,15 @@ export function KioskBoard() {
             type="button"
             className={member.open_entry ? s.cardOpen : s.card}
             disabled={busy}
+            aria-busy={busy && busyKey === `member:${member.id}`}
             onClick={() => tapMember(member)}
           >
-            <span className={s.cardName}>{member.display_name}</span>
+            {/* Vòng quay NẰM TRONG dòng tên: `.card` xếp dọc, để ngoài là nó chiếm
+                riêng một dòng và làm thẻ cao lên. */}
+            <span className={s.cardName}>
+              {busy && busyKey === `member:${member.id}` ? <ButtonSpinner /> : null}
+              {member.display_name}
+            </span>
             <span className={s.cardState}>
               {member.open_entry
                 ? t('openSince', { time: hhmm(member.open_entry.clock_in) })
@@ -273,9 +289,11 @@ export function KioskBoard() {
                     key={w.id}
                     type="button"
                     disabled={busy}
+                    aria-busy={busy && busyKey === `shift:${w.id}`}
                     style={{ borderColor: cssColor(w.color_value) }}
-                    onClick={() => act(active, w.id, pin || null)}
+                    onClick={() => act(active, w.id, pin || null, `shift:${w.id}`)}
                   >
+                    {busy && busyKey === `shift:${w.id}` ? <ButtonSpinner /> : null}
                     {w.name}
                   </button>
                 ))}

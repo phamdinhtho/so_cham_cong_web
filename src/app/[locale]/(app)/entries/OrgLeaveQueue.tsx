@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
 import { approveLeave, rejectLeave } from './leave-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { LeaveRequest } from '@/lib/org-leave'
 import s from './OrgApprovalQueue.module.css'
@@ -27,6 +28,8 @@ export function OrgLeaveQueue({ items }: { items: LeaveRequest[] }) {
   const [note, setNote] = useState('')
   const [noteMissing, setNoteMissing] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
+  /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả hàng chờ. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   if (items.length === 0) return null
 
@@ -72,11 +75,14 @@ export function OrgLeaveQueue({ items }: { items: LeaveRequest[] }) {
                 type="button"
                 className={s.approve}
                 disabled={pending}
+                aria-busy={pending && busyKey === `approve:${item.id}`}
                 onClick={() => {
                   setErrorKey(null)
+                  setBusyKey(`approve:${item.id}`)
                   startTransition(async () => handleResult(await approveLeave(item.id)))
                 }}
               >
+                {pending && busyKey === `approve:${item.id}` ? <ButtonSpinner /> : null}
                 {t('leaveApprove')}
               </button>
               <button
@@ -110,6 +116,7 @@ export function OrgLeaveQueue({ items }: { items: LeaveRequest[] }) {
                   type="button"
                   className={s.reject}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `reject:${item.id}`}
                   onClick={() => {
                     // Chặn TRƯỚC khi gửi — người dùng không nên nhận một 400.
                     if (!note.trim()) {
@@ -117,9 +124,11 @@ export function OrgLeaveQueue({ items }: { items: LeaveRequest[] }) {
                       return
                     }
                     setErrorKey(null)
+                    setBusyKey(`reject:${item.id}`)
                     startTransition(async () => handleResult(await rejectLeave(item.id, note)))
                   }}
                 >
+                  {pending && busyKey === `reject:${item.id}` ? <ButtonSpinner /> : null}
                   {t('leaveRejectConfirm')}
                 </button>
                 {noteMissing && (

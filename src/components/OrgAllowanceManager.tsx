@@ -8,6 +8,7 @@ import {
   updateOrgAllowance,
   type OrgAllowanceActionResult,
 } from '@/app/[locale]/(app)/settings/org-allowance-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { AllowanceFrequency } from '@/lib/models'
 import type { OrgMember, OrgRole } from '@/lib/org'
@@ -67,6 +68,8 @@ export function OrgAllowanceManager({
   const [editing, setEditing] = useState<'new' | string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  // `pending` dùng chung cho form và mọi hàng — khoá này nói ĐANG chạy việc nào.
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
@@ -181,6 +184,7 @@ export function OrgAllowanceManager({
     }
     setLocalError(null)
 
+    setBusyKey('save')
     startTransition(async () => {
       handleResult(
         editing && editing !== 'new'
@@ -206,6 +210,7 @@ export function OrgAllowanceManager({
     // Xoá **cứng** ở backend (bảng này không có xoá mềm) — không có đường hoàn tác,
     // nên phải hỏi.
     if (!window.confirm(t('allowanceDeleteConfirm'))) return
+    setBusyKey(`delete:${id}`)
     startTransition(async () => {
       handleResult(await deleteOrgAllowance(id))
     })
@@ -331,7 +336,13 @@ export function OrgAllowanceManager({
           ) : null}
 
           <div className={s.actions}>
-            <button className={s.submit} type="submit" disabled={pending}>
+            <button
+              className={s.submit}
+              type="submit"
+              disabled={pending}
+              aria-busy={pending && busyKey === 'save'}
+            >
+              {pending && busyKey === 'save' ? <ButtonSpinner /> : null}
               {t('allowanceSave')}
             </button>
             <button
@@ -426,7 +437,9 @@ export function OrgAllowanceManager({
                       type="button"
                       onClick={() => remove(item.id)}
                       disabled={pending}
+                      aria-busy={pending && busyKey === `delete:${item.id}`}
                     >
+                      {pending && busyKey === `delete:${item.id}` ? <ButtonSpinner /> : null}
                       {t('allowanceDelete')}
                     </button>
                   </div>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { createLeave, cancelLeave } from './leave-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { LEAVE_TYPES, type LeaveBalance, type LeaveRequest, type LeaveType } from '@/lib/org-leave'
 import s from './OrgApprovalQueue.module.css'
@@ -30,6 +31,8 @@ export function OrgLeaveForm({
   const [halfDay, setHalfDay] = useState(false)
   const [reason, setReason] = useState('')
   const [errorKey, setErrorKey] = useState<string | null>(null)
+  /** Nút vừa bấm — mấy nút Huỷ đơn và nút Gửi dùng chung `pending`. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   // Nửa ngày chỉ có nghĩa với đơn MỘT ngày (CHECK ở DB cũng giữ luật này).
@@ -38,6 +41,7 @@ export function OrgLeaveForm({
 
   const submit = () => {
     setErrorKey(null)
+    setBusyKey('send')
     startTransition(async () => {
       const res = await createLeave({
         leave_type: type,
@@ -95,14 +99,17 @@ export function OrgLeaveForm({
                   type="button"
                   className={s.reject}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `cancel:${l.id}`}
                   onClick={() => {
                     setErrorKey(null)
+                    setBusyKey(`cancel:${l.id}`)
                     startTransition(async () => {
                       const res = await cancelLeave(l.id)
                       if (!res.ok) setErrorKey(errorMessageKeyForCode(res.errorCode))
                     })
                   }}
                 >
+                  {pending && busyKey === `cancel:${l.id}` ? <ButtonSpinner /> : null}
                   {t('leaveCancel')}
                 </button>
               </div>
@@ -170,8 +177,10 @@ export function OrgLeaveForm({
             type="button"
             className={s.approve}
             disabled={pending || !start || !end}
+            aria-busy={pending && busyKey === 'send'}
             onClick={submit}
           >
+            {pending && busyKey === 'send' ? <ButtonSpinner /> : null}
             {t('leaveSend')}
           </button>
           {errorKey && (

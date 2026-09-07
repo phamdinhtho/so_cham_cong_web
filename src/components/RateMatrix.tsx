@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { saveRateMatrix, type RateChange } from '@/app/[locale]/(app)/settings/actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { cssColor } from '@/lib/entity-colors'
@@ -189,7 +190,9 @@ export function RateMatrix({
           type="button"
           onClick={save}
           disabled={pending || Object.keys(draft).length === 0}
+          aria-busy={pending}
         >
+          {pending ? <ButtonSpinner /> : null}
           {t('rateMatrixSave')}
         </button>
         {saved ? <span className={s.savedNote}>{t('rateMatrixSaved')}</span> : null}

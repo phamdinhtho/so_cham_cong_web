@@ -6,6 +6,7 @@ import {
   saveOrgRateMatrix,
   type OrgRateChange,
 } from '@/app/[locale]/(app)/settings/org-rate-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { cssColor } from '@/lib/entity-colors'
 import type { OrgMember, OrgRole } from '@/lib/org'
@@ -304,7 +305,9 @@ export function OrgRateMatrix({
             type="button"
             onClick={save}
             disabled={pending || Object.keys(draft).length === 0}
+            aria-busy={pending}
           >
+            {pending ? <ButtonSpinner /> : null}
             {t('rateSave')}
           </button>
           {saved ? <span className={s.savedNote}>{t('rateSaved')}</span> : null}

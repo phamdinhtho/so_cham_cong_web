@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { Link, useRouter } from '@/i18n/navigation'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { cssColor } from '@/lib/entity-colors'
@@ -228,7 +229,8 @@ export function OrgShiftMatrix({
           <Link href={`/org/shifts?week=${addDays(weekStart, 7)}`}>{t('nextWeek')} ›</Link>
         </nav>
         {canWrite && (
-          <button type="button" onClick={copyPreviousWeek} disabled={copying}>
+          <button type="button" onClick={copyPreviousWeek} disabled={copying} aria-busy={copying}>
+            {copying ? <ButtonSpinner /> : null}
             {t('copyWeek')}
           </button>
         )}

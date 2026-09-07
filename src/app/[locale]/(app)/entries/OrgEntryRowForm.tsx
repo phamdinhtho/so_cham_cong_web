@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { OrgEntryStatus } from '@/lib/org-timesheet'
@@ -76,6 +77,8 @@ export function OrgEntryRowForm({
   const [errorCode, setErrorCode] = useState<string | null>(null)
   // 0.6 / REQ-4 — ghi chú (không phải lỗi) khi công vừa tạo trùng ngày nghỉ đã duyệt.
   const [notice, setNotice] = useState<string | null>(null)
+  /** Nút vừa bấm — Lưu và Xoá hiện cùng lúc và dùng chung `pending`. */
+  const [busyKey, setBusyKey] = useState<'save' | 'delete' | null>(null)
 
   const editing = entry !== undefined
 
@@ -349,7 +352,9 @@ export function OrgEntryRowForm({
           className={s.saveBtn}
           type="button"
           disabled={blocked}
-          onClick={() =>
+          aria-busy={pending && busyKey === 'save'}
+          onClick={() => {
+            setBusyKey('save')
             run(() =>
               editing
                 ? updateOrgEntry(entry.id, {
@@ -373,9 +378,14 @@ export function OrgEntryRowForm({
                     ...clockPayload(),
                   }),
             )
-          }
+          }}
         >
-          {pending ? t('attendanceSaving') : editing ? t('attendanceEdit') : t('attendanceSave')}
+          {pending && busyKey === 'save' ? <ButtonSpinner /> : null}
+          {pending && busyKey === 'save'
+            ? t('attendanceSaving')
+            : editing
+              ? t('attendanceEdit')
+              : t('attendanceSave')}
         </button>
 
         {editing ? (
@@ -383,14 +393,17 @@ export function OrgEntryRowForm({
             className={s.deleteBtn}
             type="button"
             disabled={pending || reasonMissing(reason, isOwner)}
+            aria-busy={pending && busyKey === 'delete'}
             onClick={() => {
               // Xác nhận trước khi xoá (REQ-4). `confirm` là đủ ở đây: đây là xoá
               // **mềm** và có nhật ký, nên hối lại được — không cần một hộp thoại
               // dựng riêng.
               if (!window.confirm(t('attendanceDeleteConfirm'))) return
+              setBusyKey('delete')
               run(() => deleteOrgEntry(entry.id, reason))
             }}
           >
+            {pending && busyKey === 'delete' ? <ButtonSpinner /> : null}
             {t('attendanceDelete')}
           </button>
         ) : null}

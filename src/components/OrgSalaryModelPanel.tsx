@@ -7,6 +7,7 @@ import {
   updateAnnualLeaveDays,
   updateStandardWorkDays,
 } from '@/app/[locale]/(app)/settings/org-salary-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { canSeeMoney, type OrgMember, type OrgRole, type SalaryModel } from '@/lib/org'
 import s from './OrgSalaryModelPanel.module.css'
@@ -45,6 +46,8 @@ export function OrgSalaryModelPanel({
   const tErrors = useTranslations('errors')
   const uid = useId()
   const [pending, startTransition] = useTransition()
+  /** Việc nào đang chờ server — ba việc ở đây dùng chung `pending`. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [days, setDays] = useState(standardWorkDays)
   const [leaveDays, setLeaveDays] = useState(annualLeaveDays)
@@ -66,6 +69,7 @@ export function OrgSalaryModelPanel({
 
   function saveModel(member: OrgMember, next: SalaryModel, base?: number, rate?: number) {
     setMessage(null)
+    setBusyKey('model')
     startTransition(async () => {
       const r = await updateMemberSalary(member.id, next, base, rate)
       setMessage(r.ok ? t('salarySaved') : tErrors(errorMessageKeyForCode(r.errorCode)))
@@ -75,6 +79,7 @@ export function OrgSalaryModelPanel({
   function saveLeaveDays(event: React.FormEvent) {
     event.preventDefault()
     setMessage(null)
+    setBusyKey('leaveDays')
     startTransition(async () => {
       const r = await updateAnnualLeaveDays(leaveDays)
       setMessage(r.ok ? t('salarySaved') : tErrors(errorMessageKeyForCode(r.errorCode)))
@@ -84,6 +89,7 @@ export function OrgSalaryModelPanel({
   function saveDays(event: React.FormEvent) {
     event.preventDefault()
     setMessage(null)
+    setBusyKey('days')
     startTransition(async () => {
       const r = await updateStandardWorkDays(days)
       setMessage(r.ok ? t('salarySaved') : tErrors(errorMessageKeyForCode(r.errorCode)))
@@ -148,7 +154,13 @@ export function OrgSalaryModelPanel({
             <p className={s.warning}>{t('salaryDaysRecomputeWarning', { count: monthlyCount })}</p>
           ) : null}
           {editable ? (
-            <button className={s.submit} type="submit" disabled={pending || days === standardWorkDays}>
+            <button
+              className={s.submit}
+              type="submit"
+              disabled={pending || days === standardWorkDays}
+              aria-busy={pending && busyKey === 'days'}
+            >
+              {pending && busyKey === 'days' ? <ButtonSpinner /> : null}
               {pending ? t('salarySaving') : t('salarySave')}
             </button>
           ) : null}
@@ -187,7 +199,9 @@ export function OrgSalaryModelPanel({
             className={s.submit}
             type="submit"
             disabled={pending || leaveDays === annualLeaveDays}
+            aria-busy={pending && busyKey === 'leaveDays'}
           >
+            {pending && busyKey === 'leaveDays' ? <ButtonSpinner /> : null}
             {pending ? t('salarySaving') : t('salarySave')}
           </button>
         ) : null}

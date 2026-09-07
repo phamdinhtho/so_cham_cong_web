@@ -8,6 +8,7 @@ import { APP_NAV } from '@/lib/nav'
 import type { OrgMembershipSummary } from '@/lib/org'
 import { AccountMenu } from './AccountMenu'
 import { LangToggle } from './LangToggle'
+import { LinkPending } from './LinkPending'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 import s from './AppShell.module.css'
@@ -85,6 +86,7 @@ export function AppShell({
                 aria-current={pathname === item.href ? 'page' : undefined}
               >
                 {t(`nav.${item.key}`)}
+                <LinkPending />
               </Link>
             ))}
           </nav>

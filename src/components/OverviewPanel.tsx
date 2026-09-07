@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { createEntry, type ActionResult } from '@/app/[locale]/(app)/entries/actions'
 import { saveDayOff } from '@/app/[locale]/(app)/day-offs/actions'
 import { Link } from '@/i18n/navigation'
@@ -67,6 +68,8 @@ export function OverviewPanel({
   const [error, setError] = useState<string | null>(null)
   const [dayOffOpen, setDayOffOpen] = useState(false)
   const [reason, setReason] = useState<DayOffReason>('normal')
+  /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả hai nút. */
+  const [busyKey, setBusyKey] = useState<'checkIn' | 'dayOff' | null>(null)
   const [pending, startTransition] = useTransition()
 
   const money = new Intl.NumberFormat(locale)
@@ -88,6 +91,7 @@ export function OverviewPanel({
    */
   function checkInToday() {
     if (!defaultWorkType) return
+    setBusyKey('checkIn')
     startTransition(async () => {
       handle(
         await createEntry({
@@ -100,6 +104,7 @@ export function OverviewPanel({
   }
 
   function markTodayOff() {
+    setBusyKey('dayOff')
     startTransition(async () => {
       handle(await saveDayOff({ date: todayIso, reason }))
     })
@@ -147,9 +152,11 @@ export function OverviewPanel({
               type="button"
               onClick={checkInToday}
               disabled={pending}
+              aria-busy={pending && busyKey === 'checkIn'}
             >
               {/* Nhãn nói RÕ loại công: lựa chọn "loại công đầu tiên" không bao giờ
                   được là phỏng đoán im lặng. */}
+              {pending && busyKey === 'checkIn' ? <ButtonSpinner /> : null}
               {t('checkInToday', { workType: defaultWorkType.name })}
             </button>
           )}
@@ -182,7 +189,14 @@ export function OverviewPanel({
                 </option>
               ))}
             </select>
-            <button className={s.submit} type="button" onClick={markTodayOff} disabled={pending}>
+            <button
+              className={s.submit}
+              type="button"
+              onClick={markTodayOff}
+              disabled={pending}
+              aria-busy={pending && busyKey === 'dayOff'}
+            >
+              {pending && busyKey === 'dayOff' ? <ButtonSpinner /> : null}
               {tDayOffs('save')}
             </button>
             <button

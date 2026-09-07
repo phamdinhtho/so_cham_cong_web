@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import type { AdvanceDeduction, AdvanceDeductionType } from '@/lib/models'
 import s from './AdvanceDeductionForm.module.css'
 
@@ -23,6 +24,7 @@ export function AdvanceDeductionForm({
   initial,
   defaultDate,
   pending,
+  saving = pending,
   onSubmit,
   onCancel,
 }: {
@@ -30,6 +32,14 @@ export function AdvanceDeductionForm({
   /** Ngày mặc định khi thêm mới — do trang tính theo kỳ đang xem. */
   defaultDate: string
   pending: boolean
+  /**
+   * Đang chạy đúng lượt lưu CỦA FORM NÀY.
+   *
+   * Tách khỏi `pending` vì chỗ gọi dùng một cờ chung cho cả form và nút xoá từng
+   * hàng: mở form rồi xoá một hàng sẽ làm nút Lưu quay oan. `pending` vẫn là thứ
+   * khoá nút — khoá rộng là đúng, chỉ vòng quay mới cần hẹp.
+   */
+  saving?: boolean
   onSubmit: (values: AdvanceDeductionFormValues) => void
   onCancel: () => void
 }) {
@@ -129,7 +139,8 @@ export function AdvanceDeductionForm({
       ) : null}
 
       <div className={s.actions}>
-        <button className={s.submit} type="submit" disabled={pending}>
+        <button className={s.submit} type="submit" disabled={pending} aria-busy={saving}>
+          {saving ? <ButtonSpinner /> : null}
           {t('save')}
         </button>
         <button className={s.cancel} type="button" onClick={onCancel} disabled={pending}>

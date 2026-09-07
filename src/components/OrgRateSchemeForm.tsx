@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
 import { updateRateScheme } from '@/app/[locale]/(app)/settings/org-shift-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import {
   LEGAL_FLOOR,
@@ -142,7 +143,13 @@ export function OrgRateSchemeForm({
 
       {canEdit ? (
         <div className={s.actions}>
-          <button className={s.submit} type="submit" disabled={pending || !dirty || !allValid}>
+          <button
+            className={s.submit}
+            type="submit"
+            disabled={pending || !dirty || !allValid}
+            aria-busy={pending}
+          >
+            {pending ? <ButtonSpinner /> : null}
             {pending ? t('salarySaving') : t('salarySave')}
           </button>
           {scheme === 'by_time' ? (

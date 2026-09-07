@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { OrgWorkType } from '@/lib/org-catalog'
 import type { ShiftSwap } from '@/lib/org-shifts'
@@ -42,15 +43,18 @@ export function OrgShiftSwapPanel({
 
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  /** Nút vừa bấm — `busyId` chỉ thu hẹp tới HÀNG, một hàng có nhiều nút. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [, startTransition] = useTransition()
 
   const workTypesById = new Map(workTypes.map((w) => [w.id, w]))
   const open = swaps.filter((sw) => sw.status === 'open')
   const claimed = swaps.filter((sw) => sw.status === 'claimed')
 
-  function run(swapId: string, action: () => Promise<ShiftActionResult>) {
+  function run(swapId: string, action: () => Promise<ShiftActionResult>, key: string) {
     setErrorKey(null)
     setBusyId(swapId)
+    setBusyKey(key)
     startTransition(async () => {
       const result = await action()
       setBusyId(null)
@@ -91,8 +95,10 @@ export function OrgShiftSwapPanel({
                     type="button"
                     className={`${s.btn} ${s.btnDanger}`}
                     disabled={busy}
-                    onClick={() => run(sw.id, () => cancelSwap(sw.id))}
+                    aria-busy={busy && busyKey === 'cancel'}
+                    onClick={() => run(sw.id, () => cancelSwap(sw.id), 'cancel')}
                   >
+                    {busy && busyKey === 'cancel' ? <ButtonSpinner /> : null}
                     {t('cancelSwapBtn')}
                   </button>
                 )}
@@ -101,8 +107,10 @@ export function OrgShiftSwapPanel({
                     type="button"
                     className={`${s.btn} ${s.btnPrimary}`}
                     disabled={busy}
-                    onClick={() => run(sw.id, () => claimSwap(sw.id))}
+                    aria-busy={busy && busyKey === 'claim'}
+                    onClick={() => run(sw.id, () => claimSwap(sw.id), 'claim')}
                   >
+                    {busy && busyKey === 'claim' ? <ButtonSpinner /> : null}
                     {t('claimBtn')}
                   </button>
                 )}
@@ -111,8 +119,10 @@ export function OrgShiftSwapPanel({
                     type="button"
                     className={s.btn}
                     disabled={busy}
-                    onClick={() => run(sw.id, () => rejectSwap(sw.id))}
+                    aria-busy={busy && busyKey === 'reject'}
+                    onClick={() => run(sw.id, () => rejectSwap(sw.id), 'reject')}
                   >
+                    {busy && busyKey === 'reject' ? <ButtonSpinner /> : null}
                     {t('rejectBtn')}
                   </button>
                 )}
@@ -141,8 +151,10 @@ export function OrgShiftSwapPanel({
                     type="button"
                     className={s.btn}
                     disabled={busy}
-                    onClick={() => run(sw.id, () => unclaimSwap(sw.id))}
+                    aria-busy={busy && busyKey === 'unclaim'}
+                    onClick={() => run(sw.id, () => unclaimSwap(sw.id), 'unclaim')}
                   >
+                    {busy && busyKey === 'unclaim' ? <ButtonSpinner /> : null}
                     {t('unclaimBtn')}
                   </button>
                 )}
@@ -151,8 +163,10 @@ export function OrgShiftSwapPanel({
                     type="button"
                     className={`${s.btn} ${s.btnDanger}`}
                     disabled={busy}
-                    onClick={() => run(sw.id, () => cancelSwap(sw.id))}
+                    aria-busy={busy && busyKey === 'cancel'}
+                    onClick={() => run(sw.id, () => cancelSwap(sw.id), 'cancel')}
                   >
+                    {busy && busyKey === 'cancel' ? <ButtonSpinner /> : null}
                     {t('cancelSwapBtn')}
                   </button>
                 )}
@@ -162,16 +176,20 @@ export function OrgShiftSwapPanel({
                       type="button"
                       className={`${s.btn} ${s.btnPrimary}`}
                       disabled={busy}
-                      onClick={() => run(sw.id, () => approveSwap(sw.id))}
+                      aria-busy={busy && busyKey === 'approve'}
+                      onClick={() => run(sw.id, () => approveSwap(sw.id), 'approve')}
                     >
+                      {busy && busyKey === 'approve' ? <ButtonSpinner /> : null}
                       {t('approveBtn')}
                     </button>
                     <button
                       type="button"
                       className={s.btn}
                       disabled={busy}
-                      onClick={() => run(sw.id, () => rejectSwap(sw.id))}
+                      aria-busy={busy && busyKey === 'reject'}
+                      onClick={() => run(sw.id, () => rejectSwap(sw.id), 'reject')}
                     >
+                      {busy && busyKey === 'reject' ? <ButtonSpinner /> : null}
                       {t('rejectBtn')}
                     </button>
                   </>

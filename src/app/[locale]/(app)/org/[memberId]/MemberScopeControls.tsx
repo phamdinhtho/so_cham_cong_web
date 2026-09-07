@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { isOwner, type OrgMember, type OrgRole } from '@/lib/org'
 import { setManagerScope, setMemberWorkplaces } from '../scope-actions'
@@ -49,6 +50,8 @@ export function MemberScopeControls({
   /** Dialog xác nhận của cảnh báo ① — `null` = đang đóng. */
   const [confirmClear, setConfirmClear] = useState(false)
   const [pending, startTransition] = useTransition()
+  /** Khối vừa bấm Lưu — để vòng quay chỉ hiện ở đúng nút đó, không hiện ở cả hai. */
+  const [busyKey, setBusyKey] = useState<'own' | 'scope' | null>(null)
 
   const canEdit = isOwner(viewerRole)
 
@@ -65,6 +68,7 @@ export function MemberScopeControls({
   function run(action: () => Promise<{ ok: boolean; errorCode?: string }>, which: 'own' | 'scope') {
     setError(null)
     setSaved(null)
+    setBusyKey(which)
     startTransition(async () => {
       const res = await action()
       if (res.ok) setSaved(which)
@@ -132,8 +136,10 @@ export function MemberScopeControls({
               type="button"
               className={s.actionPrimary}
               disabled={pending}
+              aria-busy={pending && busyKey === 'own'}
               onClick={saveOwn}
             >
+              {pending && busyKey === 'own' ? <ButtonSpinner /> : null}
               {t('scope.save')}
             </button>
             {saved === 'own' && <span className={s.statusOk}>{t('scope.saved')}</span>}
@@ -163,8 +169,10 @@ export function MemberScopeControls({
                 type="button"
                 className={s.actionPrimary}
                 disabled={pending}
+                aria-busy={pending && busyKey === 'scope'}
                 onClick={saveScope}
               >
+                {pending && busyKey === 'scope' ? <ButtonSpinner /> : null}
                 {t('scope.save')}
               </button>
               {saved === 'scope' && <span className={s.statusOk}>{t('scope.saved')}</span>}

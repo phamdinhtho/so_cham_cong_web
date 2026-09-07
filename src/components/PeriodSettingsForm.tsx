@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { updatePeriodSettings } from '@/app/[locale]/(app)/settings/period-actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import s from './PeriodSettingsForm.module.css'
@@ -115,7 +116,8 @@ export function PeriodSettingsForm({
       {message ? <p className={s.note}>{message}</p> : null}
 
       <div className={s.actions}>
-        <button className={s.submit} type="submit" disabled={pending}>
+        <button className={s.submit} type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? <ButtonSpinner /> : null}
           {t('save')}
         </button>
       </div>

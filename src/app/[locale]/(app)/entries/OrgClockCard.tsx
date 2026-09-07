@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { clockIn, clockOut, deleteOrgEntry } from './org-entry-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { getWebDeviceId } from '@/lib/device'
 import s from './OrgClockCard.module.css'
@@ -62,6 +63,8 @@ export function OrgClockCard({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [workTypeId, setWorkTypeId] = useState(workTypes[0]?.id ?? '')
+  /** Nút vừa bấm — Tan ca và Huỷ ca hiện cùng lúc và dùng chung `pending`. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const fail = (errorCode?: string, details?: Record<string, unknown>) => {
     if (errorCode === 'ORG_013' && details?.shift_start && details?.shift_end) {
@@ -106,6 +109,7 @@ export function OrgClockCard({
   const onClockIn = () => {
     if (!workTypeId) return
     setError(null)
+    setBusyKey('clockIn')
     startTransition(async () => {
       const needGeo = workTypes.find((w) => w.id === workTypeId)?.requireLocation === true
       let geo: { lat: number; lng: number; accuracy_m: number } | null = null
@@ -121,6 +125,7 @@ export function OrgClockCard({
   const onClockOut = () => {
     if (!openShift) return
     setError(null)
+    setBusyKey('clockOut')
     startTransition(async () => {
       let geo: { lat: number; lng: number; accuracy_m: number } | null = null
       if (openShift.requireLocation === true) {
@@ -138,6 +143,7 @@ export function OrgClockCard({
     // cùng lý do với nút Xoá của OrgEntryRowForm.
     if (!window.confirm(t('cancelConfirm', { time: openShift.clockInHhmm }))) return
     setError(null)
+    setBusyKey('cancel')
     startTransition(async () => {
       // `reason` tự điền: Chủ tự huỷ ca của mình cũng đi qua luật "Owner
       // xoá bản ghi phải có lý do" — cùng lý do reason "Tự tan ca" ở backend.
@@ -168,11 +174,23 @@ export function OrgClockCard({
             {/* Quá 16h thì server từ chối Tan ca (ORG_014) — ẩn nút để không mời
                 người dùng bấm vào một lỗi; đường xử lý là sửa tay ở hàng bản ghi. */}
             {!openShift.missingClockOut ? (
-              <button className={s.primary} onClick={onClockOut} disabled={pending}>
+              <button
+                className={s.primary}
+                onClick={onClockOut}
+                disabled={pending}
+                aria-busy={pending && busyKey === 'clockOut'}
+              >
+                {pending && busyKey === 'clockOut' ? <ButtonSpinner /> : null}
                 {t('clockOut')}
               </button>
             ) : null}
-            <button className={s.ghost} onClick={onCancel} disabled={pending}>
+            <button
+              className={s.ghost}
+              onClick={onCancel}
+              disabled={pending}
+              aria-busy={pending && busyKey === 'cancel'}
+            >
+              {pending && busyKey === 'cancel' ? <ButtonSpinner /> : null}
               {t('cancel')}
             </button>
           </div>
@@ -194,7 +212,13 @@ export function OrgClockCard({
               ))}
             </select>
           ) : null}
-          <button className={s.primary} onClick={onClockIn} disabled={pending || !workTypeId}>
+          <button
+            className={s.primary}
+            onClick={onClockIn}
+            disabled={pending || !workTypeId}
+            aria-busy={pending && busyKey === 'clockIn'}
+          >
+            {pending && busyKey === 'clockIn' ? <ButtonSpinner /> : null}
             {t('clockIn')}
           </button>
         </div>

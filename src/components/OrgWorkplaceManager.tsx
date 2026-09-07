@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { Link } from '@/i18n/navigation'
 import {
   createOrgWorkplace,
@@ -196,7 +197,13 @@ export function OrgWorkplaceManager({
                         >
                           {t('edit')}
                         </button>
-                        <button type="button" onClick={() => remove(item)} disabled={busy !== null}>
+                        <button
+                          type="button"
+                          onClick={() => remove(item)}
+                          disabled={busy !== null}
+                          aria-busy={busy === item.id}
+                        >
+                          {busy === item.id ? <ButtonSpinner /> : null}
                           {t('delete')}
                         </button>
                       </td>
@@ -256,6 +263,12 @@ function WorkplaceForm({
     initial?.radius_m != null ? String(initial.radius_m) : '',
   )
   const [geoError, setGeoError] = useState<string | null>(null)
+  /*
+   * Đang hỏi vị trí trình duyệt. `getCurrentPosition` chờ tới 12 giây và KHÔNG đi
+   * qua `useTransition`, nên không có cờ này thì nút đứng chết cả 12 giây mà không
+   * dấu hiệu gì — người dùng bấm lại, hoặc kết luận nút hỏng.
+   */
+  const [geoBusy, setGeoBusy] = useState(false)
 
   const parseNum = (v: string) => {
     const trimmed = v.trim().replace(',', '.')
@@ -269,14 +282,19 @@ function WorkplaceForm({
       setGeoError(t('geoUnavailable'))
       return
     }
+    setGeoBusy(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        setGeoBusy(false)
         setGeoError(null)
         setLat(pos.coords.latitude.toFixed(6))
         setLng(pos.coords.longitude.toFixed(6))
         if (radius.trim() === '') setRadius('50')
       },
-      () => setGeoError(t('geoDenied')),
+      () => {
+        setGeoBusy(false)
+        setGeoError(t('geoDenied'))
+      },
       { enableHighAccuracy: true, timeout: 12_000 },
     )
   }
@@ -382,7 +400,8 @@ function WorkplaceForm({
 
         <span />
         <div>
-          <button type="button" onClick={useMyPosition}>
+          <button type="button" onClick={useMyPosition} disabled={geoBusy} aria-busy={geoBusy}>
+            {geoBusy ? <ButtonSpinner /> : null}
             {t('geoUseCurrent')}
           </button>
           {geoError && <p className={s.hint}>{geoError}</p>}
@@ -402,7 +421,8 @@ function WorkplaceForm({
       </div>
 
       <div className={s.head}>
-        <button type="submit" disabled={busy || name.trim() === ''}>
+        <button type="submit" disabled={busy || name.trim() === ''} aria-busy={busy}>
+          {busy ? <ButtonSpinner /> : null}
           {t('save')}
         </button>
         <button type="button" onClick={onCancel} disabled={busy}>

@@ -9,6 +9,7 @@ import {
   updateProfile,
   type ActionResult,
 } from '@/app/[locale]/(app)/account/actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { AuthUser, UserInfo } from '@/lib/models'
 import s from './AccountPanel.module.css'
@@ -47,6 +48,8 @@ export function AccountPanel({
   const tErrors = useTranslations('errors')
   const uid = useId()
   const [pending, startTransition] = useTransition()
+  /** Form vừa bấm — bốn nút dùng chung `pending`, không có nó thì cả bốn cùng quay. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const [profileMsg, setProfileMsg] = useState<string | null>(null)
   const [passwordMsg, setPasswordMsg] = useState<string | null>(null)
@@ -72,6 +75,7 @@ export function AccountPanel({
   function saveProfile(event: React.FormEvent) {
     event.preventDefault()
     setProfileMsg(null)
+    setBusyKey('profile')
     startTransition(async () => {
       report(setProfileMsg, 'profileSaved')(
         await updateProfile({
@@ -99,6 +103,7 @@ export function AccountPanel({
       setPasswordMsg(t('passwordTooShort'))
       return
     }
+    setBusyKey('password')
     startTransition(async () => {
       const result = await changePassword({
         current_password: currentPassword,
@@ -118,6 +123,7 @@ export function AccountPanel({
     event.preventDefault()
     setDangerMsg(null)
     if (!window.confirm(t('deleteConfirm'))) return
+    setBusyKey('delete')
     startTransition(async () => {
       report(setDangerMsg, 'deleteRequested')(await requestAccountDeletion(deletePassword))
       setDeletePassword('')
@@ -126,6 +132,7 @@ export function AccountPanel({
 
   function cancelDeletion() {
     setDangerMsg(null)
+    setBusyKey('cancelDelete')
     startTransition(async () => {
       report(setDangerMsg, 'deleteCancelled')(await cancelAccountDeletion())
     })
@@ -207,7 +214,13 @@ export function AccountPanel({
           {profileMsg ? <p className={s.note}>{profileMsg}</p> : null}
 
           <div className={s.actions}>
-            <button className={s.submit} type="submit" disabled={pending}>
+            <button
+              className={s.submit}
+              type="submit"
+              disabled={pending}
+              aria-busy={pending && busyKey === 'profile'}
+            >
+              {pending && busyKey === 'profile' ? <ButtonSpinner /> : null}
               {t('save')}
             </button>
           </div>
@@ -262,7 +275,13 @@ export function AccountPanel({
           {passwordMsg ? <p className={s.note}>{passwordMsg}</p> : null}
 
           <div className={s.actions}>
-            <button className={s.submit} type="submit" disabled={pending}>
+            <button
+              className={s.submit}
+              type="submit"
+              disabled={pending}
+              aria-busy={pending && busyKey === 'password'}
+            >
+              {pending && busyKey === 'password' ? <ButtonSpinner /> : null}
               {t('changePassword')}
             </button>
           </div>
@@ -276,7 +295,14 @@ export function AccountPanel({
           <>
             <p className={s.dangerLead}>{t('deletionPending', { date: deletionDueAt.slice(0, 10) })}</p>
             {dangerMsg ? <p className={s.note}>{dangerMsg}</p> : null}
-            <button className={s.submit} type="button" onClick={cancelDeletion} disabled={pending}>
+            <button
+              className={s.submit}
+              type="button"
+              onClick={cancelDeletion}
+              disabled={pending}
+              aria-busy={pending && busyKey === 'cancelDelete'}
+            >
+              {pending && busyKey === 'cancelDelete' ? <ButtonSpinner /> : null}
               {t('cancelDeletion')}
             </button>
           </>
@@ -306,7 +332,13 @@ export function AccountPanel({
               </label>
               {dangerMsg ? <p className={s.note}>{dangerMsg}</p> : null}
               <div className={s.actions}>
-                <button className={s.dangerBtn} type="submit" disabled={pending}>
+                <button
+                  className={s.dangerBtn}
+                  type="submit"
+                  disabled={pending}
+                  aria-busy={pending && busyKey === 'delete'}
+                >
+                  {pending && busyKey === 'delete' ? <ButtonSpinner /> : null}
                   {t('requestDeletion')}
                 </button>
               </div>

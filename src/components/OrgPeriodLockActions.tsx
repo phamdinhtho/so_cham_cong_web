@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { lockPeriod, unlockPeriod } from '@/app/[locale]/(app)/overview/period-lock-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import s from './OrgPeriodLockPanel.module.css'
 
@@ -140,7 +141,8 @@ export function OrgPeriodLockActions({
             </p>
           )}
           <div className={s.dialogActions}>
-            <button type="button" className={s.primary} disabled={pending} onClick={runLock}>
+            <button type="button" className={s.primary} disabled={pending} aria-busy={pending} onClick={runLock}>
+              {pending ? <ButtonSpinner /> : null}
               {labels.lockAction}
             </button>
             <button type="button" className={s.ghost} disabled={pending} onClick={close}>
@@ -181,7 +183,8 @@ export function OrgPeriodLockActions({
             </p>
           )}
           <div className={s.dialogActions}>
-            <button type="button" className={s.danger} disabled={pending} onClick={runUnlock}>
+            <button type="button" className={s.danger} disabled={pending} aria-busy={pending} onClick={runUnlock}>
+              {pending ? <ButtonSpinner /> : null}
               {labels.unlockAction}
             </button>
             <button type="button" className={s.ghost} disabled={pending} onClick={close}>

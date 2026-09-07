@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { LinkPendingSwap } from '@/components/LinkPending'
 import { Link } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
@@ -104,11 +105,11 @@ export default async function PayrollPage({
         <h1>{t('title')}</h1>
         <nav className={s.periodNav} aria-label={t('periodLabel')}>
           <Link href={prevHref} aria-label={t('prevPeriod')}>
-            ‹
+            <LinkPendingSwap>‹</LinkPendingSwap>
           </Link>
           <span>{periodLabel}</span>
           <Link href={nextHref} aria-label={t('nextPeriod')}>
-            ›
+            <LinkPendingSwap>›</LinkPendingSwap>
           </Link>
         </nav>
         <Link className={s.printLink} href={`/payroll/print?date=${anchor}`}>

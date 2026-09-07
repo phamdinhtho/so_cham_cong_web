@@ -8,6 +8,8 @@ import {
   updateAdvanceDeduction,
   type ActionResult,
 } from '@/app/[locale]/(app)/advance-deductions/actions'
+import { LinkPendingSwap } from '@/components/LinkPending'
+import { ButtonSpinner } from '@/components/Spinner'
 import { Link } from '@/i18n/navigation'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { AdvanceDeduction } from '@/lib/models'
@@ -51,6 +53,8 @@ export function AdvanceDeductionManager({
   const [editing, setEditing] = useState<'new' | string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  // `pending` dùng chung cho form và mọi hàng — khoá này nói ĐANG chạy việc nào.
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const money = new Intl.NumberFormat(locale)
 
@@ -64,6 +68,7 @@ export function AdvanceDeductionManager({
   }
 
   function submit(values: AdvanceDeductionFormValues) {
+    setBusyKey('save')
     startTransition(async () => {
       const result =
         editing && editing !== 'new'
@@ -75,6 +80,7 @@ export function AdvanceDeductionManager({
 
   function remove(id: string) {
     if (!window.confirm(t('deleteConfirm'))) return
+    setBusyKey(`delete:${id}`)
     startTransition(async () => {
       handleResult(await deleteAdvanceDeduction(id))
     })
@@ -97,11 +103,11 @@ export function AdvanceDeductionManager({
     <div className={s.wrap}>
       <div className={s.periodBar}>
         <Link className="pillbtn" href={prevHref} aria-label={t('prevPeriod')}>
-          ‹
+          <LinkPendingSwap>‹</LinkPendingSwap>
         </Link>
         <span className={s.periodLabel}>{periodLabel}</span>
         <Link className="pillbtn" href={nextHref} aria-label={t('nextPeriod')}>
-          ›
+          <LinkPendingSwap>›</LinkPendingSwap>
         </Link>
       </div>
 
@@ -127,6 +133,7 @@ export function AdvanceDeductionManager({
           initial={editingItem}
           defaultDate={defaultDate}
           pending={pending}
+          saving={pending && busyKey === 'save'}
           onSubmit={submit}
           onCancel={() => {
             setEditing(null)
@@ -172,7 +179,9 @@ export function AdvanceDeductionManager({
                   type="button"
                   onClick={() => remove(item.id)}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `delete:${item.id}`}
                 >
+                  {pending && busyKey === `delete:${item.id}` ? <ButtonSpinner /> : null}
                   {t('delete')}
                 </button>
               </div>

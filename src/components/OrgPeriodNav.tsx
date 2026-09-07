@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { LinkPendingSwap } from '@/components/LinkPending'
 import { Link } from '@/i18n/navigation'
 import { hasCustomPayPeriod, monthSpanLabelParts, type DateSpan } from '@/lib/stats'
 import s from './OrgPeriodNav.module.css'
@@ -55,11 +56,11 @@ export async function OrgPeriodNav({
   return (
     <nav className={s.bar} aria-label={periodLabel}>
       <Link className="pillbtn" href={prevHref} aria-label={tOrg('periodPrev')}>
-        ‹
+        <LinkPendingSwap>‹</LinkPendingSwap>
       </Link>
       <span className={s.label}>{periodLabel}</span>
       <Link className="pillbtn" href={nextHref} aria-label={tOrg('periodNext')}>
-        ›
+        <LinkPendingSwap>›</LinkPendingSwap>
       </Link>
     </nav>
   )

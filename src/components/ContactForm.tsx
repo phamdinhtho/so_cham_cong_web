@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ButtonSpinner } from '@/components/Spinner'
 import { Link } from '@/i18n/navigation'
 import { apiErrorCode } from '@/lib/api-errors'
 import { CONTACT_EMAIL } from '@/lib/contact'
@@ -237,7 +238,13 @@ export function ContactForm({ locale }: { locale: string }) {
         {t('form.privacyNote')} <Link href="/privacy">{t('form.privacyLink')}</Link>
       </p>
 
-      <button className={form.submit} type="submit" disabled={isSubmitting}>
+      <button
+        className={form.submit}
+        type="submit"
+        disabled={isSubmitting}
+        aria-busy={isSubmitting}
+      >
+        {isSubmitting ? <ButtonSpinner /> : null}
         {isSubmitting ? t('form.submitting') : t('form.submit')}
       </button>
     </form>

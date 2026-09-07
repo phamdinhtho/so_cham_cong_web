@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import {
   createOrgAdvance,
@@ -50,6 +51,8 @@ export function OrgAdvanceForm({
   const tErrors = useTranslations('errors')
   const [pending, startTransition] = useTransition()
   const [errorCode, setErrorCode] = useState<string | null>(null)
+  /** Nút vừa bấm — Lưu và Xoá dùng chung `pending`, không có nó thì cả hai cùng quay. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const editing = row !== undefined
 
@@ -78,8 +81,9 @@ export function OrgAdvanceForm({
 
   const blocked = pending || amountBad || !date || (!editing && !member) || (editing && !dirty)
 
-  function run(action: () => Promise<{ ok: boolean; errorCode?: string }>) {
+  function run(action: () => Promise<{ ok: boolean; errorCode?: string }>, key: string) {
     setErrorCode(null)
+    setBusyKey(key)
     startTransition(async () => {
       const result = await action()
       // Lỗi hiện **tại dòng này** — khi ghi cho nhiều người mà một dòng lỗi, một thông
@@ -163,21 +167,29 @@ export function OrgAdvanceForm({
           className={s.saveBtn}
           type="button"
           disabled={blocked}
+          aria-busy={pending && busyKey === 'save'}
           onClick={() =>
-            run(() =>
-              editing
-                ? updateOrgAdvance(row.id, { date, amount: amountNum, type, note })
-                : createOrgAdvance({
-                    member_id: member,
-                    date,
-                    amount: amountNum,
-                    type,
-                    note,
-                  }),
+            run(
+              () =>
+                editing
+                  ? updateOrgAdvance(row.id, { date, amount: amountNum, type, note })
+                  : createOrgAdvance({
+                      member_id: member,
+                      date,
+                      amount: amountNum,
+                      type,
+                      note,
+                    }),
+              'save',
             )
           }
         >
-          {pending ? t('advanceSaving') : editing ? t('advanceEdit') : t('advanceSave')}
+          {pending && busyKey === 'save' ? <ButtonSpinner /> : null}
+          {pending && busyKey === 'save'
+            ? t('advanceSaving')
+            : editing
+              ? t('advanceEdit')
+              : t('advanceSave')}
         </button>
 
         {editing ? (
@@ -185,6 +197,7 @@ export function OrgAdvanceForm({
             className={s.deleteBtn}
             type="button"
             disabled={pending}
+            aria-busy={pending && busyKey === 'delete'}
             onClick={() => {
               /*
                * Xác nhận trước khi xoá. `confirm` là đủ: server xoá **mềm**, nên hồi
@@ -192,9 +205,10 @@ export function OrgAdvanceForm({
                * hưởng không phải người đang bấm.
                */
               if (!window.confirm(t('advanceDeleteConfirm'))) return
-              run(() => deleteOrgAdvance(row.id))
+              run(() => deleteOrgAdvance(row.id), 'delete')
             }}
           >
+            {pending && busyKey === 'delete' ? <ButtonSpinner /> : null}
             {t('advanceDelete')}
           </button>
         ) : null}

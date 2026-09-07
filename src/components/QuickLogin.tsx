@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorCode } from '@/lib/api-errors'
 import { http } from '@/lib/http'
@@ -326,6 +327,7 @@ export function QuickLogin() {
                 if (key === 'zalo') signInWithZalo(label)
               }}
             >
+              {busy ? <ButtonSpinner /> : null}
               <span className={s.chip}>
                 <Mark className={s.mark} />
               </span>

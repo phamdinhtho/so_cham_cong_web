@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Fragment, useId, useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import {
   addManagedMember,
   createInviteForMember,
@@ -200,6 +201,15 @@ export function OrgPanel({
   }
 
   /**
+   * Đang chạy ĐÚNG hành động này?
+   *
+   * `disabled` cố ý khoá rộng (cả dòng, hoặc cả bảng) để không ai bấm chồng lên
+   * một lượt ghi đang bay. Còn vòng quay thì phải hẹp: hiện trên mọi nút bị khoá
+   * là nói rằng tất cả đang chạy, trong khi chỉ một cái chạy.
+   */
+  const acting = (key: string) => busy === key && pending
+
+  /**
    * `navigator.clipboard` **không tồn tại trên HTTP** (secure-context only), và
    * `catch` là đường đi thật, không phải phòng xa: mã vẫn hiện dạng chữ ngay cạnh
    * nút, nên người dùng vẫn chọn-copy tay được. Vì thế nút này không bao giờ là
@@ -320,7 +330,9 @@ export function OrgPanel({
                   run('offer-accept', () => acceptOwnerTransfer())
                 }
               }}
+              aria-busy={acting('offer-accept')}
             >
+              {acting('offer-accept') ? <ButtonSpinner /> : null}
               {t('lifecycle.offerAccept')}
             </button>
             <button
@@ -328,7 +340,9 @@ export function OrgPanel({
               className={s.ghost}
               disabled={pending}
               onClick={() => run('offer-reject', () => rejectOwnerTransfer())}
+              aria-busy={acting('offer-reject')}
             >
+              {acting('offer-reject') ? <ButtonSpinner /> : null}
               {t('lifecycle.offerReject')}
             </button>
           </div>
@@ -352,7 +366,9 @@ export function OrgPanel({
               className={s.ghost}
               disabled={pending}
               onClick={() => run('offer-revoke', () => revokeOwnerTransfer())}
+              aria-busy={acting('offer-revoke')}
             >
+              {acting('offer-revoke') ? <ButtonSpinner /> : null}
               {t('lifecycle.offerRevoke')}
             </button>
           </div>
@@ -451,7 +467,9 @@ export function OrgPanel({
                   },
                 )
               }
+              aria-busy={acting('add')}
             >
+              {acting('add') ? <ButtonSpinner /> : null}
               {t('addSubmit')}
             </button>
           </div>
@@ -495,7 +513,7 @@ export function OrgPanel({
             </thead>
             <tbody>
               {[...workingMembers, ...resignedMembers].map((m, idx) => {
-                const rowBusy = busy === m.id && pending
+                const rowBusy = busy?.startsWith(`${m.id}:`) === true && pending
                 const isOwnerRow = m.role === 'OWNER'
                 /*
                  * Hàng tiêu đề chèn ngay TRƯỚC người đã nghỉ đầu tiên. 🔴 Ẩn hẳn
@@ -573,7 +591,9 @@ export function OrgPanel({
                           value={m.role}
                           disabled={rowBusy}
                           onChange={(e) =>
-                            run(m.id, () => updateMemberRole(m.id, e.target.value as OrgRole))
+                            run(`${m.id}:role`, () =>
+                              updateMemberRole(m.id, e.target.value as OrgRole),
+                            )
                           }
                         >
                           {assignableRoles().map((r) => (
@@ -626,7 +646,7 @@ export function OrgPanel({
                               setResignFor(m.id)
                               return
                             }
-                            run(m.id, () => updateMemberStatus(m.id, next))
+                            run(`${m.id}:status`, () => updateMemberStatus(m.id, next))
                           }}
                         >
                           {(['ACTIVE', 'INACTIVE', 'RESIGNED'] as MemberStatus[]).map(
@@ -656,7 +676,7 @@ export function OrgPanel({
                             disabled={rowBusy || !/^\d{4}-\d{2}-\d{2}$/.test(resignDate)}
                             onClick={() =>
                               run(
-                                m.id,
+                                `${m.id}:resign`,
                                 () => updateMemberStatus(m.id, 'RESIGNED', resignDate),
                                 (r) => {
                                   setResignFor(null)
@@ -669,7 +689,9 @@ export function OrgPanel({
                                 },
                               )
                             }
+                            aria-busy={acting(`${m.id}:resign`)}
                           >
+                            {acting(`${m.id}:resign`) ? <ButtonSpinner /> : null}
                             {t('resignConfirm')}
                           </button>
                           <button
@@ -709,7 +731,7 @@ export function OrgPanel({
                             disabled={rowBusy}
                             onClick={() =>
                               run(
-                                m.id,
+                                `${m.id}:dates`,
                                 () =>
                                   updateMemberDates(m.id, {
                                     // Ô rỗng = **xoá mốc** (`null`), không phải
@@ -722,7 +744,9 @@ export function OrgPanel({
                                 () => setDatesFor(null),
                               )
                             }
+                            aria-busy={acting(`${m.id}:dates`)}
                           >
+                            {acting(`${m.id}:dates`) ? <ButtonSpinner /> : null}
                             {t('save')}
                           </button>
                         </div>
@@ -777,8 +801,14 @@ export function OrgPanel({
                               type="button"
                               className={s.linkish}
                               disabled={rowBusy}
-                              onClick={() => run(m.id, () => revokeInvite(m.pending_invite!.id))}
+                              onClick={() =>
+                                run(`${m.id}:revoke-invite`, () =>
+                                  revokeInvite(m.pending_invite!.id),
+                                )
+                              }
+                              aria-busy={acting(`${m.id}:revoke-invite`)}
                             >
+                              {acting(`${m.id}:revoke-invite`) ? <ButtonSpinner /> : null}
                               {t('revoke')}
                             </button>
                           )}
@@ -790,8 +820,10 @@ export function OrgPanel({
                           type="button"
                           className={s.linkish}
                           disabled={rowBusy}
-                          onClick={() => run(m.id, () => createInviteForMember(m.id))}
+                          onClick={() => run(`${m.id}:create-invite`, () => createInviteForMember(m.id))}
+                          aria-busy={acting(`${m.id}:create-invite`)}
                         >
+                          {acting(`${m.id}:create-invite`) ? <ButtonSpinner /> : null}
                           {t('createInvite')}
                         </button>
                       ) : (
@@ -813,10 +845,12 @@ export function OrgPanel({
                                 // nói **không** hứa giữ lịch sử — trên backend
                                 // `develop` đây vẫn là xoá cứng.
                                 if (window.confirm(t('removeConfirm', { name: m.display_name }))) {
-                                  run(m.id, () => removeMember(m.id))
+                                  run(`${m.id}:remove`, () => removeMember(m.id))
                                 }
                               }}
+                              aria-busy={acting(`${m.id}:remove`)}
                             >
+                              {acting(`${m.id}:remove`) ? <ButtonSpinner /> : null}
                               {t('remove')}
                             </button>
                             {/*
@@ -899,7 +933,9 @@ export function OrgPanel({
                   () => setTransferTo(null),
                 )
               }
+              aria-busy={acting('transfer')}
             >
+              {acting('transfer') ? <ButtonSpinner /> : null}
               {t('transferSubmit')}
             </button>
             <button type="button" className={s.ghost} onClick={() => setTransferTo(null)}>
@@ -960,16 +996,24 @@ export function OrgPanel({
                   type="button"
                   className={s.ghost}
                   disabled={pending}
-                  onClick={() => run('standalone', () => createStandaloneInvite('MEMBER'))}
+                  onClick={() =>
+                    run('standalone:MEMBER', () => createStandaloneInvite('MEMBER'))
+                  }
+                  aria-busy={acting('standalone:MEMBER')}
                 >
+                  {acting('standalone:MEMBER') ? <ButtonSpinner /> : null}
                   {t('standaloneAsMember')}
                 </button>
                 <button
                   type="button"
                   className={s.ghost}
                   disabled={pending}
-                  onClick={() => run('standalone', () => createStandaloneInvite('MANAGER'))}
+                  onClick={() =>
+                    run('standalone:MANAGER', () => createStandaloneInvite('MANAGER'))
+                  }
+                  aria-busy={acting('standalone:MANAGER')}
                 >
+                  {acting('standalone:MANAGER') ? <ButtonSpinner /> : null}
                   {t('standaloneAsManager')}
                 </button>
               </div>
@@ -1032,7 +1076,9 @@ export function OrgPanel({
                     }),
                   )
                 }
+                aria-busy={acting('settings')}
               >
+                {acting('settings') ? <ButtonSpinner /> : null}
                 {t('save')}
               </button>
             </div>
@@ -1136,7 +1182,9 @@ export function OrgPanel({
                           },
                         )
                       }
+                      aria-busy={acting('deleteOrg')}
                     >
+                      {acting('deleteOrg') ? <ButtonSpinner /> : null}
                       {t('lifecycle.deleteSubmit')}
                     </button>
                     <button
@@ -1194,7 +1242,9 @@ export function OrgPanel({
                     onClick={() =>
                       run('leaveOrg', () => leaveOrganization(), () => setLeaveOpen(false))
                     }
+                    aria-busy={acting('leaveOrg')}
                   >
+                    {acting('leaveOrg') ? <ButtonSpinner /> : null}
                     {t('lifecycle.leaveSubmit')}
                   </button>
                   <button type="button" className={s.ghost} onClick={() => setLeaveOpen(false)}>

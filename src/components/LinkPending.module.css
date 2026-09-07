@@ -1,0 +1,26 @@
+/* 1em của Spinner ăn theo font-size, nên đặt cỡ ở đây chứ không sửa Spinner. */
+.spinner {
+  font-size: 11px;
+  border-width: 1.5px;
+}
+
+.swap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Giữ chỗ cho ký hiệu gốc để ô không đổi bề rộng. */
+.ghost {
+  visibility: hidden;
+}
+
+/* `inset: 0` + `margin: auto` canh giữa một hộp có kích thước cố định. */
+.swapSpinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  font-size: 11px;
+  border-width: 1.5px;
+}

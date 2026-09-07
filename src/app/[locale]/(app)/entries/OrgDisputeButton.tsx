@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { createDispute } from './dispute-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { DISPUTE_REASONS, type DisputeReason, type EntryDispute } from '@/lib/org-disputes'
 import s from './OrgApprovalQueue.module.css'
@@ -107,7 +108,14 @@ export function OrgDisputeButton({
             placeholder={t('disputeNoteLabel')}
             onChange={(e) => setNote(e.target.value)}
           />
-          <button type="button" className={s.approve} disabled={pending} onClick={submit}>
+          <button
+            type="button"
+            className={s.approve}
+            disabled={pending}
+            aria-busy={pending}
+            onClick={submit}
+          >
+            {pending ? <ButtonSpinner /> : null}
             {t('disputeSend')}
           </button>
           {errorKey && (

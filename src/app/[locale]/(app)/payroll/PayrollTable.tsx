@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from '@/i18n/navigation'
+import { ButtonSpinner } from '@/components/Spinner'
 import { markPaid, bulkMark, unmark } from './actions'
 import s from './payroll.module.css'
 
@@ -71,13 +72,16 @@ export function PayrollTable({
   const [error, setError] = useState<string | null>(null)
   const [confirmUnmark, setConfirmUnmark] = useState<string | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
+  /** Nút vừa bấm — `isPending` là MỘT cờ cho cả bảng, không có nó thì cả cột nút quay. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const num = useMemo(() => new Intl.NumberFormat(locale), [locale])
 
   const errorText = (code?: string) =>
     code === 'ORG_042' ? tr.errAlreadyPaid : code === 'ORG_044' ? tr.errUncomputable : tr.errUnknown
 
-  function run(work: () => Promise<{ ok: boolean; errorCode?: string }>) {
+  function run(work: () => Promise<{ ok: boolean; errorCode?: string }>, key: string) {
     setError(null)
+    setBusyKey(key)
     startTransition(async () => {
       const result = await work()
       if (!result.ok) setError(errorText(result.errorCode))
@@ -159,11 +163,13 @@ export function PayrollTable({
                     <button
                       className={s.danger}
                       disabled={isPending}
+                      aria-busy={isPending && busyKey === `unmark:${row.member_id}`}
                       onClick={() => {
                         setConfirmUnmark(null)
-                        run(() => unmark(row.settlement!.id))
+                        run(() => unmark(row.settlement!.id), `unmark:${row.member_id}`)
                       }}
                     >
+                      {isPending && busyKey === `unmark:${row.member_id}` ? <ButtonSpinner /> : null}
                       {tr.unmarkConfirm}
                     </button>
                   ) : (
@@ -181,8 +187,10 @@ export function PayrollTable({
                     <button
                       className={s.primary}
                       disabled={isPending}
-                      onClick={() => run(() => markPaid(row.member_id, anchor))}
+                      aria-busy={isPending && busyKey === `mark:${row.member_id}`}
+                      onClick={() => run(() => markPaid(row.member_id, anchor), `mark:${row.member_id}`)}
                     >
+                      {isPending && busyKey === `mark:${row.member_id}` ? <ButtonSpinner /> : null}
                       {tr.markButton}
                     </button>
                   )
@@ -219,11 +227,13 @@ export function PayrollTable({
               <button
                 className={s.primary}
                 disabled={isPending}
+                aria-busy={isPending && busyKey === 'bulk'}
                 onClick={() => {
                   setBulkOpen(false)
-                  run(() => bulkMark(anchor))
+                  run(() => bulkMark(anchor), 'bulk')
                 }}
               >
+                {isPending && busyKey === 'bulk' ? <ButtonSpinner /> : null}
                 {tr.bulkConfirm}
               </button>
             </div>

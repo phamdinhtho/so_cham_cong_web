@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { LinkPendingSwap } from '@/components/LinkPending'
 import { Link } from '@/i18n/navigation'
 import { AdvanceDeductionManager } from '@/components/AdvanceDeductionManager'
 import { AllowanceManager } from '@/components/AllowanceManager'
@@ -80,11 +81,11 @@ export async function ReconcilePanel({
     <div className={s.wrap}>
       <header className={s.periodBar}>
         <Link className="pillbtn" href={prevHref} aria-label={tStats('prevPeriod')}>
-          ‹
+          <LinkPendingSwap>‹</LinkPendingSwap>
         </Link>
         <span className={s.periodLabel}>{periodLabel}</span>
         <Link className="pillbtn" href={nextHref} aria-label={tStats('nextPeriod')}>
-          ›
+          <LinkPendingSwap>›</LinkPendingSwap>
         </Link>
         {/*
           `<a>` thô, KHÔNG `Link` của next-intl: đây là một lượt TẢI FILE tới route

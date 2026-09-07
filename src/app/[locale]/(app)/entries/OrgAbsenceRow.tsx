@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { OrgAbsence } from '@/lib/org-absences'
 import { markAbsence, removeAbsence } from './org-absence-actions'
@@ -75,7 +76,14 @@ export function OrgAbsenceRow({
           {absence.superseded_by_entry_id ? t('absenceSuperseded') : t('absenceDeducted')} · {absence.reason}
         </span>
         {canWrite ? (
-          <button className={s.absenceUndo} type="button" onClick={unmark} disabled={pending}>
+          <button
+            className={s.absenceUndo}
+            type="button"
+            onClick={unmark}
+            disabled={pending}
+            aria-busy={pending}
+          >
+            {pending ? <ButtonSpinner /> : null}
             {t('absenceRemove')}
           </button>
         ) : null}
@@ -105,7 +113,8 @@ export function OrgAbsenceRow({
           onChange={(e) => setReason(e.target.value)}
         />
       </label>
-      <button className={s.absenceMark} type="submit" disabled={pending}>
+      <button className={s.absenceMark} type="submit" disabled={pending} aria-busy={pending}>
+        {pending ? <ButtonSpinner /> : null}
         {t('absenceMark')}
       </button>
       {message ? <p className={s.absenceNote}>{message}</p> : null}

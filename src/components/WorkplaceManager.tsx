@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import {
   createWorkplace,
   deleteWorkplace,
@@ -37,6 +38,8 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
   const [colorValue, setColorValue] = useState<number>(DEFAULT_ENTITY_COLOR)
   const [note, setNote] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+  /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả danh sách. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const editingItem = editing && editing !== 'new' ? items.find((i) => i.id === editing) : undefined
 
@@ -86,6 +89,7 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
       sort_order: editingItem?.sort_order ?? items.length,
     }
 
+    setBusyKey('submit')
     startTransition(async () => {
       handleResult(
         editing && editing !== 'new'
@@ -97,6 +101,7 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
 
   /** REQ-2.2 — nơi đã dùng thì lưu trữ, không xoá. */
   function toggleArchive(item: Workplace) {
+    setBusyKey(`archive:${item.id}`)
     startTransition(async () => {
       handleResult(await updateWorkplace(item.id, { is_archived: !item.is_archived }))
     })
@@ -104,6 +109,7 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
 
   function remove(item: Workplace) {
     if (!window.confirm(t('deleteConfirm'))) return
+    setBusyKey(`delete:${item.id}`)
     startTransition(async () => {
       handleResult(await deleteWorkplace(item.id))
     })
@@ -171,7 +177,13 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
           ) : null}
 
           <div className={s.actions}>
-            <button className={s.submit} type="submit" disabled={pending}>
+            <button
+              className={s.submit}
+              type="submit"
+              disabled={pending}
+              aria-busy={pending && busyKey === 'submit'}
+            >
+              {pending && busyKey === 'submit' ? <ButtonSpinner /> : null}
               {t('save')}
             </button>
             <button
@@ -218,7 +230,9 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
                   type="button"
                   onClick={() => toggleArchive(item)}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `archive:${item.id}`}
                 >
+                  {pending && busyKey === `archive:${item.id}` ? <ButtonSpinner /> : null}
                   {item.is_archived ? t('unarchive') : t('archive')}
                 </button>
                 <button
@@ -226,7 +240,9 @@ export function WorkplaceManager({ items }: { items: Workplace[] }) {
                   type="button"
                   onClick={() => remove(item)}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `delete:${item.id}`}
                 >
+                  {pending && busyKey === `delete:${item.id}` ? <ButtonSpinner /> : null}
                   {t('delete')}
                 </button>
               </div>

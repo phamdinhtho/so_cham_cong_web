@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
 import { resolveDispute, rejectDispute } from './dispute-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { EntryDispute } from '@/lib/org-disputes'
 import s from './OrgApprovalQueue.module.css'
@@ -124,8 +125,10 @@ export function OrgDisputeQueue({ items }: { items: EntryDispute[] }) {
                   type="button"
                   className={mode === 'resolve' ? s.approve : s.reject}
                   disabled={pending}
+                  aria-busy={pending}
                   onClick={() => confirm(item.id)}
                 >
+                  {pending ? <ButtonSpinner /> : null}
                   {t('disputeConfirm')}
                 </button>
                 {noteMissing && (

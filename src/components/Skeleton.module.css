@@ -1,0 +1,88 @@
+.block {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+
+/* Vệt sáng chạy ngang. Trộn từ `--surface` nên tự đúng ở cả sáng và tối:
+   `--surface` luôn sáng hơn `--surface-2` trong cả hai bộ token. */
+.block::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--surface) 85%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: sweep 1.4s var(--ease-out) infinite;
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Giảm chuyển động: bỏ vệt sáng, giữ khối xám. Khối xám đứng im vẫn nói được
+   "chỗ này sắp có nội dung", nên không mất thông tin gì. */
+@media (prefers-reduced-motion: reduce) {
+  .block::after {
+    display: none;
+  }
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rowMain {
+  flex: 1;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}

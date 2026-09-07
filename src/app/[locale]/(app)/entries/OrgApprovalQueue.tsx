@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
 import { approveOrgEntry, rejectOrgEntry } from './org-entry-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import s from './OrgApprovalQueue.module.css'
 
@@ -48,6 +49,8 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
   const [reason, setReason] = useState('')
   const [reasonMissing, setReasonMissing] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
+  /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả hàng chờ. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   if (items.length === 0) return null
 
@@ -79,6 +82,7 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
 
   const approve = (id: string) => {
     setErrorKey(null)
+    setBusyKey(`approve:${id}`)
     startTransition(async () => handleResult(await approveOrgEntry(id)))
   }
 
@@ -89,6 +93,7 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
       return
     }
     setErrorKey(null)
+    setBusyKey(`reject:${id}`)
     startTransition(async () => handleResult(await rejectOrgEntry(id, reason)))
   }
 
@@ -111,8 +116,10 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
                 type="button"
                 className={s.approve}
                 disabled={pending}
+                aria-busy={pending && busyKey === `approve:${item.id}`}
                 onClick={() => approve(item.id)}
               >
+                {pending && busyKey === `approve:${item.id}` ? <ButtonSpinner /> : null}
                 {t('approvalApprove')}
               </button>
               <button
@@ -146,8 +153,10 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
                   type="button"
                   className={s.reject}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `reject:${item.id}`}
                   onClick={() => confirmReject(item.id)}
                 >
+                  {pending && busyKey === `reject:${item.id}` ? <ButtonSpinner /> : null}
                   {t('approvalRejectConfirm')}
                 </button>
                 {reasonMissing && (

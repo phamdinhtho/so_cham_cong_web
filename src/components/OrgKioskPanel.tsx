@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { createKioskToken, revokeKioskToken } from '@/app/[locale]/(app)/org/kiosk-actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
+import { ButtonSpinner } from '@/components/Spinner'
 import s from './OrgKioskPanel.module.css'
 
 /**
@@ -22,11 +23,14 @@ export function OrgKioskPanel({ enabled }: { enabled: boolean }) {
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [pending, startTransition] = useTransition()
+  /** Nút nào đang chờ server — hai nút dùng chung `pending`. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   function create() {
     if (enabled && !window.confirm(t('rotateConfirm'))) return
     setErrorKey(null)
     setCopied(false)
+    setBusyKey('create')
     startTransition(async () => {
       const result = await createKioskToken()
       if (!result.ok) {
@@ -40,6 +44,7 @@ export function OrgKioskPanel({ enabled }: { enabled: boolean }) {
   function revoke() {
     if (!window.confirm(t('revokeConfirm'))) return
     setErrorKey(null)
+    setBusyKey('revoke')
     startTransition(async () => {
       const result = await revokeKioskToken()
       if (!result.ok) {
@@ -76,11 +81,19 @@ export function OrgKioskPanel({ enabled }: { enabled: boolean }) {
       )}
 
       <div className={s.actions}>
-        <button type="button" disabled={pending} onClick={create}>
+        <button type="button" disabled={pending} aria-busy={pending && busyKey === 'create'} onClick={create}>
+          {pending && busyKey === 'create' ? <ButtonSpinner /> : null}
           {enabled ? t('rotate') : t('create')}
         </button>
         {enabled && (
-          <button type="button" className={s.ghost} disabled={pending} onClick={revoke}>
+          <button
+            type="button"
+            className={s.ghost}
+            disabled={pending}
+            aria-busy={pending && busyKey === 'revoke'}
+            onClick={revoke}
+          >
+            {pending && busyKey === 'revoke' ? <ButtonSpinner /> : null}
             {t('revoke')}
           </button>
         )}

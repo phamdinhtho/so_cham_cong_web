@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Fragment, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ButtonSpinner, Spinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorMessageKey } from '@/lib/api-errors'
 import { http } from '@/lib/http'
@@ -168,7 +169,8 @@ function FindAccountStep({ onFound }: { onFound: (account: FoundAccount) => void
         />
         {errors.identifier ? <p className={s.fieldError}>{errors.identifier.message}</p> : null}
       </div>
-      <button className={s.submit} type="submit" disabled={isSubmitting}>
+      <button className={s.submit} type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+        {isSubmitting ? <ButtonSpinner /> : null}
         {isSubmitting ? shared('submitting') : shared('submit')}
       </button>
     </form>
@@ -221,10 +223,15 @@ function SendOtpStep({ account, onSent }: { account: FoundAccount; onSent: () =>
             className={s.actionRow}
             type="button"
             disabled={pending !== null}
+            aria-busy={pending === key}
             onClick={() => send(key)}
           >
+            {/*
+              Vòng quay THAY icon đầu hàng, không chèn thêm: ô icon rộng cố định nên
+              đổi chỗ thì hàng không xê, còn nhồi thêm thì cả hàng dịch sang phải.
+            */}
             <span className={s.actionRowIcon}>
-              <IconInfo />
+              {pending === key ? <Spinner /> : <IconInfo />}
             </span>
             <span className={s.actionRowText}>
               <span className={s.actionRowTitle}>{title}</span>
@@ -285,7 +292,8 @@ function VerifyOtpStep({
         />
         {errors.otp ? <p className={s.fieldError}>{errors.otp.message}</p> : null}
       </div>
-      <button className={s.submit} type="submit" disabled={isSubmitting}>
+      <button className={s.submit} type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+        {isSubmitting ? <ButtonSpinner /> : null}
         {isSubmitting ? shared('submitting') : shared('submit')}
       </button>
     </form>
@@ -362,7 +370,8 @@ function ResetPasswordStep({ resetToken, onDone }: { resetToken: string; onDone:
         ) : null}
       </div>
 
-      <button className={s.submit} type="submit" disabled={isSubmitting}>
+      <button className={s.submit} type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+        {isSubmitting ? <ButtonSpinner /> : null}
         {isSubmitting ? shared('submitting') : t('submit')}
       </button>
     </form>

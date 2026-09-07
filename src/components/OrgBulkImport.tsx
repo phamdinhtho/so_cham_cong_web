@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useId, useMemo, useState, useTransition } from 'react'
 import { bulkAddManagedMembers, type BulkAddResult } from '@/app/[locale]/(app)/org/actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { parseMemberPaste, rowsToPaste, type ImportRow } from '@/lib/org-import'
 import type { OrgMember } from '@/lib/org'
@@ -186,7 +187,9 @@ export function OrgBulkImport({
         className={s.submitBtn}
         onClick={submit}
         disabled={pending || parsed.creatableCount === 0}
+        aria-busy={pending}
       >
+        {pending ? <ButtonSpinner /> : null}
         {pending ? t('bulkCreating') : t('bulkSubmit', { count: parsed.creatableCount })}
       </button>
     </section>

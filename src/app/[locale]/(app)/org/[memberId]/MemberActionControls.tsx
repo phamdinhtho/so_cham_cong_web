@@ -10,6 +10,7 @@ import {
   updateMemberStatus,
   type ActionResult,
 } from '../actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { offerOwnerTransfer } from '../lifecycle-actions'
 import { resetTrustedDevice, setKioskPin } from '../kiosk-actions'
@@ -63,6 +64,8 @@ export function MemberActionControls({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả khối. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   /*
    * Ô ngày là **state có kiểm soát**, khởi tạo từ prop.
@@ -91,9 +94,14 @@ export function MemberActionControls({
   const canManage = canManageMembers(role)
   const isOwnerRow = member.role === 'OWNER'
 
-  function run(action: () => Promise<ActionResult>, onDone?: (result: ActionResult) => void) {
+  function run(
+    action: () => Promise<ActionResult>,
+    onDone?: (result: ActionResult) => void,
+    key?: string,
+  ) {
     setError(null)
     setNotice(null)
+    setBusyKey(key ?? null)
     startTransition(async () => {
       const result = await action()
       if (!result.ok) setError(errorMessageKeyForCode(result.errorCode))
@@ -147,12 +155,14 @@ export function MemberActionControls({
           type="button"
           className={s.actionBtn}
           disabled={pending}
+          aria-busy={pending && busyKey === 'transfer'}
           onClick={() => {
             if (window.confirm(t('transferWarn', { name: member.display_name }))) {
-              run(() => offerOwnerTransfer(member.id))
+              run(() => offerOwnerTransfer(member.id), undefined, 'transfer')
             }
           }}
         >
+          {pending && busyKey === 'transfer' ? <ButtonSpinner /> : null}
           {t('makeOwner')}
         </button>
       ) : null}
@@ -205,6 +215,7 @@ export function MemberActionControls({
             type="button"
             className={s.actionPrimary}
             disabled={pending || !/^\d{4}-\d{2}-\d{2}$/.test(resignDate)}
+            aria-busy={pending && busyKey === 'resign'}
             onClick={() =>
               run(
                 () => updateMemberStatus(member.id, 'RESIGNED', resignDate),
@@ -217,9 +228,11 @@ export function MemberActionControls({
                       : null,
                   )
                 },
+                'resign',
               )
             }
           >
+            {pending && busyKey === 'resign' ? <ButtonSpinner /> : null}
             {t('resignConfirm')}
           </button>
           <button
@@ -282,21 +295,32 @@ export function MemberActionControls({
                 type="button"
                 className={s.actionPrimary}
                 disabled={pending || restDraft.length === 0 || restDraft.length === 7}
+                aria-busy={pending && busyKey === 'restSave'}
                 onClick={() =>
                   run(
                     () => updateMemberRestDays(member.id, normalizeRestDays(restDraft)),
                     () => setRestOpen(false),
+                    'restSave',
                   )
                 }
               >
+                {pending && busyKey === 'restSave' ? <ButtonSpinner /> : null}
                 {t('save')}
               </button>
               <button
                 type="button"
                 className={s.actionBtn}
                 disabled={pending}
-                onClick={() => run(() => updateMemberRestDays(member.id, null), () => setRestOpen(false))}
+                aria-busy={pending && busyKey === 'restOrg'}
+                onClick={() =>
+                  run(
+                    () => updateMemberRestDays(member.id, null),
+                    () => setRestOpen(false),
+                    'restOrg',
+                  )
+                }
               >
+                {pending && busyKey === 'restOrg' ? <ButtonSpinner /> : null}
                 {t('memberRestDaysUseOrg')}
               </button>
               <button type="button" className={s.actionBtn} disabled={pending} onClick={() => setRestOpen(false)}>
@@ -332,6 +356,7 @@ export function MemberActionControls({
             type="button"
             className={`${s.actionBtn} ${s.actionPrimary}`}
             disabled={pending}
+            aria-busy={pending && busyKey === 'dates'}
             onClick={() =>
               run(() =>
                 updateMemberDates(member.id, {
@@ -343,9 +368,12 @@ export function MemberActionControls({
                   joined_at: joinedAt || null,
                   left_at: leftAt || null,
                 }),
+                undefined,
+                'dates',
               )
             }
           >
+            {pending && busyKey === 'dates' ? <ButtonSpinner /> : null}
             {t('save')}
           </button>
         </>
@@ -369,8 +397,16 @@ export function MemberActionControls({
             type="button"
             className={s.actionBtn}
             disabled={pending || pinDraft.length !== 4}
-            onClick={() => run(() => setKioskPin(member.id, pinDraft).then((r) => { setPinDraft(''); return r }))}
+            aria-busy={pending && busyKey === 'pinSet'}
+            onClick={() =>
+              run(
+                () => setKioskPin(member.id, pinDraft).then((r) => { setPinDraft(''); return r }),
+                undefined,
+                'pinSet',
+              )
+            }
           >
+            {pending && busyKey === 'pinSet' ? <ButtonSpinner /> : null}
             {tKiosk('pinSet')}
           </button>
           {member.has_kiosk_pin ? (
@@ -378,8 +414,10 @@ export function MemberActionControls({
               type="button"
               className={s.actionBtn}
               disabled={pending}
-              onClick={() => run(() => setKioskPin(member.id, null))}
+              aria-busy={pending && busyKey === 'pinClear'}
+              onClick={() => run(() => setKioskPin(member.id, null), undefined, 'pinClear')}
             >
+              {pending && busyKey === 'pinClear' ? <ButtonSpinner /> : null}
               {tKiosk('pinClear')}
             </button>
           ) : null}
@@ -395,8 +433,10 @@ export function MemberActionControls({
             type="button"
             className={s.actionBtn}
             disabled={pending}
-            onClick={() => run(() => resetTrustedDevice(member.id))}
+            aria-busy={pending && busyKey === 'deviceReset'}
+            onClick={() => run(() => resetTrustedDevice(member.id), undefined, 'deviceReset')}
           >
+            {pending && busyKey === 'deviceReset' ? <ButtonSpinner /> : null}
             {tKiosk('deviceReset')}
           </button>
         </label>
@@ -414,8 +454,10 @@ export function MemberActionControls({
           type="button"
           className={s.actionBtn}
           disabled={pending}
-          onClick={() => run(() => createInviteForMember(member.id))}
+          aria-busy={pending && busyKey === 'invite'}
+          onClick={() => run(() => createInviteForMember(member.id), undefined, 'invite')}
         >
+          {pending && busyKey === 'invite' ? <ButtonSpinner /> : null}
           {t('createInvite')}
         </button>
       ) : null}

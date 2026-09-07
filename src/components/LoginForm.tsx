@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ButtonSpinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorMessageKey } from '@/lib/api-errors'
 import { http } from '@/lib/http'
@@ -98,7 +99,8 @@ export function LoginForm() {
         {errors.password ? <p className={s.fieldError}>{errors.password.message}</p> : null}
       </div>
 
-      <button className={s.submit} type="submit" disabled={isSubmitting}>
+      <button className={s.submit} type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+        {isSubmitting ? <ButtonSpinner /> : null}
         {isSubmitting ? shared('submitting') : t('submit')}
       </button>
     </form>

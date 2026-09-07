@@ -9,6 +9,8 @@ import {
   type ActionResult,
 } from '@/app/[locale]/(app)/entries/actions'
 import { deleteDayOff, saveDayOff } from '@/app/[locale]/(app)/day-offs/actions'
+import { LinkPendingSwap } from '@/components/LinkPending'
+import { ButtonSpinner } from '@/components/Spinner'
 import { Link } from '@/i18n/navigation'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import { cssColor } from '@/lib/entity-colors'
@@ -69,6 +71,8 @@ export function TimesheetPanel({
   const [dayOffFor, setDayOffFor] = useState<string | null>(null)
   const [reason, setReason] = useState<DayOffReason>('normal')
   const [error, setError] = useState<string | null>(null)
+  /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả danh sách. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   const workTypeById = new Map(workTypes.map((wt) => [wt.id, wt]))
@@ -98,6 +102,7 @@ export function TimesheetPanel({
         : {}),
     }
     const editingId = entryForm && 'id' in entryForm ? entryForm.id : null
+    setBusyKey('saveEntry')
     startTransition(async () => {
       handleResult(editingId ? await updateEntry(editingId, payload) : await createEntry(payload))
     })
@@ -105,15 +110,18 @@ export function TimesheetPanel({
 
   function removeEntry(id: string) {
     if (!window.confirm(tList('confirmDelete'))) return
+    setBusyKey(`deleteEntry:${id}`)
     startTransition(async () => handleResult(await deleteEntry(id)))
   }
 
   function markDayOff(date: string) {
+    setBusyKey(`markDayOff:${date}`)
     startTransition(async () => handleResult(await saveDayOff({ date, reason })))
   }
 
   function unmarkDayOff(id: string) {
     if (!window.confirm(tDayOffs('deleteConfirm'))) return
+    setBusyKey(`unmarkDayOff:${id}`)
     startTransition(async () => handleResult(await deleteDayOff(id)))
   }
 
@@ -139,11 +147,11 @@ export function TimesheetPanel({
     <div className={s.wrap}>
       <header className={s.periodBar}>
         <Link className="pillbtn" href={prevHref} aria-label={tTs('prevPeriod')}>
-          ‹
+          <LinkPendingSwap>‹</LinkPendingSwap>
         </Link>
         <span className={s.periodLabel}>{periodLabel}</span>
         <Link className="pillbtn" href={nextHref} aria-label={tTs('nextPeriod')}>
-          ›
+          <LinkPendingSwap>›</LinkPendingSwap>
         </Link>
       </header>
 
@@ -167,6 +175,7 @@ export function TimesheetPanel({
               setError(null)
             }}
             submitting={pending}
+            saving={pending && busyKey === 'saveEntry'}
           />
         </div>
       ) : null}
@@ -189,8 +198,10 @@ export function TimesheetPanel({
                   type="button"
                   onClick={() => unmarkDayOff(dayOff.id)}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `unmarkDayOff:${dayOff.id}`}
                   title={tDayOffs('delete')}
                 >
+                  {pending && busyKey === `unmarkDayOff:${dayOff.id}` ? <ButtonSpinner /> : null}
                   {tDayOffs(`reason.${dayOff.reason}`)} ✕
                 </button>
               ) : null}
@@ -236,7 +247,9 @@ export function TimesheetPanel({
                   type="button"
                   onClick={() => markDayOff(date)}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `markDayOff:${date}`}
                 >
+                  {pending && busyKey === `markDayOff:${date}` ? <ButtonSpinner /> : null}
                   {tDayOffs('save')}
                 </button>
                 <button
@@ -289,7 +302,11 @@ export function TimesheetPanel({
                           type="button"
                           onClick={() => removeEntry(entry.id)}
                           disabled={pending}
+                          aria-busy={pending && busyKey === `deleteEntry:${entry.id}`}
                         >
+                          {pending && busyKey === `deleteEntry:${entry.id}` ? (
+                            <ButtonSpinner />
+                          ) : null}
                           {tList('delete')}
                         </button>
                       </span>

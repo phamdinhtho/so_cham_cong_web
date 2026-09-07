@@ -9,6 +9,7 @@ import {
   type ActionResult,
   type AllowanceInput,
 } from '@/app/[locale]/(app)/allowances/actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { Allowance, AllowanceFrequency } from '@/lib/models'
 import { allowanceDailyRate } from '@/lib/stats'
@@ -42,6 +43,8 @@ export function AllowanceManager({
   const [editing, setEditing] = useState<'new' | string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  // `pending` dùng chung cho form và mọi hàng — khoá này nói ĐANG chạy việc nào.
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const editingItem = editing && editing !== 'new' ? items.find((i) => i.id === editing) : undefined
 
@@ -93,6 +96,7 @@ export function AllowanceManager({
       sort_order: editingItem?.sort_order ?? items.length,
     }
 
+    setBusyKey('save')
     startTransition(async () => {
       handleResult(
         editing && editing !== 'new'
@@ -104,6 +108,7 @@ export function AllowanceManager({
 
   function remove(id: string) {
     if (!window.confirm(t('deleteConfirm'))) return
+    setBusyKey(`delete:${id}`)
     startTransition(async () => {
       handleResult(await deleteAllowance(id))
     })
@@ -183,7 +188,13 @@ export function AllowanceManager({
           ) : null}
 
           <div className={s.actions}>
-            <button className={s.submit} type="submit" disabled={pending}>
+            <button
+              className={s.submit}
+              type="submit"
+              disabled={pending}
+              aria-busy={pending && busyKey === 'save'}
+            >
+              {pending && busyKey === 'save' ? <ButtonSpinner /> : null}
               {t('save')}
             </button>
             <button
@@ -235,7 +246,9 @@ export function AllowanceManager({
                   type="button"
                   onClick={() => remove(item.id)}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `delete:${item.id}`}
                 >
+                  {pending && busyKey === `delete:${item.id}` ? <ButtonSpinner /> : null}
                   {t('delete')}
                 </button>
               </div>

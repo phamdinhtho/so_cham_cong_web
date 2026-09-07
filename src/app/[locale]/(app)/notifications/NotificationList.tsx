@@ -1,7 +1,8 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
+import { ButtonSpinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import { markAllRead, markRead } from './actions'
 import {
@@ -22,6 +23,8 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
   const t = useTranslations('org')
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  /** Nút vừa bấm — mọi dòng và nút "đánh dấu tất cả" dùng chung `pending`. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const unread = unreadOf(items)
 
@@ -31,6 +34,7 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
 
   const open = (n: AppNotification) => {
     const href = notificationHref(n)
+    setBusyKey(`row:${n.id}`)
     startTransition(async () => {
       if (!n.read_at) await markRead(n.id)
       // Loại không nhận ra `target_type` thì chỉ đánh dấu đã đọc — cùng lý lẽ
@@ -46,8 +50,13 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
           type="button"
           className={s.markAll}
           disabled={pending}
-          onClick={() => startTransition(async () => void (await markAllRead()))}
+          aria-busy={pending && busyKey === 'markAll'}
+          onClick={() => {
+            setBusyKey('markAll')
+            startTransition(async () => void (await markAllRead()))
+          }}
         >
+          {pending && busyKey === 'markAll' ? <ButtonSpinner /> : null}
           {t('notifMarkAll')}
         </button>
       )}
@@ -64,9 +73,13 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
                 type="button"
                 className={s.rowBtn}
                 disabled={pending}
+                aria-busy={pending && busyKey === `row:${n.id}`}
                 onClick={() => open(n)}
               >
-                <span className={s.text}>{t(key, n.params as Record<string, string>)}</span>
+                <span className={s.text}>
+                  {pending && busyKey === `row:${n.id}` ? <ButtonSpinner /> : null}
+                  {t(key, n.params as Record<string, string>)}
+                </span>
                 <span className={s.time}>{n.created_at.slice(0, 16).replace('T', ' ')}</span>
               </button>
             </li>

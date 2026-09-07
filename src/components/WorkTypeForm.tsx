@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ButtonSpinner } from '@/components/Spinner'
 import { cssColor, DEFAULT_ENTITY_COLOR, ENTITY_COLOR_PALETTE } from '@/lib/entity-colors'
 import type { WorkType } from '@/lib/models'
 import { WORK_TYPE_ICONS } from '@/lib/work-type-icons'
@@ -27,11 +28,20 @@ export function WorkTypeForm({
   onSubmit,
   onCancel,
   submitting,
+  saving = submitting,
 }: {
   existing?: WorkType
   onSubmit: (values: WorkTypeFormValues & { color_value: number; icon_code_point: number }) => void
   onCancel: () => void
   submitting: boolean
+  /**
+   * Đang chạy đúng lượt lưu CỦA FORM NÀY.
+   *
+   * Tách khỏi `submitting` vì chỗ gọi dùng một cờ chung cho cả form và nút xoá từng
+   * hàng: mở form rồi xoá một hàng sẽ làm nút Lưu quay oan. `submitting` vẫn là thứ
+   * khoá nút — khoá rộng là đúng, chỉ vòng quay mới cần hẹp.
+   */
+  saving?: boolean
 }) {
   const t = useTranslations('workTypes.form')
   /*
@@ -190,7 +200,8 @@ export function WorkTypeForm({
       </fieldset>
 
       <div className={w.formActions}>
-        <button className={s.submit} type="submit" disabled={submitting}>
+        <button className={s.submit} type="submit" disabled={submitting} aria-busy={saving}>
+          {saving ? <ButtonSpinner /> : null}
           {existing ? t('save') : t('create')}
         </button>
         <button className={w.cancel} type="button" onClick={onCancel} disabled={submitting}>

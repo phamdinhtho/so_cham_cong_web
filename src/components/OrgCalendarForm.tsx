@@ -12,6 +12,7 @@ import {
   type ActionResult,
   type SeedResult,
 } from '@/app/[locale]/(app)/settings/org-calendar-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import {
   ISO_WEEKDAYS,
@@ -41,6 +42,8 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
   const uid = useId()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  // `pending` dùng chung cho mọi nút trong card — khoá này nói ĐANG chạy việc nào.
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [restDays, setRestDays] = useState<number[]>(initial.weekly_rest_days)
   const [newDate, setNewDate] = useState('')
@@ -99,9 +102,14 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
             type="button"
             className={s.submit}
             disabled={pending || !restDirty || allOff}
-            onClick={() => run(() => updateRestDays(draftRest), () => setMessage(t('calendarSaved')))}
+            aria-busy={pending && busyKey === 'rest'}
+            onClick={() => {
+              setBusyKey('rest')
+              run(() => updateRestDays(draftRest), () => setMessage(t('calendarSaved')))
+            }}
           >
-            {pending ? t('salarySaving') : t('salarySave')}
+            {pending && busyKey === 'rest' ? <ButtonSpinner /> : null}
+            {pending && busyKey === 'rest' ? t('salarySaving') : t('salarySave')}
           </button>
         </div>
       ) : null}
@@ -135,13 +143,16 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
                 type="button"
                 className={s.submit}
                 disabled={pending}
-                onClick={() =>
+                aria-busy={pending && busyKey === 'seed'}
+                onClick={() => {
+                  setBusyKey('seed')
                   run(
                     () => seedHolidays(initial.year),
                     (r) => setMessage(t('calendarSeeded', { count: (r as SeedResult).seeded ?? 0 })),
                   )
-                }
+                }}
               >
+                {pending && busyKey === 'seed' ? <ButtonSpinner /> : null}
                 {t('calendarSeed', { year: initial.year })}
               </button>
             ) : (
@@ -176,7 +187,10 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
                       <HolidayNameInput
                         holiday={h}
                         disabled={pending}
-                        onSave={(name) => run(() => updateHoliday(h.id, { name }))}
+                        onSave={(name) => {
+                          setBusyKey(null)
+                          run(() => updateHoliday(h.id, { name }))
+                        }}
                       />
                     ) : (
                       h.name
@@ -188,7 +202,10 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
                       checked={h.enabled}
                       disabled={!canEdit || pending}
                       aria-label={`${t('calendarColEnabled')} — ${h.name}`}
-                      onChange={(e) => run(() => updateHoliday(h.id, { enabled: e.target.checked }))}
+                      onChange={(e) => {
+                        setBusyKey(null)
+                        run(() => updateHoliday(h.id, { enabled: e.target.checked }))
+                      }}
                     />
                   </td>
                   {canEdit ? (
@@ -200,8 +217,13 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
                             type="button"
                             className={s.danger}
                             disabled={pending}
-                            onClick={() => run(() => deleteHoliday(h.id), () => setConfirmDelete(null))}
+                            aria-busy={pending && busyKey === `delete:${h.id}`}
+                            onClick={() => {
+                              setBusyKey(`delete:${h.id}`)
+                              run(() => deleteHoliday(h.id), () => setConfirmDelete(null))
+                            }}
                           >
+                            {pending && busyKey === `delete:${h.id}` ? <ButtonSpinner /> : null}
                             {t('calendarDelete')}
                           </button>
                           <button
@@ -239,6 +261,7 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
             e.preventDefault()
             const name = newName.trim()
             if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !name) return
+            setBusyKey('add')
             run(
               () => addHoliday(newDate, name),
               () => {
@@ -271,7 +294,13 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
               onChange={(e) => setNewName(e.target.value)}
             />
           </label>
-          <button type="submit" className={s.submit} disabled={pending || !newDate || !newName.trim()}>
+          <button
+            type="submit"
+            className={s.submit}
+            disabled={pending || !newDate || !newName.trim()}
+            aria-busy={pending && busyKey === 'add'}
+          >
+            {pending && busyKey === 'add' ? <ButtonSpinner /> : null}
             {t('calendarAddHoliday')}
           </button>
         </form>

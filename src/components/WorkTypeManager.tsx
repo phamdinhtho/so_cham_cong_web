@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
+import { ButtonSpinner } from '@/components/Spinner'
 import {
   createWorkType,
   deleteWorkType,
@@ -31,6 +32,8 @@ export function WorkTypeManager({ items }: { items: WorkType[] }) {
   // `null` = không mở form; `'new'` = tạo mới; còn lại = id đang sửa.
   const [editing, setEditing] = useState<'new' | string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả danh sách. */
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   function handleResult(result: ActionResult) {
@@ -43,6 +46,7 @@ export function WorkTypeManager({ items }: { items: WorkType[] }) {
   }
 
   function submit(values: WorkTypeFormValues & { color_value: number; icon_code_point: number }) {
+    setBusyKey('save')
     startTransition(async () => {
       const result =
         editing && editing !== 'new'
@@ -54,6 +58,7 @@ export function WorkTypeManager({ items }: { items: WorkType[] }) {
 
   function remove(id: string) {
     if (!window.confirm(tList('confirmDelete'))) return
+    setBusyKey(`delete:${id}`)
     startTransition(async () => {
       handleResult(await deleteWorkType(id))
     })
@@ -86,6 +91,7 @@ export function WorkTypeManager({ items }: { items: WorkType[] }) {
               setError(null)
             }}
             submitting={pending}
+            saving={pending && busyKey === 'save'}
           />
         </div>
       )}
@@ -125,7 +131,9 @@ export function WorkTypeManager({ items }: { items: WorkType[] }) {
                   className="pillbtn"
                   onClick={() => remove(item.id)}
                   disabled={pending}
+                  aria-busy={pending && busyKey === `delete:${item.id}`}
                 >
+                  {pending && busyKey === `delete:${item.id}` ? <ButtonSpinner /> : null}
                   {tList('delete')}
                 </button>
               </div>

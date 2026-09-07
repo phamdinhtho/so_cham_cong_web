@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 import { cancelOrgDeletion } from '@/app/[locale]/(app)/org/lifecycle-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import s from './OrgDeletionBanner.module.css'
 
@@ -29,6 +30,7 @@ export function OrgDeletionCancelButton() {
         type="button"
         className={s.cancel}
         disabled={pending}
+        aria-busy={pending}
         onClick={() =>
           startTransition(async () => {
             setErrorKey(null)
@@ -39,6 +41,7 @@ export function OrgDeletionCancelButton() {
           })
         }
       >
+        {pending ? <ButtonSpinner /> : null}
         {pending ? t('lifecycle.bannerCancelPending') : t('lifecycle.bannerCancel')}
       </button>
       {errorKey && (

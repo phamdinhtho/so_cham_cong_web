@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { SubmitPending } from '@/components/SubmitPending'
 import { Link } from '@/i18n/navigation'
 import type { OrgMember } from '@/lib/org'
 import {
@@ -120,9 +121,7 @@ export async function ActivityFilters({
       ) : null}
 
       <div className={s.filterActions}>
-        <button className={s.applyBtn} type="submit">
-          {t('activityFilterApply')}
-        </button>
+        <SubmitPending className={s.applyBtn}>{t('activityFilterApply')}</SubmitPending>
         {/*
           Nút xoá bộ lọc là **link tới `/activity` trần**, không phải reset form: reset
           chỉ đổi ô nhập mà URL vẫn giữ bộ lọc cũ, nên trang không đổi và người dùng

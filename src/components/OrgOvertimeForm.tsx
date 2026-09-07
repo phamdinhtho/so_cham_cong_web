@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useId, useState, useTransition } from 'react'
 import { updateOvertimeConfig } from '@/app/[locale]/(app)/settings/org-shift-actions'
+import { ButtonSpinner } from '@/components/Spinner'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import s from './OrgOvertimeForm.module.css'
 
@@ -107,7 +108,8 @@ export function OrgOvertimeForm({
 
       {canEdit ? (
         <div className={s.actions}>
-          <button className={s.submit} type="submit" disabled={pending || !dirty}>
+          <button className={s.submit} type="submit" disabled={pending || !dirty} aria-busy={pending}>
+            {pending ? <ButtonSpinner /> : null}
             {pending ? t('salarySaving') : t('salarySave')}
           </button>
         </div>

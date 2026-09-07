@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import { ActivityLogList } from '@/components/ActivityLogList'
+import { LinkPending } from '@/components/LinkPending'
 import { apiFetch, apiFetchPaged } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canExport, type OrgMember, type OrgMembership } from '@/lib/org'
@@ -228,6 +229,7 @@ export default async function ActivityPage({
                   href={activityHref({ ...filters, page: filters.page - 1 })}
                 >
                   {t('activityPagePrev')}
+                  <LinkPending />
                 </Link>
               ) : (
                 <span className={s.pageLinkOff}>{t('activityPagePrev')}</span>
@@ -243,6 +245,7 @@ export default async function ActivityPage({
                   href={activityHref({ ...filters, page: filters.page + 1 })}
                 >
                   {t('activityPageNext')}
+                  <LinkPending />
                 </Link>
               ) : (
                 <span className={s.pageLinkOff}>{t('activityPageNext')}</span>
