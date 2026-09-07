@@ -42,6 +42,25 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'AUTH_005', // chưa đăng nhập
   'AUTH_006', // không đủ quyền
   'AUTH_007', // rate limit
+  /*
+   * Duyệt đăng nhập qua app — `../../../specs/login_approval_via_app/design.api.md`.
+   *
+   * 🔴 Sáu mã này phải có ở **cả hai** nơi: Set này **và** `errors.<MÃ>` ở
+   * `messages/{vi,en}.json`. `npm run check:messages` **không bắt được** cái thiếu:
+   * kiểm 5 chỉ soát khoá `t('...')` dạng hằng, còn lớp lỗi gọi
+   * `tErrors(apiErrorMessageKey(error))` — khoá **động**.
+   *
+   * Bằng chứng đang sống trong repo: `WEB_ORG_REASON_REQUIRED` **có** copy ở
+   * `vi.json` và **được 3 Server Action trả về**, nhưng **không** có trong Set này ⇒
+   * người dùng thấy câu chung chung `errors.unknown` thay vì câu đã viết sẵn.
+   * Lệnh kiểm tay ở mục "Kiểm chứng" của `design.web.md`.
+   */
+  'AUTH_010', // yêu cầu duyệt không còn / không phải của mình (404)
+  'AUTH_011', // hết hạn (409) — đường gỡ là TẠO LẠI, khác hẳn AUTH_002/003
+  'AUTH_012', // chủ tài khoản bấm "Không phải tôi" (409)
+  'AUTH_013', // claim khi còn pending (409)
+  'AUTH_014', // đã dùng để cấp phiên rồi (409)
+  'AUTH_015', // cooldown gửi lại mã email (429) — KHÔNG gộp với AUTH_007
   // User
   'USER_001', // không tìm thấy tài khoản (dùng ở forgot-password)
   'USER_002', // trùng số điện thoại

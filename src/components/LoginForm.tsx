@@ -7,7 +7,7 @@ import { ButtonSpinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorMessageKey } from '@/lib/api-errors'
 import { http } from '@/lib/http'
-import { writeDeviceVerificationHandoff } from '@/lib/auth-session'
+import { writeDeviceVerificationHandoff, type LoginApprovalHandoff } from '@/lib/auth-session'
 import s from '@/styles/form.module.css'
 
 interface LoginValues {
@@ -20,6 +20,11 @@ interface LoginData {
   requires_device_verification?: boolean
   temp_token?: string
   masked_email?: string
+  /**
+   * Nhánh duyệt-qua-app (`specs/login_approval_via_app/` REQ-1). Chỉ xuất hiện khi
+   * request có `supports_login_approval: true` **và** tài khoản có app đủ điều kiện.
+   */
+  approval?: LoginApprovalHandoff | null
 }
 
 export function LoginForm() {
@@ -38,15 +43,24 @@ export function LoginForm() {
   async function onSubmit(values: LoginValues) {
     setFormError(null)
     try {
-      const res = await http.post('/auth/login', values)
+      /*
+       * `supports_login_approval: true` — web khai rằng nó **hiển thị được** màn chờ
+       * duyệt (`specs/login_approval_via_app/` điểm lệch #3).
+       *
+       * ⚠️ Cờ này CHỈ nói client hiển thị được gì; quyền quyết định "lượt này có phải
+       * xác thực không" thuộc server (REQ-1.1a). Đừng bỏ nó đi để "dọn dẹp": thiếu nó
+       * là backend rơi về đường OTP email cho mọi lượt.
+       */
+      const res = await http.post('/auth/login', { ...values, supports_login_approval: true })
       const data = (res.data?.data ?? {}) as LoginData
 
-      // Thiết bị lạ: backend KHÔNG cấp cookie session, chỉ trả temp_token để
-      // đổi lấy session sau khi nhập OTP (REQ-2.1).
+      // Thiết bị lạ: backend KHÔNG cấp cookie session, chỉ trả temp_token để đổi lấy
+      // session sau khi xác nhận trong app hoặc nhập OTP (REQ-2.1).
       if (data.requires_device_verification && data.temp_token) {
         writeDeviceVerificationHandoff({
           temp_token: data.temp_token,
           masked_email: data.masked_email ?? null,
+          approval: data.approval ?? null,
         })
         router.push('/verify-device')
         return

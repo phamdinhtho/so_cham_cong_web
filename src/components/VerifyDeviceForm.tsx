@@ -21,7 +21,15 @@ interface VerifyDeviceValues {
   trust_device: boolean
 }
 
-export function VerifyDeviceForm() {
+/**
+ * `trustDeviceOverride` — khi form nay render **ben trong** man cho duyet
+ * (`LoginApprovalWait`, REQ-1.2), o "Tin cay thiet bi nay" da co o khoi cho.
+ *
+ * 🔴 Hien hai o giong nhau tren cung mot man vua gay nham vua cho phep chung LECH gia
+ * tri — duong nao xong truoc lai dung o cua rieng no. Truyen gia tri xuong de chi con
+ * MOT nguon su that. Thay bang mat tren trinh duyet 2026-09-07.
+ */
+export function VerifyDeviceForm({ trustDeviceOverride }: { trustDeviceOverride?: boolean } = {}) {
   const t = useTranslations('auth.verifyDevice')
   const shared = useTranslations('auth.shared')
   const tErrors = useTranslations('errors')
@@ -44,7 +52,14 @@ export function VerifyDeviceForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<VerifyDeviceValues>({ defaultValues: { otp: '', trust_device: false } })
+    /*
+     * REQ-10 (`../../../specs/login_approval_via_app/`) — `trust_device` mặc định **true**.
+     *
+     * 🔴 Đây là SỬA LỖI: web đang mặc định `false` trong khi app mặc định `true`, nên
+     * người dùng web không để ý ô này bị hỏi xác minh **mỗi lần** đăng nhập. Chủ dự án:
+     * *"đã trust rồi thì coi như thiết bị đó đã xác thực"*.
+     */
+  } = useForm<VerifyDeviceValues>({ defaultValues: { otp: '', trust_device: true } })
 
   async function onSubmit(values: VerifyDeviceValues) {
     if (!handoff) return
@@ -53,7 +68,8 @@ export function VerifyDeviceForm() {
       await http.post('/auth/verify-device', {
         temp_token: handoff.temp_token,
         otp: values.otp,
-        trust_device: values.trust_device,
+        // Man cho duyet la nguon su that khi no truyen xuong (xem docblock dau file).
+        trust_device: trustDeviceOverride ?? values.trust_device,
       })
       clearDeviceVerificationHandoff()
       router.push('/overview')
@@ -83,6 +99,10 @@ export function VerifyDeviceForm() {
         </p>
       ) : null}
 
+      {/* Câu hướng dẫn của RIÊNG nhánh OTP — `AuthShell` chỉ giữ câu trung tính vì trang
+          là SSG, không biết lượt này đi đường nào (REQ-1.1, đổi 2026-09-07). */}
+      <p className={s.hint}>{t('leadOtp')}</p>
+
       {/* Địa chỉ đã che là thông tin quan trọng nhất ở màn này — nó trả lời
           "mã đang ở đâu mà tìm". Trước đây nó là 1 dòng xám nhỏ lẫn vào form. */}
       {handoff.masked_email ? (
@@ -108,10 +128,13 @@ export function VerifyDeviceForm() {
         {errors.otp ? <p className={s.fieldError}>{errors.otp.message}</p> : null}
       </div>
 
-      <label className={s.checkboxField}>
-        <input className={s.checkbox} type="checkbox" {...register('trust_device')} />
-        {t('trustDeviceLabel')}
-      </label>
+      {/* An khi khoi cho da co o nay (REQ-1.2) — tranh hai o giong nhau lech gia tri. */}
+      {trustDeviceOverride === undefined ? (
+        <label className={s.checkboxField}>
+          <input className={s.checkbox} type="checkbox" {...register('trust_device')} />
+          {t('trustDeviceLabel')}
+        </label>
+      ) : null}
 
       <button className={s.submit} type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
         {isSubmitting ? <ButtonSpinner /> : null}

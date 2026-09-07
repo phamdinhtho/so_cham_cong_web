@@ -8,6 +8,12 @@
     "AUTH_005": "Bạn cần đăng nhập để tiếp tục.",
     "AUTH_006": "Bạn không có quyền thực hiện việc này.",
     "AUTH_007": "Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
+    "AUTH_010": "Yêu cầu xác nhận không còn nữa. Vui lòng đăng nhập lại.",
+    "AUTH_011": "Yêu cầu xác nhận đã hết hạn.",
+    "AUTH_012": "Yêu cầu đã bị từ chối trên app.",
+    "AUTH_013": "Yêu cầu chưa được xác nhận.",
+    "AUTH_014": "Yêu cầu này đã được dùng.",
+    "AUTH_015": "Bạn vừa yêu cầu gửi mã. Vui lòng đợi một chút rồi thử lại.",
     "USER_001": "Không tìm thấy tài khoản khớp với thông tin này.",
     "USER_002": "Số điện thoại này đã được dùng cho tài khoản khác.",
     "USER_003": "Email này đã được dùng cho tài khoản khác.",
@@ -119,7 +125,7 @@
       "headline": "Chấm công và xem thu nhập ngay trên trình duyệt",
       "pointEntry": "Chấm công 1 chạm, tự tính công theo đúng kỳ lương nơi bạn làm.",
       "pointSync": "Cùng một tài khoản, đồng bộ với ứng dụng di động.",
-      "pointSecurity": "Đăng nhập từ thiết bị lạ luôn được xác minh qua OTP."
+      "pointSecurity": "Đăng nhập từ thiết bị lạ được xác nhận ngay trong app."
     },
     "quickLogin": {
       "divider": "hoặc",
@@ -155,10 +161,25 @@
       "haveAccount": "Đã có tài khoản?",
       "loginLink": "Đăng nhập"
     },
+    "loginApproval": {
+      "lead": "Mở app Sổ Chấm Công trên điện thoại của bạn và bấm Xác nhận.",
+      "codeLabel": "Mã đối chiếu",
+      "codeHint": "Mã trên app phải trùng với mã này.",
+      "emailFallbackLabel": "Địa chỉ email dự phòng",
+      "deviceLabel": "Thiết bị đang đăng nhập",
+      "expiresIn": "Hết hạn sau {seconds} giây",
+      "approving": "Đã xác nhận. Đang vào…",
+      "denied": "Yêu cầu đã bị từ chối. Nếu không phải bạn vừa đăng nhập, hãy đổi mật khẩu.",
+      "expired": "Yêu cầu đã hết hạn.",
+      "retry": "Tạo lại yêu cầu",
+      "useEmail": "Gửi mã qua email",
+      "waiting": "Đang chờ bạn xác nhận…"
+    },
     "verifyDevice": {
       "metaTitle": "Xác minh thiết bị",
       "title": "Xác minh thiết bị",
-      "lead": "Đây là lần đầu bạn đăng nhập từ thiết bị này. Nhập mã chúng tôi vừa gửi qua email để tiếp tục.",
+      "lead": "Đây là lần đầu bạn đăng nhập từ thiết bị này.",
+      "leadOtp": "Nhập mã chúng tôi vừa gửi qua email để tiếp tục.",
       "otpLabel": "Mã xác minh",
       "otpSentTo": "Mã đã gửi tới {target}",
       "trustDeviceLabel": "Tin cậy thiết bị này trong 30 ngày",

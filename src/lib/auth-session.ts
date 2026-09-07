@@ -9,9 +9,27 @@
  */
 export const DEVICE_VERIFICATION_STORAGE_KEY = 'scc-device-verification'
 
+/**
+ * Nhánh duyệt-qua-app của `POST /auth/login` —
+ * `../../../specs/login_approval_via_app/design.api.md` REQ-1.
+ *
+ * Chỉ có khi client gửi `supports_login_approval: true` **và** tài khoản có app đủ điều
+ * kiện. Vắng ⇒ lượt này đi đường OTP email như trước.
+ */
+export interface LoginApprovalHandoff {
+  request_id: string
+  /** Mã đối chiếu 4 chữ số — hiện trên web để mắt người so với app. */
+  verify_code: string
+  expires_at: string
+  /** Nhịp hỏi lại do SERVER quyết. Không hardcode ở client. */
+  poll_after_seconds: number
+}
+
 export interface DeviceVerificationHandoff {
   temp_token: string
   masked_email: string | null
+  /** Vắng = nhánh OTP email (mọi handoff ghi trước 2026-09-07 đều vắng). */
+  approval?: LoginApprovalHandoff | null
 }
 
 function readFromStorage(): DeviceVerificationHandoff | null {

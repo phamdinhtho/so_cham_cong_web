@@ -8,6 +8,12 @@
     "AUTH_005": "You need to sign in to continue.",
     "AUTH_006": "You don't have permission to do this.",
     "AUTH_007": "Too many attempts. Please wait a few minutes and try again.",
+    "AUTH_010": "That confirmation request is no longer available. Please sign in again.",
+    "AUTH_011": "The confirmation request has expired.",
+    "AUTH_012": "The request was declined in the app.",
+    "AUTH_013": "The request has not been confirmed yet.",
+    "AUTH_014": "That request has already been used.",
+    "AUTH_015": "You just asked for a code. Please wait a moment and try again.",
     "USER_001": "No account matches these details.",
     "USER_002": "That phone number is already used by another account.",
     "USER_003": "That email is already used by another account.",
@@ -119,7 +125,7 @@
       "headline": "Log your work and see your income, right in the browser",
       "pointEntry": "One tap to log a day — totals follow your workplace’s own pay period.",
       "pointSync": "One account, in sync with the mobile app.",
-      "pointSecurity": "Sign-ins from an unrecognised device always get an OTP check."
+      "pointSecurity": "Sign-ins from an unrecognised device are confirmed right in the app."
     },
     "quickLogin": {
       "divider": "or",
@@ -155,10 +161,25 @@
       "haveAccount": "Already have an account?",
       "loginLink": "Sign in"
     },
+    "loginApproval": {
+      "lead": "Open the Attendance app on your phone and tap Confirm.",
+      "codeLabel": "Matching code",
+      "codeHint": "The code in the app must match this one.",
+      "emailFallbackLabel": "Backup email address",
+      "deviceLabel": "Device signing in",
+      "expiresIn": "Expires in {seconds}s",
+      "approving": "Confirmed. Signing you in…",
+      "denied": "The request was declined. If that sign-in wasn't you, change your password.",
+      "expired": "The request has expired.",
+      "retry": "Create a new request",
+      "useEmail": "Email me a code",
+      "waiting": "Waiting for you to confirm…"
+    },
     "verifyDevice": {
       "metaTitle": "Verify this device",
       "title": "Verify this device",
-      "lead": "This is your first time signing in from this device. Enter the code we just emailed you to continue.",
+      "lead": "This is your first time signing in from this device.",
+      "leadOtp": "Enter the code we just emailed you to continue.",
       "otpLabel": "Verification code",
       "otpSentTo": "Code sent to {target}",
       "trustDeviceLabel": "Trust this device for 30 days",
