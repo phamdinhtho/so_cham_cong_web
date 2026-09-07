@@ -42,6 +42,7 @@ export function OrgWorkplaceManager({
   role,
   items,
   workTypes = [],
+  branchLabelKey = 'labelNeutral',
 }: {
   /** Vai trò của **người đang xem**, từ `GET /organizations/me`. */
   role: OrgRole
@@ -56,6 +57,15 @@ export function OrgWorkplaceManager({
    * `settings/page.tsx` trước khi nghi component.
    */
   workTypes?: { id: string; name: string; is_archived?: boolean }[]
+  /**
+   * `org_branches` REQ-1 (K7) — khoá i18n của **chữ gọi thực thể địa điểm**, theo loại
+   * hình kinh doanh (O32). Trang truyền xuống vì nó có `membership`.
+   *
+   * 📌 Ba chuỗi dùng nó: `subtitle`, `add`, và tiêu đề form. Cả ba trước đây khoá cứng
+   * chữ *"nơi làm việc"* — Playwright T18 (07/09) là thứ phát hiện, vì tiêu đề khối đã
+   * đọc đúng "Chi nhánh" trong khi ba chỗ này vẫn nói kiểu cũ ngay bên dưới nó.
+   */
+  branchLabelKey?: string
 }) {
   const t = useTranslations('orgWorkplace')
   const tErrors = useTranslations('errors')
@@ -137,7 +147,7 @@ export function OrgWorkplaceManager({
 
   return (
     <div className={s.wrap}>
-      <p className={s.lead}>{t('subtitle')}</p>
+      <p className={s.lead}>{t('subtitle', { label: t(branchLabelKey) })}</p>
 
       {!canWrite && <p className={s.hint}>{t('readOnlyHint')}</p>}
       {errorKey && <p className={s.hint}>{tErrors(errorKey)}</p>}
@@ -150,7 +160,7 @@ export function OrgWorkplaceManager({
           <table className={s.table}>
             <thead>
               <tr>
-                <th>{t('name')}</th>
+                <th>{t('name', { label: t(branchLabelKey) })}</th>
                 <th>{t('note')}</th>
                 <th>{t('archived')}</th>
                 {canWrite && <th aria-label={t('edit')} />}
@@ -161,7 +171,7 @@ export function OrgWorkplaceManager({
                 editing === item.id ? (
                   <tr key={item.id} className={s.formRow}>
                     <td colSpan={columnCount}>
-                      <WorkplaceForm workTypes={workTypes}
+                      <WorkplaceForm workTypes={workTypes} branchLabelKey={branchLabelKey}
                         initial={editingItem}
                         busy={busy === item.id}
                         onCancel={closeForm}
@@ -228,13 +238,13 @@ export function OrgWorkplaceManager({
       )}
 
       {canWrite && editing === 'new' && (
-        <WorkplaceForm workTypes={workTypes} busy={busy === 'new'} onCancel={closeForm} onSubmit={submit} />
+        <WorkplaceForm workTypes={workTypes} branchLabelKey={branchLabelKey} busy={busy === 'new'} onCancel={closeForm} onSubmit={submit} />
       )}
 
       {canWrite && editing === null && (
         <div className={s.head}>
           <button type="button" onClick={() => setEditing('new')}>
-            {t('add')}
+            {t('add', { label: t(branchLabelKey) })}
           </button>
         </div>
       )}
@@ -249,12 +259,15 @@ function WorkplaceForm({
   onCancel,
   onSubmit,
   workTypes,
+  branchLabelKey,
 }: {
   initial?: OrgWorkplace
   busy: boolean
   onCancel: () => void
   onSubmit: (values: OrgWorkplaceInput) => void
   workTypes: { id: string; name: string; is_archived?: boolean }[]
+  /** Xem docblock ở `OrgWorkplaceManager`. */
+  branchLabelKey: string
 }) {
   const t = useTranslations('orgWorkplace')
   /*
@@ -376,10 +389,10 @@ function WorkplaceForm({
         })
       }}
     >
-      <p className={s.formTitle}>{initial ? t('edit') : t('add')}</p>
+      <p className={s.formTitle}>{initial ? t('edit') : t('add', { label: t(branchLabelKey) })}</p>
 
       <div className={s.formFields}>
-        <label htmlFor={`${id}-name`}>{t('name')}</label>
+        <label htmlFor={`${id}-name`}>{t('name', { label: t(branchLabelKey) })}</label>
         <input
           id={`${id}-name`}
           value={name}
@@ -459,8 +472,14 @@ function WorkplaceForm({
         <span>{t('restDaysTitle')}</span>
         <div>
           {restDays === null ? (
+            /*
+             * 🔴 Nhãn ở đây là HÀNH ĐỘNG ("đặt riêng"), không phải trạng thái hiện tại.
+             * Bản đầu dùng chung `restDaysFollowOrg` cho cả hai nhánh, nên khi đang
+             * "theo doanh nghiệp" thì nút cũng đọc là "Theo cả doanh nghiệp" — bấm vào
+             * không rõ sẽ ra gì. Playwright T18 phát hiện.
+             */
             <button type="button" onClick={() => setRestDays([])}>
-              {t('restDaysFollowOrg')}
+              {t('restDaysSetOwn')}
             </button>
           ) : (
             <>

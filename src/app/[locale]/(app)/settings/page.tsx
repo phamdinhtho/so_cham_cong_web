@@ -468,7 +468,12 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
               chỉ im lặng biến mất. Cùng bẫy đã đứt một lần với `workplaces` của
               `OrgDayEntries` (02/08).
             */}
-            <OrgWorkplaceManager role={role} items={workplaces} workTypes={orgWorkTypes} />
+            <OrgWorkplaceManager
+              role={role}
+              items={workplaces}
+              workTypes={orgWorkTypes}
+              branchLabelKey={branchLabelKey(membership.organization.business_type)}
+            />
           </section>
         )}
 
