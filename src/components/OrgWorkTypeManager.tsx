@@ -104,7 +104,9 @@ export function OrgWorkTypeManager({
 
     setErrorKey(null)
     setNoticeKey(null)
-    setBusy(target)
+    // Khoá mang cả HÀNH ĐỘNG, không chỉ id dòng: `remove()` cũng đặt id dòng, nên
+    // khoá trần không phân biệt được "đang xoá dòng X" với "đang lưu form dòng X".
+    setBusy(`save:${target}`)
     startTransition(async () => {
       const result =
         target === 'new' ? await createOrgWorkType(values) : await updateOrgWorkType(target, values)
@@ -134,7 +136,7 @@ export function OrgWorkTypeManager({
 
     setErrorKey(null)
     setNoticeKey(null)
-    setBusy(item.id)
+    setBusy(`delete:${item.id}`)
     startTransition(async () => {
       const result = await deleteOrgWorkType(item.id)
       setBusy(null)
@@ -221,7 +223,7 @@ export function OrgWorkTypeManager({
                       canSeeRate={canSeeRate}
                       canEditShift={canEditShift}
                       submitting={pending}
-                      saving={pending && busy === 'new'}
+                      saving={pending && busy === 'save:new'}
                       onSubmit={submit}
                       onCancel={closeForm}
                     />
@@ -230,7 +232,10 @@ export function OrgWorkTypeManager({
               )}
 
               {rows.map((item) => {
-                const rowBusy = busy === item.id && pending
+                // Khoá dòng khoá RỘNG (cả hai hành động) — không ai được bấm chồng
+                // lên một lượt ghi đang bay. Vòng quay thì đọc khoá chính xác.
+                const rowBusy = pending && (busy === `save:${item.id}` || busy === `delete:${item.id}`)
+                const deleting = pending && busy === `delete:${item.id}`
                 const color = cssColor(argbToNumber(item.color_value))
                 return (
                   <tr
@@ -298,13 +303,10 @@ export function OrgWorkTypeManager({
                             type="button"
                             className={s.danger}
                             disabled={pending}
-                            /* `busy` là id của DÒNG đang chờ, không nói rõ đang xoá hay
-                               đang lưu form — loại nhánh lưu ra để nút Xoá không quay
-                               theo nút Lưu của chính dòng đó. */
-                            aria-busy={rowBusy && editing !== item.id}
+                            aria-busy={deleting}
                             onClick={() => remove(item)}
                           >
-                            {rowBusy && editing !== item.id ? <ButtonSpinner /> : null}
+                            {deleting ? <ButtonSpinner /> : null}
                             {t('workTypeDelete')}
                           </button>
                         )}
@@ -327,7 +329,7 @@ export function OrgWorkTypeManager({
                       canSeeRate={canSeeRate}
                       canEditShift={canEditShift}
                       submitting={pending}
-                      saving={pending && busy === editingItem.id}
+                      saving={pending && busy === `save:${editingItem.id}`}
                       onSubmit={submit}
                       onCancel={closeForm}
                     />

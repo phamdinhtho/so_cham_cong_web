@@ -103,8 +103,20 @@ export function PayrollTable({
   return (
     <div className={s.tableWrap}>
       <div className={s.toolbar}>
+        {/*
+          Vòng quay ở ĐÂY, không phải ở nút xác nhận trong hộp thoại: nút đó gọi
+          `setBulkOpen(false)` ngay trước `run()`, nên nó biến mất trong cùng lần bấm
+          và vòng quay của nó không kịp vẽ. Nút này là thứ người dùng còn nhìn thấy
+          suốt lượt gọi server.
+        */}
         {unpaid.length > 0 && (
-          <button className={s.primary} disabled={isPending} onClick={() => setBulkOpen(true)}>
+          <button
+            className={s.primary}
+            disabled={isPending}
+            aria-busy={isPending && busyKey === 'bulk'}
+            onClick={() => setBulkOpen(true)}
+          >
+            {isPending && busyKey === 'bulk' ? <ButtonSpinner /> : null}
             {tr.bulkButton} ({unpaid.length})
           </button>
         )}
@@ -176,9 +188,14 @@ export function PayrollTable({
                     <button
                       className={s.ghost}
                       disabled={isPending}
+                      /* Cùng lý do với nút trả hàng loạt: nút xác nhận gọi
+                         `setConfirmUnmark(null)` trước `run()` nên nó tự biến mất, và
+                         hàng rơi về đúng nút này trong lúc server còn đang chạy. */
+                      aria-busy={isPending && busyKey === `unmark:${row.member_id}`}
                       onClick={() => setConfirmUnmark(row.settlement!.id)}
                       onBlur={() => setConfirmUnmark(null)}
                     >
+                      {isPending && busyKey === `unmark:${row.member_id}` ? <ButtonSpinner /> : null}
                       {tr.unmarkButton}
                     </button>
                   )
