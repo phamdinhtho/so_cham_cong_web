@@ -28,6 +28,13 @@ import { OrgPeriodLockPanel } from './OrgPeriodLockPanel'
 import { OrgPeriodNav } from './OrgPeriodNav'
 import { OrgTimesheetMatrix } from './OrgTimesheetMatrix'
 import { readRateScheme } from '@/lib/org-rate-scheme'
+import {
+  IconBadgeCheck,
+  IconCheckCircle,
+  IconClock,
+  IconRefresh,
+  IconUsers,
+} from './icons'
 import s from './OrgOverview.module.css'
 
 /**
@@ -190,26 +197,41 @@ export async function OrgOverview({
           <ul className={s.metrics}>
             <li>
               <span className={s.value}>{num.format(counts.total)}</span>
-              <span className={s.label}>{t('metricTotal')}</span>
+              <span className={s.label}>
+                  <IconUsers />
+                  {t('metricTotal')}
+                </span>
             </li>
             <li>
               <span className={s.value}>{num.format(counts.active)}</span>
-              <span className={s.label}>{t('metricActive')}</span>
+              <span className={s.label}>
+                  <IconCheckCircle />
+                  {t('metricActive')}
+                </span>
             </li>
             <li>
               <span className={s.value}>{num.format(counts.managed)}</span>
-              <span className={s.label}>{t('metricManaged')}</span>
+              <span className={s.label}>
+                  <IconBadgeCheck />
+                  {t('metricManaged')}
+                </span>
             </li>
             <li>
               <span className={s.value}>{num.format(counts.pendingInvites)}</span>
-              <span className={s.label}>{t('metricPending')}</span>
+              <span className={s.label}>
+                  <IconClock />
+                  {t('metricPending')}
+                </span>
             </li>
             {/* O26 REQ-4 — đếm RIÊNG; ẩn khi 0 để đội không dùng thời vụ
                 không phải nhìn một ô luôn bằng 0. */}
             {counts.seasonal > 0 && (
               <li>
                 <span className={s.value}>{num.format(counts.seasonal)}</span>
-                <span className={s.label}>{t('metricSeasonal')}</span>
+                <span className={s.label}>
+                  <IconRefresh />
+                  {t('metricSeasonal')}
+                </span>
               </li>
             )}
           </ul>
@@ -303,7 +325,22 @@ export async function OrgOverview({
             Chủ/Kế toán có thêm lối vào màn Trả lương.
           */}
           {mySettlement && (
-            <p className={s.myPayroll}>
+            <p
+              className={
+                mySettlement.paid ? `${s.myPayroll} ${s.myPayrollPaid}` : s.myPayroll
+              }
+            >
+              {/*
+                Icon + màu theo TRẠNG THÁI, không phải trang trí: "đã trả" và
+                "chưa trả" là hai kết luận trái ngược về tiền của chính người
+                xem, mà bản trước cho cả hai cùng một hộp viền xám — phải đọc
+                hết câu mới biết mình đã được trả hay chưa.
+              */}
+              {mySettlement.paid ? (
+                <IconCheckCircle className={s.payIcon} />
+              ) : (
+                <IconClock className={s.payIcon} />
+              )}{' '}
               {mySettlement.paid && mySettlement.paid_at
                 ? t('payrollMinePaid', {
                     date: mySettlement.paid_at.slice(0, 10).split('-').reverse().join('/'),

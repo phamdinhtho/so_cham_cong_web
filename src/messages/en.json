@@ -2138,6 +2138,7 @@
     "archive": "Archive",
     "unarchive": "Unarchive",
     "archived": "Archived",
+    "colStatus": "Status",
     "delete": "Delete",
     "deleteConfirm": "Delete workplace {name}?",
     "deletedArchived": "Archived — work records still reference this workplace.",

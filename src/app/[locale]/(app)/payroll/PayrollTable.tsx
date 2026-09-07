@@ -140,7 +140,7 @@ export function PayrollTable({
           {rows.map((row) => (
             <tr key={row.member_id}>
               <td>{row.display_name}</td>
-              <td className={s.money}>
+              <td className={s.money} data-label={tr.colNet}>
                 {row.current_net === null ? (
                   <span className={s.warn} title={tr.uncomputable}>
                     {tr.uncomputable}
@@ -149,7 +149,7 @@ export function PayrollTable({
                   num.format(row.current_net)
                 )}
               </td>
-              <td>
+              <td data-label={tr.colStatus}>
                 {row.settlement ? (
                   <span className={s.paid}>
                     ✓ {tr.statusPaid} {fmtDate(row.settlement.paid_at)}

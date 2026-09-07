@@ -361,3 +361,104 @@
   border-left: 3px solid var(--brand-solid);
   border-radius: calc(var(--radius) / 3);
 }
+
+/* ══ Khổ điện thoại: bảng danh mục → danh sách thẻ ═══════════════════════════
+   Cùng khuôn với `OrgPanel.module.css`. Đo 08/09/2026 trên khổ 390px: bảng
+   rộng 460–630px trong khung nhìn 298px. `.tableScroll` cuộn ngang được, nên
+   không mất cột — nhưng (a) không có dấu hiệu nào cho biết cuộn được, và (b)
+   cuộn sang xem trạng thái là mất luôn cột tên.
+
+   Nhãn trong thẻ lấy từ `data-label` mà JSX gắn bằng CHÍNH khoá message của
+   `<thead>` — không có chuỗi thứ hai để lệch.
+
+   📌 `::before` chỉ khai trên `td[data-label]`, nên ô CỐ Ý không có nhãn (ô
+   tên = tiêu đề thẻ, ô nút của OrgWorkplaceManager vì tiêu đề cột đó trống, ô
+   `colSpan` của dòng form) tự không có nhãn — không cần luật xoá nhãn.
+
+   📌 Vẫn là `<table>` đúng nghĩa với trình đọc màn hình: chỉ `display` đổi,
+   cấu trúc `th scope` / `td` giữ nguyên.
+
+   ⚠️ File này dùng cho CẢ `OrgWorkTypeManager` và `OrgWorkplaceManager` — ô
+   tên là `<th>` ở bảng thứ nhất, `<td>` ở bảng thứ hai, nên luật bám class
+   `.nameCell` chứ không bám tên thẻ. */
+@media (max-width: 720px) {
+  .tableScroll {
+    overflow-x: visible;
+  }
+
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: block;
+    margin-bottom: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .table th,
+  .table td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  /* Ô tên = tiêu đề thẻ. Khai lại `display: flex` vì luật `.table th, .table
+     td` ở trên mạnh hơn `.nameCell` — mất nó thì huy hiệu màu và tên xếp dọc. */
+  .table tbody .nameCell {
+    display: flex;
+    margin-bottom: 0.35rem;
+    font-size: 1rem;
+  }
+
+  /* Mỗi ô: nhãn bên trái, giá trị bên phải — đọc được bằng một lượt quét mắt. */
+  .table tbody td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .table tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* Ô nút: nhãn (nếu có) xuống dòng riêng để hàng nút có cả chiều ngang. */
+  .table tbody td.actionsCell {
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    padding: 0.5rem 0 0;
+    border-top: 1px solid var(--border);
+    white-space: normal;
+  }
+
+  .table tbody td.actionsCell::before {
+    flex: 0 0 100%;
+  }
+
+  /* Dòng form là một `<td colSpan>` chiếm hết chiều ngang: chưa phải dữ liệu
+     nên không bọc thẻ, và form bên trong cần cả chiều ngang. */
+  .table tbody tr.formRow {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}

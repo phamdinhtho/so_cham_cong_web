@@ -171,7 +171,7 @@ export async function OrgMyEntriesList({
                     <th scope="row" className={s.dateCell}>
                       {formatIsoDate(row.date, locale)}
                     </th>
-                    <td>
+                    <td data-label={t('myEntriesColWorkType')}>
                       {/* Loại công đã bị xoá mềm: `GET /work-types?scope=org` không
                           trả nó nữa, nhưng bản ghi công cũ vẫn trỏ tới. Ô trống ở đây
                           đọc ra thành "không có loại công", mà sự thật là "không tra
@@ -180,7 +180,7 @@ export async function OrgMyEntriesList({
                         <span className={s.gone}>{t('myEntriesUnknownWorkType')}</span>
                       )}
                     </td>
-                    <td className={s.num}>
+                    <td className={s.num} data-label={t('myEntriesColHours')}>
                       {decimal.format(row.hours)}
                       {/* O23 — mốc vào–ra + muộn/sớm ngay dưới số giờ: đây là
                           nơi người chấm đối chiếu "giờ này ở đâu ra". Bản ghi
@@ -200,7 +200,7 @@ export async function OrgMyEntriesList({
                         return <small className={s.clockNote}>{`${range}${late}${early}`}</small>
                       })()}
                     </td>
-                    <td className={s.num}>
+                    <td className={s.num} data-label={t('myEntriesColUnits')}>
                       {/* `?` = có bản ghi nhưng không quy đổi được — không phải `0`.
                           Người lương giờ: `—` — công quy đổi không áp dụng cho họ. */}
                       {viewerHourly
@@ -210,7 +210,7 @@ export async function OrgMyEntriesList({
                           : decimal.format(row.workUnits)}
                     </td>
                     {withMoney && (
-                      <td className={s.num}>
+                      <td className={s.num} data-label={t('myEntriesColIncome')}>
                         {/* Người lương giờ: tiền tính theo NGÀY (làm-thêm gộp cả
                             ngày), không chia ngược về từng dòng — xem ô tổng. */}
                         {viewerHourly
@@ -220,7 +220,7 @@ export async function OrgMyEntriesList({
                             : money.format(Math.round(row.income))}
                       </td>
                     )}
-                    <td>
+                    <td data-label={t('myEntriesColStatus')}>
                       <span className={row.status === 'approved' ? s.statusOk : s.statusWarn}>
                         {row.status === 'pending'
                           ? t('myEntriesStatusPending')
@@ -243,7 +243,7 @@ export async function OrgMyEntriesList({
                       (công quy đổi và tiền mới là), và một cột tổng thừa làm hai cột
                       tổng thật khó thấy hơn. */}
                   <td />
-                  <td className={s.num}>
+                  <td className={s.num} data-label={t('myEntriesColUnits')}>
                     {/* Người lương giờ: tổng GIỜ đã đóng — đơn vị khác cột công. */}
                     {viewerHourly
                       ? hourlyTotalHours === 0
@@ -254,7 +254,7 @@ export async function OrgMyEntriesList({
                         : decimal.format(totals.workUnits)}
                   </td>
                   {withMoney && (
-                    <td className={s.num}>
+                    <td className={s.num} data-label={t('myEntriesColIncome')}>
                       {/* `null` = chưa có đơn giá để tính — `—`, không phải `0`. */}
                       {viewerHourly
                         ? hourlyTotalIncome === null

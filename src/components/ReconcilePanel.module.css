@@ -229,9 +229,20 @@
   }
 }
 
+/*
+ * 🔴 SỬA 08/09/2026: dưới 480px giữ **2 cột**, không đổ về 1.
+ *
+ * Bản trước là `minmax(0, 1fr)` (một cột). Đo trên khổ 390px: 4 ô số liệu, mỗi
+ * ô ~80px cho ĐÚNG MỘT con số ⇒ **~320px** chiều cao chỉ để nói 4 số, tức gần
+ * 40% màn hình trước khi tới khối tiền. Hai cột đưa nó về ~170px.
+ *
+ * `auto-fit` + `minmax(130px, 1fr)` chứ không khoá cứng 2 cột: ở 298px nội dung
+ * thì ra 2 cột, còn máy hẹp hơn (320px) tự về 1 cột thay vì bóp nhãn
+ * "Số ngày có công" thành cột chữ dọc.
+ */
 @media (max-width: 480px) {
   .tiles {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   }
 }
 

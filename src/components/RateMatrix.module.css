@@ -147,3 +147,62 @@
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* ── Khổ điện thoại (≤720px) ─────────────────────────────────────────────────
+ * Vẫn là ma trận nơi làm × loại công: cột nơi làm đã dính sẵn (`.thRow`) và đã
+ * cuộn ngang trong khung riêng (`.tableScroll`).
+ */
+@media (max-width: 720px) {
+  /*
+   * Gợi ý "còn nữa bên phải" — bóng mờ theo cuộn, THUẦN CSS (không JS): 2 lớp
+   * phủ `local` cuộn cùng nội dung nên bóng tự tắt khi đã cuộn tới mép, 2 lớp
+   * bóng `scroll` ghim ở hai mép khung.
+   *
+   * 🔴 Bóng nằm ở NỀN của khung cuộn nên ô `.td` phải trong suốt mới thấy (rule
+   * ngay dưới). `background-color` đặt đúng `var(--surface)` mà `.td` đang dùng
+   * ⇒ màu không đổi. Đầu bảng giữ nền đục `--surface-2` như trước.
+   */
+  .tableScroll {
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(to right, var(--surface) 30%, transparent),
+      linear-gradient(to left, var(--surface) 30%, transparent),
+      radial-gradient(
+        farthest-side at 0 50%,
+        color-mix(in srgb, var(--text) 20%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in srgb, var(--text) 20%, transparent),
+        transparent
+      );
+    background-position:
+      0 0,
+      100% 0,
+      0 0,
+      100% 0;
+    background-repeat: no-repeat;
+    background-size:
+      40px 100%,
+      40px 100%,
+      14px 100%,
+      14px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+
+  .td {
+    background: transparent;
+  }
+
+  /*
+   * Cột dính phải CÓ TRẦN. Tên nơi làm việc dài với `white-space: nowrap` thổi
+   * cột này rộng hơn cả khung nhìn 298px, và lúc đó không ô đơn giá nào thấy
+   * được — đúng lỗi đã đo ở `.nameCol` của `org/shifts/shifts.module.css`.
+   */
+  .thRow {
+    max-width: 9.5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -254,11 +254,15 @@ export function OrgWorkTypeManager({
                       </span>
                     </th>
 
-                    <td className={s.num}>{item.coefficient}</td>
-                    <td className={s.num}>{item.standard_hours}</td>
+                    <td className={s.num} data-label={t('workTypeColCoefficient')}>
+                      {item.coefficient}
+                    </td>
+                    <td className={s.num} data-label={t('workTypeColStandardHours')}>
+                      {item.standard_hours}
+                    </td>
 
                     {canSeeRate && (
-                      <td className={s.num}>
+                      <td className={s.num} data-label={t('workTypeColUnitRate')}>
                         {/*
                           `unit_rate` là key CÓ THỂ KHÔNG TỒN TẠI (backend xoá hẳn nó
                           với Quản lý). Ở nhánh này người xem được thấy tiền nên nó
@@ -270,7 +274,7 @@ export function OrgWorkTypeManager({
                       </td>
                     )}
 
-                    <td>
+                    <td data-label={t('workTypeColStatus')}>
                       {item.is_archived ? (
                         <span className={s.tagArchived}>{t('workTypeStatusArchived')}</span>
                       ) : (
@@ -279,7 +283,7 @@ export function OrgWorkTypeManager({
                     </td>
 
                     {canWrite && (
-                      <td className={s.actionsCell}>
+                      <td className={s.actionsCell} data-label={t('workTypeColActions')}>
                         <button
                           type="button"
                           className={s.ghost}

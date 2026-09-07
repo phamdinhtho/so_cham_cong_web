@@ -327,3 +327,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ══ Icon ở tiêu đề khối ═════════════════════════════════════════════════════
+   Thêm 08/09/2026. Trước đó mọi khối là thẻ trắng có một dòng tiêu đề chữ —
+   trên điện thoại, cuộn qua 5 khối giống nhau thì không nhận ra mình đang ở
+   khối nào. Icon là mốc nhận dạng nhanh hơn đọc nhãn.
+
+   Icon lấy màu thương hiệu và NHỎ hơn chữ tiêu đề: nó là mốc, không phải nội
+   dung — to bằng chữ là tranh chỗ với tiêu đề. */
+.todayTitle,
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.todayTitle svg,
+.cardTitle svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--brand);
+}

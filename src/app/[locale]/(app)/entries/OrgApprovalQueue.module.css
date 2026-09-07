@@ -119,3 +119,32 @@
   margin: 4px 0 0;
   flex-basis: 100%;
 }
+
+/* ══ Vùng chạm trên khổ điện thoại ═══════════════════════════════════════════
+   `.approve`/`.reject` là `padding: 6px 14px` ⇒ đo được **~29px** cao trên khổ
+   390px, dưới ngưỡng 44px của cả WCAG 2.5.5 và Apple HIG.
+
+   Đây là nút **duyệt / từ chối công** và **gửi khiếu nại** — bấm nhầm ở đây là
+   duyệt sai một ngày công của người khác, không phải một lỗi giao diện.
+
+   File CSS này dùng chung cho `OrgApprovalQueue`, `OrgLeaveQueue`,
+   `OrgLeaveForm` và `OrgDisputeButton`, nên một khối này lo cả bốn. */
+@media (max-width: 720px) {
+  .approve,
+  .reject {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  /* Hàng nút: xuống dòng thì chia đều thay vì để một nút cụt. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .actions > button {
+    flex: 1 1 auto;
+    min-width: 45%;
+  }
+}

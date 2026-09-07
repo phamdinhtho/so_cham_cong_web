@@ -182,7 +182,7 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
                       {h.source === 'statutory' ? t('calendarSourceStatutory') : t('calendarSourceCustom')}
                     </span>
                   </td>
-                  <td>
+                  <td data-label={t('calendarColName')}>
                     {canEdit ? (
                       <HolidayNameInput
                         holiday={h}
@@ -196,7 +196,7 @@ export function OrgCalendarForm({ initial, canEdit }: { initial: OrgCalendar; ca
                       h.name
                     )}
                   </td>
-                  <td>
+                  <td data-label={t('calendarColEnabled')}>
                     <input
                       type="checkbox"
                       checked={h.enabled}

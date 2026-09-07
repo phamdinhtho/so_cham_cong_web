@@ -7,6 +7,7 @@ import type { AppMode } from '@/lib/mode'
 import { APP_NAV } from '@/lib/nav'
 import type { OrgMembershipSummary } from '@/lib/org'
 import { AccountMenu } from './AccountMenu'
+import { BottomNav } from './BottomNav'
 import { LangToggle } from './LangToggle'
 import { LinkPending } from './LinkPending'
 import { Logo } from './Logo'
@@ -130,6 +131,13 @@ export function AppShell({
       </header>
 
       <main className={s.main}>{children}</main>
+
+      {/*
+        Điều hướng chính trên điện thoại. Nav ở header bị ẩn dưới 720px (xem
+        `AppShell.module.css`) — hai thanh nav cùng hiện là hai chỗ nói cùng một
+        điều, và trên khổ 390px thì đó là 22% màn hình.
+      */}
+      <BottomNav />
     </div>
   )
 }

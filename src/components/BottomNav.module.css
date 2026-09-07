@@ -1,0 +1,117 @@
+/* Thanh tab dưới đáy — CHỈ hiện trên khổ điện thoại.
+   Ngưỡng 720px khớp đúng chỗ `TopBar.tsx` đã ẩn `cta`, để cả app chỉ có MỘT
+   ranh giới "đây là điện thoại". */
+.bar {
+  display: none;
+}
+
+/*
+ * 🔴 Không bao giờ in ra giấy.
+ *
+ * `AppShell` bọc CẢ `(app)/overview/print` và `(app)/payroll/print` — hai trang
+ * sinh ra để in bảng công và phiếu lương. Thiếu khối này thì thanh điều hướng
+ * nằm đè lên chân mỗi tờ in. Kiểm bằng `npm run check:print`.
+ */
+@media print {
+  .bar {
+    display: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 60;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: saturate(180%) blur(10px);
+    /* Gạch home của iPhone: thiếu dòng này thì hàng nhãn nằm dưới vùng bấm. */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  /* 56px là vùng chạm tối thiểu cho tab bar; cả mục là vùng bấm, không chỉ icon. */
+  min-height: 56px;
+  padding: 7px 2px 6px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: color 0.15s ease;
+}
+
+.item:active {
+  background: var(--surface-2);
+}
+
+.current {
+  color: var(--brand-dark);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Cỡ cố định để đổi icon ↔ vòng quay không làm hàng nhãn nhích. */
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Mục đang xem: một vạch ngắn trên đầu mục. Không dùng nền đậm — 5 nền đậm
+   cạnh nhau ở đáy màn hình đọc như 5 nút đang bấm được cùng lúc.
+
+   Neo vào `.item` (đã `position: relative`) và canh giữa TƯỜNG MINH bằng
+   `left: 50%` + `translateX(-50%)`: để nguyên `position: absolute` không có
+   `left` thì nó lấy static position, tức mép trái của ô icon — lệch tâm mục. */
+.item {
+  position: relative;
+}
+
+.current::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--brand-solid);
+}
+
+/* Nhãn dài ở tiếng Anh không được đẩy thanh rộng ra.
+
+   Ở khổ 390px mỗi cột rộng ~78px (trừ padding còn ~74px), mà "Organization" ở
+   11px semibold đã xấp xỉ đúng 74px — tức locale `en` đứng ngay mép bị cắt.
+   Nên khổ hẹp giảm còn 10px; ellipsis chỉ là chốt cuối, không phải cách chính. */
+.label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .label {
+    font-size: 10px;
+    letter-spacing: -0.01em;
+  }
+}

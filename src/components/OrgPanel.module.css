@@ -698,3 +698,157 @@ a.memberName:focus-visible {
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-default);
 }
+
+/* ══ Khổ điện thoại: bảng nhân sự → danh sách thẻ ════════════════════════════
+   Đo 08/09/2026 trên khổ 390px: bảng rộng **630px** trong khung nhìn **298px**.
+   `.tableScroll` cuộn ngang được, nên không mất cột — nhưng bảng **7 cột** trên
+   điện thoại thì (a) không có dấu hiệu nào cho biết cuộn được, và (b) muốn xem
+   trạng thái của một người phải cuộn sang rồi cuộn về, mất luôn cột tên.
+
+   Đổi sang thẻ: mỗi hàng một khối, nhãn cột thành nhãn trong thẻ. Nhãn lấy từ
+   `data-label` mà JSX gắn bằng CHÍNH khoá message của `<thead>` — không có
+   chuỗi thứ hai để lệch.
+
+   📌 Vẫn là `<table>` đúng nghĩa với trình đọc màn hình: chỉ `display` đổi, cấu
+   trúc `th scope` / `td` giữ nguyên. */
+@media (max-width: 720px) {
+  .tableScroll {
+    overflow-x: visible;
+  }
+
+  .table {
+    display: block;
+    font-size: 0.95rem;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .table th,
+  .table td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  /* Tên người = tiêu đề thẻ. */
+  .table tbody th {
+    margin-bottom: 6px;
+    font-size: 1rem;
+  }
+
+  /* Mỗi ô: nhãn bên trái, giá trị bên phải — đọc được bằng một lượt quét mắt. */
+  .table tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .table tbody td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /*
+   * Hàng tiêu đề "Đã nghỉ" là một `<td colSpan>` không có `data-label` — để
+   * nguyên thì nó thành một thẻ rỗng có gạch trên. Trả nó về một dòng tiêu đề.
+   */
+  .table tbody td[colspan] {
+    display: block;
+    border-top: 0;
+    padding: 0;
+  }
+
+  .table tbody td[colspan]::before {
+    content: none;
+  }
+
+  .table tbody tr:has(td[colspan]) {
+    margin-bottom: 6px;
+    padding: 6px 0 0;
+    border: 0;
+    background: none;
+  }
+
+  /* Ô hành động: nút cần cả chiều ngang, không bị ép vào nửa phải của dòng. */
+  .actionsCell,
+  .wpCell {
+    display: block;
+  }
+
+  .actionsCell::before,
+  .wpCell::before {
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  /* Ô chọn trong thẻ chiếm hết chiều ngang còn lại thay vì co về cỡ nội dung. */
+  .table select {
+    max-width: 60%;
+  }
+}
+
+/* ══ Vùng chạm còn lại trên khổ điện thoại ═══════════════════════════════════
+   Đo sau khi đổi bảng sang thẻ (08/09/2026, khổ 390px): còn ba loại nút dưới
+   ngưỡng.
+
+   🔴 `.linkish` đo được **52×21px** — dưới cả mức 24×24 của WCAG 2.5.8 (AA),
+   không chỉ dưới 44px của 2.5.5 (AAA). Đây là nút mở ô sửa **mốc vào làm /
+   nghỉ việc** và nút Huỷ, tức bấm nhầm ở đây đổi dữ liệu nhân sự.
+
+   Không phóng lên 44px: `.linkish` là link chữ nằm trong dòng giá trị của thẻ,
+   44px làm mỗi dòng cao gấp đôi và thẻ dài ra vô ích. 36px vượt ngưỡng AA khá
+   xa mà vẫn giữ được nhịp của thẻ — đánh đổi có chủ đích. */
+@media (max-width: 720px) {
+  .linkish {
+    min-height: 36px;
+    padding-inline: 2px;
+  }
+
+  /* Tên người là tiêu đề thẻ VÀ là link sang hồ sơ — đo được 268×26px. Nới
+     chiều cao bằng padding thay vì `min-height`: nó là inline element trong
+     `<th>`, `min-height` không có tác dụng. */
+  .nameCell a {
+    display: inline-block;
+    padding-block: 6px;
+  }
+
+}
+
+/* Ô số liệu: icon cho khớp với `OrgOverview` — cùng một loại thông tin thì
+   không nên một màn có icon, màn kia không.
+
+   NGOÀI media query có chủ đích: icon là phần của ngôn ngữ hình, không phải
+   thứ chỉ dành cho điện thoại. */
+.metricLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.metricLabel svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--brand);
+}

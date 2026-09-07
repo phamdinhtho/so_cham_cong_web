@@ -193,3 +193,80 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+/* ══ Khổ điện thoại: bảng ngày lễ → danh sách thẻ ════════════════════════════
+   Cùng khuôn `OrgPanel.module.css`. Đo 08/09/2026 trên khổ 390px: bảng rộng
+   hơn khung nhìn 298px vì ô tên là một ô nhập `min-width: 14rem`.
+   `.tableWrap` cuộn ngang được nhưng không có dấu hiệu nào cho biết thế.
+
+   Nhãn lấy từ `data-label` mà JSX gắn bằng CHÍNH khoá message của `<thead>`.
+   `::before` chỉ khai trên `td[data-label]`, nên ô ngày (tiêu đề thẻ) và ô nút
+   xoá (tiêu đề cột của nó vốn trống) tự không có nhãn. */
+@media (max-width: 720px) {
+  .tableWrap {
+    overflow-x: visible;
+  }
+
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: block;
+    margin-bottom: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .table td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  /* Ngày (+ nguồn) = tiêu đề thẻ. */
+  .table tbody td:first-child {
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+  }
+
+  .table tbody td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .table tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* Ô nhập tên chiếm hết chỗ còn lại của dòng — `min-width: 14rem` của
+     `.inputWide` là để bảng không bóp ô, trong thẻ thì nó gây tràn. */
+  .table tbody td .inputWide {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Ô nút xoá không có nhãn: cho nút cả chiều ngang, vẫn có gạch phân cách. */
+  .table tbody td:last-child:not([data-label]) {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+}

@@ -123,3 +123,118 @@
   font-size: 0.75rem;
   white-space: nowrap;
 }
+
+/* ══ Khổ điện thoại: danh sách công → danh sách thẻ ══════════════════════════
+   Cùng khuôn `OrgPanel.module.css`. Đo 08/09/2026 trên khổ 390px: bảng rộng
+   460–630px trong khung nhìn 298px. `.tableWrap` cuộn ngang được, nên không
+   mất cột — nhưng (a) không có dấu hiệu nào cho biết cuộn được, và (b) muốn
+   xem trạng thái của một ngày phải cuộn sang rồi cuộn về, mất luôn cột ngày.
+
+   Nhãn lấy từ `data-label` mà JSX gắn bằng CHÍNH khoá message của `<thead>` —
+   không có chuỗi thứ hai để lệch. `::before` chỉ khai trên `td[data-label]`,
+   nên ô ngày (tiêu đề thẻ) và ô tổng để trống tự không có nhãn.
+
+   📌 Vẫn là `<table>` đúng nghĩa với trình đọc màn hình: chỉ `display` đổi,
+   cấu trúc `th scope` / `td` giữ nguyên. */
+@media (max-width: 720px) {
+  /* Viền của khung cuộn bỏ đi: mỗi hàng đã có viền riêng, để cả hai là hộp
+     lồng hộp. */
+  .tableWrap {
+    overflow-x: visible;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: block;
+    margin-bottom: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) / 2);
+    background: var(--surface);
+  }
+
+  .table th,
+  .table td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+    /* Bảng đặt `nowrap` để các cột không bị bóp; trong thẻ thì nó làm câu
+       "Bị loại — <lý do>" tràn ra ngoài. */
+    white-space: normal;
+  }
+
+  /* Ngày = tiêu đề thẻ. */
+  .table tbody th {
+    margin-bottom: 0.35rem;
+    font-size: 0.95rem;
+  }
+
+  .table td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 0.75rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* Mốc vào–ra (O23) xuống dòng riêng dưới số giờ, không nằm cạnh con số. */
+  .clockNote {
+    flex: 1 1 100%;
+  }
+
+  /*
+   * `<tfoot>` là DÒNG TỔNG, không phải hàng dữ liệu thứ n+1 — nó thành một khối
+   * tổng riêng: nền khác, chữ vẫn đậm (`font-weight: 700` của luật gốc).
+   */
+  .table tfoot {
+    display: block;
+  }
+
+  .table tfoot tr {
+    display: block;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) / 2);
+    background: var(--surface-2);
+  }
+
+  .table tfoot th,
+  .table tfoot td {
+    border-top: 0;
+    background: none;
+  }
+
+  /* "Tổng kỳ" = tiêu đề của khối tổng. */
+  .table tfoot th {
+    margin-bottom: 0.2rem;
+  }
+
+  /* Ô tổng CỐ Ý để trống (tổng giờ, trạng thái) — ô rỗng mà vẫn kẻ gạch trên
+     là một vạch treo lơ lửng giữa khối. */
+  .table tfoot td:empty {
+    display: none;
+  }
+}

@@ -272,7 +272,7 @@ function SalaryRow({
   return (
     <tr>
       <td>{member.display_name}</td>
-      <td>
+      <td data-label={t('salaryModelColumn')}>
         <select
           className={s.select}
           value={model}
@@ -303,7 +303,7 @@ function SalaryRow({
         {rowDirty ? <span className={s.rowWarning}>{t('salaryMemberRecomputeWarning')}</span> : null}
       </td>
       {withMoney && (
-        <td>
+        <td data-label={t('salaryMoneyColumn')}>
           {isMonthly ? (
             <input
               className={s.input}
@@ -345,7 +345,9 @@ function SalaryRow({
         </td>
       )}
       {showPerDay && (
-        <td className={s.num}>{perDay === null ? <span className={s.dash}>—</span> : money.format(Math.round(perDay))}</td>
+        <td className={s.num} data-label={t('salaryPerDay')}>
+          {perDay === null ? <span className={s.dash}>—</span> : money.format(Math.round(perDay))}
+        </td>
       )}
     </tr>
   )

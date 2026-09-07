@@ -168,3 +168,75 @@
   padding-left: 1.1rem;
   font-size: 0.85rem;
 }
+
+/* ══ Khổ điện thoại: bảng xem trước → danh sách thẻ ══════════════════════════
+   Cùng khuôn `OrgPanel.module.css`. Đo 08/09/2026 trên khổ 390px: 4 cột vẫn
+   rộng hơn khung nhìn 298px (ô số điện thoại không ngắt dòng được), nên bảng
+   cuộn ngang — mà cuộn sang đọc cột Ghi chú là mất luôn cột Tên, đúng lúc
+   người dùng đang soát xem dòng nào tạo được.
+
+   Nhãn lấy từ `data-label` mà JSX gắn bằng CHÍNH khoá message của `<thead>`.
+
+   ⚠️ Ở đây KHÔNG có ô nào làm tiêu đề thẻ: cột đầu là **số dòng**, một con số
+   trần đứng làm tiêu đề thì không nói được gì. Cả 4 ô đều có nhãn.
+
+   ⚠️ Đánh đổi đã biết: mỗi dòng dán thành 4 dòng thẻ, nên hộp `max-height:
+   22rem` chỉ còn thấy ~3 dòng thay vì ~10. Vẫn hơn cuộn ngang — nhưng nếu sau
+   này cần soát nhanh danh sách 50 dòng thì đây là chỗ phải nghĩ lại. */
+@media (max-width: 720px) {
+  .tableWrap {
+    padding: 0.5rem;
+  }
+
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: block;
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) / 2);
+    background: var(--surface);
+  }
+
+  .table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.75rem;
+    padding: 0.25rem 0;
+    border-bottom: 0;
+  }
+
+  /* `margin-right: auto` thay cho `justify-content: space-between`: ô Ghi chú
+     có thể mang HAI huy hiệu cảnh báo, space-between sẽ rải chúng ra hai đầu. */
+  .table td::before {
+    content: attr(data-label);
+    flex: none;
+    margin-right: auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* `width: 3rem` là để cột số dòng không giãn trong BẢNG; trong thẻ nó bóp
+     cả dòng xuống 48px. */
+  .table td.lineNo {
+    width: auto;
+    text-align: left;
+  }
+}

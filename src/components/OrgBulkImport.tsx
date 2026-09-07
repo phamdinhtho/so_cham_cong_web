@@ -134,10 +134,16 @@ export function OrgBulkImport({
                     key={r.lineNumber}
                     className={r.issues.includes('empty') ? s.rowBad : undefined}
                   >
-                    <td className={s.lineNo}>{r.lineNumber}</td>
-                    <td>{r.displayName || <em className={s.muted}>{t('bulkIssueEmpty')}</em>}</td>
-                    <td className={s.muted}>{r.phoneNumber}</td>
-                    <td>
+                    <td className={s.lineNo} data-label={t('bulkColLine')}>
+                      {r.lineNumber}
+                    </td>
+                    <td data-label={t('fieldName')}>
+                      {r.displayName || <em className={s.muted}>{t('bulkIssueEmpty')}</em>}
+                    </td>
+                    <td className={s.muted} data-label={t('fieldPhone')}>
+                      {r.phoneNumber}
+                    </td>
+                    <td data-label={t('bulkColNote')}>
                       {r.issues.length === 0 ? (
                         <span className={s.ok}>{t('bulkIssueOk')}</span>
                       ) : (

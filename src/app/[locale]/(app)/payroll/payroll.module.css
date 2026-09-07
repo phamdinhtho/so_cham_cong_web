@@ -236,3 +236,97 @@
   justify-content: flex-end;
   gap: 10px;
 }
+
+/* ══ Khổ điện thoại: bảng quỹ lương → danh sách thẻ ══════════════════════════
+   Cùng khuôn `OrgPanel.module.css`. Đo 08/09/2026 trên khổ 390px: bảng rộng
+   hơn khung nhìn 298px — mà đây là bảng TIỀN, nên cuộn ngang để xem trạng thái
+   rồi cuộn về là mất luôn cột tên, đúng lúc hai bên đang đối soát.
+
+   🔴 KHÔNG ẩn cột nào: cả ba cột (tên · thực nhận · trạng thái) đều vào thẻ,
+   và ô nút vẫn là nút thật ≥44px.
+
+   Nhãn lấy từ `data-label` mà JSX gắn bằng CHÍNH chuỗi của `<thead>` (`tr.*`
+   truyền từ page). Ô tên là tiêu đề thẻ và ô nút có tiêu đề cột trống, nên cả
+   hai cố ý không có nhãn — `::before` chỉ khai trên `td[data-label]`. */
+@media (max-width: 720px) {
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .table td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  /* Tên người = tiêu đề thẻ. */
+  .table tbody td:first-child {
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .table tbody td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 7px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .table tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* Số tiền to hơn thân thẻ — nó là con số người ta mở trang này để đọc (K5). */
+  .table tbody td.money {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  /*
+   * Hàng "chưa tính được" không có nút nào (`current_net === null` thì cả nút
+   * "Trả lương" cũng không render) — ô rỗng mà vẫn kẻ gạch trên là một vạch
+   * treo lơ lửng ở đáy thẻ.
+   */
+  .table tbody td.actions:empty {
+    display: none;
+  }
+
+  /* Ô nút: cả chiều ngang, căn trái như phần còn lại của thẻ. */
+  .table tbody td.actions {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* 44px — cùng lý do với `.pillbtn` ở globals.css: đây là nút chạm, và bấm
+     nhầm "Trả lương"/"Bỏ dấu" là ghi/xoá một dòng sổ. */
+  .table tbody td.actions button {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+}

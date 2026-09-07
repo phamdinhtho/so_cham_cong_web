@@ -62,9 +62,21 @@
   line-height: 1.1;
 }
 
+/* Nhãn = icon + chữ. Icon đặt ở NHÃN chứ không cạnh con số: con số là phần
+   chính của ô, thêm icon cạnh nó là hai thứ tranh nhau chỗ nhìn đầu tiên. */
 .label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+.label svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--brand);
 }
 
 .alerts {
@@ -238,10 +250,57 @@
 }
 
 /* O9 phần sau — dòng trạng thái "đã trả" của chính người xem (REQ-2.2). */
+/* Trạng thái tiền CỦA NGƯỜI XEM: chưa trả = tông hổ phách (việc còn treo),
+   đã trả = tông xanh (xong). Dùng token ngữ nghĩa ở `globals.css` nên tự đúng
+   ở nền tối, không phải khai lại từng mã màu. */
 .myPayroll {
   margin: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  padding: 10px 12px;
+  border: 1px solid var(--warning-border);
+  border-left: 3px solid var(--warning);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+}
+
+.myPayrollPaid {
+  border-color: var(--success-border);
+  border-left-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success-ink);
+}
+
+.payIcon {
+  width: 15px;
+  height: 15px;
+  vertical-align: -0.15em;
+}
+
+/* ══ Khổ điện thoại: hàng nút hành động ══════════════════════════════════════
+   `.actions` là `flex-wrap: wrap` nên trên khổ 390px ba nút xuống 2 hàng với
+   bề rộng lệch nhau (2 nút hàng trên, 1 nút cụt hàng dưới) — đọc như bố cục
+   hỏng chứ không như một nhóm hành động.
+
+   Đổi sang grid 2 cột đều nhau. Nút cuối của một hàng lẻ chiếm cả hàng, nên
+   không còn nút cụt lơ lửng. Kèm chiều cao 44px cho vùng chạm. */
+@media (max-width: 720px) {
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .action,
+  .actionGhost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  /* Nút lẻ cuối cùng: trải hết chiều ngang thay vì để nửa hàng trống. */
+  .actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }

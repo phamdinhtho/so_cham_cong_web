@@ -98,6 +98,9 @@
 .nameCol {
   position: sticky;
   left: 0;
+  /* Ke tren cho chac: `sticky` da du de ve tren o thuong, nhung mot chip duoc
+     `position` sau nay se de len cot ten. */
+  z-index: 1;
   /* Nen DAC bat buoc: cot dinh trong suot thi chip cuon xuyen qua chu. */
   background: var(--surface);
   font-weight: 600;
@@ -244,4 +247,47 @@
   color: var(--danger, #c0392b);
   font-size: 0.85rem;
   margin-block: 0 0.75rem;
+}
+
+/* ── Kho dien thoai (≤720px) ────────────────────────────────────────────────
+ * Bang van la ma tran tuan × ca — cot ten da dinh san (`.nameCol`) va da cuon
+ * ngang trong khung rieng (`.tableScroll`). Thieu duy nhat: goi y "con nua ben
+ * phai".
+ *
+ * Bong mo theo cuon, THUAN CSS (khong JS): 2 lop phu `local` cuon cung noi dung
+ * nen bong tu tat khi da cuon toi mep, 2 lop bong `scroll` ghim o hai mep khung.
+ *
+ * 🔴 Mau lop phu phai DUNG bang mau dang thay sau o than bang. O `.cell` cua
+ * bang nay khong dat nen (chi `th`/`.nameCol` moi dat) nen cai lo ra la nen
+ * cua trang = `var(--bg)` — dat `--surface` vao day se doi mau ca vung o.
+ */
+@media (max-width: 720px) {
+  .tableScroll {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--bg) 30%, transparent),
+      linear-gradient(to left, var(--bg) 30%, transparent),
+      radial-gradient(
+        farthest-side at 0 50%,
+        color-mix(in srgb, var(--text) 20%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in srgb, var(--text) 20%, transparent),
+        transparent
+      );
+    background-position:
+      0 0,
+      100% 0,
+      0 0,
+      100% 0;
+    background-repeat: no-repeat;
+    background-size:
+      40px 100%,
+      40px 100%,
+      14px 100%,
+      14px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
 }

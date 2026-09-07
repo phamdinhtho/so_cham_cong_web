@@ -2138,6 +2138,7 @@
     "archive": "Lưu trữ",
     "unarchive": "Bỏ lưu trữ",
     "archived": "Đã lưu trữ",
+    "colStatus": "Trạng thái",
     "delete": "Xoá",
     "deleteConfirm": "Xoá nơi làm việc {name}?",
     "deletedArchived": "Đã lưu trữ — vẫn còn bản ghi công thuộc nơi làm việc này.",

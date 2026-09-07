@@ -7,6 +7,8 @@ import { Link, useRouter } from '@/i18n/navigation'
 import { http } from '@/lib/http'
 import type { AppMode } from '@/lib/mode'
 import type { OrgMembershipSummary } from '@/lib/org'
+import { MODE_COOKIE } from '@/lib/mode'
+import { ORG_COOKIE } from '@/lib/org-select'
 import { ButtonSpinner } from '@/components/Spinner'
 import s from './AccountMenu.module.css'
 import { OrgSwitcher } from './OrgSwitcher'
@@ -119,6 +121,25 @@ export function AccountMenu({
       // Logout lỗi (mạng/backend) vẫn đưa người dùng về trang đăng nhập: cookie
       // có thể đã bị xoá, và giữ họ ở lại trong app là tệ hơn.
     }
+
+    /*
+     * 🔴 Xoá cookie chế độ + công ty đang chọn NGAY TẠI ĐÂY.
+     *
+     * `/auth/logout` là endpoint của BACKEND, nó chỉ xoá cookie session của
+     * chính nó — `scc_mode`/`scc_org_id` do WEB đặt nên backend không biết mà
+     * xoá. Thiếu đoạn này thì hai cookie đó sống sót qua logout và **người dùng
+     * kế tiếp trên cùng máy thừa hưởng chế độ của người trước**: một tài khoản
+     * chỉ có Cá nhân đăng nhập sau một tài khoản Tổ chức sẽ bị đẩy vào màn
+     * "chưa thuộc tổ chức nào" thay vì bảng điều khiển của họ. Đo 08/09/2026.
+     *
+     * `scc_org_id` còn có chốt an toàn riêng (`isStaleOrgSelection` →
+     * `OrgContextBanner`); `scc_mode` thì KHÔNG có gì bắt, nên đây là chỗ duy
+     * nhất chặn được nó.
+     */
+    for (const name of [MODE_COOKIE, ORG_COOKIE]) {
+      document.cookie = name + '=; Max-Age=0; path=/'
+    }
+
     router.push('/login')
     router.refresh()
   }

@@ -69,6 +69,32 @@
   --banner-text-soft: #d3f3e1;
   --banner-hairline: rgba(255, 255, 255, 0.16);
   color-scheme: light;
+  /* ── Màu ngữ nghĩa ────────────────────────────────────────────────────────
+     Thêm 08/09/2026. Trước đó web **không có** token nào cho trạng thái, nên
+     mỗi component tự khai mã hex riêng (`.warn { color: #f2c94c }`,
+     `#fcf4e0`, `#DE4B52`…) — cùng một ý "cảnh báo" ra nhiều màu khác nhau
+     tuỳ màn, và không chỗ nào đảo được cho nền tối.
+
+     🔴 Giá trị lấy ĐÚNG từ `so_cham_cong_design_system/tokens/colors.css`
+     (--danger/--warning/--info/--success + bản `-bg`), không tự nghĩ bảng màu
+     thứ hai — cùng lý do đã ghi ở đầu `home.module.css`. */
+  --warning: #e8a31c;
+  --warning-bg: #fcf4e0;
+  --warning-border: #f0d69a;
+  --warning-ink: #6b4a05;
+  --danger: #de4b52;
+  --danger-bg: #fcedee;
+  --danger-border: #f3c3c6;
+  --danger-ink: #7d1f24;
+  --info: #3b82d9;
+  --info-bg: #eaf2fc;
+  --info-border: #bcd6f4;
+  --info-ink: #12395f;
+  --success: #17a566;
+  --success-bg: #ecfaf2;
+  --success-border: #a5e6c5;
+  --success-ink: #0b5637;
+
 }
 
 :root[data-theme='dark'] {
@@ -92,6 +118,25 @@
   --brand-solid: var(--brand);
   --text-on-brand: #0e1512;
   color-scheme: dark;
+  /* Bản nền tối của màu ngữ nghĩa: chữ sáng lên, nền là lớp trong suốt thấp
+     thay vì màu pastel — pastel trên nền tối thành khối chói. */
+  --warning: #f0b23f;
+  --warning-bg: rgba(240, 178, 63, 0.14);
+  --warning-border: rgba(240, 178, 63, 0.35);
+  --warning-ink: #f0d69a;
+  --danger: #f0666c;
+  --danger-bg: rgba(240, 102, 108, 0.14);
+  --danger-border: rgba(240, 102, 108, 0.35);
+  --danger-ink: #f3c3c6;
+  --info: #5d9be6;
+  --info-bg: rgba(93, 155, 230, 0.14);
+  --info-border: rgba(93, 155, 230, 0.35);
+  --info-ink: #bcd6f4;
+  --success: #2ed18b;
+  --success-bg: rgba(56, 189, 128, 0.14);
+  --success-border: rgba(56, 189, 128, 0.35);
+  --success-ink: #8cf0c4;
+
 }
 
 @media (prefers-color-scheme: dark) {
@@ -111,6 +156,25 @@
     --brand-solid: var(--brand);
     --text-on-brand: #0e1512;
     color-scheme: dark;
+
+    /* Bản nền tối của màu ngữ nghĩa: chữ sáng lên, nền là lớp trong suốt thấp
+       thay vì màu pastel — pastel trên nền tối thành khối chói. */
+    --warning: #f0b23f;
+    --warning-bg: rgba(240, 178, 63, 0.14);
+    --warning-border: rgba(240, 178, 63, 0.35);
+    --warning-ink: #f0d69a;
+    --danger: #f0666c;
+    --danger-bg: rgba(240, 102, 108, 0.14);
+    --danger-border: rgba(240, 102, 108, 0.35);
+    --danger-ink: #f3c3c6;
+    --info: #5d9be6;
+    --info-bg: rgba(93, 155, 230, 0.14);
+    --info-border: rgba(93, 155, 230, 0.35);
+    --info-ink: #bcd6f4;
+    --success: #2ed18b;
+    --success-bg: rgba(56, 189, 128, 0.14);
+    --success-border: rgba(56, 189, 128, 0.35);
+    --success-ink: #8cf0c4;
   }
 }
 
@@ -295,5 +359,53 @@ html.motion-ready [data-reveal-group='chips'] > [data-revealed] {
   [data-reveal-group] > * {
     opacity: 1 !important;
     animation: none !important;
+  }
+}
+
+/* ══ Vùng chạm trên khổ điện thoại ═══════════════════════════════════════════
+   Đo ngày 08/09/2026 trên khổ 390px: `/settings` có **30** phần tử bấm được
+   dưới 44px (nhỏ nhất 13×13px), `/payroll` 22, `/org` 21 (nút 52×21px). 44px là
+   ngưỡng của cả WCAG 2.5.5 và Apple HIG — dưới đó là bấm nhầm, và trên bảng
+   lương thì bấm nhầm là ghi sai một con số tiền.
+
+   Chỉ áp DƯỚI 720px: trên desktop có chuột thì nút 31px là hợp lý, phóng hết
+   lên 44px sẽ làm giao diện desktop rời rạc.
+
+   ⚠️ Dùng `min-height` chứ không `height`: nhiều nút ở đây có nhãn dài xuống 2
+   dòng (tiếng Anh), khoá cứng chiều cao là cắt chữ. */
+@media (max-width: 720px) {
+  .pillbtn {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+
+  /*
+   * Ô nhập và ô chọn: 16px là cỡ chữ tối thiểu để **Safari trên iOS không tự
+   * phóng to trang** khi người dùng chạm vào ô — cái phóng đó làm trang bị lệch
+   * và người dùng phải tự thu lại, gặp ở mọi form.
+   */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  /*
+   * Ô tick/radio: 13×13 là cỡ mặc định của trình duyệt — quá nhỏ để chạm.
+   *
+   * 24px chứ không 22: 24×24 là ngưỡng **bắt buộc** của WCAG 2.5.8 (mức AA),
+   * còn 44px của 2.5.5 là mức AAA. Ô tick không phóng được lên 44 mà không phá
+   * nhịp dòng, nên lấy đúng mức AA. Đo trên `/settings`: 6 ô "Áp dụng ngày lễ"
+   * ở 22px vẫn nằm dưới ngưỡng.
+   */
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 24px;
+    height: 24px;
+    /* `flex: none` là phần bắt buộc: hai radio trong `.scheme` ở `/settings`
+       nằm trong `<label>` là flex container, và bị bóp còn **19px và 13px**
+       dù đã đặt `width: 24px` — cỡ chỉ là cơ sở, flex vẫn co được. */
+    flex: none;
   }
 }

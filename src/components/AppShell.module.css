@@ -113,6 +113,96 @@
   padding: 28px 20px 60px;
 }
 
+/* ── Khổ điện thoại: nav chuyển xuống thanh đáy ────────────────────────────
+   Dưới 720px, `BottomNav` là thanh điều hướng; nav ở header ẩn đi. Ngưỡng
+   720px khớp chỗ `TopBar.tsx` đã ẩn `cta`, để cả app chỉ có MỘT ranh giới
+   "đây là điện thoại".
+
+   Đo được trước khi đổi (khổ 390px): 5 pill nav xuống 2 hàng + hàng nút rớt
+   xuống hàng thứ ba = ~185px/844px chrome. Sau khi đổi, header còn 1 hàng. */
+@media (max-width: 720px) {
+  .nav {
+    display: none;
+  }
+
+  /*
+   * `nowrap` ở ĐÂY không phạm cảnh báo `flex-wrap: wrap` phía trên.
+   *
+   * Lý do của `wrap` là: nav 5 mục nằm CÙNG hàng này, và ở tiếng Anh nó rộng
+   * 443px trong viewport 375px ⇒ cuộn ngang cả trang. Dưới 720px nav đã
+   * `display: none`, hàng chỉ còn thương hiệu (140px) + nút (203px) = 343px,
+   * vừa khổ 375px. Giữ `wrap` ở đây chỉ để lại một hàng thứ hai rỗng nghĩa:
+   * header cao 107px thay vì ~56px. Đo 08/09/2026.
+   */
+  .inner {
+    flex-wrap: nowrap;
+  }
+
+  /*
+   * Thương hiệu nhường chỗ trước, không đẩy nút ra ngoài.
+   *
+   * 🔴 `min-width: 0` là phần BẮT BUỘC, không phải phòng xa: một flex item mặc
+   * định không co nhỏ hơn nội dung của nó, nên chỉ `text-overflow` thôi thì chữ
+   * không cắt và cả hàng tràn — đo được **18px cuộn ngang** ở khổ 390px trước
+   * khi thêm dòng này. Đó đúng là kiểu vỡ mà cảnh báo `flex-wrap: wrap` phía
+   * trên nói tới, chỉ khác nguyên nhân.
+   */
+  .brand {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions {
+    flex: none;
+  }
+
+  /*
+   * Link thương hiệu ở khổ hẹp chỉ còn logo 30×30 (chữ đã ẩn ở `@media 420px`)
+   * — dưới cả mức 24×24 của WCAG 2.5.8. Nó là đường về Tổng quan, nên nới vùng
+   * bấm bằng padding chứ không phóng logo (logo to hơn thì lệch nhịp header).
+   */
+  .brand {
+    min-height: 44px;
+    padding-block: 7px;
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+
+  /* Vùng chạm 44px cho 3 nút trên header (đo được: chuông 34px, đổi ngôn ngữ
+     43x31, đổi sáng/tối 39x29 — đều dưới ngưỡng của cả WCAG và iOS). */
+  .bell {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/*
+ * Máy hẹp: bỏ chữ thương hiệu, giữ logo.
+ *
+ * Điều hướng đã nằm ở thanh đáy nên header chỉ còn nhận diện + 4 nút. Logo một
+ * mình vẫn nhận ra app, còn giữ chữ ở khổ này thì hoặc cắt cụt ("Sổ Chấm C…")
+ * hoặc bóp mất một nút.
+ */
+@media (max-width: 420px) {
+  .brand span {
+    display: none;
+  }
+
+  /* Chừa chỗ cho thanh đáy: thiếu dòng này thì nội dung cuối trang bị thanh
+     che vĩnh viễn. 56px thân thanh + vùng an toàn của gạch home. */
+  .main {
+    padding-bottom: calc(56px + 24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 640px) {
   /* Tên người dùng là thứ hi sinh được đầu tiên khi hẹp — nav và nút đăng xuất
      quan trọng hơn. */
@@ -157,4 +247,18 @@
   line-height: 16px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+/* ══ Khi in ══════════════════════════════════════════════════════════════════
+   Chừa chỗ cho thanh tab đáy là chuyện của MÀN HÌNH; trên giấy thanh đó đã bị
+   ẩn (`BottomNav.module.css`, khối `@media print`) nên khoảng chừa chỉ còn là
+   lề trắng — trên phiếu lương thì nó đẩy nội dung sang tờ thứ hai.
+
+   📌 Khối này phải nằm SAU `@media (max-width: 720px)` ở trên: hai media query
+   cùng độ ưu tiên, và khi in ở khổ hẹp thì cả hai đều khớp — cái sau thắng.
+   Đừng chèn thêm rule `.main` nào xuống dưới đây. */
+@media print {
+  .main {
+    padding-bottom: 0;
+  }
 }

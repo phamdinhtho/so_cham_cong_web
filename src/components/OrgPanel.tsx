@@ -48,6 +48,14 @@ import {
   type Organization,
   type OwnerTransferOffer,
 } from '@/lib/org'
+import {
+  IconBadgeCheck,
+  IconCheckCircle,
+  IconClock,
+  IconUserPlus,
+  IconUsers,
+  IconXCircle,
+} from './icons'
 import s from './OrgPanel.module.css'
 
 const SIZES: readonly OrgSize[] = ['SMALL', 'MEDIUM', 'LARGE']
@@ -270,27 +278,45 @@ export function OrgPanel({
       <ul className={s.metrics}>
         <li>
           <span className={s.metricValue}>{num.format(counts.total)}</span>
-          <span className={s.metricLabel}>{t('metricTotal')}</span>
+          <span className={s.metricLabel}>
+            <IconUsers />
+            {t('metricTotal')}
+          </span>
         </li>
         <li>
           <span className={s.metricValue}>{num.format(counts.active)}</span>
-          <span className={s.metricLabel}>{t('metricActive')}</span>
+          <span className={s.metricLabel}>
+            <IconCheckCircle />
+            {t('metricActive')}
+          </span>
         </li>
         <li>
           <span className={s.metricValue}>{num.format(counts.withAccount)}</span>
-          <span className={s.metricLabel}>{t('metricWithAccount')}</span>
+          <span className={s.metricLabel}>
+            <IconBadgeCheck />
+            {t('metricWithAccount')}
+          </span>
         </li>
         <li>
           <span className={s.metricValue}>{num.format(counts.managed)}</span>
-          <span className={s.metricLabel}>{t('metricManaged')}</span>
+          <span className={s.metricLabel}>
+            <IconUserPlus />
+            {t('metricManaged')}
+          </span>
         </li>
         <li>
           <span className={s.metricValue}>{num.format(counts.pendingInvites)}</span>
-          <span className={s.metricLabel}>{t('metricPending')}</span>
+          <span className={s.metricLabel}>
+            <IconClock />
+            {t('metricPending')}
+          </span>
         </li>
         <li>
           <span className={s.metricValue}>{num.format(counts.leftCount)}</span>
-          <span className={s.metricLabel}>{t('metricLeft')}</span>
+          <span className={s.metricLabel}>
+            <IconXCircle />
+            {t('metricLeft')}
+          </span>
         </li>
       </ul>
 
@@ -584,7 +610,7 @@ export function OrgPanel({
                       </span>
                     </th>
 
-                    <td>
+                    <td data-label={t('colRole')}>
                       {owner && !isOwnerRow ? (
                         <select
                           aria-label={t('colRole')}
@@ -609,14 +635,14 @@ export function OrgPanel({
 
                     {/* O12 REQ-7 — chỉ tồn tại khi tổ chức có công trình. */}
                     {showWorkplaces && (
-                      <td className={s.wpCell}>
+                      <td data-label={t('scope.columnWorkplaces')} className={s.wpCell}>
                         {(m.workplaces ?? []).length > 0
                           ? (m.workplaces ?? []).map((w) => w.name).join(' · ')
                           : '—'}
                       </td>
                     )}
 
-                    <td>
+                    <td data-label={t('colStatus')}>
                       {/*
                         🔴 Bộ chọn BA mức thay công tắc nhị phân cũ
                         (`../../specs/deletion_data_lifecycle/` REQ-9).
@@ -706,7 +732,7 @@ export function OrgPanel({
                       ) : null}
                     </td>
 
-                    <td>
+                    <td data-label={t('colDates')}>
                       {datesFor === m.id ? (
                         <div className={s.datesEdit}>
                           <label>
@@ -768,7 +794,7 @@ export function OrgPanel({
                       )}
                     </td>
 
-                    <td>
+                    <td data-label={t('colInvite')}>
                       {m.pending_invite ? (
                         <div className={s.inviteCell}>
                           {m.pending_invite.code ? (
@@ -832,7 +858,7 @@ export function OrgPanel({
                     </td>
 
                     {canManage && (
-                      <td className={s.actionsCell}>
+                      <td data-label={t('colActions')} className={s.actionsCell}>
                         {!isOwnerRow && (
                           <>
                             <button

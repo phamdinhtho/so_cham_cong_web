@@ -123,7 +123,7 @@ export async function MemberPeriodWork({
                     <th scope="row" className={s.dateCell}>
                       {formatIsoDate(row.date, locale)}
                     </th>
-                    <td>
+                    <td data-label={tOrg('myEntriesColWorkType')}>
                       {/* Loại công đã xoá mềm: `?scope=org` không trả nó nữa, nhưng bản
                           ghi cũ vẫn trỏ tới. Ô trống ở đây đọc thành "không có loại
                           công", mà sự thật là "không tra được tên". */}
@@ -131,17 +131,19 @@ export async function MemberPeriodWork({
                         <span className={s.gone}>{tOrg('myEntriesUnknownWorkType')}</span>
                       )}
                     </td>
-                    <td className={s.num}>{decimal.format(row.hours)}</td>
-                    <td className={s.num}>
+                    <td className={s.num} data-label={tOrg('myEntriesColHours')}>
+                      {decimal.format(row.hours)}
+                    </td>
+                    <td className={s.num} data-label={tOrg('myEntriesColUnits')}>
                       {/* `?` = có bản ghi nhưng không quy đổi được — **không** phải `0`. */}
                       {row.workUnits === undefined ? '?' : decimal.format(row.workUnits)}
                     </td>
                     {withMoney ? (
-                      <td className={s.num}>
+                      <td className={s.num} data-label={tOrg('myEntriesColIncome')}>
                         {row.income === undefined ? '?' : money.format(Math.round(row.income))}
                       </td>
                     ) : null}
-                    <td>
+                    <td data-label={tOrg('myEntriesColStatus')}>
                       <span className={row.status === 'approved' ? s.statusOk : s.statusWarn}>
                         {statusLabel(row.status)}
                       </span>
@@ -158,11 +160,11 @@ export async function MemberPeriodWork({
                       và tiền, còn một cột tổng thừa làm hai cột tổng thật khó thấy hơn.
                       Cùng cách `OrgMyEntriesList` làm. */}
                   <td />
-                  <td className={s.num}>
+                  <td className={s.num} data-label={tOrg('myEntriesColUnits')}>
                     {totals.workUnits === undefined ? '' : decimal.format(totals.workUnits)}
                   </td>
                   {withMoney ? (
-                    <td className={s.num}>
+                    <td className={s.num} data-label={tOrg('myEntriesColIncome')}>
                       {totals.income === undefined
                         ? totals.unpricedCount > 0
                           ? '?'

@@ -241,3 +241,79 @@
 .cellRest {
   background: var(--surface-2);
 }
+
+/* ── Khổ điện thoại (≤720px) ─────────────────────────────────────────────────
+ * Ma trận vẫn là ma trận: cột dính + cuộn ngang, KHÔNG bẻ thành thẻ (giá trị của
+ * bảng này nằm ở chỗ so được cả hai chiều người × ngày).
+ *
+ * Cột tên, đầu bảng và `<tfoot>` đã dính sẵn ở mọi khổ (xem `.rowHead`,
+ * `.cornerHead`, khối `tfoot` phía trên) — đây chỉ là 3 thứ mà khổ 390px mới cần.
+ */
+@media (max-width: 720px) {
+  /*
+   * Gợi ý "còn nữa bên phải" — bóng mờ theo cuộn, THUẦN CSS (không JS): 2 lớp
+   * phủ `local` cuộn cùng nội dung nên bóng tự tắt khi đã cuộn tới mép, 2 lớp
+   * bóng `scroll` ghim ở hai mép khung.
+   *
+   * 🔴 Bóng nằm ở NỀN của khung cuộn, nên ô thân bảng phải trong suốt mới thấy
+   * (rule ngay dưới). `background-color` đặt đúng `var(--surface)` mà `.cell`
+   * đang dùng ⇒ màu không đổi so với trước.
+   */
+  .tableWrap {
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(to right, var(--surface) 30%, transparent),
+      linear-gradient(to left, var(--surface) 30%, transparent),
+      radial-gradient(
+        farthest-side at 0 50%,
+        color-mix(in srgb, var(--text) 20%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in srgb, var(--text) 20%, transparent),
+        transparent
+      );
+    background-position:
+      0 0,
+      100% 0,
+      0 0,
+      100% 0;
+    background-repeat: no-repeat;
+    background-size:
+      40px 100%,
+      40px 100%,
+      14px 100%,
+      14px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+
+  /*
+   * Chỉ ô trong `<tbody>`: `<thead>`/`<tfoot>` dính theo chiều DỌC nên nền của
+   * chúng phải đục, không thì thân bảng cuộn xuyên qua. `:not()` giữ nguyên nền
+   * ngày lễ / nghỉ tuần — đó là dữ liệu, không phải trang trí.
+   */
+  .table tbody .cell:not(.cellHoliday):not(.cellRest),
+  .table tbody .total {
+    background: transparent;
+  }
+
+  /* Ô ngày không được co xuống ~34px: "2,5" hết chỗ và cột đọc ra thành một vạch. */
+  .cell,
+  .dayHead {
+    min-width: 2.75rem;
+    padding-inline: 0.35rem;
+  }
+
+  /*
+   * Cột tên dính phải CÓ TRẦN. Một tên dài với `white-space: nowrap` (thừa
+   * hưởng từ rule padding chung) thổi cột này rộng hơn cả khung nhìn 298px —
+   * lúc đó không còn ô ngày nào thấy được, đúng lỗi đã đo ở `.nameCol` của
+   * `shifts.module.css`. Cho xuống dòng thay vì cắt: tên là thứ để NHẬN RA người.
+   */
+  .rowHead {
+    max-width: 8.5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -162,7 +162,11 @@ export function OrgWorkplaceManager({
               <tr>
                 <th>{t('name', { label: t(branchLabelKey) })}</th>
                 <th>{t('note')}</th>
-                <th>{t('archived')}</th>
+                {/* Tiêu đề cột là TRẠNG THÁI, không phải "Đã lưu trữ": ô bên dưới
+                    chứa "Đã lưu trữ" hoặc "—", nên lấy cùng một khoá cho cả tiêu đề
+                    và nội dung thì cột đọc thành "Đã lưu trữ: Đã lưu trữ" (thấy rõ
+                    khi bảng đổi sang thẻ ở khổ điện thoại). */}
+                <th>{t('colStatus')}</th>
                 {canWrite && <th aria-label={t('edit')} />}
               </tr>
             </thead>
@@ -189,7 +193,7 @@ export function OrgWorkplaceManager({
                         {item.name}
                       </span>
                     </td>
-                    <td>
+                    <td data-label={t('note')}>
                       {item.note ?? '—'}
                       {/* O6a — điểm đã khai toạ độ: dấu 📍 kèm toạ độ trong title. */}
                       {item.latitude != null && (
@@ -199,7 +203,7 @@ export function OrgWorkplaceManager({
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td data-label={t('colStatus')}>
                       <span className={item.is_archived ? s.tagArchived : s.tagActive}>
                         {item.is_archived ? t('archived') : '—'}
                       </span>

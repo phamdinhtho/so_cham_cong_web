@@ -8,6 +8,13 @@ import { saveDayOff } from '@/app/[locale]/(app)/day-offs/actions'
 import { Link } from '@/i18n/navigation'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { DayOff, DayOffReason, Entry, WorkType } from '@/lib/models'
+import {
+  IconAlertTriangle,
+  IconCalendarCheck,
+  IconClock,
+  IconCompass,
+  IconPayments,
+} from './icons'
 import s from './OverviewPanel.module.css'
 
 const REASONS: readonly DayOffReason[] = ['normal', 'sick', 'leave', 'holiday', 'other']
@@ -124,7 +131,10 @@ export function OverviewPanel({
       {/* ── B1: HÔM NAY — lý do chính màn này tồn tại ─────────────────── */}
       <section className={s.today}>
         <div className={s.todayHead}>
-          <h2 className={s.todayTitle}>{t('todayTitle')}</h2>
+          <h2 className={s.todayTitle}>
+            <IconCalendarCheck />
+            {t('todayTitle')}
+          </h2>
           <span className={s.todayDate}>{todayIso}</span>
         </div>
 
@@ -214,7 +224,10 @@ export function OverviewPanel({
       <div className={s.grid}>
         {/* ── B2: mục tiêu kỳ — con số DUY NHẤT không lấy được từ /reconcile ── */}
         <section className={s.card}>
-          <h2 className={s.cardTitle}>{t('goalTitle')}</h2>
+          <h2 className={s.cardTitle}>
+            <IconCompass />
+            {t('goalTitle')}
+          </h2>
           <div className={s.goalRow}>
             <div
               className={s.ring}
@@ -237,7 +250,10 @@ export function OverviewPanel({
 
         {/* ── B4: nhịp kỳ ───────────────────────────────────────────────── */}
         <section className={s.card}>
-          <h2 className={s.cardTitle}>{t('paceTitle')}</h2>
+          <h2 className={s.cardTitle}>
+            <IconClock />
+            {t('paceTitle')}
+          </h2>
           <ul className={s.paceList}>
             <li>
               <span>{t('paceElapsed')}</span>
@@ -260,7 +276,10 @@ export function OverviewPanel({
 
         {/* ── B5: MỘT dòng tiền + link, cố ý không phải cả sổ ───────────── */}
         <section className={s.card}>
-          <h2 className={s.cardTitle}>{t('moneyTitle')}</h2>
+          <h2 className={s.cardTitle}>
+            <IconPayments />
+            {t('moneyTitle')}
+          </h2>
           <p className={netIncome < 0 ? s.moneyNegative : s.money}>
             {money.format(Math.round(netIncome))}
           </p>
@@ -277,7 +296,10 @@ export function OverviewPanel({
       {/* ── B3: việc cần xử lý ────────────────────────────────────────── */}
       {alerts.length > 0 ? (
         <section className={s.card}>
-          <h2 className={s.cardTitle}>{t('alertsTitle')}</h2>
+          <h2 className={s.cardTitle}>
+            <IconAlertTriangle />
+            {t('alertsTitle')}
+          </h2>
           <ul className={s.alertList}>
             {alerts.map((alert) => (
               <li key={alert.key} className={s.alertRow}>
