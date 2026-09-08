@@ -93,6 +93,24 @@ export function canWriteOrgWorkplaces(role: OrgRole): boolean {
   return isOwner(role)
 }
 
+/**
+ * Mở màn hiện mã QR chấm công của một điểm làm việc — **Chủ và Quản lý**.
+ *
+ * 🔴 Tách khỏi [canWriteOrgWorkplaces] ngày 08/09. Trước đó lối vào duy nhất tới
+ * `/org/qr/[workplaceId]` trong cả sản phẩm nằm trong khối `canWrite` = `isOwner`,
+ * nên **Quản lý không có nút nào để bấm** dù backend đã cấp quyền cho họ
+ * (`assert_can_manage_members` trong `workplace.service.ts#get_qr_token`) và chính
+ * trang đó cũng cho họ vào (`org/qr/[workplaceId]/page.tsx`). Đúng vai mà
+ * `org_qr_clock` REQ-2.1 viện dẫn để cấp quyền — *"Quản lý là người ở hiện
+ * trường"* — lại là vai không có đường vào.
+ *
+ * ⚠️ Xem mã ≠ đổi mã. Xoay lại secret vẫn **chỉ Chủ** (`assert_owner` ở
+ * `rotate_qr_secret`), và trang tự gate việc đó bằng `canRotate`.
+ */
+export function canDisplayOrgQr(role: OrgRole): boolean {
+  return isOwner(role) || role === 'MANAGER'
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Sắp xếp & lọc
 // ─────────────────────────────────────────────────────────────────────────────

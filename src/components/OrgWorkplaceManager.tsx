@@ -15,7 +15,12 @@ import { cssColor, DEFAULT_ENTITY_COLOR, ENTITY_COLOR_PALETTE } from '@/lib/enti
 import type { OrgRole } from '@/lib/org'
 import { argbToNumber } from '@/lib/org-catalog'
 import { ISO_WEEKDAYS, normalizeRestDays, weekdayShortKey } from '@/lib/org-calendar'
-import { canWriteOrgWorkplaces, sortOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
+import {
+  canDisplayOrgQr,
+  canWriteOrgWorkplaces,
+  sortOrgWorkplaces,
+  type OrgWorkplace,
+} from '@/lib/org-workplaces'
 import s from './OrgWorkTypeManager.module.css'
 
 /**
@@ -71,6 +76,9 @@ export function OrgWorkplaceManager({
   const tErrors = useTranslations('errors')
 
   const canWrite = canWriteOrgWorkplaces(role)
+  // Quan ly xem duoc ma QR nhung khong sua duoc danh muc — hai quyen khac nhau.
+  const canShowQr = canDisplayOrgQr(role)
+  const showActionsCol = canWrite || canShowQr
 
   // `null` = không mở form; `'new'` = thêm mới; còn lại = id đang sửa.
   const [editing, setEditing] = useState<'new' | string | null>(null)
@@ -90,7 +98,7 @@ export function OrgWorkplaceManager({
   const rows = sortOrgWorkplaces(items)
 
   /** Số cột thật của bảng — dùng cho `colSpan` của dòng form. Sai số này là bảng vỡ. */
-  const columnCount = 3 + (canWrite ? 1 : 0)
+  const columnCount = 3 + (showActionsCol ? 1 : 0)
 
   function closeForm() {
     setEditing(null)
@@ -167,7 +175,7 @@ export function OrgWorkplaceManager({
                     và nội dung thì cột đọc thành "Đã lưu trữ: Đã lưu trữ" (thấy rõ
                     khi bảng đổi sang thẻ ở khổ điện thoại). */}
                 <th>{t('colStatus')}</th>
-                {canWrite && <th aria-label={t('edit')} />}
+                {showActionsCol && <th aria-label={t('edit')} />}
               </tr>
             </thead>
             <tbody>
@@ -208,29 +216,39 @@ export function OrgWorkplaceManager({
                         {item.is_archived ? t('archived') : '—'}
                       </span>
                     </td>
-                    {canWrite && (
+                    {showActionsCol && (
                       <td className={s.actionsCell}>
                         {/* org_qr_clock REQ-2 — loi vao man hien ma cua diem nay.
-                            Khong render cho hang da luu tru: khong ai cham o do nua. */}
-                        {!item.is_archived && (
+                            Khong render cho hang da luu tru: khong ai cham o do nua.
+
+                            🔴 Gate rieng `canShowQr`, KHONG dung `canWrite` (sua 08/09):
+                            day la loi vao DUY NHAT tra ma QR trong ca san pham, va de
+                            trong khoi `canWrite` = `isOwner` thi Quan ly khong bam duoc
+                            gi du backend da cap quyen cho ho. Xem docblock cua
+                            `canDisplayOrgQr`. */}
+                        {canShowQr && !item.is_archived && (
                           <Link href={`/org/qr/${item.id}`}>{t('qrCode')}</Link>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setEditing(item.id)}
-                          disabled={busy !== null}
-                        >
-                          {t('edit')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => remove(item)}
-                          disabled={busy !== null}
-                          aria-busy={busy === item.id}
-                        >
-                          {busy === item.id ? <ButtonSpinner /> : null}
-                          {t('delete')}
-                        </button>
+                        {canWrite && (
+                          <button
+                            type="button"
+                            onClick={() => setEditing(item.id)}
+                            disabled={busy !== null}
+                          >
+                            {t('edit')}
+                          </button>
+                        )}
+                        {canWrite && (
+                          <button
+                            type="button"
+                            onClick={() => remove(item)}
+                            disabled={busy !== null}
+                            aria-busy={busy === item.id}
+                          >
+                            {busy === item.id ? <ButtonSpinner /> : null}
+                            {t('delete')}
+                          </button>
+                        )}
                       </td>
                     )}
                   </tr>
