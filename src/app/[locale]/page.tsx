@@ -35,6 +35,8 @@ import {
 } from '@/components/icons'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { PhoneMockup } from '@/components/PhoneMockup'
+import { ProductShot } from '@/components/ProductShot'
+import { TeamGridMockup } from '@/components/TeamGridMockup'
 import { TopBar } from '@/components/TopBar'
 import { WorkTypeBadge } from '@/components/WorkTypeBadge'
 import { Link } from '@/i18n/navigation'
@@ -552,6 +554,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               ))}
             </div>
 
+            {/*
+              Minh hoa bang cong doi — dat GIUA cac the va cum CTA: nguoi doc vua
+              doc xong "lam duoc gi", thay hinh, roi moi toi nut. Dat truoc cac the
+              la hinh phai ganh viec giai thich ma no khong lam duoc.
+
+              Dung mock token, KHONG anh chup: ca 12 anh chup web trong
+              `public/guide/` deu khong dang duoc len trang ban hang — xem docblock
+              cua `TeamGridMockup` liet ke tung cai va vi sao.
+            */}
+            <div className={s.bizShot} data-reveal>
+              <TeamGridMockup />
+            </div>
+
             <div className={s.bizFooter} data-reveal-group>
               {/* Nói thẳng phần chưa có — xem BIZ_ITEMS. */}
               <p className={s.bizSoon}>
@@ -619,6 +634,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {t(`platforms.${platform.key}.title`)}
                 </h3>
                 <p className={s.cardText}>{t(`platforms.${platform.key}.desc`)}</p>
+                {/*
+                  🔴 Khoa message viet LITERAL, khong truyen qua bien: `check:messages`
+                  chi do duoc `t('...')` dang chuoi hang. Nhet khoa vao `PLATFORMS`
+                  roi goi `t(platform.shot.altKey)` la mat lop kiem do — cung cai bay
+                  da ghi o `OrgPeriodNav.tsx`, va next-intl thi loi luc CHAY.
+
+                  Chi panel Android co anh: day la anh chup THAT duy nhat trong
+                  `public/guide/` dang duoc len trang ban hang (khong trang thai rong,
+                  khong dau `[test-accounts]`, khong loi dinh dang tien).
+                */}
+                {platform.key === 'mobile' ? (
+                  <ProductShot
+                    file="app-07-team"
+                    w={540}
+                    h={1200}
+                    kind="phone"
+                    alt={t('shots.appTeamAlt')}
+                    caption={t('shots.appTeamCaption')}
+                  />
+                ) : null}
               </div>
             ))}
           </div>
@@ -869,6 +904,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               name: common('brand'),
               url: SITE_URL,
               inLanguage: ['vi', 'en'],
+              image: `${SITE_URL}/guide/app-07-team.webp`,
             },
             {
               '@type': 'SoftwareApplication',
@@ -878,6 +914,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               description: t('metaDescription'),
               url: absoluteUrl(locale, '/'),
               offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
+              /*
+               * `screenshot` la field schema.org DANH RIENG cho `SoftwareApplication`
+               * — Google doc no cho ket qua giau (rich result) cua ung dung. Truoc
+               * 08/09/2026 ca khoi JSON-LD khong co field anh nao, tuc phan SEO-ve-anh
+               * duy nhat cua trang la `og:image` (chi dung cho social, khong cho
+               * Search).
+               *
+               * URL phai TUYET DOI (`SITE_URL`), khong phai `/guide/...`: Google
+               * khong resolve duong dan tuong doi trong JSON-LD — cung ly do da ghi
+               * o `src/lib/site.ts`.
+               *
+               * Chi khai anh chup THAT. Hai mock dung bang token (`PhoneMockup`,
+               * `TeamGridMockup`) khong vao day: `screenshot` nghia la anh man hinh
+               * that cua ung dung, khai mot hinh ve vao do la noi sai.
+               */
+              screenshot: `${SITE_URL}/guide/app-07-team.webp`,
             },
             {
               '@type': 'FAQPage',

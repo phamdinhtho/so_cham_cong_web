@@ -1,0 +1,51 @@
+.shot {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/*
+ * Khung ảnh: viền + bo góc + bóng, để ảnh chụp tách khỏi nền trang và đọc ra là
+ * "một cửa sổ sản phẩm" chứ không phải một khối màu lẫn vào bố cục.
+ *
+ * `height: auto` là phần BẮT BUỘC đi kèm `width`/`height` trên thẻ `<img>`:
+ * thuộc tính HTML cho trình duyệt biết TỈ LỆ để chừa ô sẵn, còn `height: auto`
+ * cho phép ảnh co theo bề rộng thật của khung. Thiếu nó là ảnh bị khoá cứng
+ * chiều cao và méo trên điện thoại.
+ */
+.img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* Ảnh dọc của app (540×1200): trải hết khung thì cao gần 2 lần màn hình.
+   220px ⇒ cao ~489px — đủ đọc được các ô điều hành mà không biến panel di động
+   thành phần nặng nhất của cả section. */
+.phone .img {
+  max-width: 220px;
+  margin-inline: auto;
+  border-radius: 18px;
+}
+
+/*
+ * Chú thích: chữ thật nằm cạnh ảnh, nên nó vừa giúp người đọc vừa cho công cụ
+ * tìm kiếm ngữ cảnh của ảnh — khác `alt` (chỉ máy đọc) ở chỗ ai cũng thấy.
+ */
+.caption {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .caption {
+    text-align: left;
+  }
+}

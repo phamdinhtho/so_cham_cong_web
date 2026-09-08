@@ -373,10 +373,15 @@
       },
       "eyebrow": "Getting started"
     },
+    "shots": {
+      "appTeamAlt": "The Team screen in the Android app: five management tiles — team check-in, shift planning, entry approval, team timesheet, work types and rates — above a member list tagged with the owner, manager and accountant roles.",
+      "appTeamCaption": "The Team screen on Android — running the team and the roster in one place."
+    },
     "business": {
       "eyebrow": "Business mode",
       "heading": "Run the whole team — with a paper trail when you reconcile",
       "lead": "Create an organisation, invite people by code, QR or link, then decide who can do what. Owner and Manager log work for the team, the Accountant handles money, staff see their own record — and every change is written to the activity log.",
+      "gridCaption": "The team timesheet, person by day — each colour is a work type, and the last column is the total for the period.",
       "items": {
         "teamEntry": {
           "title": "Log work for the team",

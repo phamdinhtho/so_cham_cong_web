@@ -373,10 +373,15 @@
       },
       "eyebrow": "Bắt đầu"
     },
+    "shots": {
+      "appTeamAlt": "Màn Đội trên ứng dụng Android: năm ô điều hành gồm Chấm công đội, Xếp ca, Duyệt công, Bảng công đội, Loại công & đơn giá; dưới là danh sách thành viên kèm huy hiệu vai Chủ doanh nghiệp, Quản lý và Kế toán.",
+      "appTeamCaption": "Màn Đội trên bản Android — điều hành và danh sách nhân sự trong một chỗ."
+    },
     "business": {
       "eyebrow": "Chế độ doanh nghiệp",
       "heading": "Quản lý công cả đội, và có chứng từ khi cần đối soát",
       "lead": "Tạo tổ chức, mời người vào bằng mã, QR hoặc link, rồi phân quyền ai được làm gì. Chủ và Quản lý chấm công cho cả đội, Kế toán lo tiền, nhân sự xem công của chính mình — mọi thay đổi đều có nhật ký.",
+      "gridCaption": "Bảng công đội theo người × ngày — mỗi màu là một loại công, cột cuối là tổng công của kỳ.",
       "items": {
         "teamEntry": {
           "title": "Chấm công cho cả đội",
