@@ -374,8 +374,10 @@
       "eyebrow": "Bắt đầu"
     },
     "shots": {
-      "appTeamAlt": "Màn Đội trên ứng dụng Android: năm ô điều hành gồm Chấm công đội, Xếp ca, Duyệt công, Bảng công đội, Loại công & đơn giá; dưới là danh sách thành viên kèm huy hiệu vai Chủ doanh nghiệp, Quản lý và Kế toán.",
-      "appTeamCaption": "Màn Đội trên bản Android — điều hành và danh sách nhân sự trong một chỗ."
+      "appTeamAlt": "Màn Đội trên ứng dụng của một xưởng 8 người: các ô Chấm công đội, Xếp ca, Duyệt công, Bảng công đội, Loại công và đơn giá; bên dưới là danh sách thành viên, người đầu có huy hiệu Chủ doanh nghiệp.",
+      "appTeamCaption": "Màn Đội trên bản Android — điều hành và danh sách nhân sự trong một chỗ.",
+      "statsAlt": "Màn Thống kê trên ứng dụng, kỳ 01/07 – 31/07/2026: 24,4 trên 26,9 công, đạt 91% mục tiêu; thu nhập 9.586.458 đồng, tạm ứng 2.000.000 đồng, khoản trừ 500.000 đồng, thực nhận 7.086.458 đồng; kèm biểu đồ số công của năm tuần.",
+      "statsCaption": "Thu nhập trừ tạm ứng và khoản trừ, ra đúng con số thực nhận — không phải tính tay ở ngoài."
     },
     "business": {
       "eyebrow": "Chế độ doanh nghiệp",

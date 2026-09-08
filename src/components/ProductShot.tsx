@@ -32,12 +32,24 @@ import s from './ProductShot.module.css'
  *    đều dưới màn đầu, nên mặc định là `lazy`; `priority` chỉ để dành nếu sau
  *    này có ảnh nằm trong hero.
  *
- * 📌 Ảnh lấy từ `public/guide/` — dùng lại đúng file mà `/guide` đang dùng, không
- * chép sang thư mục thứ hai: hai bản sao thì lần cập nhật UI kế tiếp sẽ chỉ có
- * một bản được chụp lại.
+ * ## Ảnh đặt ở `public/assets/img/home/`, KHÔNG phải `public/guide/`
+ *
+ * `next.config.ts` có rule `Cache-Control: max-age=31536000, immutable` cho
+ * `/assets/img/:path*`; `public/guide/*` **không có** — mỗi lượt xem lại phải
+ * revalidate. Trang chủ là trang được xem nhiều nhất nên chênh lệch này có thật.
+ *
+ * 🔴 Vì cache là `immutable`, tên file **phải mang số phiên bản**
+ * (`home-thong-ke-v2.webp`): giữ tên cũ mà đổi nội dung thì trình duyệt của
+ * người đã ghé giữ ảnh cũ **cả năm**. Chụp lại thì đặt tên `-v3`.
+ *
+ * 📌 Nguồn là bộ ảnh Play Store đã commit ở
+ * `so_cham_cong_app/docs/play-store-assets/v2.0.0/` — ảnh đã được duyệt để công
+ * khai, tiếng Việt, số tiền hợp lý. Cắt + nén **một lần bằng tay** rồi commit
+ * file `.webp`; **đừng** đưa bước đó vào `npm run build`: Vercel chỉ checkout
+ * repo web, đường `../so_cham_cong_app/` không tồn tại ở đó.
  */
 export function ProductShot({
-  file,
+  src,
   w,
   h,
   alt,
@@ -45,8 +57,8 @@ export function ProductShot({
   caption,
   priority = false,
 }: {
-  /** Tên file trong `public/guide/`, KHÔNG kèm `.webp`. */
-  file: string
+/** Đường dẫn đầy đủ tính từ `public/` — ví dụ `/assets/img/home/x-v2.webp`. */
+  src: string
   /** Bề rộng/chiều cao THẬT của file. Sai số này là sai tỉ lệ khung chừa sẵn. */
   w: number
   h: number
@@ -62,7 +74,7 @@ export function ProductShot({
       {/* eslint-disable-next-line @next/next/no-img-element -- cùng lý do với `/guide`: ảnh tĩnh trong public/ đã là webp, không cần tối ưu runtime; width/height đặt sẵn nên không có layout shift */}
       <img
         className={s.img}
-        src={`/guide/${file}.webp`}
+        src={src}
         alt={alt}
         width={w}
         height={h}

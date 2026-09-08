@@ -1528,3 +1528,11 @@ html:global(.motion-ready) .preview {
   max-width: 560px;
   margin: 4px 0 18px;
 }
+
+/* Ảnh màn Thống kê trong khối "Dùng thế nào" — đặt trên hàng 3 bước.
+   Bó bề rộng và canh giữa: ảnh dọc 540×900 trải hết `--maxw` (1180px) thì cao
+   hơn 1900px, tức chiếm cả một màn hình chỉ để minh hoạ một bước. */
+.stepsShot {
+  max-width: 300px;
+  margin: 6px auto 20px;
+}

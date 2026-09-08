@@ -374,8 +374,10 @@
       "eyebrow": "Getting started"
     },
     "shots": {
-      "appTeamAlt": "The Team screen in the Android app: five management tiles — team check-in, shift planning, entry approval, team timesheet, work types and rates — above a member list tagged with the owner, manager and accountant roles.",
-      "appTeamCaption": "The Team screen on Android — running the team and the roster in one place."
+      "appTeamAlt": "The Team screen in the app for an eight-person workshop: tiles for logging the team’s attendance, planning shifts, approving entries, the team timesheet, and work types and rates; below them the member list, the first person carrying an Owner badge.",
+      "appTeamCaption": "The Team screen on Android — running the team and the roster in one place.",
+      "statsAlt": "The Statistics screen in the app for 1–31 July 2026: 24.4 of 26.9 work units, 91% of the goal; income of 9,586,458 dong, an advance of 2,000,000 dong, deductions of 500,000 dong, take-home pay of 7,086,458 dong; plus a chart of work units across five weeks.",
+      "statsCaption": "Income minus advances and deductions gives the exact take-home figure — no working it out on the side."
     },
     "business": {
       "eyebrow": "Business mode",

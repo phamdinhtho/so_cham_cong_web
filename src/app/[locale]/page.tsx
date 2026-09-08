@@ -440,6 +440,28 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <p className={s.blockLead} data-reveal>
             {t('steps.lead')}
           </p>
+          {/*
+            Ảnh màn Thống kê — bằng chứng cho bước 3 ("xem lại"), và là chỗ DUY
+            NHẤT trên trang chủ hiện ra một con số tiền thật của sản phẩm:
+            thu nhập → tạm ứng → khoản trừ → **thực nhận**. Đúng chuỗi mà cả
+            v2.0.0 tồn tại để trả lời ("chủ còn nợ tôi bao nhiêu").
+
+            Lấy từ bộ ảnh Play Store v2.0.0 (đã được duyệt công khai) chứ không
+            phải `public/guide/`: 11/12 ảnh web trong đó không đăng được — trạng
+            thái rỗng, dấu `[test-accounts]`, hoặc tiền hiện ra có phần thập phân.
+            Xem docblock `TeamGridMockup`.
+          */}
+          <div className={s.stepsShot} data-reveal>
+            <ProductShot
+              src="/assets/img/home/home-thong-ke-v2.webp"
+              w={540}
+              h={900}
+              kind="phone"
+              alt={t('shots.statsAlt')}
+              caption={t('shots.statsCaption')}
+            />
+          </div>
+
           <div className={s.steps} data-reveal-group>
             {STEPS.map((key, i) => (
               <div key={key} className={s.step}>
@@ -646,9 +668,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 */}
                 {platform.key === 'mobile' ? (
                   <ProductShot
-                    file="app-07-team"
+                    src="/assets/img/home/home-doi-v2.webp"
                     w={540}
-                    h={1200}
+                    h={900}
                     kind="phone"
                     alt={t('shots.appTeamAlt')}
                     caption={t('shots.appTeamCaption')}
@@ -904,7 +926,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               name: common('brand'),
               url: SITE_URL,
               inLanguage: ['vi', 'en'],
-              image: `${SITE_URL}/guide/app-07-team.webp`,
+              image: `${SITE_URL}/assets/img/home/home-thong-ke-v2.webp`,
             },
             {
               '@type': 'SoftwareApplication',
@@ -929,7 +951,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                * `TeamGridMockup`) khong vao day: `screenshot` nghia la anh man hinh
                * that cua ung dung, khai mot hinh ve vao do la noi sai.
                */
-              screenshot: `${SITE_URL}/guide/app-07-team.webp`,
+              screenshot: [
+                `${SITE_URL}/assets/img/home/home-thong-ke-v2.webp`,
+                `${SITE_URL}/assets/img/home/home-doi-v2.webp`,
+              ],
             },
             {
               '@type': 'FAQPage',
