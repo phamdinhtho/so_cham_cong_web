@@ -321,7 +321,7 @@ src/
 ├── components/       # Component dùng chung ≥2 route — file phẳng, PascalCase.tsx cạnh PascalCase.module.css
 ├── lib/              # Thuần TS: prefs.ts (theme), nav.ts, http.ts (axios), query-client.ts, redux/
 ├── styles/           # CSS Modules dùng chung ≥2 route (doc.module.css, home.module.css)
-└── proxy.ts          # middleware (đổi tên từ middleware.ts theo convention Next 16) — next-intl locale routing
+└── proxy.ts          # middleware (đổi tên từ middleware.ts theo convention Next 16) — làm mới phiên (lib/session-refresh.ts) rồi tới next-intl locale routing
 public/               # Static asset phục vụ nguyên trạng qua domain root (assets/img/logo.png, robots.txt)
 ```
 

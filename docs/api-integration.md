@@ -136,13 +136,20 @@ cookie trong chính lượt render đó. Kiểu "401 → refresh → retry" mà
 `AuthRefreshInterceptor` làm ở app Flutter (interceptor tại tầng HTTP
 client) không áp dụng thẳng được cho Server Component.
 
-Cách xử lý đúng: refresh **chủ động** ở `src/middleware.ts` — middleware
-chạy trước mọi Server Component và **được phép** set cookie lên response.
-Kiểm tra access token còn hạn không (hoặc đơn giản hơn: luôn thử refresh
-nếu thiếu/gần hết hạn) trước khi request đi tới route, set cookie mới nếu
-refresh thành công. Đây vẫn nằm trong nhóm "auth" nên không phá nguyên tắc
-BFF-chỉ-cho-auth ở trên — chỉ là phần auth đó chạy ở middleware thay vì
-Route Handler.
+✅ **ĐÃ LÀM 2026-09-08** ở `src/proxy.ts` (tên mới của `middleware.ts` theo
+convention Next 16) + `src/lib/session-refresh.ts`. Refresh **chủ động**:
+proxy chạy trước mọi Server Component và **được phép** set cookie lên
+response. Nó xin access token mới khi cookie đã mất HOẶC `exp` còn ≤ 60s,
+rồi patch cookie lên chính `request` trước khi gọi middleware next-intl —
+next-intl clone `request.headers` và forward qua `request: { headers }`, nên
+token mới tới được Server Component ngay trong lượt render ĐÓ. Đây vẫn nằm
+trong nhóm "auth" nên không phá nguyên tắc BFF-chỉ-cho-auth ở trên.
+
+⚠️ Mục này từng mô tả cách làm như một việc **chưa** làm, trong khi
+`lib/api.ts` đã trỏ sang `src/proxy.ts` như thể có rồi — mà `proxy.ts` chỉ
+có 4 dòng next-intl. Kết quả: phiên **hết hạn sau 15 phút** và người dùng bị
+đá về `/login`, refresh token 7 ngày nằm không ai dùng. Đo được bằng HTTP
+thật ngày 2026-09-08. Cả `so_cham_cong_admin` cũng thiếu y như vậy.
 
 ### Endpoint tổng hợp — hình dạng dự kiến (chưa implement)
 
