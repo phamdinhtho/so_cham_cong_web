@@ -34,7 +34,7 @@ export interface ApprovalQueueItem {
    * Ba nhãn sau thêm 06/09: trước đó `suspect_device` (chấm từ máy chưa đăng ký) chỉ
    * hiện "Chờ duyệt" chung, Chủ không biết vì sao — mà đó là lúc cần biết nhất.
    */
-  pendingSource: 'self' | 'out_of_window' | 'suspect_device' | 'suspect_location' | 'missing_clock_out' | 'unverified_out' | null
+  pendingSource: 'self' | 'out_of_window' | 'out_of_branch' | 'suspect_device' | 'suspect_location' | 'missing_clock_out' | 'unverified_out' | null
   /** Câu server giải thích (vd. "Chấm từ thiết bị chưa đăng ký — …"), hiện dưới nhãn. */
   statusReason: string | null
 }
@@ -57,6 +57,10 @@ export function OrgApprovalQueue({ items }: { items: ApprovalQueueItem[] }) {
   const SOURCE_KEY = {
     self: 'approvalSourceSelf',
     out_of_window: 'approvalSourceOutOfWindow',
+    // org_branches REQ-14.3 — thiếu dòng này KHÔNG làm vỡ: giá trị lạ rơi vào
+    // `approvalSourceUnknown` ngay dưới. Nên nó hỏng **im lặng** — bản ghi vẫn chờ
+    // duyệt, chỉ là người duyệt không biết vì sao.
+    out_of_branch: 'approvalSourceOutOfBranch',
     suspect_device: 'approvalSourceSuspectDevice',
     suspect_location: 'approvalSourceSuspectLocation',
     missing_clock_out: 'approvalSourceMissingClockOut',

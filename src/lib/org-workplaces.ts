@@ -57,6 +57,16 @@ export interface OrgWorkplace {
    * rồi kết luận chi nhánh không có ca nào là làm nhân viên không chấm được công.
    */
   work_type_ids?: string[]
+  /**
+   * `org_branches` REQ-16 (đợt 2) — số nhân sự **chưa nghỉ việc** đang gán vào chi
+   * nhánh này.
+   *
+   * 🔴 `undefined` và `0` là **hai ca khác nhau**: `undefined` = backend chưa deploy
+   * ⇒ không render gì; `0` = chi nhánh thật sự chưa có ai ⇒ hiện *"chưa có ai"*.
+   * Gộp bằng `?? 0` là hiện "chưa có ai" cho mọi chi nhánh ngay hôm deploy web trước
+   * backend.
+   */
+  member_count?: number
 }
 
 /** Kết quả `DELETE /workplaces/:id?scope=org` — cùng khuôn `OrgWorkTypeDeleteOutcome`. */

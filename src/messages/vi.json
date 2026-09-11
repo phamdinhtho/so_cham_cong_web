@@ -2035,7 +2035,9 @@
     "qrModeTitle": "Chế độ mã QR chấm công",
     "qrMode_rotating": "Mã làm mới liên tục (đổi mỗi 60 giây)",
     "qrMode_static": "Mã cố định (in và dán tại chỗ làm)",
-    "qrModeStaticHint": "Mã cố định cần nơi làm việc đã khai vị trí, và hệ thống sẽ đối chiếu vị trí của người quét."
+    "qrModeStaticHint": "Mã cố định cần nơi làm việc đã khai vị trí, và hệ thống sẽ đối chiếu vị trí của người quét.",
+    "managerNoScopeWarn": "{n} quản lý chưa được gán chi nhánh nào, nên họ đang xem được toàn bộ doanh nghiệp.",
+    "approvalSourceOutOfBranch": "Chấm ở chi nhánh không phải của mình"
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
@@ -2228,7 +2230,8 @@
     "restDaysHint": "Chỉ thêm ngày nghỉ, không bớt ngày nghỉ của doanh nghiệp. Áp cho công chấm từ giờ trở đi.",
     "restDaysNone": "Không nghỉ ngày nào",
     "workTypesTitle": "Ca làm việc áp dụng",
-    "workTypesAll": "Tất cả ca của doanh nghiệp"
+    "workTypesAll": "Tất cả ca của doanh nghiệp",
+    "noMembers": "chưa có ai"
   },
   "orgMemberProfile": {
     "metaTitle": "Hồ sơ nhân sự",

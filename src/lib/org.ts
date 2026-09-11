@@ -326,6 +326,17 @@ export interface OrgMember {
   has_kiosk_pin?: boolean
   /** O6b — đã gắn thiết bị tin cậy (TOFU); Chủ reset được. `?` vì deploy. */
   has_trusted_device?: boolean
+  /**
+   * `org_branches` REQ-15 (đợt 2) — Quản lý này đã được gán phạm vi chi nhánh chưa.
+   *
+   * 🔴 `false` nghĩa là họ **thấy TOÀN BỘ doanh nghiệp** (luật O12 *"vắng phạm vi =
+   * toàn tổ chức"*), **không** phải "không thấy gì". Đặt tên là `is_limited` sẽ làm
+   * câu cảnh báo nói ngược — đó là lý do tên trường là thế này.
+   *
+   * `undefined` = backend chưa deploy đợt 2 ⇒ **ẩn cảnh báo**. Dùng `=== false`,
+   * ⛔ không `!x`: web deploy **độc lập** với backend nên ca này có thật.
+   */
+  has_manager_scope?: boolean
   /** O26 — nhãn thời vụ. `?` vì deploy (backend cũ không trả field này). */
   is_seasonal?: boolean
   /** O26 REQ-2 — SERVER phán: thời vụ quá 30 ngày không công. */

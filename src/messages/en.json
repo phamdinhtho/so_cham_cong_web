@@ -2035,7 +2035,9 @@
     "qrModeTitle": "Attendance QR code mode",
     "qrMode_rotating": "Code refreshes continuously (every 60 seconds)",
     "qrMode_static": "Fixed code (print and put it up at the workplace)",
-    "qrModeStaticHint": "A fixed code needs the workplace to have a location set, and the system checks where the person scanning is."
+    "qrModeStaticHint": "A fixed code needs the workplace to have a location set, and the system checks where the person scanning is.",
+    "managerNoScopeWarn": "{n} managers have no branch assigned, so they can see the whole business.",
+    "approvalSourceOutOfBranch": "Logged at a branch that is not theirs"
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -2228,7 +2230,8 @@
     "restDaysHint": "Only adds rest days; never removes the business-wide ones. Applies from the next clock-in onward.",
     "restDaysNone": "No rest day",
     "workTypesTitle": "Shifts that apply",
-    "workTypesAll": "All shifts of the business"
+    "workTypesAll": "All shifts of the business",
+    "noMembers": "nobody yet"
   },
   "orgMemberProfile": {
     "metaTitle": "Member profile",

@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { hasBranches, type OrgWorkplace } from '@/lib/org-workplaces'
 import { Fragment, useId, useState, useTransition } from 'react'
 import { ButtonSpinner } from '@/components/Spinner'
 import {
@@ -98,7 +99,12 @@ export function OrgPanel({
    * O12 REQ-6/REQ-7 — công trình của **tổ chức**. Rỗng ⇒ màn này giống hệt trước O12:
    * không bộ lọc, không cột "Công trình", không lời mời "hãy chia tổ".
    */
-  orgWorkplaces?: { id: string; name: string }[]
+  /**
+   * 🔴 Có `is_archived` từ 2026-09-11 (`org_branches` REQ-15): trang cha **đã** lấy cả
+   * chi nhánh đã lưu trữ, và `hasBranches()` phải loại chúng ra. Thiếu cờ này thì hai
+   * chi nhánh mà một cái đã đóng cửa vẫn bị coi là "doanh nghiệp nhiều chi nhánh".
+   */
+  orgWorkplaces?: { id: string; name: string; is_archived?: boolean }[]
   /** O29 REQ-6 — lời đề nghị chuyển quyền chưa có kết cục; `null` = không có. */
   transferOffer: OwnerTransferOffer | null
   /**
@@ -191,6 +197,22 @@ export function OrgPanel({
   const owner = isOwner(role)
   const canManage = canManageMembers(role)
   const counts = computeHeadcount(members, todayIso)
+
+  /*
+   * `org_branches` REQ-15 (đợt 2) — Quản lý chưa được gán phạm vi thì **đang thấy toàn
+   * bộ doanh nghiệp** (luật O12 *"vắng phạm vi = toàn tổ chức"*). Luật đó giữ nguyên —
+   * đổi nó là gỡ quyền của mọi quản lý đang chạy. REQ-15 chỉ **nói ra**.
+   *
+   * 🔴 `=== false`, ⛔ không `!x`: `undefined` = backend chưa deploy đợt 2 ⇒ ẩn. Web
+   * deploy **độc lập** với backend ở repo này nên đó là ca có thật, không phải giả định.
+   *
+   * 🔴 Dùng `hasBranches()`, ⛔ không tự đếm: hàm đó đếm chi nhánh **chưa lưu trữ** và
+   * ngưỡng là **2** (REQ-2). Tự đếm sai là chữ "chi nhánh" rò ra với tổ chức một điểm —
+   * đúng lỗi `/overview` đã mắc với điều kiện `length > 0`.
+   */
+  const managersWithoutScope = hasBranches(orgWorkplaces as OrgWorkplace[])
+    ? members.filter((m) => m.role === 'MANAGER' && m.has_manager_scope === false).length
+    : 0
   const num = new Intl.NumberFormat(locale)
 
   /** REQ-9 — danh sach nguoi trung dang cho nguoi dung xac nhan; `null` = khong hoi gi. */
@@ -312,6 +334,12 @@ export function OrgPanel({
       {error && (
         <p className={s.error} role="alert">
           {tErrors(error)}
+        </p>
+      )}
+
+      {managersWithoutScope > 0 && (
+        <p className={s.warnHint}>
+          {t('managerNoScopeWarn', { n: managersWithoutScope })}
         </p>
       )}
 

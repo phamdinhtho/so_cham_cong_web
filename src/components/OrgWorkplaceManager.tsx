@@ -206,6 +206,17 @@ export function OrgWorkplaceManager({
                       >
                         {item.name}
                       </span>
+                      {/*
+                        org_branches REQ-16 — `undefined` (backend chưa deploy) và `0`
+                        (thật sự chưa có ai) là HAI ca khác nhau; `?? 0` gộp chúng lại là
+                        hiện "chưa có ai" cho mọi chi nhánh ngay hôm deploy web trước.
+
+                        ⚠️ Đặt cạnh tên, KHÔNG trong khối cảnh báo: chi nhánh vừa tạo
+                        chưa có ai là **bình thường**, không phải lỗi.
+                      */}
+                      {item.member_count === 0 && (
+                        <span className={s.hint}>{t('noMembers')}</span>
+                      )}
                     </td>
                     <td data-label={t('note')}>
                       {item.note ?? '—'}
