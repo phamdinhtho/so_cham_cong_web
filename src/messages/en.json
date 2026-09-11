@@ -2639,5 +2639,25 @@
     "expiredBody": "This link no longer works. Sign in with the owner account and request a new one.",
     "signIn": "Sign in",
     "missingToken": "Missing download code. Please open the link from the email we sent."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "open": "Open the assistant",
+    "close": "Close",
+    "clear": "Clear conversation",
+    "clearConfirm": "Clear the whole conversation with the assistant?",
+    "send": "Send",
+    "stop": "Stop",
+    "thinking": "Answering",
+    "placeholder": "Ask the assistant…",
+    "privacyNotice": "Your question is sent to an outside service to be answered. Do not paste passwords or account numbers here.",
+    "offline": "The assistant needs a connection to answer. You can still type — your question will go out once you are back online.",
+    "suggest1": "How many days did I work this month?",
+    "suggest2": "Where do I mark a day off?",
+    "suggest3": "Why is my take-home different from last month?",
+    "errorGeneric": "The assistant is busy. Try again in a few minutes.",
+    "errorBusy": "The assistant is overloaded. Try again in a few minutes.",
+    "errorUserLimit": "You have used all your questions for today. You will have more tomorrow.",
+    "errorDisabled": "The assistant is not available right now."
   }
 }

@@ -2639,5 +2639,25 @@
     "expiredBody": "Liên kết này không còn dùng được. Hãy đăng nhập bằng tài khoản Chủ doanh nghiệp và xin cấp một liên kết mới.",
     "signIn": "Đăng nhập",
     "missingToken": "Thiếu mã tải. Hãy mở liên kết từ email chúng tôi đã gửi."
+  },
+  "assistant": {
+    "title": "Trợ lý",
+    "open": "Mở trợ lý",
+    "close": "Đóng",
+    "clear": "Xoá hội thoại",
+    "clearConfirm": "Xoá toàn bộ hội thoại với trợ lý?",
+    "send": "Gửi",
+    "stop": "Dừng",
+    "thinking": "Đang trả lời",
+    "placeholder": "Hỏi trợ lý…",
+    "privacyNotice": "Câu hỏi của bạn được gửi tới một dịch vụ bên ngoài để trả lời. Đừng dán mật khẩu hay số tài khoản vào đây.",
+    "offline": "Cần kết nối mạng để trợ lý trả lời. Bạn vẫn gõ trước được, câu hỏi sẽ gửi đi khi có mạng lại.",
+    "suggest1": "Tháng này tôi làm bao nhiêu công?",
+    "suggest2": "Đánh dấu ngày nghỉ ở đâu?",
+    "suggest3": "Vì sao thực nhận tháng này khác tháng trước?",
+    "errorGeneric": "Trợ lý đang bận, thử lại sau ít phút.",
+    "errorBusy": "Trợ lý đang quá tải, thử lại sau ít phút.",
+    "errorUserLimit": "Bạn đã hết lượt hỏi hôm nay. Lượt mới có lại vào ngày mai.",
+    "errorDisabled": "Trợ lý hiện không dùng được."
   }
 }

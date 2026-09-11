@@ -1,5 +1,6 @@
 import { setRequestLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { AssistantWidget } from '@/components/AssistantWidget'
 import { AppShell } from '@/components/AppShell'
 import { OrgContextBanner } from '@/components/OrgContextBanner'
 import { OrgDeletionBanner } from '@/components/OrgDeletionBanner'
@@ -62,6 +63,15 @@ export default async function AppLayout({
    * một lượt gọi API.
    */
   const mode = await resolveAppMode()
+
+  /*
+   * S7 REQ-1.2 — hỏi MỘT lần ở đây rồi truyền xuống, thay vì để widget tự hỏi
+   * lại ở mọi trang.
+   *
+   * `.catch()` riêng: trợ lý hỏng không được làm vỡ khung app — cùng luật với
+   * ba lời gọi chế độ Tổ chức bên dưới. Lỗi ⇒ coi như tắt, tức không vẽ nút.
+   */
+  const assistant = await apiFetch<{ enabled: boolean }>('/assistant/config').catch(() => null)
 
   /*
    * Tên tổ chức cho công tắc trong menu Tài khoản.
@@ -156,6 +166,9 @@ export default async function AppLayout({
         />
       )}
       {children}
+      {/* REQ-1 — nổi trên MỌI trang đã đăng nhập. Chưa đăng nhập thì không tới
+          được đây (cổng gác ở đầu layout), nên REQ-1.1 đúng theo cấu trúc. */}
+      <AssistantWidget enabled={assistant?.enabled ?? false} />
     </AppShell>
   )
 }

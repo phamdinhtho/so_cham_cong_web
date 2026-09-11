@@ -153,6 +153,9 @@ export default async function LocaleLayout({
     // `useTranslations('errorPage')`. 7 khoá ngắn.
     errorPage: messages.errorPage,
     auth: messages.auth,
+    // `AssistantWidget` (S7) — cửa sổ trợ lý, Client Component nổi trên MỌI
+    // trang trong `(app)`. 18 khoá ngắn.
+    assistant: messages.assistant,
     entries: messages.entries,
     workTypes: messages.workTypes,
     // `AdvanceDeductionManager`/`...Form` là Client Component (state form +

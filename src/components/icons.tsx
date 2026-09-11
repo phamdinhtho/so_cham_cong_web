@@ -419,3 +419,55 @@ export function IconSettings(p: IconProps) {
     </Svg>
   )
 }
+
+/**
+ * Bong bóng thoại CÓ BA CHẤM — nút nổi mở trợ lý (`ai_assistant` REQ-1).
+ *
+ * ⚠️ Gần trùng `IconChat` ở trên và đó là CÓ CHỦ ĐÍCH, đừng "dọn trùng lặp":
+ * `IconChat` đang đánh dấu **liên hệ với người thật** (`ContactChannels`,
+ * trang chủ). Dùng chung một hình cho "nhắn cho đội hỗ trợ" và "hỏi trợ lý" là
+ * làm hai tính năng khác hẳn nhau đọc thành một. Ba chấm bên trong là thứ phân
+ * biệt: nó nói "đang trả lời", việc mà một kênh liên hệ không làm.
+ *
+ * Cố ý KHÔNG vẽ hình người máy: bộ icon của repo là nét mảnh 24x24, một con
+ * robot ở cỡ đó thành một khối đặc không đọc ra hình gì.
+ */
+export function IconAssistant(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" />
+      <line x1="8.5" y1="10.5" x2="8.51" y2="10.5" />
+      <line x1="12" y1="10.5" x2="12.01" y2="10.5" />
+      <line x1="15.5" y1="10.5" x2="15.51" y2="10.5" />
+    </Svg>
+  )
+}
+
+/** Gửi câu hỏi. */
+export function IconSend(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </Svg>
+  )
+}
+
+/** Dừng câu trả lời đang chạy (REQ-2.1). */
+export function IconStop(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </Svg>
+  )
+}
+
+/** Dấu X — đóng cửa sổ nổi. Khác `IconXCircle` (có vòng tròn, dùng cho trạng thái lỗi). */
+export function IconClose(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </Svg>
+  )
+}
