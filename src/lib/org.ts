@@ -310,6 +310,19 @@ export interface OrgMember {
   is_managed: boolean
   has_account: boolean
   /**
+   * REQ-6b — tên trong **hồ sơ tài khoản** của chính họ; `null` = chưa có tài khoản.
+   *
+   * ⚠️ **Chỉ `GET /organizations/members/:id` trả field này.** Đường danh sách cố ý
+   * không join `user_profiles`, nên ở `/org` nó luôn `undefined` — đừng thiết kế cột
+   * "tên tài khoản" cho bảng đó.
+   */
+  account_name?: string | null
+  /**
+   * REQ-6b — Chủ **đã cố ý** đặt tên phụ chưa. Không dùng cờ này để chọn hiển thị
+   * tên nào (luôn hiển thị `display_name`); nó chỉ để màn hồ sơ nói đúng câu.
+   */
+  alias_set_by_owner?: boolean
+  /**
    * Hai mốc này **chỉ có trên `v2`** → trên `develop` chúng là `undefined`, không
    * phải `null`. Phân biệt quan trọng: `null` = *"tổ chức không quản lý mốc"*,
    * `undefined` = *"backend chưa biết khái niệm mốc"*. Hiện ô trống cho cái thứ

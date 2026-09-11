@@ -109,7 +109,12 @@
     "ORG_051": "Kỳ này đã có người được đánh dấu đã trả lương. Hãy đợi qua kỳ, hoặc bỏ dấu đã trả rồi đổi ngày chốt.",
     "ORG_052": "Ngày này đã có trong danh sách ngày lễ. Sửa hàng có sẵn thay vì thêm mới.",
     "ORG_053": "Bảng tra chưa có ngày lễ của năm này. Hãy thêm tay từng ngày lễ.",
-    "ORG_050": "Nhân sự này đang nghỉ nên không chấm công hay xếp ca được. Hãy mở lại hoạt động trước."
+    "ORG_050": "Nhân sự này đang nghỉ nên không chấm công hay xếp ca được. Hãy mở lại hoạt động trước.",
+    "ORG_056": "Tổ chức đã có người trùng tên hoặc trùng số điện thoại.",
+    "ORG_057": "Nhân sự này chưa có tài khoản. Gửi lời mời để họ tham gia, rồi nâng vai.",
+    "ORG_058": "Còn ngày chấm công trùng chưa được quyết định.",
+    "ORG_059": "Không gộp được hai nhân sự này.",
+    "ORG_060": "Kỳ lương liên quan đã khoá sổ hoặc đã chốt trả. Mở khoá kỳ đó trước rồi gộp lại."
   },
   "auth": {
     "shared": {
@@ -1981,7 +1986,30 @@
     "resignDatePrompt": "Ngày nghỉ việc. Từ mốc này họ không chấm công hay xếp ca được nữa.",
     "starterPresetToggle": "Tạo sẵn dữ liệu mẫu",
     "starterPresetToggleHint": "Loại công và ca làm việc hợp với {businessType}. Sửa hoặc xoá bất cứ lúc nào.",
-    "starterPresetCreated": "Đã tạo sẵn {workTypes} loại công và {workplaces} nơi làm việc."
+    "starterPresetCreated": "Đã tạo sẵn {workTypes} loại công và {workplaces} nơi làm việc.",
+    "editInfoOpen": "Sửa thông tin",
+    "editInfoSaved": "Đã lưu thông tin nhân sự.",
+    "editInfoNameRequired": "Tên không được để trống — đây là tên hiển thị của người này trong tổ chức.",
+    "duplicateLead": "Tổ chức đã có {count} người trùng tên hoặc trùng số điện thoại. Kiểm tra xem có phải cùng một người không:",
+    "duplicateHasAccount": "đã có tài khoản",
+    "duplicateAddAnyway": "Vẫn thêm người mới",
+    "mergeOpen": "Gộp với một nhân sự khác",
+    "mergeLead": "Dùng khi một người bị tạo thành hai nhân sự. Toàn bộ ngày công của người kia sẽ dồn về người đang mở.",
+    "mergePick": "Gộp ai vào người này",
+    "mergeMoveCount": "Sẽ chuyển {count} ngày công sang người đang mở.",
+    "mergeConflictLead": "Có {count} ngày mà cả hai đều đã chấm công. Chọn cho từng ngày — có thể là chấm trùng, cũng có thể là hai ca thật.",
+    "mergeKeepTarget": "Giữ bên người đang mở",
+    "mergeKeepSource": "Giữ bên người bị gộp",
+    "mergeKeepBoth": "Giữ cả hai",
+    "mergeDecideFirst": "Còn ngày chưa chọn — quyết đủ rồi mới gộp được.",
+    "mergeSubmit": "Gộp hai nhân sự",
+    "mergeConfirmWarn": "Sau khi gộp, {name} sẽ đóng lại và không lấy lại được. Ngày công của họ chuyển sang người đang mở.",
+    "mergeConfirmYes": "Tôi hiểu, gộp",
+    "mergeDone": "Đã gộp xong.",
+    "mergeBlockedLead": "Chưa gộp được vì các kỳ lương sau đã chốt. Mở khoá kỳ đó trước rồi gộp lại:",
+    "mergeSectionTitle": "Gộp nhân sự trùng",
+    "mergeBulkLabel": "Áp dụng cho mọi ngày chưa chọn",
+    "mergeProgress": "Đã chọn {done}/{total} ngày."
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
@@ -2196,7 +2224,9 @@
     "activityViewAll": "Xem tất cả",
     "actionsTitle": "Thao tác",
     "actionsReadOnly": "Bạn không có quyền đổi vai trò, trạng thái hay mốc ngày của nhân sự.",
-    "actionsRemoveHint": "Gỡ nhân sự khỏi tổ chức chỉ làm được ở danh sách nhân sự — thao tác đó không hoàn tác được nên cố ý chỉ có một chỗ."
+    "actionsRemoveHint": "Gỡ nhân sự khỏi tổ chức chỉ làm được ở danh sách nhân sự — thao tác đó không hoàn tác được nên cố ý chỉ có một chỗ.",
+    "fieldAccountName": "Tên theo tài khoản",
+    "aliasNotSet": "bạn chưa đặt tên riêng cho người này"
   },
   "orgClock": {
     "title": "Chấm giờ vào – ra",

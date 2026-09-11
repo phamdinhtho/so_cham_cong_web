@@ -6,7 +6,7 @@ import { apiErrorCode } from '@/lib/api-errors'
 // Dùng HẰNG SỐ, không chuỗi rời: một typo trong chuỗi không phải lỗi biên dịch —
 // nó lặng lẽ thành `unknown` và người dùng thấy 'lỗi không xác định' cho một lỗi
 // hoàn toàn rõ. Đã xảy ra thật với 2 mã của P10.
-import { WEB_ERROR_CODE } from '@/lib/api-types'
+import { ApiError, WEB_ERROR_CODE } from '@/lib/api-types'
 import type { ApprovalMode, BusinessType, MemberStatus, OrgRole, OrgSize } from '@/lib/org'
 
 /**
@@ -36,6 +36,12 @@ export interface ActionResult {
   starterPreset?: { work_types: number; workplaces: number; weekly_rest_days_set: boolean } | null
   /** 0.6 / REQ-4 — chỉ `createOrgEntry`: ngày có đơn nghỉ đã duyệt. Không phải lỗi. */
   leaveConflict?: { leave_request_id: string; leave_type: string; start_date: string; end_date: string } | null
+  /**
+   * REQ-9 — chỉ `addManagedMember`: những người đã có trong tổ chức trùng tên hoặc
+   * trùng số điện thoại. **Không phải lỗi** — là một câu hỏi; gọi lại với
+   * `confirm_duplicate: true` là tạo thật.
+   */
+  duplicates?: DuplicateCandidate[]
 }
 
 /**
@@ -122,12 +128,22 @@ export async function joinOrganization(inviteCode: string): Promise<ActionResult
 // Nhân sự — có trên `develop`
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** REQ-9 — một người đã có trong tổ chức, đủ để hộp thoại nói rõ đó là ai. */
+export interface DuplicateCandidate {
+  id: string
+  display_name: string
+  phone_number: string | null
+  has_account: boolean
+}
+
 export async function addManagedMember(input: {
   display_name: string
   phone_number?: string
   note?: string
   /** O26 REQ-1 — nhãn thời vụ (mặc định false = nhân sự thường xuyên). */
   is_seasonal?: boolean
+  /** REQ-9 — "tôi biết có người trùng, vẫn thêm". Bỏ qua bước cảnh báo. */
+  confirm_duplicate?: boolean
 }): Promise<ActionResult> {
   const display_name = input.display_name.trim()
   if (!display_name) return { ok: false, errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED }
@@ -141,11 +157,24 @@ export async function addManagedMember(input: {
         ...(input.phone_number?.trim() ? { phone_number: input.phone_number.trim() } : {}),
         ...(input.note?.trim() ? { note: input.note.trim() } : {}),
         ...(input.is_seasonal ? { is_seasonal: true } : {}),
+        ...(input.confirm_duplicate ? { confirm_duplicate: true } : {}),
       },
     })
     revalidateOrg()
     return { ok: true }
   } catch (err) {
+    /*
+     * REQ-9 — `ORG_056` KHÔNG phải lỗi, là một câu hỏi. Trả danh sách người trùng
+     * lên cho UI vẽ hộp thoại, cùng khuôn `entriesAfterLeftAt`/`leaveConflict`:
+     * một kết quả không-phải-lỗi nhưng người dùng phải được nói cho biết.
+     */
+    if (err instanceof ApiError && err.code === 'ORG_056') {
+      const details =
+        typeof err.details === 'object' && err.details !== null
+          ? (err.details as { duplicates?: DuplicateCandidate[] })
+          : undefined
+      return { ok: false, errorCode: err.code, duplicates: details?.duplicates ?? [] }
+    }
     return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
   }
 }
@@ -215,6 +244,22 @@ export async function bulkAddManagedMembers(
           // Cùng lý do với `addManagedMember`: gửi `undefined` thay vì `''`, vì
           // `@MaxLength` cho qua chuỗi rỗng và ta sẽ lưu một SĐT rỗng thật.
           ...(phone_number ? { phone_number } : {}),
+          /*
+           * ══════════════════════════════════════════════════════════════════
+           * 🔴 REQ-9 — LUÔN gửi `confirm_duplicate` ở đường dán hàng loạt
+           * ══════════════════════════════════════════════════════════════════
+           *
+           * Không có nó, REQ-9 **làm hỏng O15**: action này gọi lặp *chính*
+           * `POST /organizations/members`, nên mỗi dòng dán trùng tên với người
+           * đã có sẽ ăn 409 `ORG_056` và rơi vào `failures`. Dán 50 người thì một
+           * loạt dòng hợp lệ tự nhiên trượt, không vì lý do gì người dùng hiểu
+           * được — mà dán danh sách cả tổ thì trùng tên là chuyện thường.
+           *
+           * 📌 Đây KHÔNG phải bỏ qua cảnh báo. O15 EC-01 đã có bước **xem trước**
+           * riêng để chỉ chỗ trùng *trước khi tạo*. Chặn lần thứ hai ở tầng dưới
+           * là chặn sau lưng một bước đã hỏi rồi.
+           */
+          confirm_duplicate: true,
         },
       })
       createdCount++
@@ -452,4 +497,153 @@ export async function updateMemberDates(
   } catch (err) {
     return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Đợt 2 — vòng đời thông tin nhân sự (`../../../../../specs/team_management/`)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * REQ-6 — sửa thông tin một nhân sự đã có.
+ *
+ * `null` cho `phone_number`/`note` nghĩa là **xoá**; vắng field nghĩa là **không
+ * đụng tới**. Hai chuyện khác nhau, và backend phân biệt được — nên đừng gộp
+ * chúng lại thành chuỗi rỗng ở đây.
+ *
+ * ⚠️ `display_name` **không nhận `null`**: với nhân sự chưa có tài khoản, đó là
+ * tên duy nhất của họ.
+ */
+export async function updateMemberInfo(
+  memberId: string,
+  input: {
+    display_name?: string
+    phone_number?: string | null
+    note?: string | null
+    is_seasonal?: boolean
+  },
+): Promise<ActionResult> {
+  const name = input.display_name?.trim()
+  if (input.display_name !== undefined && !name) {
+    return { ok: false, errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED }
+  }
+  const body: Record<string, unknown> = {}
+  if (name !== undefined) body.display_name = name
+  // `?? null` chứ không `|| null`: chuỗi rỗng người dùng gõ vào là **ý muốn xoá**,
+  // và cả hai đều phải tới backend dưới dạng `null`, không phải biến mất khỏi body.
+  if (input.phone_number !== undefined) body.phone_number = input.phone_number?.trim() || null
+  if (input.note !== undefined) body.note = input.note?.trim() || null
+  if (input.is_seasonal !== undefined) body.is_seasonal = input.is_seasonal
+
+  if (Object.keys(body).length === 0) return { ok: true }
+
+  try {
+    await apiFetch(`/organizations/members/${memberId}`, { method: 'PATCH', body })
+    revalidateOrg()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
+  }
+}
+
+/** REQ-8b — một ngày mà cả hai nhân sự đều có bản ghi. */
+export interface MergeConflictDay {
+  date: string
+  keep: 'target' | 'source' | 'both'
+}
+
+export interface MergePreview {
+  keep_member: { id: string; display_name: string }
+  from_member: { id: string; display_name: string }
+  /** Ngày `yyyy-MM-dd` phải hỏi người dùng trước khi gộp. */
+  conflict_days: string[]
+  move_counts: Record<string, number>
+  /** Rỗng = gộp được. Có phần tử = kỳ đã khoá/đã chốt, phải xử lý trước. */
+  blocked_by: string[]
+}
+
+/**
+ * REQ-8b — xem trước khi gộp.
+ *
+ * 📌 Server Action **chỉ đọc**, nghe ngược với luật *"đọc thì Server Component"*
+ * nhưng đúng: đây là read do người dùng kích hoạt kèm tham số, không phải read
+ * lúc dựng trang. Cùng khuôn `qr-actions.ts`'s `getQrToken`. Không `revalidate`.
+ */
+export async function getMergePreview(
+  keepMemberId: string,
+  fromMemberId: string,
+): Promise<{ ok: boolean; preview?: MergePreview; errorCode?: string }> {
+  try {
+    const preview = await apiFetch<MergePreview>(
+      `/organizations/members/${keepMemberId}/merge-preview?from_member_id=${encodeURIComponent(fromMemberId)}`,
+    )
+    return { ok: true, preview }
+  } catch (err) {
+    return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
+  }
+}
+
+/**
+ * REQ-8 — gộp thật. **Không hoàn tác được.**
+ *
+ * `resolutions` phải phủ **đúng và đủ** tập ngày va chạm; thiếu hoặc thừa đều bị
+ * backend từ chối (`ORG_058`). UI khoá nút Gộp tới khi quyết đủ, nhưng người ta
+ * gọi action này trực tiếp được nên vẫn phải đọc được lỗi đó.
+ */
+export async function mergeMembers(
+  keepMemberId: string,
+  fromMemberId: string,
+  resolutions: MergeConflictDay[],
+): Promise<ActionResult & { unresolvedDays?: string[] }> {
+  try {
+    await apiFetch(`/organizations/members/${keepMemberId}/merge`, {
+      method: 'POST',
+      body: { from_member_id: fromMemberId, resolutions },
+    })
+    revalidateOrg()
+    return { ok: true }
+  } catch (err) {
+    const details =
+      err instanceof ApiError && typeof err.details === 'object' && err.details !== null
+        ? (err.details as { missing_days?: string[] })
+        : undefined
+    return {
+      ok: false,
+      errorCode: apiErrorCode(err) ?? undefined,
+      unresolvedDays: details?.missing_days,
+    }
+  }
+}
+
+/**
+ * REQ-8 — danh sách người có thể gộp vào, nạp **lười** khi mở panel.
+ *
+ * 📌 Cố ý không fetch ở `page.tsx`: gộp là thao tác hiếm và chỉ Chủ, nên bắt **mọi**
+ * lượt mở hồ sơ trả giá cho một lời gọi mà hầu hết không ai dùng là sai chỗ.
+ *
+ * Cùng khuôn Server Action chỉ-đọc với `getMergePreview` / `qr-actions.ts`'s
+ * `getQrToken`: không `revalidate`, trả `{ ok, data, errorCode }`.
+ */
+export async function listMergeCandidates(
+  excludeMemberId: string,
+): Promise<{ ok: boolean; members?: MergeCandidate[]; errorCode?: string }> {
+  try {
+    const all = await apiFetch<MergeCandidate[]>('/organizations/members')
+    return {
+      ok: true,
+      // Bỏ chính mình và bỏ Chủ — backend chặn cả hai (`ORG_059`), nên hiện chúng
+      // trong danh sách chỉ để người dùng chọn rồi ăn lỗi.
+      members: all.filter((m) => m.id !== excludeMemberId && m.role !== 'OWNER'),
+    }
+  } catch (err) {
+    return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
+  }
+}
+
+/** Đủ để vẽ danh sách chọn — không cần cả `OrgMember`. */
+export interface MergeCandidate {
+  id: string
+  display_name: string
+  phone_number: string | null
+  has_account: boolean
+  role: OrgRole
 }

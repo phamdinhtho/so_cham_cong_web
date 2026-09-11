@@ -5,6 +5,7 @@ import { Fragment, useId, useState, useTransition } from 'react'
 import { ButtonSpinner } from '@/components/Spinner'
 import {
   addManagedMember,
+  type DuplicateCandidate,
   createInviteForMember,
   createStandaloneInvite,
   removeMember,
@@ -191,6 +192,46 @@ export function OrgPanel({
   const canManage = canManageMembers(role)
   const counts = computeHeadcount(members, todayIso)
   const num = new Intl.NumberFormat(locale)
+
+  /** REQ-9 — danh sach nguoi trung dang cho nguoi dung xac nhan; `null` = khong hoi gi. */
+  const [duplicates, setDuplicates] = useState<DuplicateCandidate[] | null>(null)
+
+  /**
+   * REQ-9 — thêm nhân sự, có bước hỏi khi trùng.
+   *
+   * Không đi qua `run()` vì `run` biến mọi thất bại thành một dòng lỗi, mà
+   * `ORG_056` **không phải lỗi** — nó là một câu hỏi. Đường riêng ở đây giữ
+   * nguyên form (người dùng không phải gõ lại) và chỉ thêm khối xác nhận.
+   */
+  function submitAdd(confirmDuplicate: boolean) {
+    setError(null)
+    setNotice(null)
+    setBusy('add')
+    startTransition(async () => {
+      const result = await addManagedMember({
+        display_name: newName,
+        phone_number: newPhone,
+        note: newNote,
+        is_seasonal: newSeasonal,
+        ...(confirmDuplicate ? { confirm_duplicate: true } : {}),
+      })
+      setBusy(null)
+      if (result.ok) {
+        setDuplicates(null)
+        setNewName('')
+        setNewPhone('')
+        setNewNote('')
+        setNewSeasonal(false)
+        setAddOpen(false)
+        return
+      }
+      if (result.errorCode === 'ORG_056' && result.duplicates?.length) {
+        setDuplicates(result.duplicates)
+        return
+      }
+      setError(errorMessageKeyForCode(result.errorCode))
+    })
+  }
 
   function run(
     key: string,
@@ -474,30 +515,44 @@ export function OrgPanel({
               type="button"
               className={s.primary}
               disabled={pending || !newName.trim()}
-              onClick={() =>
-                run(
-                  'add',
-                  () =>
-                    addManagedMember({
-                      display_name: newName,
-                      phone_number: newPhone,
-                      note: newNote,
-                      is_seasonal: newSeasonal,
-                    }),
-                  () => {
-                    setNewName('')
-                    setNewPhone('')
-                    setNewNote('')
-                    setNewSeasonal(false)
-                    setAddOpen(false)
-                  },
-                )
-              }
+              onClick={() => submitAdd(false)}
               aria-busy={acting('add')}
             >
               {acting('add') ? <ButtonSpinner /> : null}
               {t('addSubmit')}
             </button>
+
+            {/*
+              REQ-9 — cảnh báo trùng. **Cảnh báo, không chặn**: hai người tên
+              "Nguyễn Văn A" là chuyện bình thường, nên quyết định cuối thuộc về
+              người dùng. Hiện rõ *ai* trùng (kèm "đã có tài khoản") để họ nhận ra
+              ngay đây có phải cùng một người không.
+            */}
+            {duplicates ? (
+              <div className={s.warnHint}>
+                <p>{t('duplicateLead', { count: duplicates.length })}</p>
+                <ul>
+                  {duplicates.map((d) => (
+                    <li key={d.id}>
+                      {d.display_name}
+                      {d.phone_number ? ` · ${d.phone_number}` : ''}
+                      {d.has_account ? ` · ${t('duplicateHasAccount')}` : ''}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  className={s.primary}
+                  disabled={pending}
+                  onClick={() => submitAdd(true)}
+                >
+                  {t('duplicateAddAnyway')}
+                </button>
+                <button type="button" className={s.ghost} disabled={pending} onClick={() => setDuplicates(null)}>
+                  {t('cancel')}
+                </button>
+              </div>
+            ) : null}
           </div>
         )}
 

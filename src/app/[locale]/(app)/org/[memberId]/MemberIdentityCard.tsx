@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import type { MemberStatus, OrgMember, OrgRole, SalaryModel } from '@/lib/org'
+import { MemberIdentityEdit } from './MemberIdentityEdit'
 import { formatIsoDate } from '@/lib/org-timesheet'
 import s from './profile.module.css'
 
@@ -24,9 +25,12 @@ import s from './profile.module.css'
 export async function MemberIdentityCard({
   locale,
   member,
+  role,
 }: {
   locale: string
   member: OrgMember
+  /** Vai của **người đang xem** — quyết định có hiện khối sửa hay không (REQ-6). */
+  role: OrgRole
 }) {
   const t = await getTranslations({ locale, namespace: 'orgMemberProfile' })
   const tOrg = await getTranslations({ locale, namespace: 'org' })
@@ -86,6 +90,29 @@ export async function MemberIdentityCard({
           <dt className={s.defTerm}>{tOrg('fieldName')}</dt>
           <dd className={s.defValue}>{member.display_name}</dd>
         </div>
+
+        {/*
+          REQ-6b — HAI tên, hai ô, không tranh chấp: tên phụ do Chủ đặt (ở trên) và
+          tên trong hồ sơ tài khoản do chính người đó sở hữu (ở đây).
+
+          🔴 Chỉ hiện khi họ CÓ tài khoản. `account_name` chỉ có ở
+          `GET /organizations/members/:id` — đường danh sách cố ý không join, nên ở
+          `/org` field này luôn `undefined`.
+
+          Vì sao hiện cả hai chứ không chỉ tên phụ: lúc đối soát hay tranh chấp,
+          người đọc phải biết "Anh Tư thợ hồ" là tài khoản nào.
+        */}
+        {member.account_name ? (
+          <div className={s.def}>
+            <dt className={s.defTerm}>{t('fieldAccountName')}</dt>
+            <dd className={s.defValue}>
+              {member.account_name}
+              {member.alias_set_by_owner ? null : (
+                <span className={s.defUnset}> · {t('aliasNotSet')}</span>
+              )}
+            </dd>
+          </div>
+        ) : null}
 
         <div className={s.def}>
           <dt className={s.defTerm}>{tOrg('fieldPhone')}</dt>
@@ -166,6 +193,11 @@ export async function MemberIdentityCard({
           {dateValue(member.left_at)}
         </div>
       </dl>
+
+      {/* REQ-6 — khoi sua nam trong chinh khoi dinh danh: sua cai gi thi dung ngay
+          duoi cho hien cai do. Component la Client, xem docblock cua no ve
+          namespace. */}
+      <MemberIdentityEdit member={member} role={role} />
     </section>
   )
 }

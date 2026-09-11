@@ -25,6 +25,7 @@ import { requireSession } from '@/lib/require-session'
 import { parseAnchor, resolveMonthSpan, shiftMonthSpan } from '@/lib/stats'
 import type { OrgAdvance } from '../../reconcile/org-advance-types'
 import { MemberActions } from './MemberActions'
+import { MemberMergePanel } from './MemberMergePanel'
 import { MemberIdentityCard } from './MemberIdentityCard'
 import { MemberPeriodMoney } from './MemberPeriodMoney'
 import { MemberPeriodWork } from './MemberPeriodWork'
@@ -300,11 +301,14 @@ export default async function OrgMemberProfilePage({
         nextHref={`/org/${member.id}?anchor=${nextSpan.start}`}
       />
 
-      <MemberIdentityCard locale={locale} member={member} />
+      <MemberIdentityCard locale={locale} member={member} role={role} />
 
       {/* Chuyển quyền Chủ **cố ý không có** ở đây (cùng lý do nút gỡ): nó không đảo
           ngược được từ phía người bấm. Nó vẫn ở `/org`. */}
       <MemberActions locale={locale} member={member} role={role} />
+
+      {/* REQ-8 — gop nhan su trung. Chi Chu; component tu an voi vai khac. */}
+      <MemberMergePanel member={member} role={role} />
 
       {/* O12 — 2 khối gán phạm vi. Tự ẩn khi tổ chức chưa có công trình nào (REQ-6). */}
       <MemberScopeControls

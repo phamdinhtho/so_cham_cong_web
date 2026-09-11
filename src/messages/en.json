@@ -109,7 +109,12 @@
     "ORG_051": "Someone has already been marked as paid for the current period. Wait until it ends, or clear the paid mark before changing the closing day.",
     "ORG_052": "This date is already in the holiday list. Edit the existing row instead of adding a new one.",
     "ORG_053": "No statutory holiday data for this year yet. Add each holiday manually.",
-    "ORG_050": "This person is on leave, so they cannot be scheduled or clocked in. Reactivate them first."
+    "ORG_050": "This person is on leave, so they cannot be scheduled or clocked in. Reactivate them first.",
+    "ORG_056": "Your organization already has someone with the same name or phone number.",
+    "ORG_057": "This person doesn't have an account yet. Invite them to join first, then change their role.",
+    "ORG_058": "Some overlapping attendance days are still undecided.",
+    "ORG_059": "These two members can't be merged.",
+    "ORG_060": "A related pay period is closed or already settled. Reopen it first, then merge."
   },
   "auth": {
     "shared": {
@@ -1981,7 +1986,30 @@
     "resignDatePrompt": "Leaving date. From then on they cannot be clocked in or scheduled.",
     "starterPresetToggle": "Create sample data",
     "starterPresetToggleHint": "Work types and shifts that suit {businessType}. Edit or delete them any time.",
-    "starterPresetCreated": "Created {workTypes} work types and {workplaces} workplaces."
+    "starterPresetCreated": "Created {workTypes} work types and {workplaces} workplaces.",
+    "editInfoOpen": "Edit details",
+    "editInfoSaved": "Member details saved.",
+    "editInfoNameRequired": "Name can't be empty — this is how the person shows up in your organization.",
+    "duplicateLead": "Your organization already has {count} people with the same name or phone number. Check whether this is the same person:",
+    "duplicateHasAccount": "has an account",
+    "duplicateAddAnyway": "Add as a new person",
+    "mergeOpen": "Merge with another member",
+    "mergeLead": "Use this when one person was created twice. All of the other member's workdays move to the one you're viewing.",
+    "mergePick": "Merge who into this person",
+    "mergeMoveCount": "{count} workdays will move to the person you're viewing.",
+    "mergeConflictLead": "There are {count} days where both already have attendance. Decide each one — it may be a duplicate, or two real shifts.",
+    "mergeKeepTarget": "Keep this person's",
+    "mergeKeepSource": "Keep the other person's",
+    "mergeKeepBoth": "Keep both",
+    "mergeDecideFirst": "Some days are still undecided — decide them all before merging.",
+    "mergeSubmit": "Merge the two members",
+    "mergeConfirmWarn": "After merging, {name} is closed and cannot be restored. Their workdays move to the person you're viewing.",
+    "mergeConfirmYes": "I understand, merge",
+    "mergeDone": "Merged.",
+    "mergeBlockedLead": "Can't merge yet — these pay periods are already closed. Reopen them first:",
+    "mergeSectionTitle": "Merge duplicate members",
+    "mergeBulkLabel": "Apply to every undecided day",
+    "mergeProgress": "{done} of {total} days decided."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -2196,7 +2224,9 @@
     "activityViewAll": "View all",
     "actionsTitle": "Actions",
     "actionsReadOnly": "You are not allowed to change a member's role, status or dates.",
-    "actionsRemoveHint": "Removing a member from the organisation is only possible from the member list — that action cannot be undone, so it deliberately lives in one place only."
+    "actionsRemoveHint": "Removing a member from the organisation is only possible from the member list — that action cannot be undone, so it deliberately lives in one place only.",
+    "fieldAccountName": "Account name",
+    "aliasNotSet": "you haven't set your own name for this person"
   },
   "orgClock": {
     "title": "Clock in / out",
