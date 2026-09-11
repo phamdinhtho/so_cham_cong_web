@@ -336,8 +336,9 @@ npm run build        # next build — chạy trước khi coi 1 thay đổi là 
 npm run start         # next start, serve bản build production
 npm run typecheck     # tsc --noEmit
 npm run lint          # eslint .
-npm test              # vitest run — 126 ca hàm thuần src/lib/, ~0,6s, KHÔNG cần server
+npm test              # vitest run — hàm thuần src/lib/, ~1,5s, KHÔNG cần server (chỉ *.test.ts)
 npm run test:watch    # vitest
+npm run test:e2e      # playwright — 10 ca trình duyệt thật, ~60s, CẦN web :3000 + backend :3002
 npm run format        # prettier --write . — ⚠️ TOÀN REPO, xem Rule 5
 npm run format:check  # prettier --check . (dùng ở CI nếu có sau này)
 ```
@@ -354,8 +355,17 @@ render được async RSC.
 
 ⚠️ **`npm test` KHÔNG đóng được task verify thủ công nào** (`W6`, `W9`–`W12`,
 `W15`, `T20`) — chúng kiểm bố cục · tràn chữ · `@media print` · sáng/tối, cần
-trình duyệt thật (Playwright, chưa có). Ba lớp kiểm và ranh giới giữa chúng:
+trình duyệt thật. **Bốn** lớp kiểm và ranh giới giữa chúng:
 [docs/testing.md](docs/testing.md).
+
+🆕 **Playwright có từ 2026-09-11** (`e2e/`, `npm run test:e2e`) — thêm vì đợt 2 của
+`org_qr_clock` sinh ra nhóm hành vi sống trong `navigator.geolocation` và trong một
+vòng `setTimeout`, thứ mà cả vitest lẫn `smoke-org-pages.mjs` (tải HTML nhưng **không
+chạy JavaScript**) đều mù. Nó bắt được ngay 3 lỗi im lặng — xem `docs/testing.md`.
+
+⛔ Nó **chưa** đóng được các task verify thủ công ở trên (chưa có ca screenshot), và có
+một danh sách việc **chỉ máy thật** làm được (quét hai thiết bị, mã ở chế độ tối, GPS
+trôi, HTTPS thật) — cũng ở `docs/testing.md`.
 
 ## Rules
 

@@ -1185,6 +1185,85 @@ export function OrgPanel({
             ))}
             {/* REQ-2.2 — nói trước để khỏi hiểu nhầm "tự động" là tắt luật khung giờ ca. */}
             <p className={s.hint}>{t('approvalModeAutoHint')}</p>
+
+            {/*
+              ── Chế độ vận hành — `org_operating_mode` REQ-12 ──────────────────
+
+              🔴 **Preset trước, công tắc sau.** A/B là chữ người dùng đọc; ba
+              công tắc là thứ hệ thống lưu. Đổi công tắc tay ⇒ preset tự nhảy
+              sang "Tuỳ chỉnh" — không phải lỗi, là hiển thị đúng trạng thái.
+
+              ⚠️ `'custom'` **phải xuất hiện trên UI**: 3 boolean = 7 tổ hợp hợp
+              lệ, A và B phủ đúng 2. Nếu radio chỉ có A/B thì 5 tổ hợp còn lại
+              làm **không cái nào được chọn** — đọc như hỏng.
+            */}
+            <p className={s.hint}>{t('operatingModeTitle')}</p>
+            {(['A', 'B', 'custom'] as const).map((preset) => (
+              <label key={preset} className={s.switchRow}>
+                <input
+                  type="radio"
+                  name="operating_mode"
+                  checked={(organization.operating_mode ?? 'B') === preset}
+                  // "Tuỳ chỉnh" là TRẠNG THÁI SUY RA, không phải lựa chọn bấm được:
+                  // muốn vào đó thì đổi từng công tắc bên dưới.
+                  disabled={preset === 'custom' || (busy === 'operating' && pending)}
+                  onChange={() => {
+                    // `custom` không bấm được (disabled ở trên) — nhánh này chỉ
+                    // để TypeScript thấy `preset` đã thu hẹp về 'A' | 'B'.
+                    if (preset === 'custom') return
+                    run('operating', () => updateOrgSettings({ preset }))
+                  }}
+                />
+                <span>{t(`operatingMode_${preset}`)}</span>
+              </label>
+            ))}
+
+            {(
+              [
+                ['self_clock_enabled', 'selfClock'],
+                ['proxy_clock_enabled', 'proxyClock'],
+                ['onsite_clock_enabled', 'onsiteClock'],
+              ] as const
+            ).map(([field, key]) => (
+              <label key={field} className={s.switchRow}>
+                <input
+                  type="checkbox"
+                  // `!== false`: backend cũ không trả field ⇒ coi như đang BẬT.
+                  // `=== true` sẽ âm thầm hiện mọi công tắc ở trạng thái tắt.
+                  checked={organization[field] !== false}
+                  disabled={busy === field && pending}
+                  onChange={(e) =>
+                    run(field, () => updateOrgSettings({ [field]: e.target.checked }))
+                  }
+                />
+                <span>{t(`${key}Label`)}</span>
+              </label>
+            ))}
+            {/*
+              🔴 REQ-14 — câu này BẮT BUỘC có vế thứ hai. Tắt chấm hộ chỉ chặn
+              TẠO MỚI; sửa và xoá vẫn chạy. Thiếu vế đó, Chủ tưởng mình đã khoá hết.
+            */}
+            <p className={s.hint}>{t('proxyClockHint')}</p>
+
+            {/*
+              ── Chế độ mã QR mặc định — `org_qr_clock` REQ-10 ──────────────────
+              Từng chi nhánh ghi đè được ở danh mục điểm chấm công (/settings).
+            */}
+            <p className={s.hint}>{t('qrModeTitle')}</p>
+            {(['rotating', 'static'] as const).map((mode) => (
+              <label key={mode} className={s.switchRow}>
+                <input
+                  type="radio"
+                  name="qr_mode"
+                  checked={(organization.qr_mode ?? 'rotating') === mode}
+                  disabled={busy === 'qr_mode' && pending}
+                  onChange={() => run('qr_mode', () => updateOrgSettings({ qr_mode: mode }))}
+                />
+                <span>{t(`qrMode_${mode}`)}</span>
+              </label>
+            ))}
+            {/* Mã cố định cần điểm chấm công đã khai toạ độ — server chặn (ORG_063). */}
+            <p className={s.hint}>{t('qrModeStaticHint')}</p>
         </section>
       )}
 

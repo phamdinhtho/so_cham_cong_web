@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { getQrToken, rotateQrSecret } from '../../qr-actions'
+import { getQrToken, rotateQrSecret, type QrGeoFix } from '../../qr-actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import s from './qr.module.css'
 
@@ -25,6 +25,47 @@ import s from './qr.module.css'
  *
  * Chỉ màn này cần thư viện — render **SVG string**, không canvas (ADR).
  */
+
+/**
+ * Toa do hien tai cua THIET BI DANG HIEN MA — REQ-9 (dot 2).
+ *
+ * `null` = khong lay duoc (tu choi quyen / timeout / trinh duyet khong ho tro).
+ * Nguoi goi hien khoi giai thich + nut Thu lai, KHONG poll lai.
+ *
+ * ⚠️ `navigator.geolocation` chi chay tren secure context. Vercel la HTTPS nen
+ * production on; `localhost` cung duoc coi la secure nen dev van kiem duoc.
+ */
+/**
+ * Khoảng cách theo đơn vị NGƯỜI ĐỌC ĐƯỢC — REQ-9.
+ *
+ * 🔴 In thẳng số mét ra `1143504 m` là đúng kỹ thuật, không ai đọc nổi — mà
+ * đây đúng là câu người điều hành phải đọc để quyết định bước lại gần hay
+ * sửa bán kính. Bắt được trên máy ảo 2026-09-11. Cùng khuôn `format_distance`
+ * của backend.
+ */
+function formatDistanceM(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
+function currentGeoFix(): Promise<QrGeoFix | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return Promise.resolve(null)
+  }
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        resolve({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracyM: pos.coords.accuracy,
+        }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 12_000 },
+    )
+  })
+}
+
 export function OrgQrDisplay({
   workplaceId,
   canRotate,
@@ -39,18 +80,57 @@ export function OrgQrDisplay({
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [rotating, setRotating] = useState(false)
   const [version, setVersion] = useState(0)
+  /** `org_qr_clock` REQ-10 — mode static thi KHONG dem nguoc, KHONG poll. */
+  const [isStatic, setIsStatic] = useState(false)
+  /** REQ-9 — quyen vi tri bi tu choi/timeout: khoi giai thich + nut Thu lai. */
+  const [geoDenied, setGeoDenied] = useState(false)
+  /** Chi tiet `ORG_061` de dung cau co so met that. */
+  const [range, setRange] = useState<{ distance: number; radius: number; name: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | null = null
 
     async function refresh() {
-      const res = await getQrToken(workplaceId)
+      /*
+       * REQ-9 (đợt 2) — geofence trên chính thiết bị hiện mã. Toạ độ chỉ lấy
+       * được ở Client Component, nên lấy ở đây rồi truyền xuống Server Action.
+       * Cùng API trình duyệt mà `OrgWorkplaceManager` đã dùng để điền toạ độ
+       * chi nhánh — không cần package nào.
+       */
+      const fix = await currentGeoFix()
       if (cancelled) return
-      if (!res.ok || !res.token || res.expiresIn == null) {
+      if (!fix) {
+        setGeoDenied(true)
+        setErrorKey('orgQrGeoDenied')
+        // ⛔ Không hẹn poll lại: quyền bị từ chối thì thử bao nhiêu lần cũng vậy.
+        return
+      }
+      setGeoDenied(false)
+
+      const res = await getQrToken(workplaceId, fix)
+      if (cancelled) return
+      if (!res.ok || !res.token) {
         setErrorKey(errorMessageKeyForCode(res.errorCode))
-        // Loi mang thoang qua khong duoc giet man hinh o quay — thu lai sau 5s.
-        timer = setTimeout(refresh, 5_000)
+        const d = res.details
+        setRange(
+          res.errorCode === 'ORG_061' && d
+            ? {
+                distance: Math.round(Number(d.distance_m ?? 0)),
+                radius: Math.round(Number(d.radius_m ?? 0)),
+                name: String(d.workplace_name ?? ''),
+              }
+            : null,
+        )
+        /*
+         * Loi mang thoang qua khong duoc giet man hinh o quay — thu lai sau 5s.
+         *
+         * ⛔ NHUNG khong thu lai voi loi vi tri: dung ngoai ban kinh hay diem
+         * chua khai toa do thi poll bao nhieu lan cung vay, chi ton pin tablet.
+         */
+        if (res.errorCode !== 'ORG_061' && res.errorCode !== 'ORG_062') {
+          timer = setTimeout(refresh, 5_000)
+        }
         return
       }
       const QRCode = (await import('qrcode')).default
@@ -61,9 +141,21 @@ export function OrgQrDisplay({
       })
       if (cancelled) return
       setErrorKey(null)
+      setRange(null)
       setSvg(rendered)
-      setSecondsLeft(res.expiresIn)
-      timer = setTimeout(refresh, res.expiresIn * 1000 + 300)
+      /*
+       * 🔴 HỒI QUY đã sửa 2026-09-11: trước đó `expiresIn == null` rơi vào
+       * nhánh LỖI ở trên, nên chế độ mã cố định làm màn này hiện câu lỗi thay
+       * vì mã — VÀ gọi server mỗi 5 giây mãi mãi.
+       *
+       * `null` là giá trị HỢP LỆ của chế độ `static`, không phải lỗi.
+       */
+      const staticMode = res.expiresIn == null
+      setIsStatic(staticMode)
+      setSecondsLeft(res.expiresIn ?? null)
+      if (!staticMode) {
+        timer = setTimeout(refresh, (res.expiresIn as number) * 1000 + 300)
+      }
     }
 
     refresh()
@@ -106,11 +198,36 @@ export function OrgQrDisplay({
       {secondsLeft != null && (
         <p className={s.countdown}>{t('expiresIn', { seconds: secondsLeft })}</p>
       )}
-      <p className={s.hint}>{t('scanHint')}</p>
+      {/*
+        Chế độ mã CỐ ĐỊNH: bỏ vòng đếm mà không thay gì vào chỗ đó thì màn
+        trông như đang treo. Hai dòng này là thứ thay chỗ, không phải trang trí.
+      */}
+      {isStatic && (
+        <>
+          <p className={s.countdown}>{t('staticLabel')}</p>
+          <p className={s.hint}>{t('staticHint')}</p>
+        </>
+      )}
+      {!isStatic && <p className={s.hint}>{t('scanHint')}</p>}
       {errorKey && (
         <p className={s.error} role="alert">
-          {tErrors(errorKey)}
+          {/*
+            🔴 Câu lỗi vị trí mang SỐ THẬT: người mở màn là người điều hành, họ
+            cần biết thiếu bao nhiêu mét để bước lại gần hay sửa bán kính.
+          */}
+          {range
+            ? t('outOfRange', {
+                name: range.name,
+                distance: formatDistanceM(range.distance),
+                radius: range.radius,
+              })
+            : tErrors(errorKey)}
         </p>
+      )}
+      {(range != null || geoDenied) && (
+        <button type="button" className={s.rotate} onClick={() => setVersion((v) => v + 1)}>
+          {t('retry')}
+        </button>
       )}
       {canRotate && (
         <button type="button" className={s.rotate} disabled={rotating} onClick={rotate}>

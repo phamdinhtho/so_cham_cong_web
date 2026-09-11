@@ -63,6 +63,20 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldJoinedAt')
     case 'left_at':
       return t('activityFieldLeftAt')
+    /*
+     * ── org_qr_clock + org_operating_mode (đợt 2, 2026-09-11) ───────────────
+     * Bốn cột đổi LUẬT CHƠI của cả đội (ai được ghi công, mã nào hợp lệ).
+     * Thiếu nhãn ở đây là `/activity` in **tên cột thô** cho người dùng cuối —
+     * đúng lớp lỗi đã sửa 31/07 rồi lặp lại ở T32.
+     */
+    case 'qr_mode':
+      return t('activityFieldQrMode')
+    case 'self_clock_enabled':
+      return t('activityFieldSelfClock')
+    case 'proxy_clock_enabled':
+      return t('activityFieldProxyClock')
+    case 'onsite_clock_enabled':
+      return t('activityFieldOnsiteClock')
     // ── F-073: sáu tham số ra tiền của PATCH /organizations ─────────────────
     case 'approval_mode':
       return t('activityFieldApprovalMode')
@@ -149,6 +163,19 @@ function enumValueLabel(t: LabelT, field: string, value: string): string | null 
     if (value === 'auto') return t('activityApprovalAuto')
     if (value === 'manager') return t('activityApprovalManager')
     if (value === 'owner') return t('activityApprovalOwner')
+  }
+  if (field === 'qr_mode') {
+    if (value === 'rotating') return t('activityQrRotating')
+    if (value === 'static') return t('activityQrStatic')
+  }
+  // Ba công tắc chế độ vận hành — giá trị boolean, diễn giải như `is_archived`.
+  if (
+    field === 'self_clock_enabled' ||
+    field === 'proxy_clock_enabled' ||
+    field === 'onsite_clock_enabled'
+  ) {
+    if (value === 'true') return t('activitySwitchOn')
+    if (value === 'false') return t('activitySwitchOff')
   }
   if (field === 'salary_model') {
     if (value === 'PIECE_RATE') return t('activitySalaryPieceRate')

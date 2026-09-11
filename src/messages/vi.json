@@ -114,7 +114,13 @@
     "ORG_057": "Nhân sự này chưa có tài khoản. Gửi lời mời để họ tham gia, rồi nâng vai.",
     "ORG_058": "Còn ngày chấm công trùng chưa được quyết định.",
     "ORG_059": "Không gộp được hai nhân sự này.",
-    "ORG_060": "Kỳ lương liên quan đã khoá sổ hoặc đã chốt trả. Mở khoá kỳ đó trước rồi gộp lại."
+    "ORG_060": "Kỳ lương liên quan đã khoá sổ hoặc đã chốt trả. Mở khoá kỳ đó trước rồi gộp lại.",
+    "orgQrGeoDenied": "Cần vị trí để xác nhận bạn đang ở tại điểm chấm công trước khi hiện mã.",
+    "ORG_061": "Bạn đang ở ngoài điểm chấm công nên chưa hiện được mã.",
+    "ORG_062": "Điểm chấm công này chưa khai vị trí.",
+    "ORG_063": "Mã cố định cần điểm chấm công đã khai vị trí.",
+    "ORG_064": "Phải bật ít nhất một cách ghi công cho tổ chức.",
+    "ORG_065": "Tổ chức đang tắt chấm công hộ."
   },
   "auth": {
     "shared": {
@@ -2009,7 +2015,27 @@
     "mergeBlockedLead": "Chưa gộp được vì các kỳ lương sau đã chốt. Mở khoá kỳ đó trước rồi gộp lại:",
     "mergeSectionTitle": "Gộp nhân sự trùng",
     "mergeBulkLabel": "Áp dụng cho mọi ngày chưa chọn",
-    "mergeProgress": "Đã chọn {done}/{total} ngày."
+    "mergeProgress": "Đã chọn {done}/{total} ngày.",
+    "activityFieldQrMode": "Chế độ mã QR",
+    "activityFieldSelfClock": "Nhân viên tự chấm công",
+    "activityFieldProxyClock": "Chấm công hộ",
+    "activityFieldOnsiteClock": "Chấm công tại điểm",
+    "activityQrRotating": "Mã làm mới liên tục",
+    "activityQrStatic": "Mã cố định",
+    "activitySwitchOn": "đã bật",
+    "activitySwitchOff": "đã tắt",
+    "operatingModeTitle": "Chế độ vận hành",
+    "operatingMode_A": "Quản lý chấm công cho cả đội",
+    "operatingMode_B": "Nhân viên tự chấm công",
+    "operatingMode_custom": "Tuỳ chỉnh",
+    "selfClockLabel": "Cho nhân viên tự chấm công",
+    "proxyClockLabel": "Cho chấm công hộ",
+    "onsiteClockLabel": "Cho chấm công tại điểm (mã QR / thiết bị chung)",
+    "proxyClockHint": "Tắt chấm công hộ thì không ai nhập được công mới cho người khác. Công đã nhập vẫn sửa và gỡ được.",
+    "qrModeTitle": "Chế độ mã QR chấm công",
+    "qrMode_rotating": "Mã làm mới liên tục (đổi mỗi 60 giây)",
+    "qrMode_static": "Mã cố định (in và dán tại chỗ làm)",
+    "qrModeStaticHint": "Mã cố định cần nơi làm việc đã khai vị trí, và hệ thống sẽ đối chiếu vị trí của người quét."
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
@@ -2294,7 +2320,11 @@
     "expiresIn": "Mã tự đổi sau {seconds} giây",
     "scanHint": "Nhân viên mở ứng dụng Sổ Chấm Công, bấm Vào ca / Tan ca rồi quét mã này.",
     "rotate": "Đổi mã (mã cũ vô hiệu ngay)",
-    "rotateConfirm": "Đổi mã? Mã đang hiển thị ở mọi nơi sẽ vô hiệu ngay lập tức — dùng khi nghi mã bị chụp lại hoặc lộ ra ngoài."
+    "rotateConfirm": "Đổi mã? Mã đang hiển thị ở mọi nơi sẽ vô hiệu ngay lập tức — dùng khi nghi mã bị chụp lại hoặc lộ ra ngoài.",
+    "staticLabel": "Mã cố định của điểm này",
+    "staticHint": "In và dán tại chỗ làm",
+    "retry": "Thử lại",
+    "outOfRange": "Bạn đang cách {name} {distance} — cần ở trong bán kính {radius} m mới hiện được mã."
   },
   "orgShifts": {
     "metaTitle": "Xếp ca",

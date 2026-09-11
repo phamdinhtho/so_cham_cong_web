@@ -420,13 +420,37 @@ export async function updateOrgSettings(input: {
    * cho client cũ là việc của DTO backend (đã có).
    */
   approval_mode?: ApprovalMode
+  /**
+   * `org_qr_clock` REQ-10 (đợt 2) — chế độ mã QR mặc định của tổ chức.
+   * Chi nhánh ghi đè qua `PUT /workplaces/:id`.
+   */
+  qr_mode?: 'rotating' | 'static'
+  /**
+   * `org_operating_mode` REQ-12 — ba công tắc độc lập, hoặc `preset` A/B.
+   *
+   * ⚠️ Gửi `preset` **cùng** công tắc rời ⇒ server trả 400: hai nguồn sự thật
+   * trong một request là chỗ không đáng phải đoán ý.
+   */
+  self_clock_enabled?: boolean
+  proxy_clock_enabled?: boolean
+  onsite_clock_enabled?: boolean
+  preset?: 'A' | 'B'
 }): Promise<ActionResult> {
   const name = input.name?.trim()
   if (input.name !== undefined && !name)
     return { ok: false, errorCode: WEB_ERROR_CODE.ORG_NAME_REQUIRED }
   try {
-    // PATCH: chỉ gửi field thật sự đổi. Gửi cả 3 mỗi lần là ghi đè hai thứ người
-    // dùng không chạm tới — vô hại hôm nay, nhưng sai ngay khi có 2 người sửa.
+    /*
+     * PATCH: chỉ gửi field thật sự đổi. Gửi cả 3 mỗi lần là ghi đè hai thứ người
+     * dùng không chạm tới — vô hại hôm nay, nhưng sai ngay khi có 2 người sửa.
+     *
+     * 🔴 **Thêm field vào kiểu tham số thôi là CHƯA ĐỦ — phải thêm cả vào đây.**
+     * Đợt 2 (11/09) khai `qr_mode` + ba công tắc + `preset` ở kiểu trên nhưng quên
+     * dòng trải tương ứng, nên mọi nút ở khối "Chế độ vận hành" và "Chế độ mã QR"
+     * gửi đi một body **rỗng**: backend trả 200, `revalidateOrg()` chạy, giao diện
+     * vẽ lại y nguyên. Không lỗi, không cảnh báo, `typecheck` xanh — vì field có
+     * thật trên kiểu. Bắt được bằng `e2e/operating-mode.spec.ts`.
+     */
     await apiFetch('/organizations', {
       method: 'PATCH',
       body: {
@@ -435,6 +459,17 @@ export async function updateOrgSettings(input: {
         ...(input.approval_mode !== undefined
           ? { approval_mode: input.approval_mode }
           : {}),
+        ...(input.qr_mode !== undefined ? { qr_mode: input.qr_mode } : {}),
+        ...(input.self_clock_enabled !== undefined
+          ? { self_clock_enabled: input.self_clock_enabled }
+          : {}),
+        ...(input.proxy_clock_enabled !== undefined
+          ? { proxy_clock_enabled: input.proxy_clock_enabled }
+          : {}),
+        ...(input.onsite_clock_enabled !== undefined
+          ? { onsite_clock_enabled: input.onsite_clock_enabled }
+          : {}),
+        ...(input.preset !== undefined ? { preset: input.preset } : {}),
       },
     })
     revalidateOrg()

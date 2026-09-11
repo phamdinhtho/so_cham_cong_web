@@ -1,13 +1,13 @@
 # Testing
 
-## Ba lớp kiểm — mỗi lớp bắt một nhóm lỗi khác nhau
+## Bốn lớp kiểm — mỗi lớp bắt một nhóm lỗi khác nhau
 
-| Lớp           | Lệnh                           | Cần gì để chạy                       | Bắt được                                      |
-| ------------- | ------------------------------ | ------------------------------------ | --------------------------------------------- |
-| Kiểu + render | `typecheck` · `build` · `lint` | không                                | lỗi kiểu, route không prerender được          |
-| **Đơn vị**    | **`npm test`** (Vitest)        | **không**                            | **phép tính tiền, luật vai trò, ca biên**     |
-| Trang thật    | `smoke:org-pages`              | web `:3000` + backend `:3002` + seed | 500, số sai, nút sai vai                      |
-| Trình duyệt   | _(chưa có)_                    | —                                    | bố cục · tràn chữ · `@media print` · sáng/tối |
+| Lớp           | Lệnh                           | Cần gì để chạy                       | Bắt được                                        |
+| ------------- | ------------------------------ | ------------------------------------ | ----------------------------------------------- |
+| Kiểu + render | `typecheck` · `build` · `lint` | không                                | lỗi kiểu, route không prerender được            |
+| **Đơn vị**    | **`npm test`** (Vitest)        | **không**                            | **phép tính tiền, luật vai trò, ca biên**       |
+| Trang thật    | `smoke:org-pages`              | web `:3000` + backend `:3002` + seed | 500, số sai, nút sai vai                        |
+| **Trình duyệt** | **`npm run test:e2e`** (Playwright) | **web `:3000` + backend `:3002`** | **vị trí GPS, vòng poll, trạng thái sau fetch** |
 
 🔴 **Không lớp nào thay được lớp nào.** Lỗi 500 ở `/activity` (31/07) lọt qua
 cả `typecheck`, `build`, `lint`, `check:messages` — cả bốn đều xanh — vì kiểu
@@ -50,22 +50,60 @@ trước đây không có gì giữ chúng khỏi bị "sửa cho đối xứng"
 là **React Server Component** — React Testing Library không render được async
 RSC. Đừng cài RTL rồi mới phát hiện.
 
-## Còn thiếu: lớp trình duyệt (Playwright)
+## Lớp trình duyệt — Playwright (thêm 2026-09-11)
 
-Đây là lớp **duy nhất** đóng được các task verify thủ công đang treo (`W6`,
-`W9`–`W12`, `W15`, `T20`) — chúng kiểm bố cục · tràn chữ · `@media print` ·
-sáng/tối · vi/en, tức đúng 4 thứ mà `smoke-org-pages.mjs` tự khai là không làm
-được.
+```bash
+npm run test:e2e           # cần CẢ HAI server đang chạy; 10 ca, ~60 giây
+npx playwright test e2e/org-qr.spec.ts
+```
 
-Khi làm, **bê lại phần khó nhất từ `scripts/smoke-org-pages.mjs`**: ký access
-token bằng `create_access_token` của backend (không dùng mật khẩu), cookie
-`scc_mode=org`, đổi vai bằng SQL + `finally` **luôn** trả vai gốc. Ma trận 4 vai
-× vi/en × light/dark khai bằng `projects[]`, không bấm tay 16 lần.
+Nó **không** tự khởi động server (backend là repo khác, và một `webServer` tự bật
+sẽ biến lỗi *"quên chạy backend"* thành *"test đỏ không rõ lý do"*). Thiếu server ⇒
+`e2e/global-setup.ts` báo ngay một lần, thay vì 10 ca cùng đỏ vì một nguyên nhân.
+
+**Vì sao cần lớp này khi đã có 3 lớp trên.** Vitest chạy hàm thuần;
+`smoke-org-pages.mjs` tải HTML thật nhưng **không chạy JavaScript của trình duyệt**.
+Cả hai vì thế mù với đúng nhóm hành vi mà đợt 2 của `org_qr_clock` sinh ra:
+
+| Ca | Chỉ lớp này thấy được |
+| --- | --- |
+| `navigator.geolocation` | Playwright **lái được** vị trí (`grantPermissions` + `setGeolocation`) |
+| vòng poll theo `expires_in_seconds` | đếm request thật sau khi chờ qua mốc |
+| trạng thái chỉ xuất hiện sau một lượt fetch phía client | lỗi ngoài bán kính, quyền bị từ chối |
+
+🔴 **Ba lỗi thật bị bắt ngay trong lượt viết file này**, cả ba đều xanh ở cả bốn
+lệnh verify: (1) `ORG_056`→`ORG_065` có câu tiếng Việt nhưng **không** được đăng ký
+trong `KNOWN_ERROR_CODES`, nên mười lỗi hiện ra là *"Đã có lỗi xảy ra"*;
+(2) `updateOrgSettings` khai `qr_mode` + ba công tắc + `preset` **ở kiểu tham số**
+nhưng quên trải chúng vào body ⇒ cả khối "Chế độ vận hành" gửi body rỗng và **không
+làm gì**; (3) `e2e/*.spec.ts` lọt vào `vitest run` (đã chốt ranh giới bằng
+`vitest.config.ts`: `*.test.ts` của vitest, `*.spec.ts` của Playwright).
+
+⚠️ **Bộ này GHI vào DB thật.** Nó đổi chế độ mã QR, ba công tắc vận hành và tạm đổi
+vai của Chủ. `afterAll` trả lại nguyên trạng, và `restoreOrg` đi thẳng SQL chứ không
+qua `PATCH /organizations` — việc **dọn dẹp** không được phép thất bại vì một luật
+nghiệp vụ. Một lượt chạy đứt giữa chừng vẫn có thể để lại trạng thái lạ, và lượt sau
+sẽ coi trạng thái đó là "gốc": nếu nghi ngờ, kiểm `organizations` bằng SQL trước.
+
+⏱️ Token ký ra sống **15 phút**; mỗi file spec đúc riêng một cái.
+
+### ⛔ Playwright KHÔNG kiểm được — những việc này cần MÁY THẬT
+
+| Việc | Vì sao máy ảo/trình duyệt không thay được |
+| --- | --- |
+| **Quét mã bằng hai thiết bị** — tablet hiện mã, điện thoại quét, ra bản ghi công | Cần camera thật + `mobile_scanner`; đây là **vòng khép kín duy nhất** chứng minh mã trên màn web giải mã được bằng app |
+| **Mã ở chế độ tối** có quét được không | Nền `--qr-plate` cố ý **không** đổi theo theme; chỉ máy quét thật trả lời được độ tương phản đủ hay chưa |
+| **Mã cố định in ra giấy** rồi dán tại chỗ | Chất lượng in + phản quang — không mô phỏng được |
+| **Geofence với GPS thật** (trôi vị trí, trong nhà, độ chính xác kém) | Playwright cấp một toạ độ **hoàn hảo**; ca thật là toạ độ lệch 30–80 m trong nhà |
+| **`navigator.geolocation` trên HTTPS thật** (Vercel) | `localhost` được miễn secure-context, nên đường production **không** nằm trong phạm vi bộ này |
+| **`GeoFixService` của app trên máy thật** | Lỗi treo 11/09 là do kênh nền tảng của `geolocator`; `flutter test` giả lập nó, máy ảo thì đã dựng lại được một lần — máy thật là lượt xác nhận cuối |
 
 ⚠️ Screenshot test chỉ trả lời _"có đổi so với ảnh gốc không"_ — nó không biết
 bố cục đẹp hay xấu, nên **không xoá được lượt kiểm bằng mắt đầu tiên**; nó khoá
 lại để lần 2→n không hỏng âm thầm. Và ảnh gốc **gắn với máy** (font Windows ≠
-font CI Linux) — chạy trên CI thì phải sinh ảnh gốc trong Docker.
+font CI Linux) — chạy trên CI thì phải sinh ảnh gốc trong Docker. Bộ hiện tại
+**chưa** có ca screenshot nào, nên các task verify thủ công về bố cục · tràn chữ ·
+`@media print` · sáng/tối (`W6`, `W9`–`W12`, `W15`, `T20`) **vẫn còn treo**.
 
 ## Không dùng
 

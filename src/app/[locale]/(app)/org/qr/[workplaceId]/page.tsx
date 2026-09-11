@@ -4,7 +4,7 @@ import { Link } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { requireSession } from '@/lib/require-session'
 import type { OrgMembership } from '@/lib/org'
-import type { OrgWorkplace } from '@/lib/org-workplaces'
+import { canDisplayOrgQr, type OrgWorkplace } from '@/lib/org-workplaces'
 import { OrgQrDisplay } from './OrgQrDisplay'
 import s from './qr.module.css'
 
@@ -44,8 +44,14 @@ export default async function OrgQrPage({
   if (!membership) {
     return <p className={s.denied}>{t('noOrg')}</p>
   }
-  // Bố cục, không phải bảo mật: server 403 vai khác ở endpoint token.
-  if (membership.role !== 'OWNER' && membership.role !== 'MANAGER') {
+  /*
+   * Bố cục, không phải bảo mật: server 403 vai khác ở endpoint token.
+   *
+   * 🔴 Phải đi qua `canDisplayOrgQr` — KHÔNG so vai tay. Đợt 2 thêm người được
+   * uỷ quyền (`can_display_qr`), và chính chỗ này là nơi họ bị chặn oan nếu
+   * quên: đường vào hiện ra ở danh mục điểm chấm công rồi trang lại từ chối.
+   */
+  if (!canDisplayOrgQr(membership.role, membership.can_display_qr)) {
     return <p className={s.denied}>{t('denied')}</p>
   }
 

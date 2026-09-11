@@ -106,9 +106,18 @@ export function canWriteOrgWorkplaces(role: OrgRole): boolean {
  *
  * ⚠️ Xem mã ≠ đổi mã. Xoay lại secret vẫn **chỉ Chủ** (`assert_owner` ở
  * `rotate_qr_secret`), và trang tự gate việc đó bằng `canRotate`.
+ *
+ * 🔴 **Tham số thứ hai thêm 2026-09-11** (`org_qr_clock` REQ-8, đợt 2): Chủ uỷ
+ * quyền được cho **một nhân sự cụ thể** (tổ trưởng ca) mở màn mã —
+ * `organization_members.can_display_qr`. Chốt Q-B: cờ trên nhân sự, **không**
+ * thêm vai thứ năm.
+ *
+ * ⚠️ Phải truyền cờ ở **cả hai** chỗ dùng (`OrgWorkplaceManager` + gate của
+ * `org/qr/[workplaceId]/page.tsx`). Bỏ sót một chỗ là lặp lại đúng bẫy 08/09:
+ * backend cấp quyền mà UI không có đường vào — chỉ khác vai.
  */
-export function canDisplayOrgQr(role: OrgRole): boolean {
-  return isOwner(role) || role === 'MANAGER'
+export function canDisplayOrgQr(role: OrgRole, canDisplayQr = false): boolean {
+  return isOwner(role) || role === 'MANAGER' || canDisplayQr === true
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

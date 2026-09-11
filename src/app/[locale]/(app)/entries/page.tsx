@@ -378,8 +378,15 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
 
   return (
     <>
-      {/* Kế toán là vai QUAN SÁT — không có nút chấm (ma trận quyền O1). */}
-      {membership.role !== 'ACCOUNTANT' ? (
+      {/*
+        Kế toán là vai QUAN SÁT — không có nút chấm (ma trận quyền O1).
+
+        🔴 `org_operating_mode` REQ-2 — tổ chức tắt đường TỰ CHẤM thì thẻ này
+        cũng không hiện. Web chỉ có MỘT bề mặt tự chấm (khác app: bên đó còn
+        nút "Chấm công hôm nay" ở footer), nên một điều kiện ở đây là đủ.
+      */}
+      {membership.role !== 'ACCOUNTANT' &&
+      membership.organization.self_clock_enabled !== false ? (
         <OrgClockCard
           openShift={
             openEntry
@@ -429,6 +436,9 @@ async function OrgDayEntriesSection({ locale, rawDate }: { locale: string; rawDa
         absences={absences}
         workplaces={workplaces}
         branchLabelKey={branchLabelKey(membership.organization.business_type)}
+        // `org_operating_mode` REQ-5 — `!== false` để backend cũ (không trả
+        // field) vẫn coi như đang BẬT, không âm thầm khoá ô chấm hộ.
+        proxyClockOn={membership.organization.proxy_clock_enabled !== false}
         periodLock={periodLock}
         disputes={disputes}
         leaveDays={leaveDays}

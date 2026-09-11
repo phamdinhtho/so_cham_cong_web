@@ -28,3 +28,9 @@ _*.txt
 # PDF/HTML do scripts/print-check-timesheet.mjs sinh ra de xem ban in bang mat.
 # Tao lai moi luot chay, khong phai noi dung du an.
 .print-check/
+
+# Playwright: anh chup + trace cua lan chay hong, va bao cao HTML. Sinh lai moi
+# luot `npm run test:e2e`, dung luong lon, khong phai noi dung du an.
+/test-results/
+/playwright-report/
+/blob-report/

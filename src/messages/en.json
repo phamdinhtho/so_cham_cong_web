@@ -114,7 +114,13 @@
     "ORG_057": "This person doesn't have an account yet. Invite them to join first, then change their role.",
     "ORG_058": "Some overlapping attendance days are still undecided.",
     "ORG_059": "These two members can't be merged.",
-    "ORG_060": "A related pay period is closed or already settled. Reopen it first, then merge."
+    "ORG_060": "A related pay period is closed or already settled. Reopen it first, then merge.",
+    "orgQrGeoDenied": "We need your location to confirm you're at the workplace before showing the code.",
+    "ORG_061": "You're outside the workplace, so the code can't be shown.",
+    "ORG_062": "This workplace has no location set yet.",
+    "ORG_063": "A fixed code needs the workplace to have a location set.",
+    "ORG_064": "At least one way of recording attendance must stay on.",
+    "ORG_065": "Recording attendance on someone else behalf is turned off."
   },
   "auth": {
     "shared": {
@@ -2009,7 +2015,27 @@
     "mergeBlockedLead": "Can't merge yet — these pay periods are already closed. Reopen them first:",
     "mergeSectionTitle": "Merge duplicate members",
     "mergeBulkLabel": "Apply to every undecided day",
-    "mergeProgress": "{done} of {total} days decided."
+    "mergeProgress": "{done} of {total} days decided.",
+    "activityFieldQrMode": "QR code mode",
+    "activityFieldSelfClock": "Staff clock in themselves",
+    "activityFieldProxyClock": "Clock in on behalf",
+    "activityFieldOnsiteClock": "Clock in at the workplace",
+    "activityQrRotating": "Code refreshes continuously",
+    "activityQrStatic": "Fixed code",
+    "activitySwitchOn": "turned on",
+    "activitySwitchOff": "turned off",
+    "operatingModeTitle": "Operating mode",
+    "operatingMode_A": "Manager records for the whole team",
+    "operatingMode_B": "Staff clock in themselves",
+    "operatingMode_custom": "Custom",
+    "selfClockLabel": "Let staff clock in themselves",
+    "proxyClockLabel": "Allow clocking in on behalf",
+    "onsiteClockLabel": "Allow clocking in at the workplace (QR / shared device)",
+    "proxyClockHint": "With this off, nobody can record new attendance for someone else. Attendance already recorded can still be edited and removed.",
+    "qrModeTitle": "Attendance QR code mode",
+    "qrMode_rotating": "Code refreshes continuously (every 60 seconds)",
+    "qrMode_static": "Fixed code (print and put it up at the workplace)",
+    "qrModeStaticHint": "A fixed code needs the workplace to have a location set, and the system checks where the person scanning is."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -2294,7 +2320,11 @@
     "expiresIn": "Code changes in {seconds}s",
     "scanHint": "Employees open the Sổ Chấm Công app, tap Clock in / Clock out, then scan this code.",
     "rotate": "Rotate code (old code dies immediately)",
-    "rotateConfirm": "Rotate the code? The code currently displayed everywhere becomes invalid immediately — use this if you suspect it was photographed or leaked."
+    "rotateConfirm": "Rotate the code? The code currently displayed everywhere becomes invalid immediately — use this if you suspect it was photographed or leaked.",
+    "staticLabel": "Fixed code for this place",
+    "staticHint": "Print it and put it up at the workplace",
+    "retry": "Try again",
+    "outOfRange": "You are {distance} from {name} — you need to be within {radius} m to show the code."
   },
   "orgShifts": {
     "metaTitle": "Shift schedule",

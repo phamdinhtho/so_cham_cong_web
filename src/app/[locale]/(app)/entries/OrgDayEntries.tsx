@@ -73,6 +73,7 @@ export async function OrgDayEntries({
   selfMemberId,
   workplaces = [],
   branchLabelKey = 'labelNeutral',
+  proxyClockOn = true,
   periodLock = null,
   disputes = [],
   leaveDays,
@@ -106,6 +107,16 @@ export async function OrgDayEntries({
   workplaces?: OrgWorkplace[]
   /** `org_branches` REQ-1 — chuyển tiếp xuống `OrgEntryRowForm`, xem docblock ở đó. */
   branchLabelKey?: string
+  /**
+   * `org_operating_mode` REQ-5 — tổ chức còn cho CHẤM HỘ không.
+   *
+   * 🔴 Chỉ khoá **affordance tạo** cho người KHÁC. Hàng đã có bản ghi vẫn sửa
+   * và xoá được (REQ-14), và tự ghi công của chính mình cũng không bị khoá bởi
+   * công tắc này — server bỏ qua khi `target === caller`.
+   *
+   * Mặc định `true`: backend cũ không trả field ⇒ hành vi như trước.
+   */
+  proxyClockOn?: boolean
   /**
    * O5b — khoá sổ của **kỳ chứa `date`** (REQ-6.1).
    *
@@ -439,9 +450,19 @@ export async function OrgDayEntries({
                 )
               )}
 
-              {/* Ô chấm MỚI — luôn có kể cả khi đã có bản ghi, vì O3 cho phép
-                  nhiều loại công trong một ngày (công thường + tăng ca). */}
-              {canWrite ? (
+              {/*
+                Ô chấm MỚI — luôn có kể cả khi đã có bản ghi, vì O3 cho phép
+                nhiều loại công trong một ngày (công thường + tăng ca).
+
+                🔴 `org_operating_mode` REQ-5 + REQ-14 — tổ chức tắt chấm hộ thì
+                ô TẠO của người KHÁC biến mất, nhưng hàng đã có bản ghi vẫn sửa
+                và xoá được (chúng render ở nhánh trên, không qua điều kiện này).
+                Ẩn cả `OrgEntryRowForm` là cắt luôn hai đường REQ-14 cố ý giữ.
+
+                Tự ghi công của chính mình KHÔNG bị khoá: server bỏ qua công tắc
+                khi `target === caller`.
+              */}
+              {canWrite && (proxyClockOn || member.id === selfMemberId) ? (
                 <OrgEntryRowForm
                   memberId={member.id}
                   date={date}

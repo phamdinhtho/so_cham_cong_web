@@ -45,12 +45,18 @@ import s from './OrgWorkTypeManager.module.css'
  */
 export function OrgWorkplaceManager({
   role,
+  canDisplayQr = false,
   items,
   workTypes = [],
   branchLabelKey = 'labelNeutral',
 }: {
   /** Vai trò của **người đang xem**, từ `GET /organizations/me`. */
   role: OrgRole
+  /**
+   * `org_qr_clock` REQ-8 (đợt 2) — người xem được Chủ uỷ quyền mở màn mã QR.
+   * Mặc định `false`: backend cũ không trả field ⇒ hành vi về đúng trước đợt 2.
+   */
+  canDisplayQr?: boolean
   /** Nguyên văn `GET /workplaces?scope=org` — **gồm cả** hàng đã lưu trữ. */
   items: OrgWorkplace[]
   /**
@@ -77,7 +83,7 @@ export function OrgWorkplaceManager({
 
   const canWrite = canWriteOrgWorkplaces(role)
   // Quan ly xem duoc ma QR nhung khong sua duoc danh muc — hai quyen khac nhau.
-  const canShowQr = canDisplayOrgQr(role)
+  const canShowQr = canDisplayOrgQr(role, canDisplayQr)
   const showActionsCol = canWrite || canShowQr
 
   // `null` = không mở form; `'new'` = thêm mới; còn lại = id đang sửa.

@@ -470,6 +470,7 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
             */}
             <OrgWorkplaceManager
               role={role}
+              canDisplayQr={membership.can_display_qr}
               items={workplaces}
               workTypes={orgWorkTypes}
               branchLabelKey={branchLabelKey(membership.organization.business_type)}

@@ -187,6 +187,28 @@ export interface Organization {
   /** ⚠️ Chỉ có khi người xem là Owner/Manager — backend cố ý không trả cho Member. */
   invite_code?: string
   invite_enabled?: boolean
+
+  /**
+   * `org_qr_clock` REQ-10 (đợt 2) — chế độ mã QR **mặc định** của tổ chức.
+   * Từng chi nhánh ghi đè qua `OrgWorkplace.qr_mode`.
+   */
+  qr_mode?: 'rotating' | 'static'
+
+  /**
+   * `org_operating_mode` REQ-12 — **ba công tắc độc lập**.
+   *
+   * 🔴 **ĐỌC CỜ, KHÔNG ĐỌC NHÃN.** `operating_mode` trả `'custom'` cho 5 trong
+   * 7 tổ hợp hợp lệ — `switch` trên nó rồi quên `'custom'` là vẽ sai trạng thái.
+   *
+   * `?` vì deploy: backend cũ không trả. So `!== false` (không phải `=== true`)
+   * để vắng field ⇒ coi như ĐANG BẬT — mặc định `false` sẽ âm thầm ẩn hết nút
+   * chấm công.
+   */
+  self_clock_enabled?: boolean
+  proxy_clock_enabled?: boolean
+  onsite_clock_enabled?: boolean
+  /** Nhãn hiển thị SUY RA từ hai công tắc đầu. Chỉ để in chữ. */
+  operating_mode?: 'A' | 'B' | 'custom'
 }
 
 export interface OrgMembership {
@@ -227,6 +249,14 @@ export interface OrgMembership {
    * `false`, không phải nổ.
    */
   permissions?: string[]
+  /**
+   * `org_qr_clock` REQ-8 (đợt 2) — **chính người đang gọi** có được mở màn hiện
+   * mã QR không (Chủ uỷ quyền cho tổ trưởng ca).
+   *
+   * `?` vì deploy: backend đang chạy có thể chưa có field. Vắng ⇒ `false` ⇒
+   * chỉ Chủ/Quản lý thấy đường vào, đúng hành vi trước đợt 2.
+   */
+  can_display_qr?: boolean
 }
 
 /**

@@ -185,6 +185,32 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_052', // ngày lễ trùng một ngày đã có (org_work_calendar)
   'ORG_053', // bảng tra chưa có năm này — tự thêm tay (org_work_calendar)
   'ORG_054', // ca không thuộc doanh nghiệp / đã lưu trữ (org_branches)
+  /*
+   * 🔴 **ORG_056→065 có câu tiếng Việt trong `messages` nhưng KHÔNG được đăng ký ở đây**
+   * cho tới 2026-09-11 — nên `errorMessageKeyForCode` trả `unknown` và người dùng đọc
+   * *"Đã có lỗi xảy ra"* cho mười lỗi đã viết sẵn câu giải thích.
+   *
+   * Kiểu hỏng này **im lặng tuyệt đối**: `check:messages` soát chiều ngược lại (khoá có
+   * được dùng không), `typecheck`/`build`/`lint` không biết gì, và câu dự phòng vẫn là
+   * một câu hợp lệ. Thứ bắt được nó là một ca Playwright khẳng định **đúng câu chữ**
+   * xuất hiện trên màn — `e2e/org-qr.spec.ts` ca ORG_062.
+   *
+   * 📌 Thêm mã mới vào `messages/{vi,en}.json` thì phải thêm **cả** vào danh sách này.
+   */
+  'ORG_056', // trùng tên hoặc trùng số điện thoại trong tổ chức (team_management)
+  'ORG_057', // nhân sự chưa có tài khoản — mời trước rồi mới nâng vai
+  'ORG_058', // còn ngày chấm công trùng chưa quyết định (gộp nhân sự)
+  'ORG_059', // không gộp được hai nhân sự này
+  'ORG_060', // kỳ lương liên quan đã khoá sổ / đã chốt trả
+  /*
+   * 🆕 org_qr_clock + org_operating_mode đợt 2. `ORG_061` là mã **duy nhất** trong nhóm
+   * mà `OrgQrDisplay` tự dựng câu riêng (có số mét thật) — câu ở đây là đường lùi.
+   */
+  'ORG_061', // đứng ngoài bán kính điểm chấm công — chưa hiện được mã
+  'ORG_062', // điểm chấm công chưa khai toạ độ
+  'ORG_063', // bật mã cố định khi điểm chấm công chưa khai toạ độ
+  'ORG_064', // tắt cả ba cách ghi công
+  'ORG_065', // tổ chức đang tắt chấm công hộ
   'ORG_014', // ca đã mở quá 16 giờ — nhờ quản lý điền giờ ra
   'ORG_015', // không có ca đang mở
   // org_entry_approval — duyệt công. Cùng họ 409 trạng thái với ORG_010..015.

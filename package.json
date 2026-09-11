@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:messages": "node scripts/check-messages.mjs",
+    "test:e2e": "playwright test",
     "smoke:org-pages": "node scripts/smoke-org-pages.mjs",
     "check:print": "node scripts/print-check-timesheet.mjs"
   },
@@ -35,6 +36,7 @@
     "react-redux": "^9.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/node": "^26.1.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.17",
