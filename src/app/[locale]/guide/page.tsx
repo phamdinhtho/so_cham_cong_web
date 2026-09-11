@@ -259,6 +259,11 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
               </div>
               <p>{g.rich(`s${step.n}Body`, { b })}</p>
 
+              {/* Bước 6 có đoạn thứ hai: sửa sai sau khi đã thêm người. Tách khỏi
+                  `s6Body` vì đoạn đó nói "thêm thế nào", còn đoạn này nói "lỡ sai
+                  thì sao" — gộp lại thành một khối 700 chữ thì không ai đọc hết. */}
+              {step.n === 6 && <p>{g.rich('s6Body2', { b })}</p>}
+
               {/* Bảng vai trò chỉ có ở bước 6 — nó là thứ người đọc quay lại tra
                   nhiều nhất, nên đặt ngay tại bước thêm người thay vì cuối trang. */}
               {step.n === 6 && (

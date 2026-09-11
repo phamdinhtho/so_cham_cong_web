@@ -2593,7 +2593,8 @@
     "s8Cap": "Tap <b>Clock in</b> on a shift that requires scanning and the app opens the viewfinder — line the QR code posted at work up inside the frame. <b>These shots come from an emulator, so the camera area shows black</b> — on a real phone that area shows the live camera image.",
     "s8Alt": "The attendance QR scanning screen in the app: a square green viewfinder centred on a black screen, with a hint below telling you to line the QR code up inside it.",
     "s8Cap2": "The first time, your phone asks for camera permission. Declining is fine — the other ways of logging attendance still work.",
-    "s8Alt2": "The Android dialog asking whether to allow Attendance to take pictures and record video, with three choices: while using the app, only this time, or don’t allow."
+    "s8Alt2": "The Android dialog asking whether to allow Attendance to take pictures and record video, with three choices: while using the app, only this time, or don’t allow.",
+    "s6Body2": "<b>Mistakes are fixable — you don't start over.</b> If you mistype a name or phone number, open that person's profile and tap <b>Edit details</b>; the workdays already logged for them stay exactly where they are. Adding a name that is already on the list asks you first and shows who it clashes with. When someone you've been tracking for signs up with their own account, the name you gave them <b>is kept</b> — their profile also shows their account name so you can tell it's the same person. And if one person did end up as two rows, the <b>web version</b> can merge them: every workday moves to one place, and for days where both sides logged work you decide each one."
   },
   "orgExport": {
     "metaTitle": "Download organization data",

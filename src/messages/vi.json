@@ -2593,7 +2593,8 @@
     "s8Cap": "Bấm <b>Vào ca</b> ở ca có bật quét mã, ứng dụng mở khung ngắm — đưa mã QR dán ở chỗ làm vào giữa khung là xong. <b>Ảnh chụp trên máy ảo nên vùng máy ảnh hiện màu đen</b> — trên điện thoại thật chỗ đó là hình ảnh máy ảnh đang quay.",
     "s8Alt": "Màn quét mã chấm công trên ứng dụng: khung ngắm vuông màu xanh ở giữa màn hình đen, bên dưới là dòng hướng dẫn đưa mã QR vào khung ngắm.",
     "s8Cap2": "Lần đầu dùng, điện thoại hỏi quyền máy ảnh. Từ chối cũng không sao — các cách chấm công khác vẫn dùng được.",
-    "s8Alt2": "Hộp thoại của Android hỏi cho phép Sổ Chấm Công chụp ảnh và quay video, với ba lựa chọn: khi dùng ứng dụng, chỉ lần này, hoặc không cho phép."
+    "s8Alt2": "Hộp thoại của Android hỏi cho phép Sổ Chấm Công chụp ảnh và quay video, với ba lựa chọn: khi dùng ứng dụng, chỉ lần này, hoặc không cho phép.",
+    "s6Body2": "<b>Lỡ sai thì sửa được, không phải làm lại từ đầu.</b> Gõ nhầm tên hay số điện thoại thì mở hồ sơ người đó rồi bấm <b>Sửa thông tin</b> — ngày công đã chấm của họ không mất đi đâu cả. Thêm một cái tên đã có trong danh sách thì bạn được hỏi lại trước khi tạo, kèm tên người đang trùng. Khi người bạn chấm hộ nhận tài khoản riêng, cái tên bạn đặt cho họ <b>vẫn giữ nguyên</b> — hồ sơ của họ hiện thêm tên theo tài khoản để bạn đối chiếu. Còn nếu một người đã lỡ thành hai dòng, <b>bản web</b> gộp lại được: mọi ngày công dồn về một chỗ, và những ngày cả hai bên đều có công thì bạn quyết từng ngày."
   },
   "orgExport": {
     "metaTitle": "Tải dữ liệu doanh nghiệp",
