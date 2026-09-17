@@ -780,8 +780,8 @@
     "lead": "The <b>Sổ Chấm Công</b> app respects your privacy. This page explains exactly what data is collected, why, and how you stay in control of it.",
     "meta": {
       "effectiveDate": "<b>Effective date:</b> Jul 12, 2026",
-      "lastUpdated": "<b>Last updated:</b> Sep 2, 2026",
-      "version": "<b>Applies to version:</b> 2.0.0"
+      "lastUpdated": "<b>Last updated:</b> Sep 17, 2026",
+      "version": "<b>Applies to version:</b> 2.6.0"
     },
     "toc": {
       "gioiThieu": "Introduction",
@@ -884,11 +884,12 @@
         "item1": "<b>On-device:</b> data lives in a local SQLite database inside the app's private sandbox, inaccessible to other apps.",
         "item2": "<b>In transit:</b> every connection to our server uses HTTPS. Sessions use an <code>HttpOnly</code> cookie — no plain-text token is stored on device.",
         "item3": "<b>Passwords:</b> one-way hashed server-side before storage; we cannot ever view your original password.",
-        "item4": "<b>Backup/restore:</b> CSV/JSON export and import are initiated and controlled entirely by you through your OS's share sheet — we have no access to these files."
+        "item4": "<b>Backup/restore:</b> CSV reports you export are saved and shared through your operating system's share sheet — we have no access to these files. Your data is only backed up to our servers when you sign in to sync."
       },
       "chiaSe": {
         "heading": "Third-party sharing",
         "body": "We <b>do not share, sell, or rent</b> your personal data to any third party for marketing or commercial purposes.",
+        "assistant": "<b>AI assistant</b> — only when you choose to send a question: what you type, and the earlier messages in the same conversation, are sent through our servers to a third-party AI model provider located outside Vietnam (currently OpenAI, United States) to generate the answer. We do <b>not</b> send your attendance data, income, name, email or account ID with it, and we do <b>not</b> store the conversation — we only record the number of questions and usage to enforce limits. The provider processes this content under its own terms of service; if we add or change providers, this policy will be updated. Do not enter passwords, bank account numbers or other sensitive information into the assistant. If you don't use the assistant, nothing is sent.",
         "callout": "<b>Signing in with Google</b> is live — section 9 sets out exactly what we receive from Google. <b>Signing in with Zalo or Facebook</b> is <b>not</b> active; if it is enabled, this policy will state what data is received before the feature opens to users.",
         "muted": "Data may only be disclosed where required by law, or to protect the rights, property, or safety of users and ourselves."
       },
@@ -899,12 +900,12 @@
         "row1Permission": "Notifications",
         "row1Why": "Show the daily check-in reminder (only if you enable it)",
         "row2Permission": "Storage / file access",
-        "row2Why": "Save & pick CSV/JSON files when you export a report or import a backup",
+        "row2Why": "Save CSV files when you export a report",
         "muted": "Camera: used only to scan the attendance QR code in Organization mode, when the organisation turns that on — no photo is stored. Location: read once, at the moment you check in on shifts where the organisation requires location verification, or at the moment you open the attendance QR code screen; never tracked in the background. The app does not request contacts or microphone permissions."
       },
       "quyenCuaBan": {
         "heading": "Your rights",
-        "item1": "<b>Access & export:</b> export a CSV report or a full JSON backup at any time from Settings.",
+        "item1": "<b>Access & export:</b> export a monthly CSV report at any time from Settings.",
         "item2": "<b>Delete local data:</b> uninstalling the app or clearing app data in OS settings removes everything stored on your device.",
         "item3": "<b>Delete account & server data:</b> request in-app (Settings → Delete account) or via our <deleteLink>Request Account Deletion</deleteLink> page — no app install required.",
         "item4": "<b>Opt out of sync:</b> switch back to offline/Personal mode at any time in Settings to stop sending data to our server."
@@ -2690,11 +2691,11 @@
     "stop": "Stop",
     "thinking": "Answering",
     "placeholder": "Ask the assistant…",
-    "privacyNotice": "Your question is sent to an outside service to be answered. Do not paste passwords or account numbers here.",
+    "privacyNotice": "What you type is sent to an AI service outside Vietnam to get an answer. The assistant does not send your attendance data or account details. Don't type passwords, bank account numbers or phone numbers here.",
     "offline": "The assistant needs a connection to answer. You can still type — your question will go out once you are back online.",
-    "suggest1": "How many days did I work this month?",
+    "suggest1": "Where do I set a pay rate for a work type?",
     "suggest2": "Where do I mark a day off?",
-    "suggest3": "Why is my take-home different from last month?",
+    "suggest3": "How do I send a work slip to my employer?",
     "errorGeneric": "The assistant is busy. Try again in a few minutes.",
     "errorBusy": "The assistant is overloaded. Try again in a few minutes.",
     "errorUserLimit": "You have used all your questions for today. You will have more tomorrow.",

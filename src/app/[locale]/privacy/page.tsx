@@ -305,6 +305,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
           {s2('chiaSe.heading')}
         </h2>
         <p>{s2.rich('chiaSe.body', { b })}</p>
+        <p>{s2.rich('chiaSe.assistant', { b })}</p>
         <div className={s.callout}>
           <span>
             <IconClock />
