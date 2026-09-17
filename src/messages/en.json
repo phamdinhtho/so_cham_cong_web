@@ -120,7 +120,10 @@
     "ORG_062": "This workplace has no location set yet.",
     "ORG_063": "A fixed code needs the workplace to have a location set.",
     "ORG_064": "At least one way of recording attendance must stay on.",
-    "ORG_065": "Recording attendance on someone else behalf is turned off."
+    "ORG_065": "Recording attendance on someone else behalf is turned off.",
+    "ORG_066": "This shift is already on the schedule for that day.",
+    "ORG_067": "This code belongs to a shift that has ended — scan the code currently shown.",
+    "WEB_SHIFT_REPEAT_NO_DAY": "Pick at least one day of the week to repeat on."
   },
   "auth": {
     "shared": {
@@ -2327,7 +2330,11 @@
     "staticLabel": "Fixed code for this place",
     "staticHint": "Print it and put it up at the workplace",
     "retry": "Try again",
-    "outOfRange": "You are {distance} from {name} — you need to be within {radius} m to show the code."
+    "outOfRange": "You are {distance} from {name} — you need to be within {radius} m to show the code.",
+    "shiftPicker": "Code for shift",
+    "shiftNone": "Not tied to a shift",
+    "shiftCodeOf": "Code for {name} · {date}",
+    "shiftGone": "The selected shift is no longer on the schedule — switched back to a code not tied to a shift."
   },
   "orgShifts": {
     "metaTitle": "Shift schedule",
@@ -2373,7 +2380,40 @@
     "costLine": "Projected labor cost this week: {amount} đ",
     "costNote": "(estimate, overtime premiums not included)",
     "costUncomputable": "{count} shifts not counted — missing rates",
-    "otWarning": "Scheduled above the daily overtime threshold: {list}"
+    "otWarning": "Scheduled above the daily overtime threshold: {list}",
+    "shiftsRow": "Shifts on the schedule",
+    "createShift": "Create shift",
+    "editShift": "Edit shift",
+    "fieldShift": "Shift",
+    "fieldDate": "Date",
+    "fieldBranch": "Branch",
+    "branchNone": "No branch",
+    "fieldCapacity": "People needed",
+    "capacityHint": "Leave empty for no limit",
+    "fieldOpen": "Let staff sign up",
+    "openNeedsCapacity": "Enter the number of people needed before opening sign-up.",
+    "repeatWeekly": "Repeat weekly",
+    "repeatDays": "Repeat on",
+    "repeatEnd": "End date",
+    "repeatEndHint": "Leave empty to repeat until turned off.",
+    "repeatTag": "Repeats weekly",
+    "fieldPeople": "People in this shift",
+    "peopleOptional": "Optional — workers can scan the shift code, or a manager can record their attendance.",
+    "addPerson": "Add person…",
+    "fieldNote": "Note",
+    "save": "Save",
+    "cancel": "Cancel",
+    "deleteShift": "Delete shift",
+    "deleteConfirm": "Remove this shift from the schedule? People in it are removed from the shift too.",
+    "scopeTitle": "Apply this change to:",
+    "scopeThis": "This shift only",
+    "scopeFollowing": "This and following shifts",
+    "repeatOffConfirm": "Shifts after {date} will be removed from the schedule. Today and earlier stay as they are.",
+    "createdCount": "Created {count} shifts.",
+    "createdSkipped": "{count} days already had this shift and were skipped.",
+    "copySkippedRecurring": "Skipped {count} repeating shifts — next week already has them.",
+    "peopleCount": "{count} people",
+    "staffing": "clocked in {worked}/{capacity}"
   },
   "kiosk": {
     "metaTitle": "Time clock kiosk",

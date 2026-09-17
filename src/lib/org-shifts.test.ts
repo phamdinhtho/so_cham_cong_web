@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, expandLeaveDays, mondayOf, shiftReconcile, weekDates } from './org-shifts'
+import {
+  addDays,
+  expandLeaveDays,
+  isoWeekday,
+  isRepeating,
+  mondayOf,
+  needsScopeChoice,
+  shiftReconcile,
+  shiftStaffing,
+  weekDates,
+} from './org-shifts'
 
 /**
  * O7 REQ-4 — đối chiếu theo NGÀY-NGƯỜI (REQ-4.1).
@@ -146,5 +156,93 @@ describe('expandLeaveDays', () => {
       { memberId: 'm1', date: '2026-09-01' },
       { memberId: 'm1', date: '2026-09-02' },
     ])
+  })
+})
+
+/*
+ * O7 vòng 3 REQ-14/17 + vòng 3b REQ-21 — buổi ca không gán ai.
+ * 🔴 BỘ CA CHUNG với `shift_reconcile_test.dart` (nhóm "buoi ca khong gan ai") — cùng tên, cùng dữ liệu.
+ */
+describe('shiftReconcile — buoi ca khong gan ai (vong 3)', () => {
+  const slot = (id: string, workplaceId: string | null = null) => ({
+    id,
+    date: '2026-09-21',
+    workTypeId: 'wt-a',
+    workplaceId,
+  })
+  const entry = (memberId: string, extra: Record<string, unknown> = {}) => ({
+    memberId,
+    date: '2026-09-21',
+    workTypeId: 'wt-a',
+    workplaceId: 'wp-1',
+    ...extra,
+  })
+
+  it('vao buoi khong gan ai -> dung ke hoach, khong phat sinh', () => {
+    expect(shiftReconcile([], [entry('m1')], [], [slot('s1')])).toEqual({
+      scheduled: 0, worked: 0, absent: 0, unplanned: 0, onLeave: 0,
+    })
+  })
+
+  it('buoi gan chi nhanh khac -> van phat sinh', () => {
+    expect(shiftReconcile([], [entry('m1')], [], [slot('s1', 'wp-2')]).unplanned).toBe(1)
+  })
+
+  it('buoi khong gan chi nhanh khop moi chi nhanh', () => {
+    expect(shiftReconcile([], [entry('m1', { workplaceId: 'wp-9' })], [], [slot('s1', null)]).unplanned).toBe(0)
+  })
+
+  it('nguoi co ca xep giu luat cu (worked, khong nhan doi)', () => {
+    expect(
+      shiftReconcile([{ memberId: 'm1', date: '2026-09-21' }], [entry('m1')], [], [slot('s1')]),
+    ).toEqual({ scheduled: 1, worked: 1, absent: 0, unplanned: 0, onLeave: 0 })
+  })
+
+  it('shift_id cua buoi khong gan ai -> dung ke hoach du khac mau ca', () => {
+    expect(
+      shiftReconcile([], [entry('m1', { workTypeId: 'wt-z', shiftId: 's1' })], [], [slot('s1')]).unplanned,
+    ).toBe(0)
+  })
+
+  it('shift_id cua buoi CO nguoi gan (khong nam trong openShifts) -> phat sinh', () => {
+    expect(shiftReconcile([], [entry('m1', { shiftId: 's-assigned' })], [], [slot('s1')]).unplanned).toBe(1)
+  })
+})
+
+describe('isoWeekday / needsScopeChoice / shiftStaffing', () => {
+  it('Chu nhat = 7, thu Hai = 1', () => {
+    expect(isoWeekday('2026-09-20')).toBe(7)
+    expect(isoWeekday('2026-09-21')).toBe(1)
+  })
+
+  it('chi buoi thuoc chuoi moi hoi pham vi', () => {
+    expect(needsScopeChoice({ series_id: 'se-1' })).toBe(true)
+    expect(needsScopeChoice({ series_id: null })).toBe(false)
+  })
+
+  it('dem nguoi KHAC NHAU vao buoi, shift_id thang khop suy doan', () => {
+    const s1 = { id: 's1', date: '2026-09-21', workTypeId: 'wt-a', workplaceId: null }
+    expect(
+      shiftStaffing(s1, [
+        { memberId: 'm1', date: '2026-09-21', workTypeId: 'wt-a' },
+        { memberId: 'm1', date: '2026-09-21', workTypeId: 'wt-a' },
+        { memberId: 'm2', date: '2026-09-21', workTypeId: 'wt-x', shiftId: 's1' },
+        { memberId: 'm3', date: '2026-09-21', workTypeId: 'wt-a', shiftId: 's-other' },
+      ]),
+    ).toBe(2)
+  })
+})
+
+describe('isRepeating', () => {
+  const base = { series_id: 'se-1', date: '2026-10-12' }
+  it('buoi cuoi cua chuoi da tat lap -> khong con lap', () => {
+    expect(isRepeating({ ...base, repeat: { weekdays: [1], end_date: '2026-10-12' } })).toBe(false)
+  })
+  it('chuoi khong ngay ket thuc hoac ket thuc sau buoi -> con lap', () => {
+    expect(isRepeating({ ...base, repeat: { weekdays: [1], end_date: null } })).toBe(true)
+    expect(isRepeating({ ...base, repeat: { weekdays: [1], end_date: '2026-10-19' } })).toBe(true)
+  })
+  it('buoi khong thuoc chuoi -> khong lap', () => {
+    expect(isRepeating({ series_id: null, date: '2026-10-12', repeat: null })).toBe(false)
   })
 })

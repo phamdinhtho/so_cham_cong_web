@@ -10,11 +10,18 @@ import type { OrgMember, OrgRole } from '@/lib/org'
 import { argbToNumber, type OrgWorkType } from '@/lib/org-catalog'
 import {
   addDays,
+  isRepeating,
+  needsScopeChoice,
+  shiftStaffing,
   weekDates,
+  type ReconcileEntry,
+  type Shift,
+  type ShiftApplyTo,
   type ShiftAssignment,
   type ShiftOpening,
   type ShiftSwap,
 } from '@/lib/org-shifts'
+import type { OrgWorkplace } from '@/lib/org-workplaces'
 import {
   confirmShift,
   copyWeek,
@@ -23,9 +30,11 @@ import {
   deleteShiftAssignment,
   deleteShiftOpening,
   registerShift,
+  removeShiftMember,
   requestSwap,
   updateShiftOpening,
 } from './shift-actions'
+import { ScopeChoiceDialog, ShiftDialog } from './ShiftDialog'
 import s from './shifts.module.css'
 
 /**
@@ -50,6 +59,10 @@ export function OrgShiftMatrix({
   canWrite,
   viewerRole,
   myMemberId,
+  shifts,
+  workplaces,
+  showBranches,
+  staffingEntries,
 }: {
   weekStart: string
   members: OrgMember[]
@@ -65,6 +78,15 @@ export function OrgShiftMatrix({
   viewerRole: OrgRole
   /** `organization_members.id` của người xem — cho nút Đăng ký/Rút. */
   myMemberId: string | null
+  /**
+   * O7 vòng 3 — buổi ca của tuần. `null` = backend chưa có `/shifts` (web lên production
+   * trước backend) ⇒ giữ nguyên giao diện vòng 2.
+   */
+  shifts: Shift[] | null
+  workplaces: OrgWorkplace[]
+  showBranches: boolean
+  /** Bản ghi công của tuần cho "đã chấm / cần" — `null` = vai không đọc được cả đội. */
+  staffingEntries: ReconcileEntry[] | null
 }) {
   const t = useTranslations('orgShifts')
   const tErrors = useTranslations('errors')
@@ -78,6 +100,10 @@ export function OrgShiftMatrix({
   /** Ô đang mở select thêm ca. */
   const [adding, setAdding] = useState<string | null>(null)
   const [copying, setCopying] = useState(false)
+  /** Vòng 3 — hộp thoại tạo (shift null) / sửa buổi ca. */
+  const [editing, setEditing] = useState<{ date: string; shift: Shift | null } | null>(null)
+  /** Vòng 3 — người thuộc buổi lặp đang chờ chọn phạm vi trước khi gỡ. */
+  const [removingFromSeries, setRemovingFromSeries] = useState<ShiftAssignment | null>(null)
   const [, startTransition] = useTransition()
 
   const days = weekDates(weekStart)
@@ -98,6 +124,15 @@ export function OrgShiftMatrix({
     if (list) list.push(o)
     else openingsByDate.set(o.date, [o])
   }
+
+  const shiftsById = new Map((shifts ?? []).map((sh) => [sh.id, sh]))
+  const shiftsByDate = new Map<string, Shift[]>()
+  for (const sh of shifts ?? []) {
+    const list = shiftsByDate.get(sh.date)
+    if (list) list.push(sh)
+    else shiftsByDate.set(sh.date, [sh])
+  }
+  const workplaceNames = new Map(workplaces.map((w) => [w.id, w.name]))
 
   // Vòng 3 — ca đang có đề nghị nhường (partial unique: tối đa 1 đề nghị sống/ca).
   const swappingAssignments = new Set(swaps.map((sw) => sw.shift_assignment_id))
@@ -169,12 +204,21 @@ export function OrgShiftMatrix({
     })
   }
 
-  function remove(assignment: ShiftAssignment) {
+  function remove(assignment: ShiftAssignment, applyTo?: ShiftApplyTo) {
+    // Vòng 3 — người thuộc buổi lặp: hỏi phạm vi trước (REQ-11).
+    const owner = assignment.shift_id ? shiftsById.get(assignment.shift_id) : undefined
+    if (owner && needsScopeChoice(owner) && !applyTo) {
+      setRemovingFromSeries(assignment)
+      return
+    }
     setErrorKey(null)
     setNotice(null)
     setBusyCell(`${assignment.member_id}|${assignment.date}`)
     startTransition(async () => {
-      const result = await deleteShiftAssignment(assignment.id)
+      const result =
+        owner && applyTo
+          ? await removeShiftMember(owner.id, assignment.member_id, applyTo)
+          : await deleteShiftAssignment(assignment.id)
       setBusyCell(null)
       if (!result.ok) setErrorKey(errorMessageKeyForCode(result.errorCode))
     })
@@ -208,8 +252,117 @@ export function OrgShiftMatrix({
         setErrorKey(errorMessageKeyForCode(result.errorCode))
         return
       }
-      setNotice(t('copyResult', { copied: result.copied ?? 0, skipped: result.skipped ?? 0 }))
+      setNotice(
+        [
+          t('copyResult', { copied: result.copied ?? 0, skipped: result.skipped ?? 0 }),
+          result.skippedRecurring ? t('copySkippedRecurring', { count: result.skippedRecurring }) : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      )
     })
+  }
+
+  /**
+   * Vòng 3 — dải "Ca trên lịch" thay hàng "Ca đang mở": buổi ca thuộc về NGÀY, có trước
+   * người. Đăng ký/Rút giữ đúng hành vi vòng 2 (buổi mở = suất cũ, cùng id).
+   */
+  function renderShiftRow() {
+    return (
+      <tr className={s.openingRow}>
+        <td className={s.nameCol}>{t('shiftsRow')}</td>
+        {days.map((date) => {
+          const dayShifts = shiftsByDate.get(date) ?? []
+          return (
+            <td key={date} className={s.cell}>
+              {dayShifts.map((shift) => {
+                const wt = workTypesById.get(shift.work_type_id)
+                const mine = myMemberId
+                  ? assignments.find((a) => a.shift_id === shift.id && a.member_id === myMemberId)
+                  : undefined
+                const full = shift.capacity != null && shift.assigned_count >= shift.capacity
+                const staffed =
+                  staffingEntries && shift.capacity != null && date <= today
+                    ? shiftStaffing(
+                        {
+                          id: shift.id,
+                          date: shift.date,
+                          workTypeId: shift.work_type_id,
+                          workplaceId: shift.workplace_id,
+                        },
+                        staffingEntries,
+                      )
+                    : null
+                return (
+                  <span
+                    key={shift.id}
+                    className={`${s.chip} ${s.shiftCard}`}
+                    style={{ borderColor: wt ? cssColor(argbToNumber(wt.color_value)) : undefined }}
+                  >
+                    <span className={s.shiftName}>
+                      {wt?.name ?? '?'}
+                      {isRepeating(shift) && (
+                        <span className={s.repeatMark} title={t('repeatTag')} aria-label={t('repeatTag')}>
+                          ↻
+                        </span>
+                      )}
+                    </span>
+                    <span className={s.shiftMeta}>
+                      {shift.capacity != null
+                        ? `${shift.assigned_count}/${shift.capacity}`
+                        : t('peopleCount', { count: shift.assigned_count })}
+                      {showBranches && shift.workplace_id && ` · ${workplaceNames.get(shift.workplace_id) ?? ''}`}
+                      {staffed != null && ` · ${t('staffing', { worked: staffed, capacity: shift.capacity ?? 0 })}`}
+                    </span>
+                    {shift.open_for_registration &&
+                      (mine ? (
+                        <button
+                          type="button"
+                          className={s.registerBtn}
+                          onClick={() => openingAction(() => deleteShiftAssignment(mine.id))}
+                        >
+                          {t('withdraw')}
+                        </button>
+                      ) : full ? (
+                        <span className={s.fullTag}>{t('full')}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.registerBtn}
+                          onClick={() => openingAction(() => registerShift(shift.id))}
+                        >
+                          {t('register')}
+                        </button>
+                      ))}
+                    {canWrite && (
+                      <button
+                        type="button"
+                        aria-label={t('editShift')}
+                        title={t('editShift')}
+                        onClick={() => setEditing({ date, shift })}
+                      >
+                        ✎
+                      </button>
+                    )}
+                  </span>
+                )
+              })}
+              {canWrite && (
+                <button
+                  type="button"
+                  className={s.add}
+                  aria-label={t('createShift')}
+                  title={t('createShift')}
+                  onClick={() => setEditing({ date, shift: null })}
+                >
+                  ＋
+                </button>
+              )}
+            </td>
+          )
+        })}
+      </tr>
+    )
   }
 
   const weekdayLabel = (iso: string) =>
@@ -260,6 +413,9 @@ export function OrgShiftMatrix({
               suất thuộc về NGÀY, không thuộc ai. Mọi vai thấy + Đăng ký/Rút;
               mở/sửa chỗ/đóng chỉ vai được ghi.
             */}
+            {shifts !== null ? (
+              renderShiftRow()
+            ) : (
             <tr className={s.openingRow}>
               <td className={s.nameCol}>{t('openingsRow')}</td>
               {days.map((date) => {
@@ -370,6 +526,7 @@ export function OrgShiftMatrix({
                 )
               })}
             </tr>
+            )}
             {visibleMembers.map((member) => (
               <tr key={member.id}>
                 <td className={s.nameCol}>{member.display_name}</td>
@@ -485,6 +642,30 @@ export function OrgShiftMatrix({
       </div>
 
       {visibleMembers.length === 0 && <p className={s.empty}>{t('empty')}</p>}
+
+      {editing && shifts !== null && (
+        <ShiftDialog
+          date={editing.date}
+          shift={editing.shift}
+          workTypes={workTypes}
+          workplaces={workplaces}
+          showBranches={showBranches}
+          members={members}
+          assignments={assignments}
+          onClose={() => setEditing(null)}
+          onNotice={setNotice}
+        />
+      )}
+      {removingFromSeries && (
+        <ScopeChoiceDialog
+          onCancel={() => setRemovingFromSeries(null)}
+          onChoose={(applyTo) => {
+            const target = removingFromSeries
+            setRemovingFromSeries(null)
+            remove(target, applyTo)
+          }}
+        />
+      )}
 
       <button type="button" className={s.refresh} onClick={() => router.refresh()}>
         {t('refresh')}

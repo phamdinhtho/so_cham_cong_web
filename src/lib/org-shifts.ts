@@ -23,6 +23,83 @@ export interface ShiftAssignment {
    * đối xử như `null`. Server RESET về `null` khi ca đổi chủ (REQ-4.2).
    */
   confirmed_at?: string | null
+  /** O7 vòng 3 — buổi ca chứa người này. `?` vì backend đang chạy có thể chưa có cột. */
+  shift_id?: string | null
+}
+
+/**
+ * Buổi ca trên lịch (O7 vòng 3) — nguyên văn `GET /shifts?scope=org`. Có trước
+ * người; người đọc qua `GET /shift-assignments` (siết MEMBER giữ nguyên).
+ */
+export interface Shift {
+  id: string
+  work_type_id: string
+  workplace_id: string | null
+  /** `yyyy-MM-dd`. */
+  date: string
+  series_id: string | null
+  is_detached: boolean
+  capacity: number | null
+  open_for_registration: boolean
+  note: string | null
+  assigned_count: number
+  /** Chuỗi lặp của buổi — `null` = không lặp. */
+  repeat: { weekdays: number[]; end_date: string | null } | null
+}
+
+export type ShiftApplyTo = 'this' | 'following'
+
+/** ISO 1..7, 7 = Chủ nhật — cùng khuôn `weekly_rest_days` của backend. */
+export function isoWeekday(iso: string): number {
+  const day = new Date(`${iso}T00:00:00Z`).getUTCDay()
+  return day === 0 ? 7 : day
+}
+
+/**
+ * Buổi còn LẶP tiếp sau nó không — cho dấu ↻ và ô "Lặp lại" của hộp thoại.
+ *
+ * Khác `needsScopeChoice`: tắt lặp ở buổi X thì chuỗi kết thúc đúng ngày X, buổi X vẫn
+ * mang `series_id` nhưng không còn buổi nào sau nó — hiện ↻ ở đó là nói sai.
+ */
+export function isRepeating(shift: Pick<Shift, 'series_id' | 'repeat' | 'date'>): boolean {
+  if (!shift.series_id || !shift.repeat) return false
+  return shift.repeat.end_date == null || shift.repeat.end_date > shift.date
+}
+
+/** Buổi thuộc chuỗi lặp thì mọi thao tác sửa/xoá/người phải hỏi "chỉ buổi này / các buổi sau". */
+export function needsScopeChoice(shift: Pick<Shift, 'series_id'> | null | undefined): boolean {
+  return Boolean(shift?.series_id)
+}
+
+/** Bản ghi công cho đối chiếu — cặp ngày-người + đủ thông tin để khớp buổi ca. */
+export interface ReconcileEntry extends MemberDatePair {
+  workTypeId?: string
+  workplaceId?: string | null
+  /** `entries.shift_id` — có ⇒ khớp ĐÚNG buổi đó (vòng 3b REQ-21). */
+  shiftId?: string | null
+}
+
+/** Buổi ca KHÔNG gán ai — người chấm vào nó là đúng kế hoạch (REQ-14). */
+export interface ShiftSlot {
+  id: string
+  date: string
+  workTypeId: string
+  workplaceId: string | null
+}
+
+/** Bản ghi có thuộc buổi ca này không — `shift_id` thắng, không có thì khớp mẫu ca + ngày + chi nhánh (REQ-17). */
+export function entryMatchesSlot(entry: ReconcileEntry, slot: ShiftSlot): boolean {
+  if (entry.shiftId) return entry.shiftId === slot.id
+  return (
+    entry.date === slot.date &&
+    entry.workTypeId === slot.workTypeId &&
+    (slot.workplaceId == null || slot.workplaceId === (entry.workplaceId ?? null))
+  )
+}
+
+/** Số người KHÁC NHAU đã chấm vào buổi — "đã chấm / cần" (F-094). */
+export function shiftStaffing(slot: ShiftSlot, entries: readonly ReconcileEntry[]): number {
+  return new Set(entries.filter((e) => entryMatchesSlot(e, slot)).map((e) => e.memberId)).size
 }
 
 /**
@@ -93,13 +170,18 @@ export interface MemberDatePair {
  */
 export function shiftReconcile(
   assignments: readonly MemberDatePair[],
-  entries: readonly MemberDatePair[],
+  entries: readonly ReconcileEntry[],
   /**
    * 0.6 / `org_absence_precedence` REQ-1 — ngày **nghỉ có phép** (đơn đã duyệt, đã nở
    * ra từng ngày). Ca xếp là kế hoạch: người đang nghỉ phép hợp lệ **không** là "vắng".
    * Ngày vừa có phép vừa có công ⇒ *đã làm* (thực tế thắng), không phải *nghỉ có phép*.
    */
   leaveDays: readonly MemberDatePair[] = [],
+  /**
+   * O7 vòng 3 REQ-14 — buổi ca KHÔNG gán ai. Ngày-người không có ca xếp mà có bản ghi
+   * khớp một buổi như vậy là **đúng kế hoạch**, không đếm phát sinh.
+   */
+  openShifts: readonly ShiftSlot[] = [],
 ): ShiftReconcile {
   const scheduledKeys = new Set(assignments.map((a) => `${a.memberId}|${a.date}`))
   const workedKeys = new Set(entries.map((e) => `${e.memberId}|${e.date}`))
@@ -111,9 +193,16 @@ export function shiftReconcile(
     if (workedKeys.has(key)) worked += 1
     else if (leaveKeys.has(key)) onLeave += 1
   }
+  const inOpenShift = new Set(
+    openShifts.length === 0
+      ? []
+      : entries
+          .filter((e) => openShifts.some((slot) => entryMatchesSlot(e, slot)))
+          .map((e) => `${e.memberId}|${e.date}`),
+  )
   let unplanned = 0
   for (const key of workedKeys) {
-    if (!scheduledKeys.has(key)) unplanned += 1
+    if (!scheduledKeys.has(key) && !inOpenShift.has(key)) unplanned += 1
   }
   return {
     scheduled: scheduledKeys.size,

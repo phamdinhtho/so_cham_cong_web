@@ -120,7 +120,10 @@
     "ORG_062": "Điểm chấm công này chưa khai vị trí.",
     "ORG_063": "Mã cố định cần điểm chấm công đã khai vị trí.",
     "ORG_064": "Phải bật ít nhất một cách ghi công cho tổ chức.",
-    "ORG_065": "Tổ chức đang tắt chấm công hộ."
+    "ORG_065": "Tổ chức đang tắt chấm công hộ.",
+    "ORG_066": "Ca này đã có trên lịch ngày đó.",
+    "ORG_067": "Mã này của một ca đã kết thúc — quét mã đang hiển thị.",
+    "WEB_SHIFT_REPEAT_NO_DAY": "Chọn ít nhất một thứ trong tuần để lặp lại."
   },
   "auth": {
     "shared": {
@@ -2327,7 +2330,11 @@
     "staticLabel": "Mã cố định của điểm này",
     "staticHint": "In và dán tại chỗ làm",
     "retry": "Thử lại",
-    "outOfRange": "Bạn đang cách {name} {distance} — cần ở trong bán kính {radius} m mới hiện được mã."
+    "outOfRange": "Bạn đang cách {name} {distance} — cần ở trong bán kính {radius} m mới hiện được mã.",
+    "shiftPicker": "Mã cho ca",
+    "shiftNone": "Không theo ca",
+    "shiftCodeOf": "Mã của {name} · {date}",
+    "shiftGone": "Ca đã chọn không còn trên lịch — đã chuyển về mã không theo ca."
   },
   "orgShifts": {
     "metaTitle": "Xếp ca",
@@ -2373,7 +2380,40 @@
     "costLine": "Tiền công dự kiến tuần này: {amount} đ",
     "costNote": "(ước tính, chưa gồm phụ trội làm thêm)",
     "costUncomputable": "{count} ca chưa tính được vì thiếu đơn giá",
-    "otWarning": "Xếp vượt ngưỡng làm thêm theo ngày: {list}"
+    "otWarning": "Xếp vượt ngưỡng làm thêm theo ngày: {list}",
+    "shiftsRow": "Ca trên lịch",
+    "createShift": "Tạo ca",
+    "editShift": "Sửa ca",
+    "fieldShift": "Ca",
+    "fieldDate": "Ngày",
+    "fieldBranch": "Chi nhánh",
+    "branchNone": "Không gắn chi nhánh",
+    "fieldCapacity": "Số người cần",
+    "capacityHint": "Để trống nếu không giới hạn",
+    "fieldOpen": "Cho nhân viên tự đăng ký",
+    "openNeedsCapacity": "Nhập số người cần trước khi mở cho nhân viên đăng ký.",
+    "repeatWeekly": "Lặp lại hàng tuần",
+    "repeatDays": "Lặp vào các thứ",
+    "repeatEnd": "Ngày kết thúc",
+    "repeatEndHint": "Để trống = lặp tới khi tắt.",
+    "repeatTag": "Lặp lại hàng tuần",
+    "fieldPeople": "Người trong ca",
+    "peopleOptional": "Không bắt buộc — người lao động có thể quét mã vào ca, hoặc quản lý chấm công hộ.",
+    "addPerson": "Thêm người…",
+    "fieldNote": "Ghi chú",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "deleteShift": "Xoá ca",
+    "deleteConfirm": "Xoá ca này khỏi lịch? Người trong ca cũng được gỡ khỏi ca.",
+    "scopeTitle": "Áp dụng thay đổi này cho:",
+    "scopeThis": "Chỉ buổi này",
+    "scopeFollowing": "Buổi này và các buổi sau",
+    "repeatOffConfirm": "Các buổi sau ngày {date} sẽ bị xoá khỏi lịch. Buổi hôm nay và trước đó giữ nguyên.",
+    "createdCount": "Đã tạo {count} buổi ca.",
+    "createdSkipped": "{count} ngày đã có ca này nên bỏ qua.",
+    "copySkippedRecurring": "Bỏ qua {count} ca lặp lại — tuần sau đã tự có.",
+    "peopleCount": "{count} người",
+    "staffing": "đã chấm {worked}/{capacity}"
   },
   "kiosk": {
     "metaTitle": "Kiosk chấm công",

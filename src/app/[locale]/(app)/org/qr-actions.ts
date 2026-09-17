@@ -30,6 +30,8 @@ export interface QrTokenResult {
   expiresIn?: number | null
   /** Chế độ hiệu dụng của điểm chấm công. */
   qrMode?: 'rotating' | 'static'
+  /** O7 vòng 3b — buổi ca mà mã đang mang; `null` = không theo ca. */
+  shiftId?: string | null
   /** `details` của `ORG_061` — để dựng câu có số mét thật. */
   details?: Record<string, unknown>
   errorCode?: string
@@ -52,6 +54,8 @@ export interface QrGeoFix {
 export async function getQrToken(
   workplaceId: string,
   fix?: QrGeoFix,
+  /** O7 vòng 3b REQ-18 — mã động gắn buổi ca này. Chế độ cố định bỏ qua. */
+  shiftId?: string | null,
 ): Promise<QrTokenResult> {
   try {
     const params = new URLSearchParams({ scope: 'org' })
@@ -60,11 +64,13 @@ export async function getQrToken(
       params.set('lng', String(fix.lng))
       if (fix.accuracyM != null) params.set('accuracy_m', String(fix.accuracyM))
     }
+    if (shiftId) params.set('shift_id', shiftId)
 
     const data = await apiFetch<{
       token: string
       expires_in_seconds: number | null
       qr_mode?: 'rotating' | 'static'
+      shift_id?: string | null
     }>(`/workplaces/${workplaceId}/qr-token?${params.toString()}`)
 
     return {
@@ -72,6 +78,7 @@ export async function getQrToken(
       token: data.token,
       expiresIn: data.expires_in_seconds,
       qrMode: data.qr_mode ?? 'rotating',
+      shiftId: data.shift_id ?? null,
     }
   } catch (error) {
     return {
@@ -84,6 +91,30 @@ export async function getQrToken(
           ? (error.details as Record<string, unknown>)
           : undefined,
     }
+  }
+}
+
+/** Buổi ca chọn được cho mã động — O7 vòng 3b REQ-18.1. */
+export interface QrShiftCandidate {
+  id: string
+  work_type_id: string
+  work_type_name: string
+  date: string
+  shift_start: string | null
+  shift_end: string | null
+}
+
+/**
+ * Danh sách buổi ca gắn được vào mã động của điểm LÚC NÀY (server quyết cửa sổ, kể cả
+ * ca qua đêm). Lỗi ⇒ `[]`: backend chưa có endpoint thì màn chạy như cũ, không bộ chọn.
+ */
+export async function getQrShiftCandidates(workplaceId: string): Promise<QrShiftCandidate[]> {
+  try {
+    return await apiFetch<QrShiftCandidate[]>(
+      `/shifts/qr-candidates?scope=org&workplace_id=${encodeURIComponent(workplaceId)}`,
+    )
+  } catch {
+    return []
   }
 }
 

@@ -16,10 +16,14 @@ import {
   activeSwaps,
   mondayOf,
   weekDates,
+  type ReconcileEntry,
+  type Shift,
   type ShiftAssignment,
   type ShiftOpening,
   type ShiftSwap,
 } from '@/lib/org-shifts'
+import type { OrgEntry } from '@/lib/org-timesheet'
+import { hasBranches, type OrgWorkplace } from '@/lib/org-workplaces'
 import { OrgShiftMatrix } from './OrgShiftMatrix'
 import { OrgShiftSwapPanel } from './OrgShiftSwapPanel'
 import s from './shifts.module.css'
@@ -75,7 +79,16 @@ export default async function OrgShiftsPage({
   // khác, đơn giá riêng không fetch và các key tiền vốn không tới tay).
   const showMoney = canManageMoney(membership.role)
 
-  const [members, workTypes, assignments, openings, swaps, memberRates] = await Promise.all([
+  /*
+   * O7 vòng 3 — buổi ca. 🔴 Web lên production TRƯỚC backend (5.13): backend chưa có
+   * `/shifts` thì `null` ⇒ màn giữ nguyên giao diện vòng 2 (hàng suất mở). Có dữ liệu
+   * thì bật — không cờ tính năng.
+   */
+  const shifts = await apiFetch<Shift[]>(`/shifts?scope=org&from=${days[0]}&to=${days[6]}`).catch(
+    () => null,
+  )
+
+  const [members, workTypes, assignments, openings, swaps, memberRates, workplaces] = await Promise.all([
     requireSession(locale, () => apiFetch<OrgMember[]>('/organizations/members')),
     requireSession(locale, () => apiFetch<OrgWorkType[]>(`/work-types?scope=org`)),
     requireSession(locale, () =>
@@ -83,10 +96,12 @@ export default async function OrgShiftsPage({
         `/shift-assignments?scope=org&from=${days[0]}&to=${days[6]}`,
       ),
     ),
-    // Vòng 2 (REQ-8) — suất mở, mọi vai đọc nguyên vẹn.
-    requireSession(locale, () =>
-      apiFetch<ShiftOpening[]>(`/shift-openings?scope=org&from=${days[0]}&to=${days[6]}`),
-    ),
+    // Vòng 2 (REQ-8) — suất mở, mọi vai đọc nguyên vẹn. Vòng 3 thì buổi ca đã mang cờ mở.
+    shifts === null
+      ? requireSession(locale, () =>
+          apiFetch<ShiftOpening[]>(`/shift-openings?scope=org&from=${days[0]}&to=${days[6]}`),
+        )
+      : Promise.resolve([] as ShiftOpening[]),
     // Vòng 3 — backend đang chạy có thể chưa deploy: panel vắng mặt, không sập trang.
     apiFetch<ShiftSwap[]>(`/shift-swaps?scope=org&from=${days[0]}&to=${days[6]}`).catch(
       () => [] as ShiftSwap[],
@@ -96,7 +111,32 @@ export default async function OrgShiftsPage({
           () => [] as OrgWorkplaceRate[],
         )
       : Promise.resolve([] as OrgWorkplaceRate[]),
+    apiFetch<OrgWorkplace[]>('/workplaces?scope=org').catch(() => [] as OrgWorkplace[]),
   ])
+
+  /*
+   * "Đã chấm / cần" (F-094) — chỉ vai đọc được bản ghi cả đội (MEMBER bị server siết về
+   * của mình, con số sẽ sai), và chỉ tải khi tuần có buổi đã tới ngày mà có số người cần.
+   */
+  const today = todayIso()
+  const needsStaffing =
+    membership.role !== 'MEMBER' &&
+    (shifts ?? []).some((sh) => sh.capacity != null && sh.date <= today)
+  const staffingEntries: ReconcileEntry[] | null = needsStaffing
+    ? (
+        await apiFetch<OrgEntry[]>(`/entries?scope=org&from=${days[0]}&to=${days[6]}`).catch(
+          () => [] as OrgEntry[],
+        )
+      )
+        .filter((e) => e.status !== 'rejected' && e.member_id != null)
+        .map((e) => ({
+          memberId: e.member_id as string,
+          date: e.date,
+          workTypeId: e.work_type_id,
+          workplaceId: e.workplace_id,
+          shiftId: e.shift_id ?? null,
+        }))
+    : null
 
   const active = activeSwaps(swaps)
   // Ước tính trên MỌI nhân sự có ca xếp (kể cả vừa ngưng) — tiền đi theo ca.
@@ -139,10 +179,14 @@ export default async function OrgShiftsPage({
         assignments={assignments}
         openings={openings}
         swaps={active}
-        today={todayIso()}
+        today={today}
         canWrite={canWriteEntries(membership.role)}
         viewerRole={membership.role}
         myMemberId={membership.member_id ?? null}
+        shifts={shifts}
+        workplaces={workplaces}
+        showBranches={hasBranches(workplaces)}
+        staffingEntries={staffingEntries}
       />
       <OrgShiftSwapPanel
         swaps={active}

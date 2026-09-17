@@ -206,9 +206,9 @@ export async function confirmShift(shiftAssignmentId: string): Promise<ShiftActi
 export async function copyWeek(input: {
   source_week_start: string
   target_week_start: string
-}): Promise<ShiftActionResult & { copied?: number; skipped?: number }> {
+}): Promise<ShiftActionResult & { copied?: number; skipped?: number; skippedRecurring?: number }> {
   try {
-    const data = await apiFetch<{ copied: number; skipped: number }>(
+    const data = await apiFetch<{ copied: number; skipped: number; skipped_recurring?: number }>(
       '/shift-assignments/copy-week?scope=org',
       {
         method: 'POST',
@@ -219,7 +219,102 @@ export async function copyWeek(input: {
       },
     )
     revalidateShiftPages()
-    return { ok: true, copied: data.copied, skipped: data.skipped }
+    return {
+      ok: true,
+      copied: data.copied,
+      skipped: data.skipped,
+      // Vòng 3 — ca lặp không chép (chuỗi tự có ở tuần đích); vắng = 0.
+      skippedRecurring: data.skipped_recurring ?? 0,
+    }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+// ── Vòng 3 — buổi ca trên lịch + lặp hàng tuần (`../../specs/org_shift_schedule/` REQ-9 → 16) ──
+//
+// 🔴 `repeat` vắng = TẮT lặp (REQ-10). Form không tick "Lặp lại hàng tuần" thì KHÔNG
+// gửi field này, đừng gửi `repeat: null` ở `createShift` — cùng nghĩa nhưng vắng rõ hơn.
+
+export interface ShiftInput {
+  work_type_id: string
+  date: string
+  workplace_id?: string | null
+  capacity?: number | null
+  open_for_registration?: boolean
+  note?: string | null
+  member_ids?: string[]
+  repeat?: { weekdays: number[]; end_date?: string | null } | null
+}
+
+export async function createShift(
+  input: ShiftInput,
+): Promise<ShiftActionResult & { created?: number; skipped?: number }> {
+  try {
+    const data = await apiFetch<{ created: number; skipped: number }>('/shifts?scope=org', {
+      method: 'POST',
+      body: input,
+    })
+    revalidateShiftPages()
+    return { ok: true, created: data.created, skipped: data.skipped }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+/** `repeat: null` + `apply_to: 'following'` = tắt lặp từ buổi này (REQ-13). */
+export async function updateShift(
+  id: string,
+  input: Partial<Omit<ShiftInput, 'date' | 'member_ids'>> & { apply_to: 'this' | 'following' },
+): Promise<ShiftActionResult & { affected?: number }> {
+  try {
+    const data = await apiFetch<{ affected: number }>(`/shifts/${id}?scope=org`, {
+      method: 'PATCH',
+      body: input,
+    })
+    revalidateShiftPages()
+    return { ok: true, affected: data.affected }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+export async function deleteShift(id: string, applyTo: 'this' | 'following'): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shifts/${id}?scope=org&apply_to=${applyTo}`, { method: 'DELETE' })
+    revalidateShiftPages()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+export async function addShiftMember(
+  id: string,
+  memberId: string,
+  applyTo: 'this' | 'following',
+): Promise<ShiftActionResult & { added?: number; skipped?: number }> {
+  try {
+    const data = await apiFetch<{ added: number; skipped: number }>(`/shifts/${id}/members?scope=org`, {
+      method: 'POST',
+      body: { member_id: memberId, apply_to: applyTo },
+    })
+    revalidateShiftPages()
+    return { ok: true, added: data.added, skipped: data.skipped }
+  } catch (error) {
+    return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
+  }
+}
+
+export async function removeShiftMember(
+  id: string,
+  memberId: string,
+  applyTo: 'this' | 'following',
+): Promise<ShiftActionResult> {
+  try {
+    await apiFetch(`/shifts/${id}/members/${memberId}?scope=org&apply_to=${applyTo}`, { method: 'DELETE' })
+    revalidateShiftPages()
+    return { ok: true }
   } catch (error) {
     return { ok: false, errorCode: apiErrorCode(error) ?? undefined }
   }

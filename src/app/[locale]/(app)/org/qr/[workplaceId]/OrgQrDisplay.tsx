@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { getQrToken, rotateQrSecret, type QrGeoFix } from '../../qr-actions'
+import {
+  getQrShiftCandidates,
+  getQrToken,
+  rotateQrSecret,
+  type QrGeoFix,
+  type QrShiftCandidate,
+} from '../../qr-actions'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import s from './qr.module.css'
 
@@ -86,6 +92,20 @@ export function OrgQrDisplay({
   const [geoDenied, setGeoDenied] = useState(false)
   /** Chi tiet `ORG_061` de dung cau co so met that. */
   const [range, setRange] = useState<{ distance: number; radius: number; name: string } | null>(null)
+  /** O7 vòng 3b — buổi ca chọn được cho mã động, và buổi đang chọn (`null` = không theo ca). */
+  const [candidates, setCandidates] = useState<QrShiftCandidate[]>([])
+  const [shiftId, setShiftId] = useState<string | null>(null)
+  const [shiftGone, setShiftGone] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    getQrShiftCandidates(workplaceId).then((rows) => {
+      if (!cancelled) setCandidates(rows)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [workplaceId, version])
 
   useEffect(() => {
     let cancelled = false
@@ -108,8 +128,14 @@ export function OrgQrDisplay({
       }
       setGeoDenied(false)
 
-      const res = await getQrToken(workplaceId, fix)
+      const res = await getQrToken(workplaceId, fix, shiftId)
       if (cancelled) return
+      // Vòng 3b — buổi đang chọn vừa bị xoá / hết giờ: về mã không theo ca, nói ra vì sao.
+      if (!res.ok && shiftId && res.errorCode !== 'ORG_061' && res.errorCode !== 'ORG_062') {
+        setShiftGone(true)
+        setShiftId(null)
+        return
+      }
       if (!res.ok || !res.token) {
         setErrorKey(errorMessageKeyForCode(res.errorCode))
         const d = res.details
@@ -169,7 +195,9 @@ export function OrgQrDisplay({
       if (timer) clearTimeout(timer)
       clearInterval(tick)
     }
-  }, [workplaceId, version])
+  }, [workplaceId, version, shiftId])
+
+  const selectedShift = candidates.find((c) => c.id === shiftId) ?? null
 
   const rotate = async () => {
     // Xac nhan bang confirm() he thong: man nay chay tren tablet o quay,
@@ -188,12 +216,47 @@ export function OrgQrDisplay({
 
   return (
     <div className={s.display}>
+      {/* O7 vòng 3b REQ-18 — mã động gắn buổi ca; mã cố định in dán tường thì không theo ca. */}
+      {!isStatic && candidates.length > 0 && (
+        <label className={s.hint}>
+          {t('shiftPicker')}{' '}
+          <select
+            value={shiftId ?? ''}
+            onChange={(event) => {
+              setShiftGone(false)
+              setShiftId(event.target.value || null)
+            }}
+          >
+            <option value="">{t('shiftNone')}</option>
+            {candidates.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.work_type_name}
+                {c.shift_start && c.shift_end ? ` · ${c.shift_start}–${c.shift_end}` : ''} ·{' '}
+                {c.date.slice(8, 10)}/{c.date.slice(5, 7)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {shiftGone && (
+        <p className={s.error} role="alert">
+          {t('shiftGone')}
+        </p>
+      )}
       {svg ? (
         // SVG do thu vien `qrcode` sinh tu token cua chinh minh — khong phai
         // HTML nguoi dung. Day la cach render duy nhat khong can canvas.
         <div className={s.qr} dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
         <div className={s.qrPlaceholder} aria-busy="true" />
+      )}
+      {selectedShift && !isStatic && (
+        <p className={s.countdown}>
+          {t('shiftCodeOf', {
+            name: selectedShift.work_type_name,
+            date: `${selectedShift.date.slice(8, 10)}/${selectedShift.date.slice(5, 7)}`,
+          })}
+        </p>
       )}
       {secondsLeft != null && (
         <p className={s.countdown}>{t('expiresIn', { seconds: secondsLeft })}</p>

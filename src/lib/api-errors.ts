@@ -232,6 +232,11 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_021',
   // lỗi CLIENT của form số chỗ (chặn trước khi gửi) — không phải mã backend.
   'WEB_SHIFT_CAPACITY_INVALID',
+  // O7 vòng 3 — buổi ca trùng (ca, ngày, chi nhánh) · mã QR của ca đã kết thúc ·
+  // lỗi CLIENT: bật lặp mà chưa chọn thứ nào.
+  'ORG_066',
+  'ORG_067',
+  'WEB_SHIFT_REPEAT_NO_DAY',
   /*
    * 🆕 O21 — báo sai bản ghi công. Cùng họ **409 trạng thái** với `ORG_010`, không
    * phải thiếu quyền: `ORG_025` nghĩa là *"bạn đã báo rồi, chờ đã"* và `ORG_026`

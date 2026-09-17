@@ -82,6 +82,8 @@ export interface OrgEntry {
    * sự**, không theo field này — xem `specs/org_teams/`.
    */
   workplace_id: string | null
+  /** O7 vòng 3b — buổi ca của lần quét mã theo ca; vắng/null = không theo ca hoặc backend cũ. */
+  shift_id?: string | null
   /** org_work_calendar REQ-3 — dấu loại ngày server đóng lúc ghi; vắng = backend cũ. */
   day_kind?: DayKind
   /** org_time_blocks — Σ khối × hệ số (DECIMAL về string); null = chưa sinh khối. */

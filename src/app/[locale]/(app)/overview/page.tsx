@@ -8,7 +8,7 @@ import { resolveAppMode } from '@/lib/mode-server'
 import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
 import { isStaleOrgSelection } from '@/lib/org-select'
 import { resolveMemberships, resolveSelectedOrgId } from '@/lib/org-select-server'
-import { expandLeaveDays, shiftReconcile, type ShiftAssignment } from '@/lib/org-shifts'
+import { expandLeaveDays, shiftReconcile, type Shift, type ShiftAssignment } from '@/lib/org-shifts'
 import type { LeaveRequest } from '@/lib/org-leave'
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import {
@@ -476,22 +476,37 @@ async function OrgOverviewSection({
    */
   // 0.6 / REQ-1 — đơn nghỉ đã duyệt trong kỳ: người đang nghỉ phép hợp lệ không là "vắng".
   // Chỉ hỏi khi có ca xếp; lỗi ⇒ [] (đối soát vẫn chạy như trước, chỉ thiếu nhóm 5).
-  const approvedLeaves =
-    shiftAssignments.length > 0
-      ? await apiFetch<LeaveRequest[]>(
-          `/leave-requests?scope=org&status=approved&from=${span.start}&to=${span.end}`,
-        ).catch(() => [] as LeaveRequest[])
-      : []
-  const shiftStats =
-    shiftAssignments.length > 0
-      ? shiftReconcile(
-          shiftAssignments.map((a) => ({ memberId: a.member_id, date: a.date })),
-          entries
-            .filter((e) => e.status !== 'rejected' && e.member_id != null)
-            .map((e) => ({ memberId: e.member_id as string, date: e.date })),
-          expandLeaveDays(approvedLeaves, span),
-        )
-      : null
+  /*
+   * O7 vòng 3 REQ-14 — buổi ca không gán ai: người chấm vào đó là đúng kế hoạch.
+   * `.catch` ⇒ [] cùng lý do dòng ca xếp: backend chưa có `/shifts` thì đối chiếu chạy như cũ.
+   */
+  const periodShifts = await apiFetch<Shift[]>(`/shifts?scope=org&from=${span.start}&to=${span.end}`).catch(
+    () => [] as Shift[],
+  )
+  const hasPlan = shiftAssignments.length > 0 || periodShifts.length > 0
+  const approvedLeaves = hasPlan
+    ? await apiFetch<LeaveRequest[]>(
+        `/leave-requests?scope=org&status=approved&from=${span.start}&to=${span.end}`,
+      ).catch(() => [] as LeaveRequest[])
+    : []
+  const shiftStats = hasPlan
+    ? shiftReconcile(
+        shiftAssignments.map((a) => ({ memberId: a.member_id, date: a.date })),
+        entries
+          .filter((e) => e.status !== 'rejected' && e.member_id != null)
+          .map((e) => ({
+            memberId: e.member_id as string,
+            date: e.date,
+            workTypeId: e.work_type_id,
+            workplaceId: e.workplace_id,
+            shiftId: e.shift_id ?? null,
+          })),
+        expandLeaveDays(approvedLeaves, span),
+        periodShifts
+          .filter((sh) => sh.assigned_count === 0)
+          .map((sh) => ({ id: sh.id, date: sh.date, workTypeId: sh.work_type_id, workplaceId: sh.workplace_id })),
+      )
+    : null
 
   return (
     <OrgOverview
