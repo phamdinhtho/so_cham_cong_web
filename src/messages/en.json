@@ -2409,9 +2409,9 @@
     "scopeThis": "This shift only",
     "scopeFollowing": "This and following shifts",
     "repeatOffConfirm": "Shifts after {date} will be removed from the schedule. Today and earlier stay as they are.",
-    "createdCount": "Created {count} shifts.",
-    "createdSkipped": "{count} days already had this shift and were skipped.",
-    "copySkippedRecurring": "Skipped {count} repeating shifts — next week already has them.",
+    "createdCount": "{count, plural, =1{Repeating shift created — 1 shift in the first week.} other{Repeating shift created — {count} shifts in the first week.}}",
+    "createdSkipped": "{count, plural, =1{1 day already had this shift and was skipped.} other{{count} days already had this shift and were skipped.}}",
+    "copySkippedRecurring": "{count, plural, =1{Skipped 1 repeating shift — next week already has it.} other{Skipped {count} repeating shifts — next week already has them.}}",
     "peopleCount": "{count} people",
     "staffing": "clocked in {worked}/{capacity}"
   },

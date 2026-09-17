@@ -2409,7 +2409,7 @@
     "scopeThis": "Chỉ buổi này",
     "scopeFollowing": "Buổi này và các buổi sau",
     "repeatOffConfirm": "Các buổi sau ngày {date} sẽ bị xoá khỏi lịch. Buổi hôm nay và trước đó giữ nguyên.",
-    "createdCount": "Đã tạo {count} buổi ca.",
+    "createdCount": "Đã tạo ca lặp — tuần đầu có {count} buổi.",
     "createdSkipped": "{count} ngày đã có ca này nên bỏ qua.",
     "copySkippedRecurring": "Bỏ qua {count} ca lặp lại — tuần sau đã tự có.",
     "peopleCount": "{count} người",
