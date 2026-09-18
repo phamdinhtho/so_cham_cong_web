@@ -123,7 +123,9 @@
     "ORG_065": "Tổ chức đang tắt chấm công hộ.",
     "ORG_066": "Ca này đã có trên lịch ngày đó.",
     "ORG_067": "Mã này của một ca đã kết thúc — quét mã đang hiển thị.",
-    "WEB_SHIFT_REPEAT_NO_DAY": "Chọn ít nhất một thứ trong tuần để lặp lại."
+    "WEB_SHIFT_REPEAT_NO_DAY": "Chọn ít nhất một thứ trong tuần để lặp lại.",
+    "ORG_068": "Chủ tổ chức đang không cho Quản lý đổi giờ ca.",
+    "WEB_SHIFT_HOURS_PAIR": "Điền cả giờ vào và giờ kết thúc, hoặc để trống cả hai."
   },
   "auth": {
     "shared": {
@@ -2041,7 +2043,9 @@
     "qrMode_static": "Mã cố định (in và dán tại chỗ làm)",
     "qrModeStaticHint": "Mã cố định cần nơi làm việc đã khai vị trí, và hệ thống sẽ đối chiếu vị trí của người quét.",
     "managerNoScopeWarn": "{n} quản lý chưa được gán chi nhánh nào, nên họ đang xem được toàn bộ doanh nghiệp.",
-    "approvalSourceOutOfBranch": "Chấm ở chi nhánh không phải của mình"
+    "approvalSourceOutOfBranch": "Chấm ở chi nhánh không phải của mình",
+    "managerShiftHoursLabel": "Quản lý đặt được giờ ca",
+    "managerShiftHoursHint": "Tắt thì chỉ Chủ đổi được giờ của mẫu ca và giờ của từng buổi ca; Quản lý vẫn xếp ca bình thường."
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
@@ -2414,7 +2418,12 @@
     "createdSkipped": "{count} ngày đã có ca này nên bỏ qua.",
     "copySkippedRecurring": "Bỏ qua {count} ca lặp lại — tuần sau đã tự có.",
     "peopleCount": "{count} người",
-    "staffing": "đã chấm {worked}/{capacity}"
+    "staffing": "đã chấm {worked}/{capacity}",
+    "fieldStartTime": "Giờ vào",
+    "fieldEndTime": "Giờ kết thúc",
+    "hoursFromWorkType": "Để trống hai ô giờ thì ca chạy theo mẫu ca: {start}–{end}.",
+    "hoursEmptyNoWorkTypeWindow": "Để trống hai ô giờ thì ca không có giờ cố định.",
+    "hoursLocked": "Chỉ Chủ tổ chức đổi được giờ ca — Chủ đang tắt quyền này của Quản lý."
   },
   "kiosk": {
     "metaTitle": "Kiosk chấm công",

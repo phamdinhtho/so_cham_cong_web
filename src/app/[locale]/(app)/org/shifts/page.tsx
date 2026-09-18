@@ -78,6 +78,13 @@ export default async function OrgShiftsPage({
   // Tiền dự kiến CHỈ cho vai quản tiền (REQ-5.2 thoả bằng dữ liệu: với vai
   // khác, đơn giá riêng không fetch và các key tiền vốn không tới tay).
   const showMoney = canManageMoney(membership.role)
+  /*
+   * O23 VĐ-1 — ai đặt được giờ ca. Chủ luôn được; Quản lý tuỳ công tắc của tổ chức.
+   * So `!== false`: backend cũ không trả field ⇒ coi như BẬT (mặc định của luật).
+   */
+  const canSetHours =
+    membership.role === 'OWNER' ||
+    (membership.role === 'MANAGER' && membership.organization.manager_can_set_shift_hours !== false)
 
   /*
    * O7 vòng 3 — buổi ca. 🔴 Web lên production TRƯỚC backend (5.13): backend chưa có
@@ -174,6 +181,7 @@ export default async function OrgShiftsPage({
       {otWarnings.length > 0 && <p className={s.otWarning}>{t('otWarning', { list: otList })}</p>}
       <OrgShiftMatrix
         weekStart={weekStart}
+        canSetHours={canSetHours}
         members={members.filter((m) => m.status === 'ACTIVE')}
         workTypes={workTypes}
         assignments={assignments}

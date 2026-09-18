@@ -1274,6 +1274,26 @@ export function OrgPanel({
             <p className={s.hint}>{t('proxyClockHint')}</p>
 
             {/*
+              O23 VĐ-1 (18/09) — Chủ cấp quyền đặt giờ ca cho Quản lý. Mặc định BẬT.
+              Đặt cạnh ba công tắc trên vì cùng loại "luật chơi của cả đội", nhưng
+              KHÁC chúng ở một điểm phải nói ra: nó đổi QUYỀN, không đổi mặc định.
+            */}
+            <label className={s.switchRow}>
+              <input
+                type="checkbox"
+                checked={organization.manager_can_set_shift_hours !== false}
+                disabled={busy === 'manager_can_set_shift_hours' && pending}
+                onChange={(e) =>
+                  run('manager_can_set_shift_hours', () =>
+                    updateOrgSettings({ manager_can_set_shift_hours: e.target.checked }),
+                  )
+                }
+              />
+              <span>{t('managerShiftHoursLabel')}</span>
+            </label>
+            <p className={s.hint}>{t('managerShiftHoursHint')}</p>
+
+            {/*
               ── Chế độ mã QR mặc định — `org_qr_clock` REQ-10 ──────────────────
               Từng chi nhánh ghi đè được ở danh mục điểm chấm công (/settings).
             */}

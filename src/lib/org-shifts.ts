@@ -42,6 +42,9 @@ export interface Shift {
   capacity: number | null
   open_for_registration: boolean
   note: string | null
+  /** Giờ riêng của buổi (O7 vòng 4); `null` = theo khung giờ của mẫu ca. */
+  start_time: string | null
+  end_time: string | null
   assigned_count: number
   /** Chuỗi lặp của buổi — `null` = không lặp. */
   repeat: { weekdays: number[]; end_date: string | null } | null
@@ -64,6 +67,24 @@ export function isoWeekday(iso: string): number {
 export function isRepeating(shift: Pick<Shift, 'series_id' | 'repeat' | 'date'>): boolean {
   if (!shift.series_id || !shift.repeat) return false
   return shift.repeat.end_date == null || shift.repeat.end_date > shift.date
+}
+
+/**
+ * Giờ ĐANG ÁP của một buổi: giờ riêng của buổi trước, khung giờ của mẫu ca sau
+ * (O7 vòng 4 REQ-25). `null` = không bên nào có giờ.
+ *
+ * 🔴 Bản Dart `shiftHours` trong `so_cham_cong_app/lib/core/utils/shift_schedule.dart`
+ * là CÙNG công thức — sửa một bên phải sửa bên kia, không compiler nào bắt hộ.
+ */
+export function shiftHours(
+  shift: Pick<Shift, 'start_time' | 'end_time'>,
+  workType?: { shift_start?: string | null; shift_end?: string | null } | null,
+): string | null {
+  if (shift.start_time && shift.end_time) return `${shift.start_time}–${shift.end_time}`
+  if (workType?.shift_start && workType?.shift_end) {
+    return `${workType.shift_start}–${workType.shift_end}`
+  }
+  return null
 }
 
 /** Buổi thuộc chuỗi lặp thì mọi thao tác sửa/xoá/người phải hỏi "chỉ buổi này / các buổi sau". */

@@ -243,6 +243,9 @@ export interface ShiftInput {
   capacity?: number | null
   open_for_registration?: boolean
   note?: string | null
+  /** O7 vòng 4 — giờ riêng của buổi; bỏ trống = theo khung giờ của mẫu ca. */
+  start_time?: string | null
+  end_time?: string | null
   member_ids?: string[]
   repeat?: { weekdays: number[]; end_date?: string | null } | null
 }

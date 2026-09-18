@@ -207,6 +207,11 @@ export interface Organization {
   self_clock_enabled?: boolean
   proxy_clock_enabled?: boolean
   onsite_clock_enabled?: boolean
+  /**
+   * O23 VĐ-1 — Quản lý đặt được giờ ca không. Chỉ Chủ bật/tắt, **mặc định BẬT**.
+   * `?` + so `!== false` vì backend cũ không trả field này (vắng ⇒ coi như BẬT).
+   */
+  manager_can_set_shift_hours?: boolean
   /** Nhãn hiển thị SUY RA từ hai công tắc đầu. Chỉ để in chữ. */
   operating_mode?: 'A' | 'B' | 'custom'
 }

@@ -237,6 +237,10 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_066',
   'ORG_067',
   'WEB_SHIFT_REPEAT_NO_DAY',
+  // O7 vòng 4 — giờ riêng của buổi ca: Chủ đang tắt quyền của Quản lý ·
+  // lỗi CLIENT: điền một trong hai ô giờ.
+  'ORG_068',
+  'WEB_SHIFT_HOURS_PAIR',
   /*
    * 🆕 O21 — báo sai bản ghi công. Cùng họ **409 trạng thái** với `ORG_010`, không
    * phải thiếu quyền: `ORG_025` nghĩa là *"bạn đã báo rồi, chờ đã"* và `ORG_026`

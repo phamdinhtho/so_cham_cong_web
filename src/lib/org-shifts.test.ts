@@ -6,6 +6,7 @@ import {
   isRepeating,
   mondayOf,
   needsScopeChoice,
+  shiftHours,
   shiftReconcile,
   shiftStaffing,
   weekDates,
@@ -20,6 +21,23 @@ import {
  * lệch. Thêm/sửa một ca ở đây thì phải thêm/sửa cả bên kia trong cùng một
  * lượt (tiền lệ `monthlySalaryIncome`). Tên ca giữ song song để đối chiếu mắt.
  */
+describe('shiftHours — O7 vòng 4 REQ-25', () => {
+  const wt = { shift_start: '07:00', shift_end: '11:30' }
+
+  it('giờ riêng của buổi thắng khung giờ mẫu ca', () => {
+    expect(shiftHours({ start_time: '06:00', end_time: '10:00' }, wt)).toBe('06:00–10:00')
+  })
+
+  it('buổi không có giờ riêng thì lấy khung giờ mẫu ca', () => {
+    expect(shiftHours({ start_time: null, end_time: null }, wt)).toBe('07:00–11:30')
+  })
+
+  it('không bên nào có giờ -> null, không in dấu gạch trống', () => {
+    expect(shiftHours({ start_time: null, end_time: null }, { shift_start: null, shift_end: null })).toBeNull()
+    expect(shiftHours({ start_time: null, end_time: null })).toBeNull()
+  })
+})
+
 describe('shiftReconcile', () => {
   const pair = (memberId: string, date: string) => ({ memberId, date })
 

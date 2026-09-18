@@ -46,6 +46,7 @@ export function ShiftDialog({
   showBranches,
   members,
   assignments,
+  canSetHours,
   onClose,
   onNotice,
 }: {
@@ -59,6 +60,8 @@ export function ShiftDialog({
   members: OrgMember[]
   /** Ca xếp của tuần — lọc theo `shift_id` để ra người trong buổi. */
   assignments: ShiftAssignment[]
+  /** O23 VĐ-1 — Chủ luôn được; Quản lý tuỳ công tắc của tổ chức. */
+  canSetHours: boolean
   onClose: () => void
   onNotice: (message: string) => void
 }) {
@@ -78,12 +81,17 @@ export function ShiftDialog({
   const [weekdays, setWeekdays] = useState<number[]>(shift?.repeat?.weekdays ?? [isoWeekday(shift?.date ?? date)])
   const [endDate, setEndDate] = useState(shift?.repeat?.end_date ?? '')
   const [note, setNote] = useState(shift?.note ?? '')
+  const [startTime, setStartTime] = useState(shift?.start_time ?? '')
+  const [endTime, setEndTime] = useState(shift?.end_time ?? '')
   const [memberIds, setMemberIds] = useState<string[]>([])
   const [errorKey, setErrorKey] = useState<string | null>(null)
   /** Thao tác đang chờ người dùng chọn phạm vi. */
   const [askScope, setAskScope] = useState<((applyTo: ShiftApplyTo) => void) | null>(null)
 
   const capacityNumber = capacity.trim() === '' ? null : Number.parseInt(capacity, 10)
+  // O7 vòng 4 — hai ô giờ đi cùng nhau; bỏ trống cả hai = theo khung giờ mẫu ca.
+  const hoursHalfFilled = (startTime === '') !== (endTime === '')
+  const currentWorkType = workTypes.find((w) => w.id === workTypeId)
   const capacityInvalid = capacityNumber !== null && (!Number.isInteger(capacityNumber) || capacityNumber < 1)
   const inShift = shift ? assignments.filter((a) => a.shift_id === shift.id) : []
   const inShiftIds = new Set(inShift.map((a) => a.member_id))
@@ -123,6 +131,10 @@ export function ShiftDialog({
   }
 
   function save() {
+    if (hoursHalfFilled) {
+      setErrorKey(errorMessageKeyForCode('WEB_SHIFT_HOURS_PAIR'))
+      return
+    }
     if (!workTypeId || capacityInvalid) {
       setErrorKey(errorMessageKeyForCode('WEB_SHIFT_CAPACITY_INVALID'))
       return
@@ -141,6 +153,8 @@ export function ShiftDialog({
         capacity: capacityNumber,
         open_for_registration: openValue,
         note: note.trim() || null,
+        start_time: startTime || null,
+        end_time: endTime || null,
         member_ids: memberIds,
         ...(repeatOn && { repeat: repeatPayload() }),
       }
@@ -170,6 +184,8 @@ export function ShiftDialog({
       ...(capacityNumber !== shift.capacity && { capacity: capacityNumber }),
       ...(openValue !== shift.open_for_registration && { open_for_registration: openValue }),
       ...((note.trim() || null) !== shift.note && { note: note.trim() || null }),
+      ...((startTime || null) !== shift.start_time && { start_time: startTime || null }),
+      ...((endTime || null) !== shift.end_time && { end_time: endTime || null }),
     }
     const wasRepeating = isRepeating(shift)
 
@@ -314,6 +330,26 @@ export function ShiftDialog({
                 onChange={(e) => setCapacity(e.target.value)}
               />
 
+              <label htmlFor={`${formId}-start`}>{t('fieldStartTime')}</label>
+              <input
+                id={`${formId}-start`}
+                type="time"
+                value={startTime}
+                readOnly={!canSetHours}
+                aria-invalid={hoursHalfFilled || undefined}
+                onChange={(e) => setStartTime(e.target.value)}
+              />
+
+              <label htmlFor={`${formId}-end`}>{t('fieldEndTime')}</label>
+              <input
+                id={`${formId}-end`}
+                type="time"
+                value={endTime}
+                readOnly={!canSetHours}
+                aria-invalid={hoursHalfFilled || undefined}
+                onChange={(e) => setEndTime(e.target.value)}
+              />
+
               <label htmlFor={`${formId}-note`}>{t('fieldNote')}</label>
               <input
                 id={`${formId}-note`}
@@ -334,6 +370,16 @@ export function ShiftDialog({
               {t('fieldOpen')}
             </label>
             {capacityNumber === null && <p className={s.hint}>{t('openNeedsCapacity')}</p>}
+            <p className={s.hint}>
+              {!canSetHours
+                ? t('hoursLocked')
+                : currentWorkType?.shift_start && currentWorkType?.shift_end
+                  ? t('hoursFromWorkType', {
+                      start: currentWorkType.shift_start,
+                      end: currentWorkType.shift_end,
+                    })
+                  : t('hoursEmptyNoWorkTypeWindow')}
+            </p>
 
             <label className={s.check}>
               <input type="checkbox" checked={repeatOn} onChange={(e) => setRepeatOn(e.target.checked)} />

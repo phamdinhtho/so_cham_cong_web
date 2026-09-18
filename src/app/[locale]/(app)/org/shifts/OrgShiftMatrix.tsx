@@ -11,6 +11,7 @@ import { argbToNumber, type OrgWorkType } from '@/lib/org-catalog'
 import {
   addDays,
   isRepeating,
+  shiftHours,
   needsScopeChoice,
   shiftStaffing,
   weekDates,
@@ -63,8 +64,11 @@ export function OrgShiftMatrix({
   workplaces,
   showBranches,
   staffingEntries,
+  canSetHours,
 }: {
   weekStart: string
+  /** O23 VĐ-1 — Chủ luôn được đặt giờ ca; Quản lý tuỳ công tắc của tổ chức. */
+  canSetHours: boolean
   members: OrgMember[]
   workTypes: OrgWorkType[]
   assignments: ShiftAssignment[]
@@ -308,6 +312,8 @@ export function OrgShiftMatrix({
                       )}
                     </span>
                     <span className={s.shiftMeta}>
+                      {shiftHours(shift, workTypesById.get(shift.work_type_id)) &&
+                        `${shiftHours(shift, workTypesById.get(shift.work_type_id))} · `}
                       {shift.capacity != null
                         ? `${shift.assigned_count}/${shift.capacity}`
                         : t('peopleCount', { count: shift.assigned_count })}
@@ -647,6 +653,7 @@ export function OrgShiftMatrix({
         <ShiftDialog
           date={editing.date}
           shift={editing.shift}
+          canSetHours={canSetHours}
           workTypes={workTypes}
           workplaces={workplaces}
           showBranches={showBranches}

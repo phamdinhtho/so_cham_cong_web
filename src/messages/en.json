@@ -123,7 +123,9 @@
     "ORG_065": "Recording attendance on someone else behalf is turned off.",
     "ORG_066": "This shift is already on the schedule for that day.",
     "ORG_067": "This code belongs to a shift that has ended — scan the code currently shown.",
-    "WEB_SHIFT_REPEAT_NO_DAY": "Pick at least one day of the week to repeat on."
+    "WEB_SHIFT_REPEAT_NO_DAY": "Pick at least one day of the week to repeat on.",
+    "ORG_068": "The owner has turned off shift-hour editing for managers.",
+    "WEB_SHIFT_HOURS_PAIR": "Fill in both start and end time, or leave both empty."
   },
   "auth": {
     "shared": {
@@ -2041,7 +2043,9 @@
     "qrMode_static": "Fixed code (print and put it up at the workplace)",
     "qrModeStaticHint": "A fixed code needs the workplace to have a location set, and the system checks where the person scanning is.",
     "managerNoScopeWarn": "{n} managers have no branch assigned, so they can see the whole business.",
-    "approvalSourceOutOfBranch": "Logged at a branch that is not theirs"
+    "approvalSourceOutOfBranch": "Logged at a branch that is not theirs",
+    "managerShiftHoursLabel": "Managers can set shift hours",
+    "managerShiftHoursHint": "When off, only the owner can change work-type hours and the hours of a single shift; managers can still schedule shifts."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",
@@ -2414,7 +2418,12 @@
     "createdSkipped": "{count, plural, =1{1 day already had this shift and was skipped.} other{{count} days already had this shift and were skipped.}}",
     "copySkippedRecurring": "{count, plural, =1{Skipped 1 repeating shift — next week already has it.} other{Skipped {count} repeating shifts — next week already has them.}}",
     "peopleCount": "{count} people",
-    "staffing": "clocked in {worked}/{capacity}"
+    "staffing": "clocked in {worked}/{capacity}",
+    "fieldStartTime": "Start time",
+    "fieldEndTime": "End time",
+    "hoursFromWorkType": "Leave both times empty and the shift follows the work type: {start}–{end}.",
+    "hoursEmptyNoWorkTypeWindow": "Leave both times empty and the shift has no set hours.",
+    "hoursLocked": "Only the owner can change shift hours — the owner has turned this off for managers."
   },
   "kiosk": {
     "metaTitle": "Time clock kiosk",

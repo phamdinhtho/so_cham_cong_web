@@ -434,6 +434,8 @@ export async function updateOrgSettings(input: {
   self_clock_enabled?: boolean
   proxy_clock_enabled?: boolean
   onsite_clock_enabled?: boolean
+  /** O23 VĐ-1 — Quản lý đặt được giờ ca không. Chỉ Chủ gọi được. */
+  manager_can_set_shift_hours?: boolean
   preset?: 'A' | 'B'
 }): Promise<ActionResult> {
   const name = input.name?.trim()
@@ -465,6 +467,9 @@ export async function updateOrgSettings(input: {
           : {}),
         ...(input.proxy_clock_enabled !== undefined
           ? { proxy_clock_enabled: input.proxy_clock_enabled }
+          : {}),
+        ...(input.manager_can_set_shift_hours !== undefined
+          ? { manager_can_set_shift_hours: input.manager_can_set_shift_hours }
           : {}),
         ...(input.onsite_clock_enabled !== undefined
           ? { onsite_clock_enabled: input.onsite_clock_enabled }
