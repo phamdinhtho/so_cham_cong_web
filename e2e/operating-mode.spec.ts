@@ -162,3 +162,24 @@ test('đổi chế độ mã QR để lại vết trong nhật ký hoạt độn
 
   await page.context().close()
 })
+
+/**
+ * **Mốc neo cho deep link từ app** — `../../specs/app_web_bridge/` REQ-4, T18.
+ *
+ * 🔴 Ca này tồn tại vì mốc neo sai **thất bại im lặng**: trình duyệt gặp
+ * `#khong-ton-tai` thì không làm gì cả — không lỗi, không log, không test nào đỏ.
+ * App vẫn mở đúng trang, chỉ là không cuộn tới đâu. Ba dòng dưới đây là thứ
+ * **duy nhất** bắt được việc ai đó đổi tên `id` sau này.
+ *
+ * ⚠️ Ba chuỗi này là **hợp đồng với app** (`so_cham_cong_app/lib/core/config/
+ * web_only_surfaces.dart`). Đổi ở đây phải đổi cả bên đó.
+ */
+test('mốc neo deep link còn nguyên trên /org', async ({ browser }) => {
+  const page = await openAs(browser, '/org')
+
+  for (const id of ['org-profile', 'operating-mode', 'qr-mode']) {
+    await expect(page.locator(`#${id}`), `thiếu mốc neo #${id}`).toHaveCount(1)
+  }
+
+  await page.context().close()
+})

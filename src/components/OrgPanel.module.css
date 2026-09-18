@@ -852,3 +852,17 @@ a.memberName:focus-visible {
   height: 14px;
   color: var(--brand);
 }
+
+/*
+ * Mốc neo cho deep link từ app (`specs/app_web_bridge/` REQ-4).
+ *
+ * 🔴 Không có dòng này thì link "chạy" mà vô dụng: `.topbar` của AppShell là
+ * `position: sticky`, nên nhảy `#anchor` trần sẽ cuộn đúng chỗ nhưng mục tiêu
+ * nằm KHUẤT DƯỚI header — người dùng tới nơi và thấy sai khối, không lỗi nào báo.
+ *
+ * 88px lấy theo tiền lệ `src/styles/doc.module.css` — cùng một header, đừng đẻ
+ * hằng thứ hai.
+ */
+.anchor {
+  scroll-margin-top: 88px;
+}

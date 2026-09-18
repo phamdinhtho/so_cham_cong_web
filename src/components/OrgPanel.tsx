@@ -1142,7 +1142,7 @@ export function OrgPanel({
         <section className={s.section} aria-labelledby={`${uid}-settings`}>
           <h2 id={`${uid}-settings`}>{t('settingsTitle')}</h2>
 
-            <label className={s.field} htmlFor={`${uid}-oname`}>
+            <label id="org-profile" tabIndex={-1} className={`${s.field} ${s.anchor}`} htmlFor={`${uid}-oname`}>
               {t('fieldName')}
               <input
                 id={`${uid}-oname`}
@@ -1225,7 +1225,7 @@ export function OrgPanel({
               lệ, A và B phủ đúng 2. Nếu radio chỉ có A/B thì 5 tổ hợp còn lại
               làm **không cái nào được chọn** — đọc như hỏng.
             */}
-            <p className={s.hint}>{t('operatingModeTitle')}</p>
+            <p id="operating-mode" tabIndex={-1} className={`${s.hint} ${s.anchor}`}>{t('operatingModeTitle')}</p>
             {(['A', 'B', 'custom'] as const).map((preset) => (
               <label key={preset} className={s.switchRow}>
                 <input
@@ -1297,7 +1297,7 @@ export function OrgPanel({
               ── Chế độ mã QR mặc định — `org_qr_clock` REQ-10 ──────────────────
               Từng chi nhánh ghi đè được ở danh mục điểm chấm công (/settings).
             */}
-            <p className={s.hint}>{t('qrModeTitle')}</p>
+            <p id="qr-mode" tabIndex={-1} className={`${s.hint} ${s.anchor}`}>{t('qrModeTitle')}</p>
             {(['rotating', 'static'] as const).map((mode) => (
               <label key={mode} className={s.switchRow}>
                 <input
