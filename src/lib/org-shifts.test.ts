@@ -7,6 +7,7 @@ import {
   mondayOf,
   needsScopeChoice,
   shiftHours,
+  shiftHoursCreatePayload,
   shiftReconcile,
   shiftStaffing,
   weekDates,
@@ -262,5 +263,29 @@ describe('isRepeating', () => {
   })
   it('buoi khong thuoc chuoi -> khong lap', () => {
     expect(isRepeating({ series_id: null, date: '2026-10-12', repeat: null })).toBe(false)
+  })
+})
+
+/**
+ * O7 vòng 4 — payload giờ ca của đường TẠO.
+ *
+ * 🔴 Guard server bắt theo `payload[f] !== undefined`, mà `null` lọt qua phép đó.
+ * Chỉ cần có mặt khoá `start_time` là Quản lý ăn 403 ORG_068 dù không hề đặt giờ
+ * — tạo ca hỏng hoàn toàn. Bắt trên app 18/09, web cùng lỗi.
+ */
+describe('shiftHoursCreatePayload', () => {
+  it('khong dat gio -> payload RONG, khong co khoa nao', () => {
+    expect(shiftHoursCreatePayload('', '')).toEqual({})
+    expect(Object.keys(shiftHoursCreatePayload('', ''))).toHaveLength(0)
+  })
+  it('co dat gio -> co du CA HAI khoa', () => {
+    expect(shiftHoursCreatePayload('06:00', '10:00')).toEqual({
+      start_time: '06:00',
+      end_time: '10:00',
+    })
+  })
+  it('nua voi -> van RONG, khong gui mot khoa le', () => {
+    expect(shiftHoursCreatePayload('06:00', '')).toEqual({})
+    expect(shiftHoursCreatePayload('', '10:00')).toEqual({})
   })
 })

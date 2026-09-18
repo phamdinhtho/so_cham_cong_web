@@ -75,6 +75,7 @@
     "ORG_020": "This shift is already open for that day — edit the slot count instead.",
     "ORG_021": "This opening is already full.",
     "WEB_SHIFT_CAPACITY_INVALID": "Slots must be a whole number of at least 1.",
+    "WEB_SHIFT_WORK_TYPE_REQUIRED": "Pick a work type for this shift.",
     "ORG_022": "This shift requires sending your location at clock in/out. If the organization has no check-in point coordinates yet, the Owner sets them under Workplaces first.",
     "ORG_023": "The kiosk code is invalid or has been revoked — paste a new code created by the Owner.",
     "ORG_024": "The kiosk PIN is wrong or missing.",

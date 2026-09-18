@@ -87,6 +87,24 @@ export function shiftHours(
   return null
 }
 
+/**
+ * Phần giờ ca của payload **TẠO** buổi ca — rỗng khi người dùng không đặt giờ.
+ *
+ * 🔴 Không được gửi `start_time: null`. Guard server (`assert_shift_hours_fields`)
+ * bắt theo `payload[f] !== undefined`, mà `null` lọt qua phép đó, nên chỉ cần có
+ * mặt khoá là Quản lý ăn 403 ORG_068 dù hai ô giờ đang khoá và để trống — tức
+ * không tạo được ca nào. Bắt trên app 18/09, web cùng lỗi.
+ *
+ * ⚠️ Khác hẳn đường **SỬA**: ở đó `null` nghĩa là *"xoá giờ riêng, quay về mẫu
+ * ca"* — đó VẪN là đổi giờ ca, nên vẫn phải gửi và vẫn phải qua guard.
+ */
+export function shiftHoursCreatePayload(
+  startTime: string,
+  endTime: string,
+): { start_time: string; end_time: string } | Record<string, never> {
+  return startTime && endTime ? { start_time: startTime, end_time: endTime } : {}
+}
+
 /** Buổi thuộc chuỗi lặp thì mọi thao tác sửa/xoá/người phải hỏi "chỉ buổi này / các buổi sau". */
 export function needsScopeChoice(shift: Pick<Shift, 'series_id'> | null | undefined): boolean {
   return Boolean(shift?.series_id)

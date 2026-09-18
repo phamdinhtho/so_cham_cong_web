@@ -232,6 +232,9 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'ORG_021',
   // lỗi CLIENT của form số chỗ (chặn trước khi gửi) — không phải mã backend.
   'WEB_SHIFT_CAPACITY_INVALID',
+  // lỗi CLIENT: chưa chọn loại công. Tách khỏi mã trên 18/09 — gộp chung thì tổ
+  // chức chưa có loại công nào lại bị báo "số chỗ sai", lạc hẳn đề.
+  'WEB_SHIFT_WORK_TYPE_REQUIRED',
   // O7 vòng 3 — buổi ca trùng (ca, ngày, chi nhánh) · mã QR của ca đã kết thúc ·
   // lỗi CLIENT: bật lặp mà chưa chọn thứ nào.
   'ORG_066',

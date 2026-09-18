@@ -75,6 +75,7 @@
     "ORG_020": "Ca này của ngày đó đã mở đăng ký rồi — sửa số chỗ thay vì mở lại.",
     "ORG_021": "Suất này đã đủ người.",
     "WEB_SHIFT_CAPACITY_INVALID": "Số chỗ phải là số nguyên từ 1 trở lên.",
+    "WEB_SHIFT_WORK_TYPE_REQUIRED": "Chọn loại công cho ca này.",
     "ORG_022": "Ca này yêu cầu gửi vị trí khi vào–tan ca. Nếu tổ chức chưa khai toạ độ điểm chấm công, Chủ khai ở mục Nơi làm việc trước.",
     "ORG_023": "Mã kiosk không hợp lệ hoặc đã bị thu hồi — dán mã mới do Chủ tổ chức tạo.",
     "ORG_024": "PIN kiosk sai hoặc còn thiếu.",

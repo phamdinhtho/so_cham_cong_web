@@ -12,6 +12,7 @@ import {
   isoWeekday,
   isRepeating,
   needsScopeChoice,
+  shiftHoursCreatePayload,
   type Shift,
   type ShiftApplyTo,
   type ShiftAssignment,
@@ -135,7 +136,11 @@ export function ShiftDialog({
       setErrorKey(errorMessageKeyForCode('WEB_SHIFT_HOURS_PAIR'))
       return
     }
-    if (!workTypeId || capacityInvalid) {
+    if (!workTypeId) {
+      setErrorKey(errorMessageKeyForCode('WEB_SHIFT_WORK_TYPE_REQUIRED'))
+      return
+    }
+    if (capacityInvalid) {
       setErrorKey(errorMessageKeyForCode('WEB_SHIFT_CAPACITY_INVALID'))
       return
     }
@@ -153,8 +158,8 @@ export function ShiftDialog({
         capacity: capacityNumber,
         open_for_registration: openValue,
         note: note.trim() || null,
-        start_time: startTime || null,
-        end_time: endTime || null,
+        // Hai ô đi cùng nhau — `hoursHalfFilled` đã chặn nửa vời ở trên.
+        ...shiftHoursCreatePayload(startTime, endTime),
         member_ids: memberIds,
         ...(repeatOn && { repeat: repeatPayload() }),
       }
