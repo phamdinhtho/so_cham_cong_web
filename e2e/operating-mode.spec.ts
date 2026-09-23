@@ -120,6 +120,14 @@ test('tắt nốt công tắc cuối → đúng câu ORG_064 trên màn hình', 
   setSwitches(fx, { self: false, proxy: false, onsite: true })
 
   const page = await openAs(browser, '/org')
+  /*
+   * REQ-15 (T11) — tắt một đường ĐANG BẬT thì web hỏi trước bằng
+   * `window.confirm` nếu tổ chức còn bản ghi chờ duyệt (fixture này có, thật
+   * trên UAT). Playwright **mặc định huỷ** hộp thoại chưa được lắng nghe —
+   * không `accept()` thì cú tắt không bao giờ tới được server, và test dưới
+   * không bao giờ thấy `ORG_064`.
+   */
+  page.on('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Cài đặt tổ chức' }).click()
 
   const onsite = page.getByLabel('Cho chấm công tại điểm (mã QR / thiết bị chung)')
@@ -144,6 +152,53 @@ test('tắt nốt công tắc cuối → đúng câu ORG_064 trên màn hình', 
   await page.context().close()
 })
 
+/**
+ * **REQ-15 (T11) — hỏi trước khi tắt nếu còn bản ghi chờ duyệt.**
+ *
+ * Khác ba ca trên: chúng đổi công tắc thẳng qua SQL rồi mới mở trang, nên
+ * không đi qua đường UI phát sinh hộp thoại. Ca này bấm THẬT trên UI để đúng
+ * là đường REQ-15 muốn kiểm.
+ */
+test('tắt một công tắc đang bật, còn bản ghi chờ duyệt → hỏi trước, đúng số; huỷ thì không đổi gì', async ({
+  browser,
+}) => {
+  const [{ pending }] = sql<{ pending: string }>(
+    `SELECT count(*)::text AS pending
+       FROM entries
+      WHERE organization_id = $1 AND status = 'pending' AND deleted_at IS NULL`,
+    [fx.organizationId],
+  )
+  const pendingCount = Number(pending)
+  expect(pendingCount, 'cần tổ chức có bản ghi chờ duyệt để ca này có nghĩa').toBeGreaterThan(0)
+
+  setSwitches(fx, { self: true, proxy: true })
+
+  const page = await openAs(browser, '/org')
+  let dialogMessage = ''
+  page.on('dialog', (dialog) => {
+    dialogMessage = dialog.message()
+    // Huỷ trước — vế "giữ nguyên nếu huỷ" chỉ có nghĩa nếu ca này THẬT SỰ huỷ.
+    void dialog.dismiss()
+  })
+  await page.getByRole('button', { name: 'Cài đặt tổ chức' }).click()
+
+  const self = page.getByLabel('Cho nhân viên tự chấm công')
+  await expect(self).toBeChecked()
+  await self.click()
+
+  await expect
+    .poll(() => dialogMessage, { message: 'hộp thoại REQ-15 phải hiện ra' })
+    .not.toBe('')
+  expect(dialogMessage, 'câu hỏi phải có đúng số bản ghi chờ duyệt').toContain(String(pendingCount))
+
+  // Huỷ ⇒ KHÔNG gọi PATCH — công tắc giữ nguyên BẬT sau khi tải lại trang.
+  await page.reload()
+  await page.getByRole('button', { name: 'Cài đặt tổ chức' }).click()
+  await expect(page.getByLabel('Cho nhân viên tự chấm công')).toBeChecked()
+
+  await page.context().close()
+})
+
 test('đổi chế độ mã QR để lại vết trong nhật ký hoạt động, bằng tiếng Việt', async ({
   browser,
 }) => {
@@ -159,6 +214,48 @@ test('đổi chế độ mã QR để lại vết trong nhật ký hoạt độn
   await expect(page.getByText('Chế độ mã QR').first()).toBeVisible()
   await expect(page.getByText(/Mã cố định|Mã làm mới liên tục/).first()).toBeVisible()
   await expect(page.getByText('qr_mode')).toHaveCount(0)
+
+  await page.context().close()
+})
+
+/**
+ * **Công tắc thứ tư — "Chủ tự chấm công cho mình"** (đợt 3, T22, REQ-16/17).
+ *
+ * 🔴 Khác luật với ba công tắc trên: cột `owner_self_clock_enabled` KHÔNG tham
+ * gia tổ hợp preset A/B/Tuỳ chỉnh, và KHÔNG tính vào luật "không tắt cả ba"
+ * (`ORG_064`) — ca dưới đây kiểm đúng tính ĐỘC LẬP đó, không lặp lại các ca
+ * đã có cho ba công tắc gốc.
+ *
+ * ⚪ Không có ca "ẩn với vai Quản lý/Kế toán" ở đây: khối này nằm TRONG section
+ * cài đặt tổ chức vốn đã ẩn hoàn toàn với hai vai đó (`{owner && settingsOpen}`
+ * ở `OrgPanel.tsx`) — thêm một ca Playwright riêng chỉ lặp lại đúng cái gate đó,
+ * không kiểm thêm gì của tính năng này.
+ */
+test('bật "Chủ tự chấm công cho mình" → lưu độc lập, để lại vết tiếng Việt', async ({
+  browser,
+}) => {
+  setSwitches(fx, { self: true, proxy: true, ownerSelf: false })
+
+  const page = await openAs(browser, '/org')
+  await page.getByRole('button', { name: 'Cài đặt tổ chức' }).click()
+
+  const ownerSelf = page.getByLabel('Chủ tự chấm công cho mình')
+  await expect(ownerSelf).not.toBeChecked()
+  await ownerSelf.click()
+  await expect(ownerSelf).toBeChecked()
+
+  // Độc lập: bật cột thứ tư không đổi hàng preset lẫn hai công tắc kia.
+  await page.reload()
+  await page.getByRole('button', { name: 'Cài đặt tổ chức' }).click()
+  await expect(page.getByLabel('Chủ tự chấm công cho mình')).toBeChecked()
+  await expect(page.getByLabel('Cho nhân viên tự chấm công')).toBeChecked()
+  await expect(page.getByLabel('Cho chấm công hộ')).toBeChecked()
+
+  // Vết trong nhật ký hoạt động — chữ người đọc được, không phải tên cột thô.
+  await page.goto('/activity')
+  await expect(page.getByText('Chủ tự chấm công cho mình').first()).toBeVisible()
+  await expect(page.getByText('đã bật').first()).toBeVisible()
+  await expect(page.getByText('owner_self_clock_enabled')).toHaveCount(0)
 
   await page.context().close()
 })

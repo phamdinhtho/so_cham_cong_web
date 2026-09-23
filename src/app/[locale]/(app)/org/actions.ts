@@ -62,6 +62,34 @@ export interface ActionResult {
 function revalidateOrg() {
   revalidatePath('/[locale]/org', 'page')
   revalidatePath('/[locale]/org/[memberId]', 'page')
+  /*
+   * `org_operating_mode` REQ-16 nhắc lại bài học của T12 ở dưới (Server Action
+   * đổi cấu hình phải revalidate MỌI trang tiêu thụ nó): `/entries` đọc
+   * `self_clock_enabled`/`proxy_clock_enabled` để ẩn/hiện `OrgClockCard` và
+   * affordance tạo — không revalidate thì Router Cache của client có thể còn
+   * giữ bản render TRƯỚC khi đổi công tắc cho tới lần tải lại trang kế tiếp.
+   */
+  revalidatePath('/[locale]/entries', 'page')
+}
+
+/**
+ * `org_operating_mode` REQ-15 (đợt 2) — đếm bản ghi **chờ duyệt** của cả tổ
+ * chức, dùng để cảnh báo TRƯỚC khi Chủ tắt một đường ghi công đang bật.
+ *
+ * 🟢 Dùng đúng endpoint đã có sẵn (`design.api.md`: *"⛔ Không thêm endpoint
+ * đếm bản ghi chờ duyệt — đã có `GET /entries?status=pending&scope=org`"*) —
+ * không lọc theo kỳ, khớp đúng lời gọi đó.
+ *
+ * Lỗi mạng ⇒ trả `0` (không chặn thao tác lưu vì một lượt đếm thất bại — cảnh
+ * báo này là thông tin thêm, không phải điều kiện bắt buộc để lưu được).
+ */
+export async function countPendingOrgEntries(): Promise<number> {
+  try {
+    const rows = await apiFetch<{ id: string }[]>('/entries?scope=org&status=pending')
+    return rows.length
+  } catch {
+    return 0
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -434,6 +462,12 @@ export async function updateOrgSettings(input: {
   self_clock_enabled?: boolean
   proxy_clock_enabled?: boolean
   onsite_clock_enabled?: boolean
+  /**
+   * `org_operating_mode` REQ-16/17 (đợt 3) — cột THỨ TƯ, độc lập với ba công
+   * tắc trên và với `preset`. Gửi cùng `preset` KHÔNG bị 400 (khác luật với
+   * ba công tắc kia).
+   */
+  owner_self_clock_enabled?: boolean
   /** O23 VĐ-1 — Quản lý đặt được giờ ca không. Chỉ Chủ gọi được. */
   manager_can_set_shift_hours?: boolean
   preset?: 'A' | 'B'
@@ -473,6 +507,11 @@ export async function updateOrgSettings(input: {
           : {}),
         ...(input.onsite_clock_enabled !== undefined
           ? { onsite_clock_enabled: input.onsite_clock_enabled }
+          : {}),
+        // org_operating_mode REQ-16/17 (đợt 3) — nhớ bài học ngay trên: khai
+        // kiểu KHÔNG tự gửi, phải có dòng trải riêng.
+        ...(input.owner_self_clock_enabled !== undefined
+          ? { owner_self_clock_enabled: input.owner_self_clock_enabled }
           : {}),
         ...(input.preset !== undefined ? { preset: input.preset } : {}),
       },

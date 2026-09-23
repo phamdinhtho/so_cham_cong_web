@@ -2027,6 +2027,7 @@
     "activityFieldSelfClock": "Staff clock in themselves",
     "activityFieldProxyClock": "Clock in on behalf",
     "activityFieldOnsiteClock": "Clock in at the workplace",
+    "activityFieldOwnerSelfClock": "Owner clocks in themselves",
     "activityQrRotating": "Code refreshes continuously",
     "activityQrStatic": "Fixed code",
     "activitySwitchOn": "turned on",
@@ -2039,6 +2040,7 @@
     "proxyClockLabel": "Allow clocking in on behalf",
     "onsiteClockLabel": "Allow clocking in at the workplace (QR / shared device)",
     "proxyClockHint": "With this off, nobody can record new attendance for someone else. Attendance already recorded can still be edited and removed.",
+    "operatingModeDisablePendingConfirm": "{count} entries are still waiting for approval — closing the period will be blocked until they're approved or rejected. Turn it off anyway?",
     "qrModeTitle": "Attendance QR code mode",
     "qrMode_rotating": "Code refreshes continuously (every 60 seconds)",
     "qrMode_static": "Fixed code (print and put it up at the workplace)",
@@ -2046,7 +2048,9 @@
     "managerNoScopeWarn": "{n} managers have no branch assigned, so they can see the whole business.",
     "approvalSourceOutOfBranch": "Logged at a branch that is not theirs",
     "managerShiftHoursLabel": "Managers can set shift hours",
-    "managerShiftHoursHint": "When off, only the owner can change work-type hours and the hours of a single shift; managers can still schedule shifts."
+    "managerShiftHoursHint": "When off, only the owner can change work-type hours and the hours of a single shift; managers can still schedule shifts.",
+    "ownerSelfClockLabel": "Owner clocks in themselves",
+    "ownerSelfClockHint": "Off by default: the system does not remind or count the owner as missing attendance, since the owner isn't staff being tracked like an employee. Turn this on if you want to track your own hours."
   },
   "orgCatalog": {
     "workTypeTitle": "Organization work types",

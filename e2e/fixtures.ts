@@ -60,12 +60,14 @@ export interface OrgFixture {
   lat: number
   lng: number
   radiusM: number
-  /** Trạng thái 4 cờ lúc bắt đầu, để trả lại ở `afterAll`. */
+  /** Trạng thái 5 cờ lúc bắt đầu, để trả lại ở `afterAll`. */
   initial: {
     qr_mode: string
     self_clock_enabled: boolean
     proxy_clock_enabled: boolean
     onsite_clock_enabled: boolean
+    /** `org_operating_mode` REQ-16/17 (đợt 3) — cột thứ tư, độc lập với ba cờ trên. */
+    owner_self_clock_enabled: boolean
   }
 }
 
@@ -103,6 +105,7 @@ interface FixtureRow {
   self_clock_enabled: boolean | null
   proxy_clock_enabled: boolean | null
   onsite_clock_enabled: boolean | null
+  owner_self_clock_enabled: boolean | null
   member_id: string
   user_id: string
   tv: number
@@ -117,6 +120,7 @@ export function loadOrgFixture(): OrgFixture {
   const rows = sql<FixtureRow>(
     `SELECT o.id AS org_id, o.name AS org_name, o.qr_mode,
             o.self_clock_enabled, o.proxy_clock_enabled, o.onsite_clock_enabled,
+            o.owner_self_clock_enabled,
             m.id AS member_id, u.id AS user_id, u.token_version AS tv,
             w.id AS wp_id, w.name AS wp_name, w.latitude, w.longitude, w.radius_m
        FROM organizations o
@@ -156,6 +160,7 @@ export function loadOrgFixture(): OrgFixture {
       self_clock_enabled: row.self_clock_enabled !== false,
       proxy_clock_enabled: row.proxy_clock_enabled !== false,
       onsite_clock_enabled: row.onsite_clock_enabled === true,
+      owner_self_clock_enabled: row.owner_self_clock_enabled === true,
     },
   }
 }
@@ -171,7 +176,7 @@ export async function restoreOrg(fx: OrgFixture): Promise<void> {
   sql(
     `UPDATE organizations
         SET qr_mode = $2, self_clock_enabled = $3, proxy_clock_enabled = $4,
-            onsite_clock_enabled = $5
+            onsite_clock_enabled = $5, owner_self_clock_enabled = $6
       WHERE id = $1`,
     [
       fx.organizationId,
@@ -179,6 +184,7 @@ export async function restoreOrg(fx: OrgFixture): Promise<void> {
       fx.initial.self_clock_enabled,
       fx.initial.proxy_clock_enabled,
       fx.initial.onsite_clock_enabled,
+      fx.initial.owner_self_clock_enabled,
     ],
   )
   sql(`UPDATE workplaces SET qr_mode = NULL WHERE organization_id = $1`, [fx.organizationId])
@@ -189,15 +195,17 @@ export function setOrgQrMode(fx: OrgFixture, mode: 'rotating' | 'static'): void 
   sql(`UPDATE organizations SET qr_mode = $2 WHERE id = $1`, [fx.organizationId, mode])
 }
 
-/** Bật/tắt ba công tắc vận hành thẳng ở DB (bỏ qua guard — xem [restoreOrg]). */
+/** Bật/tắt bốn công tắc vận hành thẳng ở DB (bỏ qua guard — xem [restoreOrg]). */
 export function setSwitches(
   fx: OrgFixture,
-  flags: Partial<Record<'self' | 'proxy' | 'onsite', boolean>>,
+  flags: Partial<Record<'self' | 'proxy' | 'onsite' | 'ownerSelf', boolean>>,
 ): void {
   const map = {
     self: 'self_clock_enabled',
     proxy: 'proxy_clock_enabled',
     onsite: 'onsite_clock_enabled',
+    // org_operating_mode REQ-16/17 (đợt 3) — cột thứ tư, độc lập với ba cột trên.
+    ownerSelf: 'owner_self_clock_enabled',
   } as const
   for (const [key, column] of Object.entries(map)) {
     const value = flags[key as keyof typeof flags]

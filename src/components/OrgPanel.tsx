@@ -7,6 +7,7 @@ import { ButtonSpinner } from '@/components/Spinner'
 import {
   addManagedMember,
   type DuplicateCandidate,
+  countPendingOrgEntries,
   createInviteForMember,
   createStandaloneInvite,
   removeMember,
@@ -269,6 +270,21 @@ export function OrgPanel({
       if (result.ok) onDone?.(result)
       else setError(errorMessageKeyForCode(result.errorCode))
     })
+  }
+
+  /**
+   * `org_operating_mode` REQ-15 — TẮT một đường ghi công đang bật thì hỏi
+   * trước nếu tổ chức còn bản ghi chờ duyệt: chốt sổ sẽ bị chặn cho tới khi
+   * chúng được duyệt hoặc từ chối, và người bấm nút này nên biết trước.
+   *
+   * ⛔ Không tự duyệt, không tự từ chối — cả hai đều là quyết định về tiền
+   * thay người quản lý cho một thao tác họ tưởng chỉ là đổi cấu hình hiển thị.
+   * `true` = cứ lưu (không có gì chờ, hoặc đã xác nhận); `false` = huỷ thao tác.
+   */
+  async function confirmDisableIfPending(): Promise<boolean> {
+    const count = await countPendingOrgEntries()
+    if (count <= 0) return true
+    return window.confirm(t('operatingModeDisablePendingConfirm', { count }))
   }
 
   /**
@@ -1239,7 +1255,14 @@ export function OrgPanel({
                     // `custom` không bấm được (disabled ở trên) — nhánh này chỉ
                     // để TypeScript thấy `preset` đã thu hẹp về 'A' | 'B'.
                     if (preset === 'custom') return
-                    run('operating', () => updateOrgSettings({ preset }))
+                    // REQ-15 — preset 'A' tắt tự chấm nếu nó đang bật.
+                    const willDisableSelf = preset === 'A' && organization.self_clock_enabled !== false
+                    run('operating', async () => {
+                      if (willDisableSelf && !(await confirmDisableIfPending())) {
+                        return { ok: true } // huỷ theo ý người dùng — không phải lỗi
+                      }
+                      return updateOrgSettings({ preset })
+                    })
                   }}
                 />
                 <span>{t(`operatingMode_${preset}`)}</span>
@@ -1260,9 +1283,29 @@ export function OrgPanel({
                   // `=== true` sẽ âm thầm hiện mọi công tắc ở trạng thái tắt.
                   checked={organization[field] !== false}
                   disabled={busy === field && pending}
-                  onChange={(e) =>
-                    run(field, () => updateOrgSettings({ [field]: e.target.checked }))
-                  }
+                  onChange={(e) => {
+                    /*
+                     * 🔴 Chốt `checked` ra một biến NGAY Ở ĐÂY, đừng đọc lại
+                     * `e.target.checked` bên trong closure async của `run()`.
+                     * Input này là **controlled** (`checked={organization[field]
+                     * !== false}`); `run()` gọi `setBusy(key)` đồng bộ trước khi
+                     * vào `startTransition`, kích một lượt re-render còn dùng
+                     * `organization[field]` CŨ — React đặt lại DOM checkbox về
+                     * đúng giá trị đó. Đọc `e.target.checked` sau lượt re-render
+                     * này ra giá trị đã bị resét, không phải giá trị người dùng
+                     * vừa bấm — bug thật đã bắt bằng Playwright (gửi `true` thay
+                     * vì `false`, ORG_064 không bao giờ xảy ra).
+                     */
+                    const nextChecked = e.target.checked
+                    // REQ-15 — tắt một đường ĐANG BẬT thì hỏi trước nếu còn chờ duyệt.
+                    const willDisable = organization[field] !== false && !nextChecked
+                    run(field, async () => {
+                      if (willDisable && !(await confirmDisableIfPending())) {
+                        return { ok: true } // huỷ theo ý người dùng — không phải lỗi
+                      }
+                      return updateOrgSettings({ [field]: nextChecked })
+                    })
+                  }}
                 />
                 <span>{t(`${key}Label`)}</span>
               </label>
@@ -1272,6 +1315,29 @@ export function OrgPanel({
               TẠO MỚI; sửa và xoá vẫn chạy. Thiếu vế đó, Chủ tưởng mình đã khoá hết.
             */}
             <p className={s.hint}>{t('proxyClockHint')}</p>
+
+            {/*
+              `org_operating_mode` REQ-16/17 (đợt 3) — cột THỨ TƯ, độc lập với
+              preset A/B và ba công tắc ở trên (không tham gia tổ hợp preset,
+              không tính vào luật "không tắt cả ba"). Tách RIÊNG khỏi mảng ba
+              công tắc phía trên — đúng lý do `manager_can_set_shift_hours`
+              cũng đứng riêng: đây là một trục khác, không phải công tắc thứ tư
+              "của cùng một nhóm".
+            */}
+            <label className={s.switchRow}>
+              <input
+                type="checkbox"
+                checked={organization.owner_self_clock_enabled === true}
+                disabled={busy === 'owner_self_clock_enabled' && pending}
+                onChange={(e) =>
+                  run('owner_self_clock_enabled', () =>
+                    updateOrgSettings({ owner_self_clock_enabled: e.target.checked }),
+                  )
+                }
+              />
+              <span>{t('ownerSelfClockLabel')}</span>
+            </label>
+            <p className={s.hint}>{t('ownerSelfClockHint')}</p>
 
             {/*
               O23 VĐ-1 (18/09) — Chủ cấp quyền đặt giờ ca cho Quản lý. Mặc định BẬT.

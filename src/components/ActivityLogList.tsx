@@ -77,6 +77,9 @@ function fieldLabel(t: LabelT, field: string): string {
       return t('activityFieldProxyClock')
     case 'onsite_clock_enabled':
       return t('activityFieldOnsiteClock')
+    // org_operating_mode REQ-16/17 (đợt 3) — cột thứ tư, cùng lý do audit với ba cột trên.
+    case 'owner_self_clock_enabled':
+      return t('activityFieldOwnerSelfClock')
     // ── F-073: sáu tham số ra tiền của PATCH /organizations ─────────────────
     case 'approval_mode':
       return t('activityFieldApprovalMode')
@@ -168,11 +171,13 @@ function enumValueLabel(t: LabelT, field: string, value: string): string | null 
     if (value === 'rotating') return t('activityQrRotating')
     if (value === 'static') return t('activityQrStatic')
   }
-  // Ba công tắc chế độ vận hành — giá trị boolean, diễn giải như `is_archived`.
+  // Ba công tắc chế độ vận hành + cột thứ tư (REQ-16/17, đợt 3) — giá trị
+  // boolean, diễn giải như `is_archived`.
   if (
     field === 'self_clock_enabled' ||
     field === 'proxy_clock_enabled' ||
-    field === 'onsite_clock_enabled'
+    field === 'onsite_clock_enabled' ||
+    field === 'owner_self_clock_enabled'
   ) {
     if (value === 'true') return t('activitySwitchOn')
     if (value === 'false') return t('activitySwitchOff')

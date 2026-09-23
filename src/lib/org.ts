@@ -208,6 +208,14 @@ export interface Organization {
   proxy_clock_enabled?: boolean
   onsite_clock_enabled?: boolean
   /**
+   * `org_operating_mode` REQ-16/17 (đợt 3) — cột THỨ TƯ, độc lập với ba công
+   * tắc trên và với preset A/B. `?` vì backend cũ không trả field này.
+   *
+   * 🔴 So `=== true` (KHÔNG PHẢI `!== false` như ba cờ trên) — mặc định của
+   * cột này là TẮT, nên vắng field phải đọc thành TẮT, không phải BẬT.
+   */
+  owner_self_clock_enabled?: boolean
+  /**
    * O23 VĐ-1 — Quản lý đặt được giờ ca không. Chỉ Chủ bật/tắt, **mặc định BẬT**.
    * `?` + so `!== false` vì backend cũ không trả field này (vắng ⇒ coi như BẬT).
    */

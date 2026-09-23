@@ -2027,6 +2027,7 @@
     "activityFieldSelfClock": "Nhân viên tự chấm công",
     "activityFieldProxyClock": "Chấm công hộ",
     "activityFieldOnsiteClock": "Chấm công tại điểm",
+    "activityFieldOwnerSelfClock": "Chủ tự chấm công cho mình",
     "activityQrRotating": "Mã làm mới liên tục",
     "activityQrStatic": "Mã cố định",
     "activitySwitchOn": "đã bật",
@@ -2039,6 +2040,7 @@
     "proxyClockLabel": "Cho chấm công hộ",
     "onsiteClockLabel": "Cho chấm công tại điểm (mã QR / thiết bị chung)",
     "proxyClockHint": "Tắt chấm công hộ thì không ai nhập được công mới cho người khác. Công đã nhập vẫn sửa và gỡ được.",
+    "operatingModeDisablePendingConfirm": "Còn {count} bản ghi chờ duyệt — chốt sổ sẽ bị chặn cho tới khi được duyệt hoặc từ chối. Vẫn tắt?",
     "qrModeTitle": "Chế độ mã QR chấm công",
     "qrMode_rotating": "Mã làm mới liên tục (đổi mỗi 60 giây)",
     "qrMode_static": "Mã cố định (in và dán tại chỗ làm)",
@@ -2046,7 +2048,9 @@
     "managerNoScopeWarn": "{n} quản lý chưa được gán chi nhánh nào, nên họ đang xem được toàn bộ doanh nghiệp.",
     "approvalSourceOutOfBranch": "Chấm ở chi nhánh không phải của mình",
     "managerShiftHoursLabel": "Quản lý đặt được giờ ca",
-    "managerShiftHoursHint": "Tắt thì chỉ Chủ đổi được giờ của mẫu ca và giờ của từng buổi ca; Quản lý vẫn xếp ca bình thường."
+    "managerShiftHoursHint": "Tắt thì chỉ Chủ đổi được giờ của mẫu ca và giờ của từng buổi ca; Quản lý vẫn xếp ca bình thường.",
+    "ownerSelfClockLabel": "Chủ tự chấm công cho mình",
+    "ownerSelfClockHint": "Mặc định tắt: hệ thống không nhắc chấm công và không tính thiếu công cho Chủ, vì Chủ không phải nhân sự chấm công như nhân viên. Bật nếu bạn muốn tự theo dõi giờ công của chính mình."
   },
   "orgCatalog": {
     "workTypeTitle": "Loại công của tổ chức",
