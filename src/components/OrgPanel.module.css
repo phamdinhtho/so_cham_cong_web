@@ -120,6 +120,49 @@
   font-weight: 600;
 }
 
+/* ── Thanh tab ──────────────────────────────────────────────────────────────
+   Cùng ngôn ngữ hình ảnh với `.tabs` của `/settings` (pill, nền `--brand-tint`
+   khi chọn) và `.nav a.current` của `AppShell` — tab ở đây và nav/tab nơi
+   khác trong app đọc như CÙNG một hệ thống điều hướng. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+
+.tab:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tabCurrent {
+  color: var(--brand-dark);
+  background: var(--brand-tint);
+}
+
+@media (max-width: 720px) {
+  .tab {
+    min-height: 44px;
+  }
+}
+
 /* ── Khối chung ─────────────────────────────────────────────────────────────── */
 
 .section {

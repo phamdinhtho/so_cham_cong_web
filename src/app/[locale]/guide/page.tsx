@@ -70,7 +70,7 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
           { file: 'app-03-org-setup-2', w: 540, h: 1200, kind: 'phone' },
         ],
       },
-      { n: 3, tags: ['web', 'app'], shots: [{ file: 'web-02-settings', w: 1040, h: 2978, kind: 'wide', tall: true }] },
+      { n: 3, tags: ['web', 'app'], shots: [{ file: 'web-02-settings', w: 1040, h: 1277, kind: 'wide', tall: true }] },
       {
         n: 4,
         tags: ['web'],
@@ -115,7 +115,7 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
         tags: ['app', 'web'],
         shots: [
           { file: 'app-07-team', w: 540, h: 1200, kind: 'phone' },
-          { file: 'web-03-entries', w: 1040, h: 1483, kind: 'wide', tall: true },
+          { file: 'web-03-entries', w: 1040, h: 1877, kind: 'wide', tall: true },
         ],
       },
       { n: 10, tags: ['app', 'web'], shots: [] },
@@ -134,7 +134,7 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
         n: 16,
         tags: ['web'],
         shots: [
-          { file: 'web-07-timesheet-print', w: 1040, h: 973, kind: 'wide' },
+          { file: 'web-07-timesheet-print', w: 1040, h: 1248, kind: 'wide', tall: true },
           { file: 'web-09-slip', w: 1040, h: 699, kind: 'wide' },
         ],
       },

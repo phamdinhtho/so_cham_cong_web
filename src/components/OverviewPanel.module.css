@@ -68,6 +68,81 @@
   gap: 8px;
 }
 
+/* ── "Bắt đầu từ đâu": khối định hướng ngắn cho người mới ──────────
+   Nền `--brand-tint` (khác `.card` nền trắng) để đọc ra là một GỢI Ý, không
+   phải một khối dữ liệu — cùng vai trò với `--warning-bg` ở khối cảnh báo,
+   chỉ khác sắc thái (tích cực, không phải cần xử lý). */
+
+.guide {
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-border, var(--border));
+  border-radius: var(--radius);
+  padding: 16px 20px;
+}
+
+.guideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guideTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--brand-dark);
+}
+
+.guideDismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brand-dark);
+  cursor: pointer;
+}
+
+.guideDismiss:hover {
+  background: color-mix(in srgb, var(--brand-dark) 12%, transparent);
+}
+
+.guideDismiss svg {
+  width: 16px;
+  height: 16px;
+}
+
+.guideList {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guideList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.guideList svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--brand-dark);
+}
+
 /* ── Grid 3 thẻ ─────────────────────────────────────────────────── */
 
 .grid {

@@ -27,7 +27,7 @@ import {
   requestOrgDeletion,
   revokeOwnerTransfer,
 } from '@/app/[locale]/(app)/org/lifecycle-actions'
-import { Link } from '@/i18n/navigation'
+import { Link, useRouter } from '@/i18n/navigation'
 import { OrgBulkImport } from './OrgBulkImport'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import {
@@ -63,22 +63,30 @@ import s from './OrgPanel.module.css'
 
 const SIZES: readonly OrgSize[] = ['SMALL', 'MEDIUM', 'LARGE']
 
+type OrgTab = 'team' | 'invite' | 'settings' | 'danger'
+
 /**
- * **Tổ chức** — một màn hình duy nhất cho toàn bộ chế độ Doanh nghiệp hiện có.
+ * **Tổ chức** — điểm vào duy nhất của chế độ Doanh nghiệp hiện có (URL vẫn một
+ * route `/org`, không có trang con nào).
  *
- * Chủ dự án (2026-07-30): *"ít màn hình nhưng mỗi màn hình phải thể hiện tổng quát
- * đầy đủ các tính năng liên quan và số liệu liên quan với nhau, giảm bớt ẩn tính
- * năng bên trong các màn hình khác"* — và *"mode Doanh Nghiệp là phần quan trọng
- * nhất, đa số user trên web là ở mode này"*.
+ * 🔴 **Đảo quyết định 2026-07-30 — chốt lại 2026-09-24.** Bản trước ghi: *"ít
+ * màn hình nhưng mỗi màn hình phải thể hiện tổng quát đầy đủ... Không tab,
+ * không modal, không trang con"*. Component đã phình tới 1541 dòng, gộp 5 việc
+ * (nhân sự · chuyển quyền · mời · cài đặt · vùng nguy hiểm) xếp thẳng đuôi
+ * nhau — đúng cách rối đã sửa ở `/settings` (`OrgSettingsSection`). Chủ dự án
+ * xác nhận đảo quyết định cũ, gộp thành 4 tab (`OrgTab`) theo đúng khuôn đó.
  *
- * Nên: dải số → cảnh báo → bảng nhân sự (mọi thao tác **ngay trên dòng**) → mời
- * người → cài đặt. Không tab, không modal, không trang con. Vai trò, trạng thái,
- * mốc ngày và mã mời của **cùng một người** nằm trên **cùng một dòng**, vì đó là
- * cách người quản lý nghĩ về họ.
+ * Vẫn giữ nguyên hai điều gốc: vai trò/trạng thái/mốc ngày/mã mời của **cùng
+ * một người** nằm trên **cùng một dòng** trong bảng nhân sự (không rời ra
+ * modal/trang riêng); và `members`/`organization` **luôn** lấy từ props (Server
+ * Component truyền xuống), không copy vào state.
  *
- * `members`/`organization` **luôn** lấy từ props (Server Component truyền xuống),
- * không copy vào state — sau mỗi Server Action, `revalidatePath` render lại. Copy
- * vào state là tự tạo hai nguồn sự thật rồi lệch nhau.
+ * Tab chỉ đổi **phần render**, không đổi cách fetch — mọi dữ liệu vẫn tới từ
+ * `org/page.tsx` trong một lượt như cũ, và mọi state/hook hiện có (form thêm
+ * nhân sự, sửa mốc ngày, bộ lọc công trình...) giữ nguyên vị trí khai báo dù
+ * đang ở tab nào. Chuyển tab qua `router.replace('/org?tab=...')` (không phải
+ * `<Link>`): component này 100% Client, đổi URL không cần round-trip Server
+ * Component vì dữ liệu đã có sẵn ở client.
  */
 export function OrgPanel({
   locale,
@@ -90,6 +98,7 @@ export function OrgPanel({
   deletionScheduledAt,
   myMemberId,
   todayIso,
+  initialTab,
 }: {
   locale: string
   organization: Organization
@@ -118,6 +127,8 @@ export function OrgPanel({
   myMemberId: string | null
   /** `yyyy-MM-dd` theo giờ địa phương, tính ở server để không lệch giữa 2 phía. */
   todayIso: string
+  /** `?tab=` đọc ở `org/page.tsx` — chuỗi lạ/thiếu quyền rơi về tab đầu bên dưới. */
+  initialTab?: string
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
@@ -182,7 +193,6 @@ export function OrgPanel({
   const [resignFor, setResignFor] = useState<string | null>(null)
   const [resignDate, setResignDate] = useState('')
 
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [orgName, setOrgName] = useState(organization.name)
   const [orgSize, setOrgSize] = useState<OrgSize>(organization.size)
 
@@ -198,6 +208,31 @@ export function OrgPanel({
   const owner = isOwner(role)
   const canManage = canManageMembers(role)
   const counts = computeHeadcount(members, todayIso)
+
+  /*
+   * 4 tab thay cho 5 khối xếp thẳng đuôi nhau — chốt với chủ dự án 2026-09-24
+   * (đảo quyết định "không tab" 2026-07-30, xem doc comment đầu file).
+   *
+   * `team`/`danger` luôn có nội dung cho mọi vai (bảng đọc-được-với-mọi-vai,
+   * xoá-hoặc-rời tuỳ vai) — chỉ `invite`/`settings` cần lọc theo quyền, cùng
+   * điều kiện đã ẩn 2 khối đó trước đây (`canManage`/`owner`).
+   */
+  const availableTabs: OrgTab[] = [
+    'team',
+    ...(canManage ? (['invite'] as const) : []),
+    ...(owner ? (['settings'] as const) : []),
+    'danger',
+  ]
+  const [activeTab, setActiveTab] = useState<OrgTab>(
+    availableTabs.includes(initialTab as OrgTab) ? (initialTab as OrgTab) : availableTabs[0],
+  )
+  const router = useRouter()
+  function selectTab(tab: OrgTab) {
+    setActiveTab(tab)
+    // Đổi URL để chia sẻ được, KHÔNG điều hướng lại trang — dữ liệu đã có sẵn
+    // ở client, một round-trip Server Component chỉ để đổi tab là thừa.
+    router.replace(`/org?tab=${tab}`, { scroll: false })
+  }
 
   /*
    * `org_branches` REQ-15 (đợt 2) — Quản lý chưa được gán phạm vi thì **đang thấy toàn
@@ -335,11 +370,6 @@ export function OrgPanel({
             </span>
           </p>
         </div>
-        {owner && (
-          <button type="button" className={s.ghost} onClick={() => setSettingsOpen((v) => !v)}>
-            {t('settingsToggle')}
-          </button>
-        )}
       </header>
 
       {notice && (
@@ -486,7 +516,55 @@ export function OrgPanel({
         </div>
       )}
 
+      {/*
+        Thanh tab — nhãn dùng lại đúng khoá i18n đã có (không thêm khoá mới):
+        `teamTitle`/`inviteTitle` là tiêu đề cũ của 2 khối, `settingsToggle` là
+        chữ nút bật/tắt cài đặt cũ (giữ NGUYÊN — 5 chỗ trong
+        `e2e/operating-mode.spec.ts` bấm đúng chữ này), `lifecycle.dangerTitle`
+        là tiêu đề cũ của Vùng nguy hiểm.
+      */}
+      <nav className={s.tabs} aria-label={t('tabsNav')}>
+        <button
+          type="button"
+          className={activeTab === 'team' ? `${s.tab} ${s.tabCurrent}` : s.tab}
+          aria-current={activeTab === 'team' ? 'page' : undefined}
+          onClick={() => selectTab('team')}
+        >
+          {t('teamTitle')}
+        </button>
+        {canManage && (
+          <button
+            type="button"
+            className={activeTab === 'invite' ? `${s.tab} ${s.tabCurrent}` : s.tab}
+            aria-current={activeTab === 'invite' ? 'page' : undefined}
+            onClick={() => selectTab('invite')}
+          >
+            {t('inviteTitle')}
+          </button>
+        )}
+        {owner && (
+          <button
+            type="button"
+            className={activeTab === 'settings' ? `${s.tab} ${s.tabCurrent}` : s.tab}
+            aria-current={activeTab === 'settings' ? 'page' : undefined}
+            onClick={() => selectTab('settings')}
+          >
+            {t('settingsToggle')}
+          </button>
+        )}
+        <button
+          type="button"
+          className={activeTab === 'danger' ? `${s.tab} ${s.tabCurrent}` : s.tab}
+          aria-current={activeTab === 'danger' ? 'page' : undefined}
+          onClick={() => selectTab('danger')}
+        >
+          {t('lifecycle.dangerTitle')}
+        </button>
+      </nav>
+
       {/* ── Đội ──────────────────────────────────────────────────────────────── */}
+      {activeTab === 'team' && (
+      <>
       <section className={s.section} aria-labelledby={`${uid}-team`}>
         <div className={s.sectionHead}>
           <h2 id={`${uid}-team`}>{t('teamTitle')}</h2>
@@ -1069,9 +1147,11 @@ export function OrgPanel({
           </div>
         </section>
       )}
+      </>
+      )}
 
       {/* ── Mời người vào ────────────────────────────────────────────────────── */}
-      {canManage && (
+      {activeTab === 'invite' && canManage && (
         <section className={s.section} aria-labelledby={`${uid}-invite`}>
           <h2 id={`${uid}-invite`}>{t('inviteTitle')}</h2>
 
@@ -1154,7 +1234,7 @@ export function OrgPanel({
       )}
 
       {/* ── Cài đặt tổ chức (chỉ Owner) ──────────────────────────────────────── */}
-      {owner && settingsOpen && (
+      {owner && activeTab === 'settings' && (
         <section className={s.section} aria-labelledby={`${uid}-settings`}>
           <h2 id={`${uid}-settings`}>{t('settingsTitle')}</h2>
 
@@ -1392,6 +1472,7 @@ export function OrgPanel({
         * 403 `ORG_033`), nên hiện nút "Rời tổ chức" cho Chủ là mời họ bấm một nút chắc
         * chắn lỗi. Ngược lại, người không phải Chủ **không xóa được** tổ chức.
         */}
+      {activeTab === 'danger' && (
       <section className={s.dangerZone} aria-labelledby={`${uid}-danger`}>
         <h2 id={`${uid}-danger`}>{t('lifecycle.dangerTitle')}</h2>
 
@@ -1536,6 +1617,7 @@ export function OrgPanel({
           </>
         )}
       </section>
+      )}
     </div>
   )
 }

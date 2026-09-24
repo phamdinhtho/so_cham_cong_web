@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, useTransition } from 'react'
+import { useState, useSyncExternalStore, useTransition } from 'react'
 import { ButtonSpinner } from '@/components/Spinner'
 import { createEntry, type ActionResult } from '@/app/[locale]/(app)/entries/actions'
 import { saveDayOff } from '@/app/[locale]/(app)/day-offs/actions'
@@ -11,13 +11,56 @@ import type { DayOff, DayOffReason, Entry, WorkType } from '@/lib/models'
 import {
   IconAlertTriangle,
   IconCalendarCheck,
+  IconClose,
   IconClock,
   IconCompass,
   IconPayments,
+  IconSettings,
 } from './icons'
 import s from './OverviewPanel.module.css'
 
 const REASONS: readonly DayOffReason[] = ['normal', 'sick', 'leave', 'holiday', 'other']
+
+/** Cờ ẩn khối "Bắt đầu từ đâu" — tiện ích riêng trình duyệt, không phải state
+ *  quan trọng, nên chỉ sống trong `localStorage` (không đồng bộ máy chủ). */
+const QUICK_GUIDE_DISMISS_KEY = 'scc_overview_guide_dismissed'
+
+/*
+ * `localStorage` là một external store, nên đọc/ghi nó qua `useSyncExternalStore`
+ * thay vì `useState` + `useEffect`: gọi `setState` bên trong `useEffect` bị chính
+ * `eslint-plugin-react-hooks` của repo cấm (cascading render), và đây đúng là
+ * trường hợp hook đó sinh ra để xử lý — đồng bộ với một nguồn dữ liệu NGOÀI React,
+ * không phải tính lại state từ props.
+ */
+const guideDismissListeners = new Set<() => void>()
+
+function subscribeGuideDismissed(onChange: () => void) {
+  guideDismissListeners.add(onChange)
+  return () => guideDismissListeners.delete(onChange)
+}
+
+function getGuideDismissedSnapshot() {
+  try {
+    return localStorage.getItem(QUICK_GUIDE_DISMISS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+// Server không có `localStorage` — coi như chưa từng ẩn, khớp bản HTML gửi về client.
+function getGuideDismissedServerSnapshot() {
+  return false
+}
+
+function persistGuideDismissed() {
+  try {
+    localStorage.setItem(QUICK_GUIDE_DISMISS_KEY, '1')
+  } catch {
+    // Không lưu được (private mode, site data bị chặn) — lần sau khối lại hiện,
+    // chấp nhận được, không chặn thao tác nào khác.
+  }
+  guideDismissListeners.forEach((onChange) => onChange())
+}
 
 export interface OverviewAlert {
   key: string
@@ -78,6 +121,12 @@ export function OverviewPanel({
   /** Nút vừa bấm — để vòng quay chỉ hiện ở đúng nút đó, không hiện trên cả hai nút. */
   const [busyKey, setBusyKey] = useState<'checkIn' | 'dayOff' | null>(null)
   const [pending, startTransition] = useTransition()
+
+  const guideDismissed = useSyncExternalStore(
+    subscribeGuideDismissed,
+    getGuideDismissedSnapshot,
+    getGuideDismissedServerSnapshot,
+  )
 
   const money = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
@@ -220,6 +269,37 @@ export function OverviewPanel({
           </div>
         ) : null}
       </section>
+
+      {/* ── Định hướng ngắn cho người mới — không phải wizard, chỉ 3 dòng ── */}
+      {!guideDismissed && (
+        <section className={s.guide}>
+          <div className={s.guideHead}>
+            <h2 className={s.guideTitle}>{t('quickGuideTitle')}</h2>
+            <button
+              className={s.guideDismiss}
+              type="button"
+              onClick={persistGuideDismissed}
+              aria-label={t('quickGuideDismiss')}
+            >
+              <IconClose />
+            </button>
+          </div>
+          <ul className={s.guideList}>
+            <li>
+              <IconCalendarCheck />
+              {t('quickGuideStep1')}
+            </li>
+            <li>
+              <IconPayments />
+              {t('quickGuideStep2')}
+            </li>
+            <li>
+              <IconSettings />
+              {t('quickGuideStep3')}
+            </li>
+          </ul>
+        </section>
+      )}
 
       <div className={s.grid}>
         {/* ── B2: mục tiêu kỳ — con số DUY NHẤT không lấy được từ /reconcile ── */}

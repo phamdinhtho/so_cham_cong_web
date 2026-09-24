@@ -2,14 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { Link, usePathname } from '@/i18n/navigation'
-import { APP_NAV, type AppNavKey } from '@/lib/nav'
-import {
-  IconCalendarCheck,
-  IconChart,
-  IconPayments,
-  IconSettings,
-  IconUsers,
-} from './icons'
+import { APP_NAV } from '@/lib/nav'
+import { APP_NAV_ICONS } from './nav-icons'
 import { LinkPendingSwap } from './LinkPending'
 import s from './BottomNav.module.css'
 
@@ -36,14 +30,6 @@ import s from './BottomNav.module.css'
  * - `AppShell` phải chừa `padding-bottom` cho `<main>` bằng chiều cao thanh này,
  *   nếu không nội dung cuối trang bị thanh che vĩnh viễn.
  */
-const ICONS: Record<AppNavKey, (p: { className?: string }) => React.ReactElement> = {
-  overview: IconChart,
-  org: IconUsers,
-  entries: IconCalendarCheck,
-  reconcile: IconPayments,
-  settings: IconSettings,
-}
-
 export function BottomNav() {
   const t = useTranslations('common')
   const pathname = usePathname()
@@ -51,7 +37,7 @@ export function BottomNav() {
   return (
     <nav className={s.bar} aria-label={t('brand')}>
       {APP_NAV.map((item) => {
-        const Icon = ICONS[item.key]
+        const Icon = APP_NAV_ICONS[item.key]
         const current = pathname === item.href
         return (
           <Link

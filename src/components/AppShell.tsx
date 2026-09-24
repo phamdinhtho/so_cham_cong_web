@@ -8,9 +8,11 @@ import { APP_NAV } from '@/lib/nav'
 import type { OrgMembershipSummary } from '@/lib/org'
 import { AccountMenu } from './AccountMenu'
 import { BottomNav } from './BottomNav'
+import { IconBell } from './icons'
 import { LangToggle } from './LangToggle'
 import { LinkPending } from './LinkPending'
 import { Logo } from './Logo'
+import { APP_NAV_ICONS } from './nav-icons'
 import { ThemeToggle } from './ThemeToggle'
 import s from './AppShell.module.css'
 
@@ -79,17 +81,21 @@ export function AppShell({
           </Link>
 
           <nav className={s.nav} aria-label={t('brand')}>
-            {APP_NAV.map((item) => (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={pathname === item.href ? s.current : undefined}
-                aria-current={pathname === item.href ? 'page' : undefined}
-              >
-                {t(`nav.${item.key}`)}
-                <LinkPending />
-              </Link>
-            ))}
+            {APP_NAV.map((item) => {
+              const Icon = APP_NAV_ICONS[item.key]
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  className={pathname === item.href ? s.current : undefined}
+                  aria-current={pathname === item.href ? 'page' : undefined}
+                >
+                  <Icon />
+                  {t(`nav.${item.key}`)}
+                  <LinkPending />
+                </Link>
+              )
+            })}
           </nav>
 
           <div className={s.actions}>
@@ -104,7 +110,7 @@ export function AppShell({
                     : t('notifBell')
                 }
               >
-                <span aria-hidden>🔔</span>
+                <IconBell />
                 {unreadCount > 0 && (
                   <span className={s.badge}>{unreadCount > 99 ? '99+' : unreadCount}</span>
                 )}

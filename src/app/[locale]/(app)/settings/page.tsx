@@ -16,6 +16,7 @@ import { OrgSalaryModelPanel } from '@/components/OrgSalaryModelPanel'
 import { OrgWorkTypeManager } from '@/components/OrgWorkTypeManager'
 import { OrgWorkplaceManager } from '@/components/OrgWorkplaceManager'
 import { apiFetch } from '@/lib/api'
+import { ORG_SETTINGS_TABS, OrgSettingsTabs, type OrgSettingsTab } from './OrgSettingsTabs'
 import { resolveAppMode } from '@/lib/mode-server'
 import { canReadOrgAllowances, type OrgAllowance } from '@/lib/org-allowances'
 import type { OrgWorkType } from '@/lib/org-catalog'
@@ -83,10 +84,15 @@ export default async function SettingsPage({
    */
   if ((await resolveAppMode()) === 'org') {
     // O33 — năm của bảng ngày lễ đọc từ query (`?calendarYear=2027`); lạ ⇒ năm nay.
-    const raw = (await searchParams).calendarYear
+    const params = await searchParams
+    const raw = params.calendarYear
     const year = Number(Array.isArray(raw) ? raw[0] : raw)
     const calendarYear = Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : undefined
-    return <OrgSettingsSection locale={locale} calendarYear={calendarYear} />
+    // Tab đang chọn — chuỗi lạ (gõ tay URL) rơi về tab đầu ở `OrgSettingsSection`,
+    // không phải lỗi.
+    const rawTab = params.tab
+    const tab = Array.isArray(rawTab) ? rawTab[0] : rawTab
+    return <OrgSettingsSection locale={locale} calendarYear={calendarYear} rawTab={tab} />
   }
 
   const t = await getTranslations({ locale, namespace: 'settings' })
@@ -154,8 +160,23 @@ export default async function SettingsPage({
  * — nên chúng ở cùng một màn, đúng như bản cá nhân gộp loại công + nơi làm việc +
  * ma trận đơn giá.
  */
-async function OrgSettingsSection({ locale, calendarYear }: { locale: string; calendarYear?: number }) {
+async function OrgSettingsSection({
+  locale,
+  calendarYear,
+  rawTab,
+}: {
+  locale: string
+  calendarYear?: number
+  rawTab?: string
+}) {
   const tOrg = await getTranslations({ locale, namespace: 'orgCatalog' })
+  /*
+   * Tên biến `tTabs`, KHÔNG `t` — dù namespace `settings` cũng dùng `t` ở nhánh Cá
+   * nhân của cùng file. Đó là namespace giống nhau nên không phạm luật của
+   * `check-messages.mjs` (nó chỉ cấm MỘT tên biến trỏ tới HAI namespace khác
+   * nhau), nhưng đặt tên khác vẫn rõ ràng hơn khi đọc trong hàm này.
+   */
+  const tTabs = await getTranslations({ locale, namespace: 'settings' })
   /*
    * 🔴 Tên **khác** `tOrg`/`tPeriod` là bắt buộc, không phải gu: `check-messages.mjs`
    * dò cặp biến ↔ namespace bằng **regex**, nên hai biến trùng tên cho hai namespace sẽ
@@ -281,6 +302,25 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
       ]),
     )
 
+  /*
+   * 4 tab thay cho 6 khối (10 form nếu tính cả các form lồng trong khối kỳ chốt
+   * công) xếp thẳng đuôi nhau trước đây — chốt với chủ dự án 2026-09-24.
+   *
+   * `period`/`salary`/`catalog` LUÔN có nội dung (form kỳ chốt công, mô hình
+   * lương, loại công đều render vô điều kiện) — chỉ `allowances` cần lọc theo
+   * `readAllowances`, cùng điều kiện đã ẩn khối Phụ cấp trước đây.
+   */
+  const availableTabs = ORG_SETTINGS_TABS.filter((tab) => tab !== 'allowances' || readAllowances)
+  const activeTab: OrgSettingsTab = availableTabs.includes(rawTab as OrgSettingsTab)
+    ? (rawTab as OrgSettingsTab)
+    : availableTabs[0]
+  const tabLabels: Record<OrgSettingsTab, string> = {
+    period: tTabs('orgTabs.period'),
+    salary: tTabs('orgTabs.salary'),
+    catalog: tTabs('orgTabs.catalog'),
+    allowances: tTabs('orgTabs.allowances'),
+  }
+
   return (
     <>
       <h1>{tOrg('workTypeTitle')}</h1>
@@ -297,11 +337,17 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
           : membership.organization.plan}
       </p>
 
+      <OrgSettingsTabs
+        active={activeTab}
+        available={availableTabs}
+        labels={tabLabels}
+        navLabel={tTabs('orgTabsNav')}
+      />
+
       <div className={s.sections}>
-        {/*
-          Kỳ chốt công đứng **ĐẦU** — cùng lý do với nhánh Cá nhân: nó đổi ranh giới kỳ
-          nên đổi **mọi con số** ở ba màn còn lại, quan trọng hơn cấu hình loại công.
-        */}
+        {/* Tab "Kỳ lương & ca làm" — kỳ chốt công đứng ĐẦU trong nhóm này: nó đổi
+            ranh giới kỳ nên đổi mọi con số ở các nhóm còn lại. */}
+        {activeTab === 'period' && (
         <section className={s.card}>
           <h2 className={s.sectionTitle}>{tPeriod('periodTitle')}</h2>
           {/*
@@ -418,13 +464,16 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
             </div>
           </div>
         </section>
+        )}
 
         {/*
-          Mô hình lương đứng **ngay sau** kỳ chốt công và **trước** loại công: hai khối
-          trên cùng trả lời *"kỳ này tính từ ngày nào, và mỗi người tính theo cách nào"*
-          — cả hai đổi **mọi con số** ở ba màn còn lại. Loại công và đơn giá chỉ đổi số
-          của nhóm khoán.
+          Tab "Lương & hệ số": mô hình lương trả lời "mỗi người tính theo cách nào",
+          ma trận đơn giá trả lời "mỗi loại công/nơi làm đáng bao nhiêu" — cùng một
+          câu hỏi lớn "tiền ra sao", khác câu hỏi "kỳ này tính từ ngày nào" của tab
+          Kỳ lương & ca làm.
         */}
+        {activeTab === 'salary' && (
+        <>
         <section className={s.card}>
           <h2 className={s.sectionTitle}>{tPeriod('salaryModelTitle')}</h2>
           <OrgSalaryModelPanel
@@ -440,6 +489,29 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
           />
         </section>
 
+        {/* Chỉ render khối khi vai trò đọc được — xem ghi chú 403 ở trên. */}
+        {readRates && (
+          <section className={s.card}>
+            <OrgRateMatrix
+              locale={locale}
+              role={role}
+              members={members}
+              workTypes={orgWorkTypes}
+              rates={rates}
+              /* `member_id` của chính người xem — thêm vào `/organizations/me` ngày
+                 2026-07-31 đúng vì màn này: không có nó, Nhân sự không biết hàng nào là
+                 của mình. */
+              viewerMemberId={membership.member_id ?? undefined}
+            />
+          </section>
+        )}
+        </>
+        )}
+
+        {/* Tab "Chi nhánh & loại việc" — loại công và nơi làm là cùng một quyết
+            định ("tôi làm gì, ở đâu"), tách khỏi "tiền ra sao" của tab Lương. */}
+        {activeTab === 'catalog' && (
+        <>
         <section className={s.card}>
           <OrgWorkTypeManager locale={locale} role={role} items={orgWorkTypes} />
         </section>
@@ -477,25 +549,11 @@ async function OrgSettingsSection({ locale, calendarYear }: { locale: string; ca
             />
           </section>
         )}
-
-        {/* Chỉ render khối khi vai trò đọc được — xem ghi chú 403 ở trên. */}
-        {readRates && (
-          <section className={s.card}>
-            <OrgRateMatrix
-              locale={locale}
-              role={role}
-              members={members}
-              workTypes={orgWorkTypes}
-              rates={rates}
-              /* `member_id` của chính người xem — thêm vào `/organizations/me` ngày
-                 2026-07-31 đúng vì màn này: không có nó, Nhân sự không biết hàng nào là
-                 của mình. */
-              viewerMemberId={membership.member_id ?? undefined}
-            />
-          </section>
+        </>
         )}
 
-        {readAllowances && (
+        {/* Tab "Phụ cấp" — chỉ tồn tại khi `readAllowances` (đã lọc ở `availableTabs`). */}
+        {activeTab === 'allowances' && readAllowances && (
           <section className={s.card}>
             <OrgAllowanceManager locale={locale} role={role} items={allowances} members={members} />
           </section>

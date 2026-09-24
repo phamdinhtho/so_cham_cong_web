@@ -270,9 +270,15 @@ test('bật "Chủ tự chấm công cho mình" → lưu độc lập, để l�
  *
  * ⚠️ Ba chuỗi này là **hợp đồng với app** (`so_cham_cong_app/lib/core/config/
  * web_only_surfaces.dart`). Đổi ở đây phải đổi cả bên đó.
+ *
+ * 🔴 Sửa 2026-09-24: cả 3 mốc nằm TRONG tab "Cài đặt tổ chức" (`OrgPanel`
+ * dựng lại thành 4 tab, xem doc comment đầu file đó) — phải bấm mở tab trước
+ * khi kiểm, giống 4 test khác trong file này đã làm. Thiếu bước bấm này là
+ * lý do ca này đứng im tại chỗ, không phải mốc neo bị đổi tên.
  */
 test('mốc neo deep link còn nguyên trên /org', async ({ browser }) => {
   const page = await openAs(browser, '/org')
+  await page.getByRole('button', { name: 'Cài đặt tổ chức' }).click()
 
   for (const id of ['org-profile', 'operating-mode', 'qr-mode']) {
     await expect(page.locator(`#${id}`), `thiếu mốc neo #${id}`).toHaveCount(1)

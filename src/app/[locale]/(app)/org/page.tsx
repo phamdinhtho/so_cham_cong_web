@@ -38,9 +38,18 @@ export async function generateMetadata({
  * Không có `export const dynamic = 'error'`: trang đọc cookie session (giống 5
  * trang `(app)` còn lại).
  */
-export default async function OrgPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function OrgPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { locale } = await params
   setRequestLocale(locale)
+  // Tab đang chọn — chuỗi lạ (gõ tay URL) rơi về tab đầu ở `OrgPanel`, không phải lỗi.
+  const rawTab = (await searchParams).tab
+  const initialTab = Array.isArray(rawTab) ? rawTab[0] : rawTab
   const tPayroll = await getTranslations({ locale, namespace: 'payroll' })
 
   /*
@@ -107,6 +116,7 @@ export default async function OrgPage({ params }: { params: Promise<{ locale: st
       transferOffer={transferOffer}
       deletionScheduledAt={membership.deletion_scheduled_at ?? null}
       myMemberId={membership.member_id}
+      initialTab={initialTab}
       /*
        * Tính ở **server** để server và client nhất trí (tránh lệch khi hydrate), và
        * để dùng đúng một hàm với 5 trang `(app)` còn lại.

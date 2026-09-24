@@ -1245,6 +1245,13 @@
   "settings": {
     "metaTitle": "Settings",
     "title": "Settings",
+    "orgTabsNav": "Settings groups",
+    "orgTabs": {
+      "period": "Pay period & shifts",
+      "salary": "Pay & rates",
+      "catalog": "Workplaces & work types",
+      "allowances": "Allowances"
+    },
     "workTypesTitle": "Work types",
     "workplacesTitle": "Workplaces",
     "rateMatrixTitle": "Rates per workplace",
@@ -1347,7 +1354,12 @@
       "emailUnverified": "Email not verified.",
       "goalDefault": "Using the default goal of 26 work units — the server has no goal for you yet (the app has never run \"Back up to server\").",
       "unconvertible": "{count} record(s) have hours but cannot be converted into work units or money (the work type was deleted, or it has no standard hours) — they are NOT included in the totals."
-    }
+    },
+    "quickGuideTitle": "Where to start",
+    "quickGuideDismiss": "Hide this",
+    "quickGuideStep1": "Log your hours here, every day.",
+    "quickGuideStep2": "Check Reconcile to see your net pay.",
+    "quickGuideStep3": "Go to Settings to change work types or workplaces."
   },
   "csv": {
     "date": "Date",
@@ -1476,6 +1488,7 @@
     "alertManagedNoInvite": "{count} people have no account and no invite — they cannot log their own time, so someone has to do it for them every day.",
     "alertInviteExpired": "{count} invites have expired. Issue new codes for those people.",
     "alertNoSuccessor": "Nobody is eligible to take over as Owner (needs a real, active account). If you leave, the organization has no Owner.",
+    "tabsNav": "Sections",
     "teamTitle": "People",
     "teamEmpty": "Nobody here yet.",
     "addManaged": "Add a person",
@@ -2567,12 +2580,12 @@
     "s2Cap2": "The same screen also carries the shift window and overtime rules.",
     "s2Alt2": "Lower part of the Organization setup screen: clocking in outside shift hours, hours before overtime starts, overtime rate, and the Save button.",
     "s3Title": "Set up work types and rates",
-    "s3Body": "A “work type” is a kind of working day: a normal day, a night shift, piece work. Each one has a <b>standard rate</b> and a <b>multiplier</b>. Set them up under <b>Settings</b> on the web version, or <b>Team → Work types & rates</b> in the app.",
+    "s3Body": "A “work type” is a kind of working day: a normal day, a night shift, piece work. Each one has a <b>standard rate</b> and a <b>multiplier</b>. Set them up under <b>Settings → Workplaces & work types</b> on the web version, or <b>Team → Work types & rates</b> in the app.",
     "s3Note": "<b>Anyone who needs their own rate gets their own rate.</b> A skilled worker on 450,000 while the going rate is 320,000 is perfectly normal — open their profile and set a personal rate rather than creating another work type.",
-    "s3Cap": "The web version’s Settings page gathers every configuration in one place — handy when you are setting up for the first time on a computer.",
-    "s3Alt": "The Settings page on the web version, with blocks for work types, the rate matrix, allowances, sites, pay period, shift policy and salary models.",
+    "s3Cap": "The web version’s Settings page is now split into tabs — work types and their rates live under the Workplaces & work types tab.",
+    "s3Alt": "The Workplaces & work types tab on the web version's Settings page, with a work-types table (multiplier, standard hours, rate) and a workplaces table.",
     "s4Title": "Set the work calendar and hourly coefficients",
-    "s4Body": "Also under <b>Settings</b> on the web version, two blocks decide what night shifts, rest days and public holidays pay. <b>Hourly coefficients</b>: keep “one threshold, one coefficient” as before, or switch to “by day type and night hours” — each shift is split into day, night, overtime, weekly-rest and holiday blocks, each with its own coefficient. The defaults are the Labour Code floor (night 1.3 · overtime 1.5 · weekly rest 2 · holiday 3) and you can change them. <b>Work calendar and holidays</b>: pick the company’s weekly rest days and switch each public holiday of the year on or off — the 11 statutory holidays are built in, add your own if needed. Anyone whose rest days differ gets <b>their own rest days</b> in their profile.",
+    "s4Body": "Also under <b>Settings → Pay period & shifts</b> on the web version, two blocks decide what night shifts, rest days and public holidays pay. <b>Hourly coefficients</b>: keep “one threshold, one coefficient” as before, or switch to “by day type and night hours” — each shift is split into day, night, overtime, weekly-rest and holiday blocks, each with its own coefficient. The defaults are the Labour Code floor (night 1.3 · overtime 1.5 · weekly rest 2 · holiday 3) and you can change them. <b>Work calendar and holidays</b>: pick the company’s weekly rest days and switch each public holiday of the year on or off — the 11 statutory holidays are built in, add your own if needed. Anyone whose rest days differ gets <b>their own rest days</b> in their profile.",
     "s4Note": "<b>The day type is stamped at the moment of logging.</b> Changing the calendar or the coefficients only applies to time logged from then on; existing records keep theirs, so past periods do not change. To use day-type coefficients for a period, switch <b>before</b> that period’s first shift is logged.",
     "s4Cap": "Choose “by day type and night hours” and a table of eight coefficients appears, each showing the legal floor; going below it is flagged but still saved.",
     "s4Alt": "The Hourly coefficients block on the web Settings page: two options, a table of eight coefficients for regular days, weekly rest and holidays by day hours, night hours and overtime, with a Reset to legal defaults button.",
@@ -2588,8 +2601,8 @@
     "s6Title": "Add staff and invite them",
     "s6Body": "There are two kinds of people on the list, and you choose per person. <b>People who log their own attendance</b>: they install the app, sign in with their own account and tap once a day — give them the organisation code or create a personal invite code. <b>People you log for</b>: all you need is a name, no account and no phone.",
     "s6Note": "<b>Managers never see money.</b> That is deliberate: a manager needs to log and approve attendance for the team, but does not need to know what anyone earns. If you want help reconciling pay, give that person the <b>Accountant</b> role.",
-    "s6Cap": "The Organization page — add people, change roles, hand out invite codes, and turn on a kiosk device for the counter.",
-    "s6Alt": "The Organization page on the web version: headcount figures, a staff table with roles and status, an invite block, and a kiosk device block.",
+    "s6Cap": "The Organization page, People tab — add people, change roles, and hand out a personal invite code for each person.",
+    "s6Alt": "The Organization page on the web version, People tab: headcount figures, the tab bar, and a staff table with roles and status.",
     "s6RolesHeading": "Four roles, differing in who gets to see money",
     "s6ColRole": "Role",
     "s6ColEntries": "Log & edit attendance",

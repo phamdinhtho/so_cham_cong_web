@@ -65,3 +65,45 @@
   color: var(--text-muted);
   font-size: 0.9rem;
 }
+
+/* ── Tab của /settings chế độ Doanh nghiệp ───────────────────────────────
+   Cùng ngôn ngữ hình ảnh với `.nav a.current` của `AppShell` (pill, nền
+   `--brand-tint` khi đang chọn) để tab và nav đọc như CÙNG một hệ thống,
+   không phải hai kiểu điều hướng khác nhau trên cùng một trang. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+
+.tab:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tabCurrent {
+  color: var(--brand-dark);
+  background: var(--brand-tint);
+}
+
+/* Vùng chạm 44px trên điện thoại — cùng chuẩn đã áp cho `.pillbtn` ở
+   `globals.css`. */
+@media (max-width: 720px) {
+  .tab {
+    min-height: 44px;
+  }
+}
