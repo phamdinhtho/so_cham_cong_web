@@ -1534,6 +1534,7 @@
     "standaloneAsMember": "Tạo mã cho Nhân sự",
     "standaloneAsManager": "Tạo mã cho Quản lý",
     "standaloneWarn": "Mã riêng tạo một nhân sự MỚI khi được dùng. Với người đã có trong bảng, hãy bấm \"Tạo mã mời\" ngay trên dòng của họ — nếu không, lịch sử công của họ sẽ bị chia làm hai.",
+    "standaloneRoleLine": "Vai trò: {role}",
     "settingsToggle": "Cài đặt tổ chức",
     "settingsTitle": "Cài đặt tổ chức",
     "requireApprovalLabel": "Công cần được duyệt trước khi vào bảng",

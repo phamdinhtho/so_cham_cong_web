@@ -1534,6 +1534,7 @@
     "standaloneAsMember": "Create for a Member",
     "standaloneAsManager": "Create for a Manager",
     "standaloneWarn": "A personal invite creates a NEW person when used. For someone already in the table, use \"Create invite\" on their own row — otherwise their history gets split in two.",
+    "standaloneRoleLine": "Role: {role}",
     "settingsToggle": "Settings",
     "settingsTitle": "Organization settings",
     "requireApprovalLabel": "Entries need approval before they count",

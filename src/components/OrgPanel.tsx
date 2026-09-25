@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { hasBranches, type OrgWorkplace } from '@/lib/org-workplaces'
-import { Fragment, useId, useState, useTransition } from 'react'
+import { Fragment, useEffect, useId, useState, useTransition } from 'react'
 import { ButtonSpinner } from '@/components/Spinner'
 import {
   addManagedMember,
@@ -204,6 +204,55 @@ export function OrgPanel({
   const [leaveOpen, setLeaveOpen] = useState(false)
 
   const [copied, setCopied] = useState<string | null>(null)
+
+  /**
+   * Mã mời độc lập vừa tạo (`standalone:MEMBER`/`standalone:MANAGER`) — mã này
+   * không gắn hàng nhân sự nào (`member_id: null` tới lúc được dùng), nên
+   * `revalidateOrg()` không có dòng nào trong bảng để hiện lại nó. Đây là NƠI
+   * DUY NHẤT nó xuất hiện; mất state này là mất mã, không có chỗ khác để tra.
+   */
+  const [standaloneInvite, setStandaloneInvite] = useState<
+    { id: string; code: string; role: OrgRole; expires_at: string } | null
+  >(null)
+  const [standaloneQr, setStandaloneQr] = useState<string | null>(null)
+
+  /**
+   * Link mời = `/org?code=…` — `OrgOnboarding` (đường "chưa thuộc tổ chức nào"
+   * của cùng route) đọc `?code=` để điền sẵn ô nhập, người nhận chỉ cần bấm
+   * "Tham gia". `as-needed`: locale mặc định `vi` không có prefix (xem
+   * `i18n/routing.ts`).
+   */
+  function standaloneJoinLink(code: string): string {
+    if (typeof window === 'undefined') return ''
+    const prefix = locale === 'vi' ? '' : `/${locale}`
+    return `${window.location.origin}${prefix}/org?code=${code}`
+  }
+
+  /*
+   * `qrcode` dynamic import + render SVG string — cùng ADR với màn QR chấm công
+   * (`org/qr/[workplaceId]/OrgQrDisplay.tsx`): không canvas.
+   */
+  useEffect(() => {
+    // `standaloneQr` cũ được xoá NGAY lúc set `standaloneInvite` mới (ở nơi gọi
+    // `run(...)`, không phải ở đây) — nếu xoá ở đây thì nhánh này gọi
+    // `setStandaloneQr` một cách đồng bộ ngay khi effect chạy, thứ compiler
+    // chặn (dựng render chồng render). `return` không kèm `setState` là hợp lệ.
+    if (!standaloneInvite) return
+    let cancelled = false
+    ;(async () => {
+      const QRCode = (await import('qrcode')).default
+      const svg = await QRCode.toString(standaloneJoinLink(standaloneInvite.code), {
+        type: 'svg',
+        errorCorrectionLevel: 'M',
+        margin: 1,
+      })
+      if (!cancelled) setStandaloneQr(svg)
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [standaloneInvite])
 
   const owner = isOwner(role)
   const canManage = canManageMembers(role)
@@ -1202,7 +1251,14 @@ export function OrgPanel({
                   className={s.ghost}
                   disabled={pending}
                   onClick={() =>
-                    run('standalone:MEMBER', () => createStandaloneInvite('MEMBER'))
+                    run(
+                      'standalone:MEMBER',
+                      () => createStandaloneInvite('MEMBER'),
+                      (result) => {
+                        setStandaloneQr(null)
+                        setStandaloneInvite(result.invite ?? null)
+                      },
+                    )
                   }
                   aria-busy={acting('standalone:MEMBER')}
                 >
@@ -1214,7 +1270,14 @@ export function OrgPanel({
                   className={s.ghost}
                   disabled={pending}
                   onClick={() =>
-                    run('standalone:MANAGER', () => createStandaloneInvite('MANAGER'))
+                    run(
+                      'standalone:MANAGER',
+                      () => createStandaloneInvite('MANAGER'),
+                      (result) => {
+                        setStandaloneQr(null)
+                        setStandaloneInvite(result.invite ?? null)
+                      },
+                    )
                   }
                   aria-busy={acting('standalone:MANAGER')}
                 >
@@ -1228,6 +1291,50 @@ export function OrgPanel({
                 không, cùng một con người sẽ có hai hàng và lịch sử công bị chẻ đôi.
               */}
               <p className={s.warnHint}>{t('standaloneWarn')}</p>
+
+              {standaloneInvite && (
+                <div className={s.standaloneResult}>
+                  <p className={s.bigCode}>
+                    <code>{standaloneInvite.code}</code>
+                    <button
+                      type="button"
+                      className={s.linkish}
+                      onClick={() => copy(standaloneInvite.code)}
+                    >
+                      {copied === standaloneInvite.code ? t('copied') : t('copy')}
+                    </button>
+                  </p>
+                  <p className={s.hint}>
+                    {t('standaloneRoleLine', { role: t(`role.${standaloneInvite.role}`) })}
+                    {' · '}
+                    {inviteExpired(standaloneInvite)
+                      ? t('inviteExpired')
+                      : t('inviteExpires', {
+                          date: new Date(standaloneInvite.expires_at).toLocaleDateString(locale),
+                        })}
+                  </p>
+                  <div className={s.standaloneLink}>
+                    <code>{standaloneJoinLink(standaloneInvite.code)}</code>
+                    <button
+                      type="button"
+                      className={s.linkish}
+                      onClick={() => copy(standaloneJoinLink(standaloneInvite.code))}
+                    >
+                      {copied === standaloneJoinLink(standaloneInvite.code)
+                        ? t('copied')
+                        : t('copy')}
+                    </button>
+                  </div>
+                  {standaloneQr && (
+                    // SVG do thư viện `qrcode` sinh từ link của chính mình — không phải
+                    // HTML người dùng nhập, an toàn cho `dangerouslySetInnerHTML`.
+                    <div
+                      className={s.standaloneQr}
+                      dangerouslySetInnerHTML={{ __html: standaloneQr }}
+                    />
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </section>

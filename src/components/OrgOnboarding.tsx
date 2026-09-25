@@ -28,7 +28,7 @@ const SIZES: readonly OrgSize[] = ['SMALL', 'MEDIUM', 'LARGE']
  * chọn là hỏi một câu họ không thể trả lời. `join()` phía backend tự thử bảng lời
  * mời cá nhân trước rồi mới fallback sang mã tĩnh.
  */
-export function OrgOnboarding() {
+export function OrgOnboarding({ initialCode }: { initialCode?: string }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
   const uid = useId()
@@ -37,7 +37,9 @@ export function OrgOnboarding() {
   const [size, setSize] = useState<OrgSize>('SMALL')
   // `org_business_type` REQ-7 — `null` = chưa chọn. Xem khối bình luận ở fieldset.
   const [businessType, setBusinessType] = useState<BusinessType | null>(null)
-  const [code, setCode] = useState('')
+  // `?code=` từ link mời (`standaloneJoinLink` ở `OrgPanel`) — điền sẵn, người
+  // nhận chỉ cần bấm "Tham gia". Cùng chuẩn hoá với `onChange` bên dưới.
+  const [code, setCode] = useState(() => (initialCode ?? '').toUpperCase().replace(/\s/g, ''))
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const locale = useLocale()

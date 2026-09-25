@@ -42,6 +42,14 @@ export interface ActionResult {
    * `confirm_duplicate: true` là tạo thật.
    */
   duplicates?: DuplicateCandidate[]
+  /**
+   * Chỉ `createStandaloneInvite`: mã vừa sinh. Mã độc lập không gắn với hàng
+   * nhân sự nào (`member_id: null` cho tới lúc được dùng), nên khác
+   * `createInviteForMember` — không có dòng nào trong bảng để revalidate ra
+   * mã sau khi tạo. UI phải nhận mã thẳng từ đây, nếu không nó bị tạo ra rồi
+   * mất luôn, không có nơi nào hiện lại.
+   */
+  invite?: { id: string; code: string; role: OrgRole; expires_at: string } | null
 }
 
 /**
@@ -399,9 +407,12 @@ export async function createInviteForMember(
 
 export async function createStandaloneInvite(role?: OrgRole): Promise<ActionResult> {
   try {
-    await apiFetch('/organizations/invites', { method: 'POST', body: role ? { role } : {} })
+    const invite = await apiFetch<{ id: string; code: string; role: OrgRole; expires_at: string }>(
+      '/organizations/invites',
+      { method: 'POST', body: role ? { role } : {} },
+    )
     revalidateOrg()
-    return { ok: true }
+    return { ok: true, invite }
   } catch (err) {
     return { ok: false, errorCode: apiErrorCode(err) ?? undefined }
   }

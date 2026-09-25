@@ -47,9 +47,14 @@ export default async function OrgPage({
 }) {
   const { locale } = await params
   setRequestLocale(locale)
+  const sp = await searchParams
   // Tab đang chọn — chuỗi lạ (gõ tay URL) rơi về tab đầu ở `OrgPanel`, không phải lỗi.
-  const rawTab = (await searchParams).tab
+  const rawTab = sp.tab
   const initialTab = Array.isArray(rawTab) ? rawTab[0] : rawTab
+  // `?code=` — link mời (`standaloneJoinLink` ở `OrgPanel`) trỏ về đây kèm mã, để
+  // `OrgOnboarding` điền sẵn ô nhập thay vì bắt người nhận gõ tay từ ảnh QR.
+  const rawCode = sp.code
+  const initialCode = Array.isArray(rawCode) ? rawCode[0] : rawCode
   const tPayroll = await getTranslations({ locale, namespace: 'payroll' })
 
   /*
@@ -61,7 +66,7 @@ export default async function OrgPage({
     apiFetch<OrgMembership | null>('/organizations/me'),
   )
 
-  if (!membership) return <OrgOnboarding />
+  if (!membership) return <OrgOnboarding initialCode={initialCode} />
 
   /*
    * Mọi vai trò đọc được danh sách này — Member cũng thấy đồng nghiệp, chỉ không
