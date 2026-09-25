@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sochamcong.so_cham_cong_app",
+      "sha256_cert_fingerprints": [
+        "5A:4E:6D:EE:8E:B0:52:79:47:DF:60:4C:49:33:07:39:AB:00:AB:8A:93:29:CF:C9:11:7A:14:47:6B:80:4F:C9"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sochamcong.so_cham_cong_app.dev",
+      "sha256_cert_fingerprints": [
+        "89:E1:82:6C:1C:9A:6A:C2:23:BA:FF:DB:28:95:A5:96:84:10:5C:C8:99:D5:67:70:AB:E5:32:9A:FC:25:B1:9E"
+      ]
+    }
+  }
+]
