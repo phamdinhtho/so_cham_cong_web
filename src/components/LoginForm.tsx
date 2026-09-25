@@ -8,6 +8,7 @@ import { useRouter } from '@/i18n/navigation'
 import { apiErrorMessageKey } from '@/lib/api-errors'
 import { http } from '@/lib/http'
 import { writeDeviceVerificationHandoff, type LoginApprovalHandoff } from '@/lib/auth-session'
+import { IconEye, IconEyeOff } from './icons'
 import s from '@/styles/form.module.css'
 
 interface LoginValues {
@@ -33,6 +34,7 @@ export function LoginForm() {
   const tErrors = useTranslations('errors')
   const router = useRouter()
   const [formError, setFormError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
 
   const {
     register,
@@ -102,14 +104,24 @@ export function LoginForm() {
         <label className={s.label} htmlFor="password">
           {t('passwordLabel')}
         </label>
-        <input
-          id="password"
-          className={s.input}
-          type="password"
-          autoComplete="current-password"
-          aria-invalid={errors.password ? 'true' : undefined}
-          {...register('password', { required: shared('required') })}
-        />
+        <div className={s.passwordWrap}>
+          <input
+            id="password"
+            className={`${s.input} ${s.passwordInput}`}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            aria-invalid={errors.password ? 'true' : undefined}
+            {...register('password', { required: shared('required') })}
+          />
+          <button
+            type="button"
+            className={s.passwordToggle}
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? shared('hidePassword') : shared('showPassword')}
+          >
+            {showPassword ? <IconEyeOff /> : <IconEye />}
+          </button>
+        </div>
         {errors.password ? <p className={s.fieldError}>{errors.password.message}</p> : null}
       </div>
 

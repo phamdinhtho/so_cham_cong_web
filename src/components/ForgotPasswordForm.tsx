@@ -7,7 +7,7 @@ import { ButtonSpinner, Spinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorMessageKey } from '@/lib/api-errors'
 import { http } from '@/lib/http'
-import { IconCheck, IconChevronRight, IconInfo } from './icons'
+import { IconCheck, IconChevronRight, IconEye, IconEyeOff, IconInfo } from './icons'
 import f from './ForgotPasswordForm.module.css'
 import s from '@/styles/form.module.css'
 
@@ -303,6 +303,8 @@ function VerifyOtpStep({
 function ResetPasswordStep({ resetToken, onDone }: { resetToken: string; onDone: () => void }) {
   const { t, shared, tErrors } = useStepChrome('auth.forgotPassword.resetPassword')
   const [formError, setFormError] = useState<string | null>(null)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const {
     register,
     handleSubmit,
@@ -333,17 +335,27 @@ function ResetPasswordStep({ resetToken, onDone }: { resetToken: string; onDone:
         <label className={s.label} htmlFor="new_password">
           {t('newPasswordLabel')}
         </label>
-        <input
-          id="new_password"
-          className={s.input}
-          type="password"
-          autoComplete="new-password"
-          aria-invalid={errors.new_password ? 'true' : undefined}
-          {...register('new_password', {
-            required: shared('required'),
-            minLength: { value: 8, message: shared('passwordMin') },
-          })}
-        />
+        <div className={s.passwordWrap}>
+          <input
+            id="new_password"
+            className={`${s.input} ${s.passwordInput}`}
+            type={showNewPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            aria-invalid={errors.new_password ? 'true' : undefined}
+            {...register('new_password', {
+              required: shared('required'),
+              minLength: { value: 8, message: shared('passwordMin') },
+            })}
+          />
+          <button
+            type="button"
+            className={s.passwordToggle}
+            onClick={() => setShowNewPassword((prev) => !prev)}
+            aria-label={showNewPassword ? shared('hidePassword') : shared('showPassword')}
+          >
+            {showNewPassword ? <IconEyeOff /> : <IconEye />}
+          </button>
+        </div>
         {errors.new_password ? <p className={s.fieldError}>{errors.new_password.message}</p> : null}
       </div>
 
@@ -351,20 +363,30 @@ function ResetPasswordStep({ resetToken, onDone }: { resetToken: string; onDone:
         <label className={s.label} htmlFor="confirm_password">
           {t('confirmPasswordLabel')}
         </label>
-        <input
-          id="confirm_password"
-          className={s.input}
-          type="password"
-          autoComplete="new-password"
-          aria-invalid={errors.confirm_password ? 'true' : undefined}
-          {...register('confirm_password', {
-            required: shared('required'),
-            // Tham số thứ 2 (`formValues`) thay vì `watch()` — xem lý do ở
-            // RegisterForm.tsx.
-            validate: (value, formValues) =>
-              value === formValues.new_password || shared('passwordMismatch'),
-          })}
-        />
+        <div className={s.passwordWrap}>
+          <input
+            id="confirm_password"
+            className={`${s.input} ${s.passwordInput}`}
+            type={showConfirmPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            aria-invalid={errors.confirm_password ? 'true' : undefined}
+            {...register('confirm_password', {
+              required: shared('required'),
+              // Tham số thứ 2 (`formValues`) thay vì `watch()` — xem lý do ở
+              // RegisterForm.tsx.
+              validate: (value, formValues) =>
+                value === formValues.new_password || shared('passwordMismatch'),
+            })}
+          />
+          <button
+            type="button"
+            className={s.passwordToggle}
+            onClick={() => setShowConfirmPassword((prev) => !prev)}
+            aria-label={showConfirmPassword ? shared('hidePassword') : shared('showPassword')}
+          >
+            {showConfirmPassword ? <IconEyeOff /> : <IconEye />}
+          </button>
+        </div>
         {errors.confirm_password ? (
           <p className={s.fieldError}>{errors.confirm_password.message}</p>
         ) : null}

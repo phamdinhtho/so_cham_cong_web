@@ -116,6 +116,34 @@
   cursor: default;
 }
 
+/* Link nhanh "Thiết lập tổ chức" — nhẹ hơn `.item` thường bằng màu brand mờ */
+.itemOrg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--brand-dark);
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 8px 10px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.itemOrg::before {
+  content: '⚙️';
+  font-size: 14px;
+}
+
+.itemOrg:hover {
+  background: var(--brand-tint);
+}
+
 .itemDanger {
   color: #a3373d;
 }

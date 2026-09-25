@@ -7,6 +7,7 @@ import { ButtonSpinner } from '@/components/Spinner'
 import { useRouter } from '@/i18n/navigation'
 import { apiErrorMessageKey } from '@/lib/api-errors'
 import { http } from '@/lib/http'
+import { IconEye, IconEyeOff } from './icons'
 import s from '@/styles/form.module.css'
 
 interface RegisterValues {
@@ -23,6 +24,8 @@ export function RegisterForm() {
   const tErrors = useTranslations('errors')
   const router = useRouter()
   const [formError, setFormError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const {
     register,
@@ -120,17 +123,27 @@ export function RegisterForm() {
         <label className={s.label} htmlFor="password">
           {t('passwordLabel')}
         </label>
-        <input
-          id="password"
-          className={s.input}
-          type="password"
-          autoComplete="new-password"
-          aria-invalid={errors.password ? 'true' : undefined}
-          {...register('password', {
-            required: shared('required'),
-            minLength: { value: 8, message: shared('passwordMin') },
-          })}
-        />
+        <div className={s.passwordWrap}>
+          <input
+            id="password"
+            className={`${s.input} ${s.passwordInput}`}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            aria-invalid={errors.password ? 'true' : undefined}
+            {...register('password', {
+              required: shared('required'),
+              minLength: { value: 8, message: shared('passwordMin') },
+            })}
+          />
+          <button
+            type="button"
+            className={s.passwordToggle}
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? shared('hidePassword') : shared('showPassword')}
+          >
+            {showPassword ? <IconEyeOff /> : <IconEye />}
+          </button>
+        </div>
         {errors.password ? <p className={s.fieldError}>{errors.password.message}</p> : null}
       </div>
 
@@ -138,21 +151,31 @@ export function RegisterForm() {
         <label className={s.label} htmlFor="confirm_password">
           {t('confirmPasswordLabel')}
         </label>
-        <input
-          id="confirm_password"
-          className={s.input}
-          type="password"
-          autoComplete="new-password"
-          aria-invalid={errors.confirm_password ? 'true' : undefined}
-          {...register('confirm_password', {
-            required: shared('required'),
-            // Tham số thứ 2 (`formValues`) thay vì `watch()`: `watch` là hàm
-            // không memo được nên gọi trong `validate` là sai pattern (ESLint
-            // `react-hooks/incompatible-library` chặn đúng).
-            validate: (value, formValues) =>
-              value === formValues.password || shared('passwordMismatch'),
-          })}
-        />
+        <div className={s.passwordWrap}>
+          <input
+            id="confirm_password"
+            className={`${s.input} ${s.passwordInput}`}
+            type={showConfirmPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            aria-invalid={errors.confirm_password ? 'true' : undefined}
+            {...register('confirm_password', {
+              required: shared('required'),
+              // Tham số thứ 2 (`formValues`) thay vì `watch()`: `watch` là hàm
+              // không memo được nên gọi trong `validate` là sai pattern (ESLint
+              // `react-hooks/incompatible-library` chặn đúng).
+              validate: (value, formValues) =>
+                value === formValues.password || shared('passwordMismatch'),
+            })}
+          />
+          <button
+            type="button"
+            className={s.passwordToggle}
+            onClick={() => setShowConfirmPassword((prev) => !prev)}
+            aria-label={showConfirmPassword ? shared('hidePassword') : shared('showPassword')}
+          >
+            {showConfirmPassword ? <IconEyeOff /> : <IconEye />}
+          </button>
+        </div>
         {errors.confirm_password ? (
           <p className={s.fieldError}>{errors.confirm_password.message}</p>
         ) : null}

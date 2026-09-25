@@ -136,7 +136,9 @@
       "required": "Vui lòng nhập thông tin này.",
       "emailInvalid": "Email không đúng định dạng.",
       "passwordMin": "Mật khẩu cần tối thiểu 8 ký tự.",
-      "passwordMismatch": "Mật khẩu nhập lại không khớp."
+      "passwordMismatch": "Mật khẩu nhập lại không khớp.",
+      "showPassword": "Hiện mật khẩu",
+      "hidePassword": "Ẩn mật khẩu"
     },
     "shell": {
       "headline": "Chấm công và xem thu nhập ngay trên trình duyệt",
@@ -257,7 +259,13 @@
     "personalScopeTitle": "Đang xem dữ liệu cá nhân của bạn",
     "personalScopeHint": "Trang này chưa hiển thị công của tổ chức. Để xem và quản lý tổ chức, mở <org>mục Tổ chức</org>.",
     "notifBell": "Thông báo",
-    "notifBellUnread": "Thông báo — {count} chưa đọc"
+    "notifBellUnread": "Thông báo — {count} chưa đọc",
+    "modePersonal": "Cá nhân",
+    "modeOrg": "Doanh nghiệp",
+    "modePersonalLabel": "Chế độ Cá nhân — bấm để chuyển sang Doanh nghiệp",
+    "modeOrgLabel": "Chế độ Doanh nghiệp — bấm để vào Thiết lập tổ chức",
+    "modeBadgeOrgTitle": "{name} · Bấm để thiết lập tổ chức",
+    "modeBadgePersonalTitle": "Cá nhân · Bấm để tạo hoặc tham gia tổ chức"
   },
   "notFound": {
     "code": "LỖI 404",
@@ -1322,7 +1330,8 @@
     "modeOrgNone": "Chưa có tổ chức — bấm để tạo hoặc tham gia",
     "orgSwitchLabel": "Công ty đang làm việc",
     "deleteBlockedMembership": "Bạn vẫn thuộc doanh nghiệp {names}. Hãy rời khỏi đó — hoặc nhờ Chủ cho bạn nghỉ — rồi mới xoá được tài khoản.",
-    "deleteBlockedOwner": "Bạn đang là Chủ doanh nghiệp. Hãy chuyển quyền cho người khác hoặc xoá doanh nghiệp trước."
+    "deleteBlockedOwner": "Bạn đang là Chủ doanh nghiệp. Hãy chuyển quyền cho người khác hoặc xoá doanh nghiệp trước.",
+    "navOrgSettings": "Thiết lập tổ chức"
   },
   "overview": {
     "metaTitle": "Tổng quan",

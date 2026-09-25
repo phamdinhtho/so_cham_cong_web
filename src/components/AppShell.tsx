@@ -75,10 +75,27 @@ export function AppShell({
     <div className={s.page}>
       <header className={s.topbar}>
         <div className={s.inner}>
-          <Link className={s.brand} href="/overview">
-            <Logo />
-            <span>{t('brand')}</span>
-          </Link>
+          <div className={s.brandGroup}>
+            <Link className={s.brand} href="/overview">
+              <Logo />
+              <span>{t('brand')}</span>
+            </Link>
+            <Link
+              href={mode === 'org' ? '/org?tab=settings' : '/org'}
+              className={`${s.modeBadge} ${s.modeBadgeLink} ${mode === 'org' ? s.modeOrg : s.modePersonal}`}
+              title={
+                mode === 'org'
+                  ? t('modeBadgeOrgTitle', { name: orgName ?? '' })
+                  : t('modeBadgePersonalTitle')
+              }
+              aria-label={mode === 'org' ? t('modeOrgLabel') : t('modePersonalLabel')}
+            >
+              <span className={s.modeDot} aria-hidden />
+              <span className={s.modeText}>
+                {mode === 'org' ? (orgName ? orgName : t('modeOrg')) : t('modePersonal')}
+              </span>
+            </Link>
+          </div>
 
           <nav className={s.nav} aria-label={t('brand')}>
             {APP_NAV.map((item) => {

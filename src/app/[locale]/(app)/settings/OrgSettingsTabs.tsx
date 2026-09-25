@@ -1,9 +1,9 @@
 import { Link } from '@/i18n/navigation'
 import s from './settings.module.css'
 
-export type OrgSettingsTab = 'period' | 'salary' | 'catalog' | 'allowances'
+export type OrgSettingsTab = 'org' | 'period' | 'salary' | 'catalog' | 'allowances'
 
-export const ORG_SETTINGS_TABS: readonly OrgSettingsTab[] = ['period', 'salary', 'catalog', 'allowances']
+export const ORG_SETTINGS_TABS: readonly OrgSettingsTab[] = ['org', 'period', 'salary', 'catalog', 'allowances']
 
 /**
  * Thanh tab của `/settings` chế độ Doanh nghiệp — gộp 6 khối trước đây xếp

@@ -136,7 +136,9 @@
       "required": "This field is required.",
       "emailInvalid": "That email doesn’t look valid.",
       "passwordMin": "Password must be at least 8 characters.",
-      "passwordMismatch": "The passwords don’t match."
+      "passwordMismatch": "The passwords don’t match.",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "shell": {
       "headline": "Log your work and see your income, right in the browser",
@@ -257,7 +259,13 @@
     "personalScopeTitle": "You are viewing your personal data",
     "personalScopeHint": "This page does not show your organization’s records yet. To view and manage the organization, open <org>Organization</org>.",
     "notifBell": "Notifications",
-    "notifBellUnread": "Notifications — {count} unread"
+    "notifBellUnread": "Notifications — {count} unread",
+    "modePersonal": "Personal",
+    "modeOrg": "Business",
+    "modePersonalLabel": "Personal mode — click to switch to Business",
+    "modeOrgLabel": "Business mode — click to open organization settings",
+    "modeBadgeOrgTitle": "{name} · Click to configure organization",
+    "modeBadgePersonalTitle": "Personal · Click to create or join an organization"
   },
   "notFound": {
     "code": "ERROR 404",
@@ -1322,7 +1330,8 @@
     "modeOrgNone": "No organization yet — tap to create or join",
     "orgSwitchLabel": "Working in",
     "deleteBlockedMembership": "You still belong to {names}. Leave — or ask the owner to end your employment — before deleting your account.",
-    "deleteBlockedOwner": "You are the organization owner. Transfer ownership or delete the organization first."
+    "deleteBlockedOwner": "You are the organization owner. Transfer ownership or delete the organization first.",
+    "navOrgSettings": "Organization settings"
   },
   "overview": {
     "metaTitle": "Overview",

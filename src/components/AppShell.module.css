@@ -23,6 +23,14 @@
   flex-wrap: wrap;
 }
 
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -31,6 +39,7 @@
   font-size: 15px;
   text-decoration: none;
   color: var(--text);
+  flex-shrink: 0;
 }
 
 .brand svg {
@@ -38,6 +47,78 @@
   height: 30px;
   border-radius: 8px;
   flex: none;
+}
+
+.modeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  user-select: none;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+/* Badge là link có thể bấm — báo hiệu bằng hover/focus tinh tế */
+.modeBadgeLink {
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.modeBadgeLink:hover {
+  opacity: 0.82;
+  transform: scale(1.03);
+}
+
+.modeBadgeLink:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.modePersonal {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+.modePersonal .modeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #64748b;
+  flex: none;
+}
+
+:global([data-theme='dark']) .modePersonal .modeDot {
+  background: #94a3b8;
+}
+
+.modeOrg {
+  background: var(--brand-tint);
+  color: var(--brand-dark);
+  border-color: color-mix(in srgb, var(--brand) 28%, transparent);
+}
+
+.modeOrg .modeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--brand);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--brand) 60%, transparent);
+  flex: none;
+}
+
+.modeText {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /*
@@ -147,6 +228,11 @@
    * khi thêm dòng này. Đó đúng là kiểu vỡ mà cảnh báo `flex-wrap: wrap` phía
    * trên nói tới, chỉ khác nguyên nhân.
    */
+  .brandGroup {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
   .brand {
     min-width: 0;
     flex: 0 1 auto;

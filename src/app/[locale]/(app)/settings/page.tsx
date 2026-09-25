@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { PeriodSettingsForm } from '@/components/PeriodSettingsForm'
@@ -25,6 +26,7 @@ import { readRateScheme, readRates as readRateTable } from '@/lib/org-rate-schem
 import { canReadOrgRates, type OrgWorkplaceRate } from '@/lib/org-rates'
 import { branchLabelKey, canWriteOrgWorkplaces, type OrgWorkplace } from '@/lib/org-workplaces'
 import { isOwner, type OrgMember, type OrgMembership } from '@/lib/org'
+import { approvalModeLabelKey, effectiveApprovalMode } from '@/lib/org-approval'
 import { requireSession } from '@/lib/require-session'
 import type { UserSetting, WorkType, Workplace, WorkplaceRate } from '@/lib/models'
 import {
@@ -315,6 +317,7 @@ async function OrgSettingsSection({
     ? (rawTab as OrgSettingsTab)
     : availableTabs[0]
   const tabLabels: Record<OrgSettingsTab, string> = {
+    org: tTabs('orgTabs.org'),
     period: tTabs('orgTabs.period'),
     salary: tTabs('orgTabs.salary'),
     catalog: tTabs('orgTabs.catalog'),
@@ -345,6 +348,30 @@ async function OrgSettingsSection({
       />
 
       <div className={s.sections}>
+        {/* Tab "Tổ chức" — thông tin doanh nghiệp + link nhanh đến trang quản lý. */}
+        {activeTab === 'org' && (
+        <section className={s.card}>
+          <h2 className={s.sectionTitle}>{tTabs('orgTabs.org')}</h2>
+          <div className={s.orgInfoBlock}>
+            <p className={s.orgInfoName}>{membership.organization.name}</p>
+            <p className={s.orgInfoMeta}>
+              {tPeriod(`size.${membership.organization.size}`)}
+              {' · '}
+              {tPeriod(approvalModeLabelKey(effectiveApprovalMode(membership.organization)))}
+            </p>
+            {isOwner(role) ? (
+              <Link href="/org?tab=settings" className={s.orgInfoCta}>
+                {tTabs('orgInfoEditCta')} →
+              </Link>
+            ) : (
+              <Link href="/org" className={s.orgInfoCta}>
+                {tTabs('orgInfoViewCta')} →
+              </Link>
+            )}
+          </div>
+        </section>
+        )}
+
         {/* Tab "Kỳ lương & ca làm" — kỳ chốt công đứng ĐẦU trong nhóm này: nó đổi
             ranh giới kỳ nên đổi mọi con số ở các nhóm còn lại. */}
         {activeTab === 'period' && (

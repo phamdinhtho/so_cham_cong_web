@@ -266,6 +266,24 @@ export function AccountMenu({
             />
           )}
 
+          {/*
+            Link nhanh “Thiết lập tổ chức” — chỉ hiện khi đang ở chế độ Doanh nghiệp.
+            Đặt đây (cùng cụm ngữ cảnh làm việc) để mọi người đã chọn chế độ Doanh nghiệp
+            có thể vào cài đặt tổ chức chỉ bằng một nhịp, không cần mò tìm.
+          */}
+          {mode === 'org' && (
+            <li role="none">
+              <Link
+                className={s.itemOrg}
+                href="/org?tab=settings"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+              >
+                {tAccount('navOrgSettings')}
+              </Link>
+            </li>
+          )}
+
           <li className={s.divider} role="separator" />
 
           {/*
