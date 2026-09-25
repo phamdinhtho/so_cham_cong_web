@@ -301,10 +301,6 @@ a.memberName {
   text-decoration: none;
 }
 
-a.memberName:hover,
-a.memberName:focus-visible {
-  text-decoration: underline;
-}
 
 .memberSub {
   display: flex;
@@ -660,7 +656,7 @@ a.memberName:focus-visible {
   font: inherit;
   font-size: 0.8rem;
   color: var(--brand-solid);
-  text-decoration: underline;
+  text-decoration: none;
   background: none;
   border: 0;
   cursor: pointer;

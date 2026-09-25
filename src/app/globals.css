@@ -219,6 +219,7 @@ body {
 
 a {
   color: var(--brand-dark);
+  text-decoration: none;
 }
 
 ::selection {

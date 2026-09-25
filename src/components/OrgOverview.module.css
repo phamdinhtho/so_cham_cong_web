@@ -246,7 +246,7 @@
 
 .shiftReconcile a {
   color: inherit;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 /* O9 phần sau — dòng trạng thái "đã trả" của chính người xem (REQ-2.2). */

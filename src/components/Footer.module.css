@@ -95,7 +95,6 @@
 
 .colList a:hover {
   color: var(--brand-dark);
-  text-decoration: underline;
 }
 
 .bottom {

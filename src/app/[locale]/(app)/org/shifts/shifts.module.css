@@ -166,7 +166,7 @@
   background: none;
   color: var(--text-muted);
   cursor: pointer;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 /* Vong 2 — hang "Ca dang mo" tren cac hang nhan su. */

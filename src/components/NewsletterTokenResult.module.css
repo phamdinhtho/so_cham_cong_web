@@ -59,9 +59,6 @@
   text-decoration: none;
 }
 
-.link:hover {
-  text-decoration: underline;
-}
 
 /* Trạng thái đang xử lý — cũng là `fallback` của <Suspense> ở page. */
 .pending {

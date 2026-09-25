@@ -427,7 +427,7 @@
   color: var(--text-muted);
   background: none;
   border: none;
-  text-decoration: underline;
+  text-decoration: none;
   cursor: pointer;
   padding: 0;
 }

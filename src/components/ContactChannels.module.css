@@ -65,9 +65,6 @@ a.value {
   color: var(--brand-dark);
 }
 
-a.value:hover {
-  text-decoration: underline;
-}
 
 .note {
   font-size: 13px;

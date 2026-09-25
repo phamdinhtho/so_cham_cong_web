@@ -30,7 +30,6 @@
 
 .back:hover {
   color: var(--text);
-  text-decoration: underline;
 }
 
 .title {
@@ -239,9 +238,6 @@
   text-decoration: none;
 }
 
-.viewAll:hover {
-  text-decoration: underline;
-}
 
 /* ── Thao tác ───────────────────────────────────────────────────────────── */
 
