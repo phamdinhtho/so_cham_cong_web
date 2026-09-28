@@ -1,0 +1,214 @@
+/*
+ * Bộ quét QR — `../../../specs/login_approval_via_app/design.web.md` mục "Đợt QR (bổ sung)".
+ *
+ * Chỉ token có sẵn ở `globals.css`; không token mới. ⚠️ `--brand-tint` ĐẢO giữa light và dark ⇒ khối mã đối chiếu phải
+ * kiểm tương phản ở CẢ hai theme. Nút "Không phải tôi" là nút PHỤ, không đỏ: đó là hành động AN TOÀN (bảo vệ tài khoản).
+ */
+
+.dialog {
+  box-sizing: border-box;
+  inline-size: min(440px, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.videoWrap {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  /* Nền tối cố định khi camera chưa lên. */
+  background: #111;
+}
+
+/* Vẫn mount (giữ ref ổn định) nhưng không chiếm chỗ khi không quét. */
+.videoHidden {
+  display: none;
+}
+
+.video {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Khung ngắm — chỉ trang trí, giúp biết đưa mã vào đâu. Không che quá ~60% khung. */
+.frame {
+  position: absolute;
+  inset: 20%;
+  border: 3px solid var(--brand);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.videoHint {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 10px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.warning {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.success {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.error {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--danger);
+}
+
+.meta {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.metaRow {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.metaRow dt {
+  flex: none;
+}
+
+.metaRow dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+  text-align: right;
+  /* Tên thiết bị/IP dài không được đẩy nhãn ra khỏi khung. */
+  overflow-wrap: anywhere;
+}
+
+/* Mã đối chiếu — copy từ `LoginApprovalWait.module.css`: để MẮT NGƯỜI so với trình duyệt kia. */
+.codeBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--brand-tint);
+}
+
+.codeLabel {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.code {
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-indent: 12px;
+}
+
+.codeHint {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.primary,
+.secondary {
+  flex: 1 1 auto;
+  min-inline-size: 140px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.secondary {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--brand);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

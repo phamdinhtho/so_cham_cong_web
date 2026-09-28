@@ -156,6 +156,9 @@ export default async function LocaleLayout({
     // `AssistantWidget` (S7) — cửa sổ trợ lý, Client Component nổi trên MỌI
     // trang trong `(app)`. 18 khoá ngắn.
     assistant: messages.assistant,
+    // `QrScanDialog` (Client — quét mã đăng nhập / mã mời bằng camera) trong header `AppShell`, mọi trang `(app)`.
+    // ~28 khoá; có nội suy runtime ({seconds}). Quên là MISSING_MESSAGE lúc CHẠY, build vẫn xanh.
+    qrScan: messages.qrScan,
     entries: messages.entries,
     workTypes: messages.workTypes,
     // `AdvanceDeductionManager`/`...Form` là Client Component (state form +

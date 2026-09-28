@@ -10,6 +10,7 @@ import { AccountMenu } from './AccountMenu'
 import { BottomNav } from './BottomNav'
 import { IconBell } from './icons'
 import { LangToggle } from './LangToggle'
+import { QrScanButton } from './QrScanButton'
 import { LinkPending } from './LinkPending'
 import { Logo } from './Logo'
 import { APP_NAV_ICONS } from './nav-icons'
@@ -116,6 +117,11 @@ export function AppShell({
           </nav>
 
           <div className={s.actions}>
+            {/*
+              Quét mã QR (đăng nhập web / mã mời) — CẢ hai chế độ, đặt trước chuông.
+              `specs/login_approval_via_app/` REQ-18.1. `memberships` không rỗng ⇒ đã thuộc tổ chức.
+            */}
+            <QrScanButton hasOrg={memberships.length > 0} />
             {/* O10 — chỉ chế độ Tổ chức có thông báo (REQ-5). */}
             {mode === 'org' && (
               <Link

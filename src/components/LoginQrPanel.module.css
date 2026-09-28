@@ -1,0 +1,150 @@
+/*
+ * Đăng nhập bằng mã QR — `../../../specs/login_approval_via_app/design.web.md` mục "Đợt QR".
+ *
+ * Chỉ dùng token có sẵn ở `globals.css`. Không token mới. Ngoại lệ có chủ đích: nền `#fff` của khung QR (xem `.qrFrame`).
+ * ⚠️ `--brand-tint` ĐẢO giá trị giữa light và dark (sáng ở light, tối ở dark) nên khối mã đối chiếu phải kiểm tương phản ở
+ * CẢ hai theme — không suy từ một lần.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/*
+ * NỀN TRẮNG CỐ ĐỊNH, không theo `--surface`: bộ quét cần tương phản tối-trên-sáng và vùng trống (quiet zone) quanh mã.
+ * Dark mode mà đảo màu thì nhiều bộ quét không đọc được. `padding` chính là quiet zone.
+ */
+.qrFrame {
+  align-self: center;
+  box-sizing: border-box;
+  inline-size: min(240px, 100%);
+  aspect-ratio: 1;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qrSvg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.qrSvg svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* Chữ trong khung trắng luôn tối — không dùng `--text-muted` (có thể sáng ở dark mode). */
+.qrPlaceholder {
+  font-size: 13px;
+  color: #555;
+  text-align: center;
+}
+
+.steps {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Mã đối chiếu: để MẮT NGƯỜI so với điện thoại. Copy từ `LoginApprovalWait.module.css` — hai màn sẽ trôi khác nhau. */
+.codeBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--brand-tint);
+}
+
+.codeLabel {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.code {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 12px;
+  /* Chữ số cùng bề rộng — đếm ngược không làm mã nhảy ngang. */
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  /* letter-spacing thêm khoảng trắng ở cuối, bù lại để khối vẫn cân giữa. */
+  text-indent: 12px;
+}
+
+.codeHint {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.secondary {
+  flex: 1 1 auto;
+  min-width: 160px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--brand);
+}
+
+.secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  /* Nhỏ hơn ~200px thì bộ quét khó bắt — chỉ co khi container thật sự hẹp. */
+  .qrFrame {
+    inline-size: min(220px, 100%);
+  }
+}

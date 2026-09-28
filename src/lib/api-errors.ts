@@ -61,6 +61,13 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   'AUTH_013', // claim khi còn pending (409)
   'AUTH_014', // đã dùng để cấp phiên rồi (409)
   'AUTH_015', // cooldown gửi lại mã email (429) — KHÔNG gộp với AUTH_007
+  // Đăng nhập bằng quét mã QR (`specs/login_approval_via_app/` đợt QR)
+  'AUTH_016', // mã QR không tồn tại / sai poll_secret / không phải của người quét (404)
+  'AUTH_017', // mã QR hết hạn (409)
+  'AUTH_018', // chủ tài khoản bấm "Không phải tôi" (409) — KHÔNG gộp với AUTH_017
+  'AUTH_019', // claim khi mã chưa được xác nhận (409)
+  'AUTH_020', // mã đã dùng, hoặc tài khoản khác đã quét trước (409)
+  'AUTH_021', // công tắc khẩn cấp QR_LOGIN_MODE=off (403)
   // User
   'USER_001', // không tìm thấy tài khoản (dùng ở forgot-password)
   'USER_002', // trùng số điện thoại

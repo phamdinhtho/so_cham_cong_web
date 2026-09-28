@@ -1,0 +1,38 @@
+/* Nút quét ở header `AppShell` — cùng kích thước và hover với `.bell` (`AppShell.module.css`). Chỉ token có sẵn. */
+.scanBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.scanBtn:hover {
+  background: var(--surface-raised, rgba(127, 127, 127, 0.12));
+}
+
+.scanBtn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Vùng chạm 44px ở khổ hẹp — cùng ngưỡng với chuông (WCAG 2.5.8 / iOS). */
+@media (max-width: 720px) {
+  .scanBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Header ở 360px chỉ đủ chỗ khi nút thu về 40px chiều ngang — xem khối `@media 420px` của `AppShell.module.css`. */
+@media (max-width: 420px) {
+  .scanBtn {
+    min-width: 40px;
+  }
+}

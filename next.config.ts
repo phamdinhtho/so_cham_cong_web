@@ -12,10 +12,15 @@ const securityHeaders = [
    * bật `require_location`. Trước đó là `geolocation=()` — CHÍNH header này
    * chặn geolocation của chính app, Playwright bắt được qua console
    * "Permissions policy violation" trong khi UI chỉ hiện câu "chưa được cấp
-   * quyền" rất dễ đổ oan cho người dùng. Camera/micro vẫn khoá — web không
-   * có luồng nào dùng chúng (QR quét bằng app di động).
+   * quyền" rất dễ đổ oan cho người dùng.
+   *
+   * `camera=(self)` từ 2026-09-28 (`specs/login_approval_via_app/` REQ-19): web có nút **Quét mã QR** ở header
+   * (đăng nhập bằng mã QR / mã mời tổ chức). Trước đó là `camera=()` — cùng cái bẫy với geolocation: header chặn
+   * camera của CHÍNH trang, `getUserMedia` trả `NotAllowedError` ở MỌI trình duyệt và UI chỉ nói "bạn đã chặn quyền"
+   * — người dùng không thể tự mở lại. Playwright bắt được qua console "Permissions policy violation"; test tự động
+   * KHÔNG bắt được. Chỉ mở cho `self` (không nhúng bên thứ ba dùng camera). Micro vẫn khoá — web không dùng.
    */
-  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=()' },
+  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(self), microphone=()' },
 ]
 
 const nextConfig: NextConfig = {

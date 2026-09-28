@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { AuthShell } from '@/components/AuthShell'
-import { LoginForm } from '@/components/LoginForm'
-import { QuickLogin } from '@/components/QuickLogin'
+import { LoginMethods } from '@/components/LoginMethods'
 import { Link } from '@/i18n/navigation'
 
 export async function generateMetadata({
@@ -39,8 +38,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
         </>
       }
     >
-      <QuickLogin />
-      <LoginForm />
+      <LoginMethods />
     </AuthShell>
   )
 }
