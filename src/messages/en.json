@@ -886,13 +886,13 @@
         "org5": "<b>Your location at the moment you log attendance</b>, if that shift has location checking enabled: taken <b>once</b>, at that moment, with its accuracy, then stored alongside the logged day so whoever approves it can check. Your location is also read <b>once</b> when someone opens the attendance QR code screen, purely to check whether the device showing the code is at the workplace — that reading is <b>not</b> stored. Outside those two moments, your location is <b>not</b> read",
         "org6": "<b>A device identifier</b>, if the organisation enables device binding — so one person cannot log attendance from another person's phone",
         "org7": "<b>An activity log</b>: who created, edited or deleted which logged day, when, and the <b>reason</b> they typed. Anyone whose logged day was edited can read the entries about themselves",
-        "orgCamera": "<b>The camera</b> is used when you scan a QR code to log attendance. No image is stored and nothing is sent anywhere — the camera only reads the code."
+        "orgCamera": "<b>The camera</b> is used when you scan a QR code to log attendance, or when you scan a QR code to confirm a sign-in on another browser — the second use works in <b>both modes</b>. No image is stored and nothing is sent anywhere in either case — the camera only reads the code."
       },
       "khongThuThap": {
         "heading": "What we do NOT collect",
         "intro": "Sổ Chấm Công does not integrate any advertising, behavioral-analytics, or third-party tracking library. Specifically, we do not collect:",
         "item1": "Your location when you are neither logging attendance nor showing the attendance QR code",
-        "note": "The four items above hold in <b>both modes</b>. As for <b>location</b> and <b>the camera</b>: Personal mode never uses them; Organization mode does, but only at the moment you log attendance or open the QR code screen, and only when your organisation enables it — see section 3.3. We do not track where you travel.",
+        "note": "The four items above hold in <b>both modes</b>. As for <b>location</b>: only Organization mode uses it, at the moment you log attendance or open the QR code screen, and only when your organisation enables it — see section 3.3. As for <b>the camera</b>: both modes use it whenever you scan a QR code — to log attendance (Organization mode only) or to confirm a sign-in (both modes). We do not track where you travel.",
         "item2": "Contacts, photo library, microphone",
         "item3": "Advertising identifiers",
         "item4": "Third-party behavioral analytics or ad SDKs"
@@ -940,7 +940,7 @@
         "row1Why": "Show the daily check-in reminder (only if you enable it)",
         "row2Permission": "Storage / file access",
         "row2Why": "Save CSV files when you export a report",
-        "muted": "Camera: used only to scan the attendance QR code in Organization mode, when the organisation turns that on — no photo is stored. Location: read once, at the moment you check in on shifts where the organisation requires location verification, or at the moment you open the attendance QR code screen; never tracked in the background. The app does not request contacts or microphone permissions."
+        "muted": "Camera: used to scan the attendance QR code in Organization mode, when the organisation turns that on, or to scan a QR code to confirm a sign-in in either mode — no photo is stored in either case. Location: read once, at the moment you check in on shifts where the organisation requires location verification, or at the moment you open the attendance QR code screen; never tracked in the background. The app does not request contacts or microphone permissions."
       },
       "quyenCuaBan": {
         "heading": "Your rights",
