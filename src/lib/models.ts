@@ -188,9 +188,26 @@ export type AdvanceDeductionType = 'advance' | 'deduction'
  */
 export interface AdvanceDeduction {
   id: string
-  /** `yyyy-MM-dd`. */
+  /** `yyyy-MM-dd`. Với `scope = 'daily'` là ngày **bắt đầu** của khoảng. */
   date: string
+  /** `0` khi `value_mode = 'percent'` — đừng cộng thẳng trường này, xem `deductionAmountsInSpan`. */
   amount: number
   type: AdvanceDeductionType
   note: string | null
+  /** Khoản trừ nhập bằng tiền hay bằng %. Hàng cũ / thiếu trường = `'amount'`. */
+  value_mode?: AdvanceDeductionValueMode
+  /** `'period'` = một ngày (như cũ); `'daily'` = mỗi ngày có công trong khoảng. */
+  scope?: AdvanceDeductionScope
+  /** `(0, 100]`, chỉ có khi `value_mode = 'percent'`. */
+  percent?: number | null
+  /** `yyyy-MM-dd`, chỉ khi `scope = 'daily'`; `null` = không giới hạn. */
+  end_date?: string | null
+  /**
+   * Nơi làm việc của khoản này — **chỉ đọc** trên web (form không gửi nó). Khai ở đây để
+   * quy đổi % lấy đúng cơ sở như app: mục gắn nơi chỉ tính trên ghi chú của nơi đó.
+   */
+  workplace_id?: string | null
 }
+
+export type AdvanceDeductionValueMode = 'amount' | 'percent'
+export type AdvanceDeductionScope = 'period' | 'daily'

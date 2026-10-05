@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ReconcilePanel } from '@/components/ReconcilePanel'
-import { apiFetch } from '@/lib/api'
+import { ADVANCE_DEDUCTIONS_PATH, apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import {
   canSeeMoney,
@@ -32,6 +32,7 @@ import type {
   WorkplaceRate,
 } from '@/lib/models'
 import {
+  advanceDeductionOverlapsSpan,
   computePeriodStats,
   isWithinSpan,
   parseAnchor,
@@ -101,7 +102,7 @@ export default async function ReconcilePage({
       apiFetch<Entry[]>('/entries'),
       apiFetch<WorkType[]>('/work-types'),
       apiFetch<UserSetting[]>('/user-settings'),
-      apiFetch<AdvanceDeduction[]>('/advance-deductions'),
+      apiFetch<AdvanceDeduction[]>(ADVANCE_DEDUCTIONS_PATH),
       apiFetch<Allowance[]>('/allowances'),
       apiFetch<DayOff[]>('/day-offs'),
       apiFetch<WorkplaceRate[]>('/workplace-rates'),
@@ -126,8 +127,10 @@ export default async function ReconcilePage({
 
   // Tạm ứng/khoản trừ hiển thị + sửa ngay tại đây → chỉ lấy của kỳ đang xem, để
   // danh sách khớp đúng con số ở chuỗi tiền phía trên.
+  // `advanceDeductionOverlapsSpan` chứ không `isWithinSpan(item.date)`: khoản trừ theo ngày
+  // bắt đầu từ kỳ trước vẫn thuộc kỳ này.
   const adsInSpan = advanceDeductions
-    .filter((item) => isWithinSpan(item.date, span))
+    .filter((item) => advanceDeductionOverlapsSpan(item, span))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
 
   const today = todayLocalIso()

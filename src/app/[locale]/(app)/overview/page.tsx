@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import { OrgOverview } from '@/components/OrgOverview'
 import { OverviewPanel, type OverviewAlert } from '@/components/OverviewPanel'
-import { apiFetch } from '@/lib/api'
+import { ADVANCE_DEDUCTIONS_PATH, apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import { orgPayPeriodEndDay, type OrgMember, type OrgMembership } from '@/lib/org'
 import { isStaleOrgSelection } from '@/lib/org-select'
@@ -124,7 +124,7 @@ export default async function OverviewPage({
       apiFetch<Entry[]>('/entries'),
       apiFetch<WorkType[]>('/work-types'),
       apiFetch<UserSetting[]>('/user-settings'),
-      apiFetch<AdvanceDeduction[]>('/advance-deductions'),
+      apiFetch<AdvanceDeduction[]>(ADVANCE_DEDUCTIONS_PATH),
       apiFetch<Allowance[]>('/allowances'),
       apiFetch<DayOff[]>('/day-offs'),
       apiFetch<WorkplaceRate[]>('/workplace-rates'),

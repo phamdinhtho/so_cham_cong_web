@@ -112,6 +112,17 @@ async function forwardedHeaders(hasBody: boolean): Promise<Record<string, string
  * chủ động làm ở `src/proxy.ts`, xem `docs/api-integration.md` mục
  * "Refresh token cho Server Component/Action".
  */
+/**
+ * Đường ĐỌC khoản tạm ứng/khoản trừ Cá nhân. `v=2` báo server đây là client biết khoản
+ * trừ theo % / theo ngày; thiếu nó server coi là app cũ và **giấu** những mục đó
+ * (`specs/advance_deduction/design.api.md`, mục "Client cũ").
+ *
+ * 🔴 Quên `?v=2` ở một trang = trang đó đọc thiếu khoản trừ và Thực nhận CAO hơn thực tế,
+ * không lỗi nào báo. Mọi chỗ đọc danh sách Cá nhân phải dùng hằng này, đừng gõ literal.
+ * (Ghi — POST/PUT/DELETE — không cần `v`; đường tổ chức `?scope=org` không dùng.)
+ */
+export const ADVANCE_DEDUCTIONS_PATH = '/advance-deductions?v=2'
+
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return (await apiRequest<T>(path, options)).data
 }

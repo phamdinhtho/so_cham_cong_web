@@ -13,6 +13,7 @@ import { ButtonSpinner } from '@/components/Spinner'
 import { Link } from '@/i18n/navigation'
 import { errorMessageKeyForCode } from '@/lib/api-errors'
 import type { AdvanceDeduction } from '@/lib/models'
+import { deductionRuleLabel } from '@/lib/stats'
 import {
   AdvanceDeductionForm,
   type AdvanceDeductionFormValues,
@@ -34,6 +35,9 @@ import s from './AdvanceDeductionManager.module.css'
 export function AdvanceDeductionManager({
   locale,
   items,
+  amounts,
+  totalAdvance,
+  totalDeduction,
   prevHref,
   nextHref,
   defaultDate,
@@ -41,6 +45,14 @@ export function AdvanceDeductionManager({
 }: {
   locale: string
   items: AdvanceDeduction[]
+  /**
+   * `id → số tiền đã quy đổi trong kỳ` (`PeriodStats.deductionById`). Mục % / theo ngày có
+   * `amount = 0` nên KHÔNG được hiển thị hay cộng `item.amount` trực tiếp.
+   */
+  amounts: Record<string, number>
+  /** `PeriodStats.totalAdvances` / `totalDeductions` — cùng con số với chuỗi tiền phía trên. */
+  totalAdvance: number
+  totalDeduction: number
   prevHref: string
   nextHref: string
   defaultDate: string
@@ -88,15 +100,18 @@ export function AdvanceDeductionManager({
 
   const editingItem = editing && editing !== 'new' ? items.find((i) => i.id === editing) : undefined
 
-  // Tổng của kỳ đang xem — cùng phép cộng mà `computePeriodStats` dùng cho
-  // `/stats`, nhưng ở đây `items` đã được server lọc theo kỳ nên không lọc lại.
-  let totalAdvance = 0
-  let totalDeduction = 0
-  for (const item of items) {
-    const amount = Number(item.amount)
-    if (!Number.isFinite(amount)) continue
-    if (item.type === 'advance') totalAdvance += amount
-    else totalDeduction += amount
+  // Nhãn quy tắc (REQ-11): "2%", "10%/ngày", "20.000/ngày · từ 01/10/2026"... Chuỗi lấy từ
+  // `t` của chính component này (namespace đã ở `clientMessages`).
+  const percentFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
+  const ruleLabelFormat = {
+    percent: (value: string) => t('rulePercent', { value }),
+    dailyPercent: (value: string) => t('ruleDailyPercent', { value }),
+    dailyAmount: (value: string) => t('ruleDailyAmount', { value }),
+    rangeFromTo: (from: string, to: string) => t('rangeFromTo', { from, to }),
+    rangeFrom: (from: string) => t('rangeFrom', { from }),
+    percentText: (value: number) => percentFormat.format(value),
+    moneyText: (value: number) => money.format(Math.round(value)),
+    date: (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`,
   }
 
   return (
@@ -150,7 +165,12 @@ export function AdvanceDeductionManager({
         <p className={s.empty}>{t('empty')}</p>
       ) : (
         <ul className={s.list}>
-          {items.map((item) => (
+          {items.map((item) => {
+            const rule = deductionRuleLabel(item, ruleLabelFormat)
+            const isDaily = (item.scope ?? 'period') === 'daily'
+            // Mục theo ngày đã ghi ngày bắt đầu trong nhãn khoảng, không lặp lại `item.date`.
+            const meta = [isDaily ? null : item.date, rule, item.note].filter(Boolean).join(' · ')
+            return (
             <li key={item.id} className={s.row}>
               <span
                 className={item.type === 'advance' ? s.tagAdvance : s.tagDeduction}
@@ -159,11 +179,10 @@ export function AdvanceDeductionManager({
                 {item.type === 'advance' ? t('typeAdvance') : t('typeDeduction')}
               </span>
               <div className={s.body}>
-                <span className={s.amount}>{money.format(Math.round(Number(item.amount)))}</span>
-                <span className={s.meta}>
-                  {item.date}
-                  {item.note ? ` · ${item.note}` : ''}
+                <span className={s.amount}>
+                  {money.format(Math.round(amounts[item.id] ?? Number(item.amount)))}
                 </span>
+                <span className={s.meta}>{meta}</span>
               </div>
               <div className={s.rowActions}>
                 <button
@@ -186,7 +205,8 @@ export function AdvanceDeductionManager({
                 </button>
               </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

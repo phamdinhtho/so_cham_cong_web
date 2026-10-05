@@ -244,6 +244,9 @@ export async function ReconcilePanel({
         <AdvanceDeductionManager
           locale={locale}
           items={advanceDeductions}
+          amounts={stats.deductionById}
+          totalAdvance={stats.totalAdvances}
+          totalDeduction={stats.totalDeductions}
           prevHref={prevHref}
           nextHref={nextHref}
           defaultDate={defaultDate}

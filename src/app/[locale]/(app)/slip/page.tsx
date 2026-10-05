@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import { OrgPeriodNav } from '@/components/OrgPeriodNav'
 import { WorkSlip, type WorkSlipRow } from '@/components/WorkSlip'
-import { apiFetch } from '@/lib/api'
+import { ADVANCE_DEDUCTIONS_PATH, apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import {
   canSeeMoney,
@@ -138,7 +138,7 @@ export default async function SlipPage({
       apiFetch<Entry[]>('/entries'),
       apiFetch<WorkType[]>('/work-types'),
       apiFetch<UserSetting[]>('/user-settings'),
-      apiFetch<AdvanceDeduction[]>('/advance-deductions'),
+      apiFetch<AdvanceDeduction[]>(ADVANCE_DEDUCTIONS_PATH),
       apiFetch<Allowance[]>('/allowances'),
       apiFetch<DayOff[]>('/day-offs'),
       apiFetch<WorkplaceRate[]>('/workplace-rates'),

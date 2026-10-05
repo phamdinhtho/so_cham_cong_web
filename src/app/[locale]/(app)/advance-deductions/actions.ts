@@ -3,7 +3,12 @@
 import { revalidatePath } from 'next/cache'
 import { apiFetch } from '@/lib/api'
 import { apiErrorCode } from '@/lib/api-errors'
-import type { AdvanceDeduction, AdvanceDeductionType } from '@/lib/models'
+import type {
+  AdvanceDeduction,
+  AdvanceDeductionScope,
+  AdvanceDeductionType,
+  AdvanceDeductionValueMode,
+} from '@/lib/models'
 
 /**
  * Server Action cho CRUD tạm ứng / khoản trừ — gọi thẳng
@@ -23,12 +28,23 @@ export interface ActionResult {
 }
 
 export interface AdvanceDeductionInput {
-  /** `yyyy-MM-dd`. */
+  /** `yyyy-MM-dd`. Với `scope = 'daily'` là ngày bắt đầu của khoảng. */
   date: string
-  /** Luôn dương — dấu nằm ở `type`. Backend chặn `<= 0` bằng `@IsPositive()`. */
-  amount: number
+  /** Luôn dương — dấu nằm ở `type`. Vắng khi `value_mode = 'percent'` (server ghi 0). */
+  amount?: number
   type: AdvanceDeductionType
   note?: string
+  /**
+   * 🔴 Bốn trường dưới đây LUÔN được gửi, cả create lẫn update (REQ-8, REQ-9, REQ-12).
+   * Server gộp update với hàng hiện có rồi mới kiểm hình dạng: gửi thiếu `value_mode`
+   * khi sửa một mục % sẽ bị 400 vì `amount` còn 0.
+   */
+  value_mode: AdvanceDeductionValueMode
+  scope: AdvanceDeductionScope
+  /** `(0, 100]`; chỉ khi `value_mode = 'percent'`. */
+  percent?: number
+  /** `yyyy-MM-dd`; chỉ khi `scope = 'daily'`, vắng = không giới hạn. */
+  end_date?: string
 }
 
 function failed(error: unknown): ActionResult {

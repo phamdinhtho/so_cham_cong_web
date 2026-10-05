@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { NextResponse, type NextRequest } from 'next/server'
-import { apiFetch } from '@/lib/api'
+import { ADVANCE_DEDUCTIONS_PATH, apiFetch } from '@/lib/api'
 import type {
   AdvanceDeduction,
   Allowance,
@@ -12,7 +12,9 @@ import type {
   WorkplaceRate,
 } from '@/lib/models'
 import {
+  advanceDeductionOverlapsSpan,
   computePeriodStats,
+  deductionRuleLabel,
   isWithinSpan,
   parseAnchor,
   readPayPeriodEndDay,
@@ -45,6 +47,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const rawAnchor = req.nextUrl.searchParams.get('anchor') ?? undefined
 
   const t = await getTranslations({ locale, namespace: 'csv' })
+  // Nhãn quy tắc khoản trừ dùng CHUNG chuỗi với màn hình (namespace advanceDeductions).
+  const tAd = await getTranslations({ locale, namespace: 'advanceDeductions' })
 
   let entries: Entry[]
   let workTypes: WorkType[]
@@ -60,7 +64,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         apiFetch<Entry[]>('/entries'),
         apiFetch<WorkType[]>('/work-types'),
         apiFetch<UserSetting[]>('/user-settings'),
-        apiFetch<AdvanceDeduction[]>('/advance-deductions'),
+        apiFetch<AdvanceDeduction[]>(ADVANCE_DEDUCTIONS_PATH),
         apiFetch<Allowance[]>('/allowances'),
         apiFetch<DayOff[]>('/day-offs'),
         apiFetch<WorkplaceRate[]>('/workplace-rates'),
@@ -95,12 +99,25 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     .filter((e) => isWithinSpan(e.date, span))
     .sort((a, b) => a.date.localeCompare(b.date))
   const adsInSpan = advanceDeductions
-    .filter((a) => isWithinSpan(a.date, span))
+    // Overlap chứ không isWithinSpan(date): khoản trừ theo ngày bắt đầu kỳ trước vẫn thuộc kỳ này.
+    .filter((a) => advanceDeductionOverlapsSpan(a, span))
     .sort((a, b) => a.date.localeCompare(b.date))
 
   const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const money = (value: number) => new Intl.NumberFormat(locale).format(Math.round(value))
   const ddMMyyyy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
+  const pct = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
+  const ruleLabel = (item: AdvanceDeduction) =>
+    deductionRuleLabel(item, {
+      percent: (value) => tAd('rulePercent', { value }),
+      dailyPercent: (value) => tAd('ruleDailyPercent', { value }),
+      dailyAmount: (value) => tAd('ruleDailyAmount', { value }),
+      rangeFromTo: (from, to) => tAd('rangeFromTo', { from, to }),
+      rangeFrom: (from) => tAd('rangeFrom', { from }),
+      percentText: (value) => pct.format(value),
+      moneyText: (value) => money(value),
+      date: ddMMyyyy,
+    })
 
   const rows: string[][] = [
     [
@@ -144,8 +161,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       rows.push([
         ddMMyyyy(item.date),
         item.type === 'advance' ? t('typeAdvance') : t('typeDeduction'),
-        money(Number(item.amount)),
-        item.note ?? '',
+        // Số đã QUY ĐỔI — mục % có amount = 0, không được in thẳng.
+        money(stats.deductionById[item.id] ?? Number(item.amount)),
+        [ruleLabel(item), item.note].filter(Boolean).join(' · '),
       ])
     }
   }

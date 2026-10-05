@@ -243,8 +243,13 @@ export interface PeriodStats {
 
   /** Tổng các khoản `type = 'advance'` có ngày trong kỳ (số dương). */
   totalAdvances: number
-  /** Tổng các khoản `type = 'deduction'` có ngày trong kỳ (số dương). */
+  /** Tổng các khoản `type = 'deduction'` đã quy đổi ra tiền trong kỳ (số dương). */
   totalDeductions: number
+  /**
+   * `id → số tiền đã quy đổi trong kỳ` của TỪNG khoản tạm ứng/khoản trừ. Mọi bề mặt hiển thị
+   * số tiền của một mục (danh sách, CSV) đọc map này — đừng dùng `item.amount`.
+   */
+  deductionById: Record<string, number>
   /**
    * `totalIncome − totalAdvances − totalDeductions`.
    *
@@ -720,6 +725,147 @@ export function hourlyIncome(input: {
   return income
 }
 
+/**
+ * Khoản trừ này có chạm tới `span` không.
+ *
+ * Mục `period` chỉ chạm kỳ chứa ngày của nó. Mục `daily` chạm mọi kỳ giao với khoảng
+ * `[date, end_date]` — lọc cũ `isWithinSpan(item.date)` làm mục bắt đầu từ tháng trước
+ * **biến mất** khỏi tháng này và Thực nhận thiếu khoản trừ.
+ */
+export function advanceDeductionOverlapsSpan(item: AdvanceDeduction, span: DateSpan): boolean {
+  if ((item.scope ?? 'period') !== 'daily') return isWithinSpan(item.date, span)
+  if (item.date > span.end) return false
+  return !item.end_date || item.end_date >= span.start
+}
+
+/**
+ * Quy đổi từng khoản tạm ứng/khoản trừ ra TIỀN trong `span` (REQ-10).
+ * Trả `id → số tiền`; mục không chạm kỳ có giá trị 0.
+ *
+ * | Mục              | Số tiền trong kỳ                                          |
+ * |------------------|-----------------------------------------------------------|
+ * | tiền × theo kỳ   | `amount` nếu ngày của mục nằm trong kỳ                    |
+ * | % × theo kỳ      | `percent/100 × thu nhập gộp của kỳ`, nếu ngày trong kỳ    |
+ * | tiền × theo ngày | `amount × số ngày CÓ CÔNG` trong khoảng ∩ kỳ              |
+ * | % × theo ngày    | Σ `percent/100 × thu nhập của từng ngày CÓ CÔNG`          |
+ *
+ * Khoảng của mục theo ngày là `[date, end_date ?? hết kỳ]`. Mục có `workplace_id` chỉ lấy
+ * cơ sở tính từ bản ghi của nơi đó.
+ *
+ * 🔴 NƠI DUY NHẤT tính khoản trừ trên web: mọi trang đọc `PeriodStats.deductionById`. Đừng
+ * cộng `item.amount` cho khoản trừ ở chỗ khác — mục % có `amount = 0` và sẽ ra 0 đ IM LẶNG.
+ *
+ * ⚠️ BẢN GƯƠNG của `deductionAmountsInSpan` ở app
+ * (`so_cham_cong_app/lib/features/stats/deduction_amounts.dart`) — sửa một bên phải sửa
+ * bên kia, và dùng CHUNG bảng ca test (`stats.test.ts` ↔ `deduction_amounts_test.dart`).
+ *
+ * ⚠️ Lệch có sẵn, không thuộc tính năng này: model `Allowance` web chưa có `workplace_id`
+ * nên mọi phụ cấp được coi là "không gắn nơi" — với mục gắn nơi, phụ cấp bị loại (đúng luật
+ * app cho phụ cấp không gắn nơi), kể cả khi trong app nó thực ra gắn một nơi.
+ */
+export function deductionAmountsInSpan(input: {
+  items: AdvanceDeduction[]
+  span: DateSpan
+  entries: Entry[]
+  workTypes: WorkType[]
+  workplaceRates: WorkplaceRate[]
+  allowances: Allowance[]
+}): Record<string, number> {
+  const { items, span, allowances } = input
+  const workTypeById = new Map(input.workTypes.map((wt) => [wt.id, wt]))
+  const ratesByPair = buildRateLookup(input.workplaceRates)
+  const spanEntries = input.entries.filter((e) => isWithinSpan(e.date, span))
+  const dailyAllowance = allowances.reduce((sum, a) => sum + allowanceDailyRate(a), 0)
+
+  const incomeOf = (entry: Entry): number => {
+    const workType = workTypeById.get(entry.work_type_id)
+    if (!workType) return 0
+    const units = workUnitsFor(workType, entry.hours)
+    if (units === null) return 0
+    return units * resolveUnitRate(workType, entry.workplace_id, ratesByPair)
+  }
+  const entriesIncome = (list: Entry[]) => list.reduce((sum, e) => sum + incomeOf(e), 0)
+
+  const result: Record<string, number> = {}
+  for (const item of items) {
+    result[item.id] = 0
+    if (!advanceDeductionOverlapsSpan(item, span)) continue
+
+    const place = item.workplace_id ?? null
+    const base = place === null ? spanEntries : spanEntries.filter((e) => e.workplace_id === place)
+    // Phụ cấp web đều "không gắn nơi" → chỉ vào cơ sở của mục KHÔNG gắn nơi.
+    const allowancePerDay = place === null ? dailyAllowance : 0
+    const percent = Number(item.percent ?? 0)
+    const isPercent = (item.value_mode ?? 'amount') === 'percent'
+    const amount = Number(item.amount)
+
+    if ((item.scope ?? 'period') !== 'daily') {
+      if (isPercent) {
+        result[item.id] =
+          (percent / 100) * (entriesIncome(base) + allowancePerDay * spanDays(span))
+      } else if (Number.isFinite(amount)) {
+        result[item.id] = amount
+      }
+      continue
+    }
+
+    // Theo ngày: mỗi ngày CÓ CÔNG trong [date, end_date ?? hết kỳ] ∩ kỳ.
+    const last = item.end_date && item.end_date < span.end ? item.end_date : span.end
+    const byDate = new Map<string, Entry[]>()
+    for (const e of base) {
+      if (e.date >= item.date && e.date <= last) {
+        byDate.set(e.date, [...(byDate.get(e.date) ?? []), e])
+      }
+    }
+    if (!isPercent) {
+      result[item.id] = Number.isFinite(amount) ? amount * byDate.size : 0
+      continue
+    }
+    let total = 0
+    for (const dayEntries of byDate.values()) {
+      total += (percent / 100) * (entriesIncome(dayEntries) + allowancePerDay)
+    }
+    result[item.id] = total
+  }
+  return result
+}
+
+/**
+ * Nhãn mô tả QUY TẮC của khoản trừ, hiện cạnh số tiền đã quy đổi (REQ-11):
+ * `2%`, `10%/ngày`, `20.000 ₫/ngày`, kèm khoảng ngày cho mục theo ngày. `null` với mục
+ * tiền × theo kỳ (hành vi cũ). Chuỗi do chỗ gọi truyền vào để dùng được ở cả Server
+ * Component (`getTranslations`) lẫn Client Component (`useTranslations`) mà không kéo
+ * namespace vào đây.
+ */
+export function deductionRuleLabel(
+  item: AdvanceDeduction,
+  fmt: {
+    percent: (value: string) => string
+    dailyPercent: (value: string) => string
+    dailyAmount: (value: string) => string
+    rangeFromTo: (from: string, to: string) => string
+    rangeFrom: (from: string) => string
+    /** `2.5` → `"2,5"` (tối đa 2 số thập phân, bỏ số 0 thừa). */
+    percentText: (value: number) => string
+    /** Số tiền kèm ký hiệu tiền tệ. */
+    moneyText: (value: number) => string
+    date: (iso: string) => string
+  },
+): string | null {
+  const isPercent = (item.value_mode ?? 'amount') === 'percent'
+  const isDaily = (item.scope ?? 'period') === 'daily'
+  if (!isPercent && !isDaily) return null
+
+  const rule = isPercent
+    ? (isDaily ? fmt.dailyPercent : fmt.percent)(fmt.percentText(Number(item.percent ?? 0)))
+    : fmt.dailyAmount(fmt.moneyText(Number(item.amount)))
+  if (!isDaily) return rule
+
+  const from = fmt.date(item.date)
+  const range = item.end_date ? fmt.rangeFromTo(from, fmt.date(item.end_date)) : fmt.rangeFrom(from)
+  return `${rule} · ${range}`
+}
+
 export function computePeriodStats(
   entries: Entry[],
   workTypes: WorkType[],
@@ -831,11 +977,20 @@ export function computePeriodStats(
 
   // `Number(...)` phòng backend trả FLOAT dạng chuỗi — đã gặp ở API khác. Cộng
   // chuỗi mà không ép kiểu sẽ ra "1000500" thay vì 1500, im lặng và rất khó thấy.
+  // Khoản trừ % / theo ngày không cộng thẳng `amount` được — quy đổi qua hàm duy nhất
+  // `deductionAmountsInSpan` (REQ-10). Tạm ứng luôn tiền × theo kỳ nên cũng đi qua đó cho đồng nhất.
+  const deductionById = deductionAmountsInSpan({
+    items: advanceDeductions,
+    span,
+    entries,
+    workTypes,
+    workplaceRates,
+    allowances,
+  })
   let totalAdvances = 0
   let totalDeductions = 0
   for (const item of advanceDeductions) {
-    if (!isWithinSpan(item.date, span)) continue
-    const amount = Number(item.amount)
+    const amount = deductionById[item.id] ?? 0
     if (!Number.isFinite(amount)) continue
     if (item.type === 'advance') totalAdvances += amount
     else totalDeductions += amount
@@ -867,6 +1022,7 @@ export function computePeriodStats(
     workplaceBreakdown,
     totalAdvances,
     totalDeductions,
+    deductionById,
     dayOffCount: dayOffsInSpan.length,
     dayOffByReason,
     // 🔴 Gọi `netIncomeFrom` — KHÔNG viết lại phép trừ ở đây. Xem docstring của nó.
