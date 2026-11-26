@@ -270,6 +270,36 @@ export interface OrgMembership {
    * chỉ Chủ/Quản lý thấy đường vào, đúng hành vi trước đợt 2.
    */
   can_display_qr?: boolean
+  /**
+   * `org_operating_mode` REQ-22 — đếm ngược tạm ngừng doanh nghiệp nhiều tài khoản.
+   * Server chỉ trả khác `null` cho **Owner** có ≥1 tài khoản khác — nơi đọc không lọc
+   * vai lại. 🔴 Top-level của membership như `deletion_scheduled_at`, không trong
+   * `organization`. `?` vì deploy.
+   */
+  multi_account_sunset?: MultiAccountSunset | null
+}
+
+export type MultiAccountSunset = {
+  /** "YYYY-MM-DD" giờ VN. */
+  on: string
+  /** Server tính theo giờ VN — web render ở UTC nên KHÔNG tự tính lại. */
+  days_left: number
+  other_account_count: number
+}
+
+/**
+ * Ngày mốc thành `Date` để format với `timeZone: 'Asia/Ho_Chi_Minh'`. Không dùng
+ * `new Date(on)`: chuỗi ngày trần là nửa đêm UTC.
+ */
+export function sunsetDate(on: string): Date {
+  return new Date(`${on}T00:00:00+07:00`)
+}
+
+/** Đọc ở top-level của membership — một chỗ duy nhất, có test khoá bài học T13 của O29. */
+export function multiAccountSunsetOf(
+  membership: Pick<OrgMembership, 'multi_account_sunset'> | null | undefined,
+): MultiAccountSunset | null {
+  return membership?.multi_account_sunset ?? null
 }
 
 /**

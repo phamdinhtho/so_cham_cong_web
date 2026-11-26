@@ -99,6 +99,7 @@ export function OrgPanel({
   myMemberId,
   todayIso,
   initialTab,
+  acceptingAccounts = true,
 }: {
   locale: string
   organization: Organization
@@ -129,6 +130,12 @@ export function OrgPanel({
   todayIso: string
   /** `?tab=` đọc ở `org/page.tsx` — chuỗi lạ/thiếu quyền rơi về tab đầu bên dưới. */
   initialTab?: string
+  /**
+   * org_operating_mode REQ-23 — `false` ⇒ bỏ tab Mời + nút tạo lời mời, giữ nút thu
+   * hồi. Vắng ⇒ như cũ. Server vẫn chặn (`ORG_069`) — đây chỉ là không hiện thứ
+   * chắc chắn lỗi.
+   */
+  acceptingAccounts?: boolean
 }) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
@@ -268,7 +275,7 @@ export function OrgPanel({
    */
   const availableTabs: OrgTab[] = [
     'team',
-    ...(canManage ? (['invite'] as const) : []),
+    ...(canManage && acceptingAccounts ? (['invite'] as const) : []),
     ...(owner ? (['settings'] as const) : []),
     'danger',
   ]
@@ -581,7 +588,7 @@ export function OrgPanel({
         >
           {t('teamTitle')}
         </button>
-        {canManage && (
+        {canManage && acceptingAccounts && (
           <button
             type="button"
             className={activeTab === 'invite' ? `${s.tab} ${s.tabCurrent}` : s.tab}
@@ -1023,7 +1030,7 @@ export function OrgPanel({
                     <td data-label={t('colInvite')}>
                       {m.pending_invite ? (
                         <div className={s.inviteCell}>
-                          {m.pending_invite.code ? (
+                          {!acceptingAccounts ? null : m.pending_invite.code ? (
                             <>
                               <code className={s.code}>{m.pending_invite.code}</code>
                               <button
@@ -1037,17 +1044,19 @@ export function OrgPanel({
                           ) : (
                             <span>{t('invitePendingNoCode')}</span>
                           )}
-                          <span
-                            className={inviteExpired(m.pending_invite) ? s.expired : s.expiresHint}
-                          >
-                            {inviteExpired(m.pending_invite)
-                              ? t('inviteExpired')
-                              : t('inviteExpires', {
-                                  date: new Date(m.pending_invite.expires_at).toLocaleDateString(
-                                    locale,
-                                  ),
-                                })}
-                          </span>
+                          {acceptingAccounts && (
+                            <span
+                              className={inviteExpired(m.pending_invite) ? s.expired : s.expiresHint}
+                            >
+                              {inviteExpired(m.pending_invite)
+                                ? t('inviteExpired')
+                                : t('inviteExpires', {
+                                    date: new Date(m.pending_invite.expires_at).toLocaleDateString(
+                                      locale,
+                                    ),
+                                  })}
+                            </span>
+                          )}
                           {canManage && (
                             <button
                               type="button"
@@ -1067,7 +1076,7 @@ export function OrgPanel({
                         </div>
                       ) : m.has_account ? (
                         <span className={s.hasAccount}>{t('hasAccount')}</span>
-                      ) : canManage ? (
+                      ) : canManage && acceptingAccounts ? (
                         <button
                           type="button"
                           className={s.linkish}

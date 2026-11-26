@@ -4,11 +4,12 @@ import { AssistantWidget } from '@/components/AssistantWidget'
 import { AppShell } from '@/components/AppShell'
 import { OrgContextBanner } from '@/components/OrgContextBanner'
 import { OrgDeletionBanner } from '@/components/OrgDeletionBanner'
+import { OrgSunsetBanner } from '@/components/OrgSunsetBanner'
 import { redirect } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { resolveAppMode } from '@/lib/mode-server'
 import type { AuthUser } from '@/lib/models'
-import type { OrgMembership, OrgMembershipSummary } from '@/lib/org'
+import { multiAccountSunsetOf, type MultiAccountSunset, type OrgMembership, type OrgMembershipSummary } from '@/lib/org'
 import { isStaleOrgSelection } from '@/lib/org-select'
 import { resolveMemberships, resolveSelectedOrgId } from '@/lib/org-select-server'
 
@@ -88,6 +89,8 @@ export default async function AppLayout({
    * chỉ Owner (REQ-1.5).
    */
   let deletionScheduledAt: string | null = null
+  // org_operating_mode REQ-22 — cùng lời gọi `/organizations/me`, 0 request thêm.
+  let multiAccountSunset: MultiAccountSunset | null = null
   let isOwner = false
   /*
    * O10 — số chưa đọc cho chuông trên header.
@@ -135,6 +138,7 @@ export default async function AppLayout({
     // 🔴 Top-level của MEMBERSHIP, không phải organization — smoke T13 đã bắt
     // đúng lỗi đọc nhầm chỗ này (banner câm lặng vĩnh viễn).
     deletionScheduledAt = membership?.deletion_scheduled_at ?? null
+    multiAccountSunset = multiAccountSunsetOf(membership)
     isOwner = membership?.role === 'OWNER'
     unreadCount = unread?.count ?? 0
     memberships = memberList
@@ -165,6 +169,7 @@ export default async function AppLayout({
           isOwner={isOwner}
         />
       )}
+      {multiAccountSunset && <OrgSunsetBanner locale={locale} sunset={multiAccountSunset} />}
       {children}
       {/* REQ-1 — nổi trên MỌI trang đã đăng nhập. Chưa đăng nhập thì không tới
           được đây (cổng gác ở đầu layout), nên REQ-1.1 đúng theo cấu trúc. */}

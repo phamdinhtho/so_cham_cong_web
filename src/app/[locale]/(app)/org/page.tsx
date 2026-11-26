@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api'
 import { ApiError } from '@/lib/api-types'
 import { requireSession } from '@/lib/require-session'
+import { fetchJoinAvailability } from '@/lib/org-join-availability'
 import { canManageMoney, type OrgMember, type OrgMembership, type OwnerTransferOffer } from '@/lib/org'
 import type { OrgWorkplace } from '@/lib/org-workplaces'
 import { todayLocalIso } from '@/lib/stats'
@@ -66,7 +67,10 @@ export default async function OrgPage({
     apiFetch<OrgMembership | null>('/organizations/me'),
   )
 
-  if (!membership) return <OrgOnboarding initialCode={initialCode} />
+  // org_operating_mode REQ-23 — không bao giờ ném (lỗi ⇒ `true`), nên không cần `.catch`.
+  if (!membership) {
+    return <OrgOnboarding initialCode={initialCode} acceptingAccounts={await fetchJoinAvailability()} />
+  }
 
   /*
    * Mọi vai trò đọc được danh sách này — Member cũng thấy đồng nghiệp, chỉ không
@@ -74,7 +78,7 @@ export default async function OrgPage({
    * Nên KHÔNG gọi có điều kiện theo vai trò ở đây: làm vậy là dựng một tầng phân
    * quyền thứ hai ở web, và nó sẽ lệch với tầng thật.
    */
-  const [members, orgWorkplaces] = await requireSession(locale, () =>
+  const [members, orgWorkplaces, acceptingAccounts] = await requireSession(locale, () =>
     Promise.all([
       apiFetch<OrgMember[]>('/organizations/members'),
       /*
@@ -88,6 +92,8 @@ export default async function OrgPage({
        * trang quản lý nhân sự.
        */
       apiFetch<OrgWorkplace[]>('/workplaces?scope=org').catch(() => [] as OrgWorkplace[]),
+      // org_operating_mode REQ-23 — lỗi ⇒ `true` ngay trong hàm, không làm vỡ trang.
+      fetchJoinAvailability(),
     ]),
   )
 
@@ -122,6 +128,7 @@ export default async function OrgPage({
       deletionScheduledAt={membership.deletion_scheduled_at ?? null}
       myMemberId={membership.member_id}
       initialTab={initialTab}
+      acceptingAccounts={acceptingAccounts}
       /*
        * Tính ở **server** để server và client nhất trí (tránh lệch khi hydrate), và
        * để dùng đúng một hàm với 5 trang `(app)` còn lại.

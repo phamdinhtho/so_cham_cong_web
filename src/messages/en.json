@@ -132,6 +132,7 @@
     "ORG_067": "This code belongs to a shift that has ended — scan the code currently shown.",
     "WEB_SHIFT_REPEAT_NO_DAY": "Pick at least one day of the week to repeat on.",
     "ORG_068": "The owner has turned off shift-hour editing for managers.",
+    "ORG_069": "Organization mode has paused adding new accounts. You can still use Personal mode in full.",
     "WEB_SHIFT_HOURS_PAIR": "Fill in both start and end time, or leave both empty."
   },
   "auth": {
@@ -435,12 +436,12 @@
     "business": {
       "eyebrow": "Business mode",
       "heading": "Run the whole team — with a paper trail when you reconcile",
-      "lead": "Create an organisation, invite people by code, QR or link, then decide who can do what. Owner and Manager log work for the team, the Accountant handles money, staff see their own record — and every change is written to the activity log.",
+      "lead": "Create an organisation, add your staff to the roster and log work on behalf of each person — they need no app and no account. The team's timesheet, money and work slips live in one place, and every change is written to the activity log.",
       "gridCaption": "The team timesheet, person by day — each colour is a work type, and the last column is the total for the period.",
       "items": {
         "teamEntry": {
           "title": "Log work for the team",
-          "desc": "Owner and Manager add, edit and delete entries on behalf of each person. An Owner editing an entry must give a reason."
+          "desc": "The Owner adds, edits and deletes entries on behalf of each person. Editing an entry requires a reason."
         },
         "matrix": {
           "title": "Person × day timesheet",
@@ -468,40 +469,17 @@
         },
         "audit": {
           "title": "Activity log",
-          "desc": "Who changed which entry, when, and why. Staff can read the lines about themselves too."
+          "desc": "Who changed which entry, when, and why."
         },
         "lock": {
           "title": "Lock a closed period",
           "desc": "Close the books once a period is paid: the numbers are snapshotted and every write into that period is blocked until you unlock it."
-        },
-        "roles": {
-          "title": "Four roles, money kept separate",
-          "desc": "Owner, Manager, Accountant, Staff. A Manager can log attendance but sees no money anywhere in the product."
-        }
-      },
-      "rolesLabel": "Four permission roles",
-      "roles": {
-        "owner": {
-          "name": "Owner",
-          "desc": "Full control: settings, money, locking"
-        },
-        "manager": {
-          "name": "Manager",
-          "desc": "Logs the team — sees no money"
-        },
-        "member": {
-          "name": "Staff",
-          "desc": "Their own record and slip"
-        },
-        "accountant": {
-          "name": "Accountant",
-          "desc": "Money and data export"
         }
       },
       "ctaPrimary": "Create an organisation, free",
       "ctaSecondary": "Talk to us",
       "soonLabel": "In development:",
-      "soon": "batch approval, ticking the whole team at once, importing staff from a CSV file, and importing from a time clock."
+      "soon": "ticking the whole team at once, importing staff from a CSV file, and importing from a time clock."
     },
     "privacy": {
       "heading": "Your attendance data is yours",
@@ -546,15 +524,11 @@
       "eyebrow": "Questions",
       "team": {
         "q": "Can I log work for a whole team?",
-        "a": "Yes. Create an organisation and invite people in; Owner and Manager log work on behalf of each person and read the whole period on one person × day grid. Staff can still log their own work if you prefer that."
-      },
-      "money": {
-        "q": "Can my manager see what other people earn?",
-        "a": "No. The Manager role can log attendance and manage staff, but rates, income and every money field are absent from that role’s screens. If you want someone else handling money, give them the Accountant role."
+        "a": "Yes. Create an organisation, add your staff to the roster, log work on behalf of each person and read the whole period on one person × day grid. Your staff don't need to install the app or sign up."
       },
       "noAccount": {
         "q": "What about staff with no phone or no account?",
-        "a": "They still get tracked: an Owner or Manager adds them to the roster and logs on their behalf, with nothing for them to sign up for. At period end, print their work slip on paper for both sides to sign."
+        "a": "They still get tracked — that is exactly how Organization mode works: the Owner adds them to the roster and logs on their behalf, with nothing for them to sign up for. At period end, print their work slip on paper for both sides to sign."
       },
       "monthly": {
         "q": "How does a fixed monthly salary work?",
@@ -674,9 +648,9 @@
           "answer": "Export a PDF work slip with the work units, hours, deductions and net pay, so both sides read and sign the same sheet."
         },
         "accountant": {
-          "title": "Accountants and owners of several sites",
-          "need": "Pay has to be right, without the whole office seeing what each person earns.",
-          "answer": "The Accountant role can see and record money; the Manager role can log attendance but sees no money anywhere."
+          "title": "Owners of several sites",
+          "need": "Pay has to be right for many people across several places, each with its own rate.",
+          "answer": "Rates per workplace × per person; each work slip already shows the take-home amount."
         }
       }
     }
@@ -1476,6 +1450,17 @@
     "metaTitle": "Organization",
     "onboardTitle": "Organization mode",
     "onboardLead": "Create your organization, or enter an invite code if someone invited you.",
+    "onboardLeadCreateOnly": "Create your organization. You're the Owner: you add your staff and record their attendance for them.",
+    "sunset": {
+      "joinPaused": "Organization mode has paused adding new accounts, so you can't join someone else's organization with an invite code right now.",
+      "title": "Your organization will soon have only the Owner account",
+      "body": "From {date} ({days, plural, one {# day} other {# days}} left), {count, plural, one {# other account} other {# other accounts}} will leave the organization and become staff without an account. Their attendance history is kept.",
+      "bodyDue": "{date} has arrived. {count, plural, one {# other account} other {# other accounts}} will soon leave the organization and become staff without an account. Their attendance history is kept.",
+      "details": "See details",
+      "what": "Attendance is pausing employee self clock-in for Organization mode. After that date, only the Owner account can access the organization. Invites and the Manager and Accountant roles are paused too.",
+      "keep": "Each person's profile and full attendance history stay, and closed pay periods don't change. You keep recording attendance for them. They can still use their own account in Personal mode.",
+      "todo": "Before that date, approve any entries still waiting and let your staff know."
+    },
     "createTitle": "Create an organization",
     "createHint": "You'll be the Owner, with full control over your people.",
     "joinTitle": "Join with a code",
@@ -2598,10 +2583,10 @@
   },
   "guide": {
     "metaTitle": "Organization mode — user guide",
-    "metaDescription": "From creating your organisation to finishing your first payroll — 16 steps in the order you actually need them, with real screenshots of the app and the web version.",
+    "metaDescription": "From creating your organisation to finishing your first payroll — 14 steps in the order you actually need them, with real screenshots of the app and the web version.",
     "title": "Organization mode — user guide",
     "badge": "Guide",
-    "lead": "From creating your organisation to finishing your first payroll. <b>Fifteen steps</b>, in the order you actually need them — each with a real screenshot.",
+    "lead": "From creating your organisation to finishing your first payroll. <b>Fourteen steps</b>, in the order you actually need them — each with a real screenshot.",
     "metaAudience": "<b>For business owners</b> of cafés, restaurants, shops, workshops and contractor crews — anywhere from a few people to a few dozen.",
     "metaShots": "<b>The screenshots here</b> come from the running product, not from mock-ups.",
     "personalNote": "If you only log your own attendance, use <b>Personal</b> mode instead — you do not need this guide.",
@@ -2620,7 +2605,7 @@
     "phasePeriodHeading": "End of period — close and pay",
     "phasePeriodIntro": "The last five steps happen on the web version, because this is when you need a wide table and a printer. Reading a timesheet for thirty people on a phone is the wrong device.",
     "s1Title": "Create your organisation",
-    "s1Body": "Sign in and open <b>Organization</b>. Fill in three things: the <b>name</b>; the <b>size</b> — pick “under 10 people” and your staff’s logged days go straight into the timesheet, while a larger size turns on approval for the whole business from the first second; and the <b>business type</b> — what you do, chosen from eight groups, with “Other” if none of them fit. After this you are the <b>owner</b>, and you get a six-character organisation code to hand out to your staff.",
+    "s1Body": "Sign in and open <b>Organization</b>. Fill in three things: the <b>name</b>; the <b>size</b> — roughly how many people are on your team; and the <b>business type</b> — what you do, chosen from eight groups, with “Other” if none of them fit. After this you are the <b>owner</b>.",
     "s1Note": "<b>Why ask for the business type?</b> So the software can later offer settings that suit your trade — a café and a construction crew need two different ways of logging attendance. For now it is only recorded; it does not change anything you see on screen.",
     "s1Cap": "The Create button only lights up once you pick a business type — the question is required, but always answerable because “Other” is there.",
     "s1Alt": "The create-organisation screen on the web version, with a name filled in, size under 10 people, and the Café business type selected.",
@@ -2652,24 +2637,12 @@
     "s5Alt": "The Organization allowances screen in the app, listing a lunch allowance and a fuel allowance.",
     "s5Cap2": "Choose how a new allowance is calculated.",
     "s5Alt2": "The Add allowance dialog with fields for name and amount, and a choice of Day, Hour, Week or Month.",
-    "s6Title": "Add staff and invite them",
-    "s6Body": "There are two kinds of people on the list, and you choose per person. <b>People who log their own attendance</b>: they install the app, sign in with their own account and tap once a day — give them the organisation code or create a personal invite code. <b>People you log for</b>: all you need is a name, no account and no phone.",
-    "s6Note": "<b>Managers never see money.</b> That is deliberate: a manager needs to log and approve attendance for the team, but does not need to know what anyone earns. If you want help reconciling pay, give that person the <b>Accountant</b> role.",
-    "s6Cap": "The Organization page, People tab — add people, change roles, and hand out a personal invite code for each person.",
+    "s6Title": "Add your staff",
+    "s6Body": "Each person on the list only needs a <b>name</b> — no account and no phone. You log attendance for them, and at period end you print each person’s work slip for both sides to sign.",
+    "s6Note": "<b>Your staff don’t need to install the app.</b> The whole team’s attendance, money and work slips live in your account.",
+    "s6Cap": "The Organization page, People tab — add people and edit each person’s details.",
     "s6Alt": "The Organization page on the web version, People tab: headcount figures, the tab bar, and a staff table with roles and status.",
-    "s6RolesHeading": "Four roles, differing in who gets to see money",
-    "s6ColRole": "Role",
-    "s6ColEntries": "Log & edit attendance",
-    "s6ColMoney": "See money",
-    "s6ColPeople": "Manage staff",
-    "s6RoleOwner": "Owner",
-    "s6RoleManager": "Manager",
-    "s6RoleAccountant": "Accountant",
-    "s6RoleMember": "Staff",
     "s6Yes": "Yes",
-    "s6No": "No",
-    "s6Partial": "Partly",
-    "s6Own": "Their own only",
     "s7Title": "Choose how each person is paid",
     "s7Body": "Open a staff profile and tap <b>Change how they are paid</b>. Three ways: <b>per shift</b> (the default — a logged day means money, adding up), <b>monthly salary</b> (a fixed amount, reduced only by days off), and <b>hourly</b> (a rate per hour, with overtime past the daily threshold).",
     "s7Note": "<b>The two methods run in opposite directions.</b> For people paid per shift, logging attendance <b>adds</b> money. For people on a monthly salary, it <b>subtracts</b> days absent. So when you move someone onto a monthly salary, their previously logged days stop adding up to money — adding both would pay them twice, with nothing to warn you, because each figure is correct by its own method.",
@@ -2677,20 +2650,14 @@
     "s7Alt": "A staff profile in the app, with the pay-method block showing Per shift, and personal rates per work type below it.",
     "s7Cap2": "Switching to a monthly salary warns you before you save.",
     "s7Alt2": "The pay-method dialog with Monthly salary selected, a salary field, and a warning that previously logged days no longer add up to money.",
-    "s8Title": "Staff log their own attendance",
-    "s8Body": "Anyone with an account opens the app and taps once under <b>Calendar</b>. Depending on what you switch on, they log attendance one of these ways: a <b>single tap</b> (the simplest, recording a whole day); <b>clock in / clock out</b> (two timestamps, for people paid by the hour); <b>scanning a QR code</b> posted at the site or counter; a <b>location check</b> — taken once, at the moment they tap, not tracked all day; or a <b>shared device</b> — one tablet at the counter that the whole team taps their name on.",
-    "s8Note": "<b>A shared device can only log attendance.</b> It cannot see money and cannot edit anyone, so it is safe to leave on the counter.",
     "s9Title": "Log attendance for the team",
-    "s9Body": "For anyone not using the app, you log for them. In the app go to <b>Team → Team attendance</b>: the whole team in a list, tick each person, with a “not yet in” block so nobody is missed. The same job works on the web version, which adds the approval queue and leave requests.",
-    "s9Cap": "The Team section is where owners and managers work day to day.",
+    "s9Body": "You log attendance for the whole team. In the app go to <b>Team → Team attendance</b>: the whole team in a list, tick each person, with a “not yet in” block so nobody is missed. The same job works on the web version.",
+    "s9Cap": "The Team section is where you work day to day.",
     "s9Alt": "The Team section in the app with five action tiles: Team attendance, Shifts, Approvals, Team timesheet, Work types and rates; below it a member list with roles.",
-    "s9Cap2": "The same job on the web version, plus the approval queue and leave requests.",
+    "s9Cap2": "The same job on the web version.",
     "s9Alt2": "The Attendance page on the web version: logged days for the date, the approval queue, and leave and dispute blocks.",
-    "s10Title": "Approve attendance",
-    "s10Body": "If you turn approval on, anything staff log themselves waits in the approval queue until you confirm it. Three levels under <b>Settings → Approval mode</b>: automatic, manager or owner, or owner only. The same place also handles <b>disputes</b>: a staff member who sees their day recorded wrongly taps to report it, and you review and fix it — no back-and-forth messaging.",
-    "s10Note": "<b>Businesses under 10 people should leave it automatic.</b> Small teams trust each other, and every record waiting for approval is one more time a day you have to open the app.",
     "s11Title": "Plan shifts",
-    "s11Body": "If you run on shifts — restaurant, café, shop — go to <b>Team → Shifts</b> to plan the week. Staff can see their own shifts, confirm them, and <b>swap with each other</b> when needed, with you approving. The web version also shows the <b>projected labour cost</b> of the roster you just built, so you know what the week costs before you commit. Create <b>shifts on the schedule</b> first and add people later — or not at all: workers can simply scan the shift code. Turn on <b>Repeat weekly</b> (off by default) so the shift appears in the following weeks; when editing one, choose “this shift only” or “this and following shifts”. On the QR code screen, pick a shift for the code — when staff scan it, their attendance is attached to that shift.",
+    "s11Body": "If you run on shifts — restaurant, café, shop — go to <b>Team → Shifts</b> to plan the week. The web version also shows the <b>projected labour cost</b> of the roster you just built, so you know what the week costs before you commit. Create <b>shifts on the schedule</b> first and add people later. Turn on <b>Repeat weekly</b> (off by default) so the shift appears in the following weeks; when editing one, choose “this shift only” or “this and following shifts”.",
     "s12Title": "Read the timesheet",
     "s12Body": "Open <b>Overview</b>. A person-by-day table for the whole period, filterable by site. The last columns are each person’s total days and income.",
     "s12Note": "<b>Missing days get flagged first.</b> Before letting you close the period, the software warns you about anyone with days not yet logged — so you do not close a period with holes in it.",
@@ -2707,11 +2674,11 @@
     "s15Title": "Pay people",
     "s15Body": "Open <b>Payroll</b>. The page shows the total for this period, how much has been paid, and how much is left. Mark people paid one by one, or the whole period at once.",
     "s15Note": "<b>Close the period before paying.</b> While it is open the figures can still change, and the page will remind you of that.",
-    "s15Cap": "Only the owner and the accountant can reach this page — managers never see money anywhere.",
+    "s15Cap": "The Payroll page on the web version.",
     "s15Alt": "The Payroll page on the web version: total net pay, paid, outstanding, and a table per staff member with a mark-as-paid button.",
     "s16Title": "Print the timesheet and pay slips",
     "s16Body": "Two things print, for two different jobs. A <b>signable timesheet</b>: the whole team on one sheet with a column for both sides to sign, and money columns you can hide if you only want to check the days. <b>Individual pay slips</b>: one sheet per person with days, pay, advances, deductions and net pay — printable for the whole team in one go.",
-    "s16Note": "<b>When there is a dispute</b>, open the <b>activity log</b>: who created, edited or deleted which record, when, and why. Staff can read it too — but only the entries about themselves.",
+    "s16Note": "<b>When there is a dispute</b>, open the <b>activity log</b>: which record was created, edited or deleted, when, and why.",
     "s16Cap": "The signable timesheet — A4 print view.",
     "s16Alt": "The printable team timesheet on the web version, with a signature column.",
     "s16Cap2": "One person’s pay slip.",
@@ -2724,14 +2691,11 @@
     "whereOnlyApp": "App only",
     "whereOnlyWeb": "Web only",
     "whereView": "View",
-    "whereR1": "Staff logging their own attendance",
     "whereR2": "Logging attendance for the team",
-    "whereR3": "QR scanning, location checks",
     "whereR4": "Shared device at the counter",
     "whereR5": "Pay period, leave, shift window, overtime",
     "whereR6": "Work types, rates, allowances",
     "whereR7": "How each person is paid",
-    "whereR8": "Approvals, leave requests",
     "whereR9": "Whole-period timesheet, closing",
     "whereR10": "Payroll",
     "whereR11": "Printing timesheets and team pay slips",
@@ -2742,14 +2706,10 @@
     "whereAlt": "The Settings screen in the app, with the Organization group listing Approval mode, Organization setup, Organization allowances, Notifications, Leave and Activity log.",
     "knowHeading": "Four things to know before you start",
     "know1": "<b>Organization mode needs a network connection.</b> Attendance data belongs to the whole team, so it lives on the server rather than only on your phone. If the connection drops the app says so clearly, instead of quietly saving to the device and drifting out of step with everyone else.",
-    "know2": "<b>One account can work at several companies.</b> If you run a shop and also do the books somewhere else, the web version has a company switcher in the top corner.",
+    "know2": "<b>One account can own several companies.</b> If you run several sites and want separate books, the web version has a company switcher in the top corner.",
     "know3": "<b>Deleting a business has a 30-day grace period.</b> During those 30 days everyone keeps working normally and you can cancel at any time. After 30 days all of its staff, logged days, allowances and closed periods are deleted and cannot be recovered.",
-    "know4": "<b>Breaks are not deducted automatically yet.</b> A shift’s hours are clock-out minus clock-in — an 8:00–17:00 shift counts as 9 hours even with a lunch break. People paid per shift are unaffected; for hourly staff, a manager can edit the hours on the record. A later version will let you set break time once and deduct it automatically.",
-    "s8Cap": "Tap <b>Clock in</b> on a shift that requires scanning and the app opens the viewfinder — line the QR code posted at work up inside the frame. <b>These shots come from an emulator, so the camera area shows black</b> — on a real phone that area shows the live camera image.",
-    "s8Alt": "The attendance QR scanning screen in the app: a square green viewfinder centred on a black screen, with a hint below telling you to line the QR code up inside it.",
-    "s8Cap2": "The first time, your phone asks for camera permission. Declining is fine — the other ways of logging attendance still work.",
-    "s8Alt2": "The Android dialog asking whether to allow Attendance to take pictures and record video, with three choices: while using the app, only this time, or don’t allow.",
-    "s6Body2": "<b>Mistakes are fixable — you don't start over.</b> If you mistype a name or phone number, open that person's profile and tap <b>Edit details</b>; the workdays already logged for them stay exactly where they are. Adding a name that is already on the list asks you first and shows who it clashes with. When someone you've been tracking for signs up with their own account, the name you gave them <b>is kept</b> — their profile also shows their account name so you can tell it's the same person. And if one person did end up as two rows, the <b>web version</b> can merge them: every workday moves to one place, and for days where both sides logged work you decide each one."
+    "know4": "<b>Breaks are not deducted automatically yet.</b> A shift’s hours are clock-out minus clock-in — an 8:00–17:00 shift counts as 9 hours even with a lunch break. People paid per shift are unaffected; for hourly staff, you can edit the hours on the record. A later version will let you set break time once and deduct it automatically.",
+    "s6Body2": "<b>Mistakes are fixable — you don't start over.</b> If you mistype a name or phone number, open that person's profile and tap <b>Edit details</b>; the workdays already logged for them stay exactly where they are. Adding a name that is already on the list asks you first and shows who it clashes with. And if one person did end up as two rows, the <b>web version</b> can merge them: every workday moves to one place, and for days where both sides logged work you decide each one."
   },
   "orgExport": {
     "metaTitle": "Download organization data",

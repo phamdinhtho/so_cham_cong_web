@@ -28,7 +28,14 @@ const SIZES: readonly OrgSize[] = ['SMALL', 'MEDIUM', 'LARGE']
  * chọn là hỏi một câu họ không thể trả lời. `join()` phía backend tự thử bảng lời
  * mời cá nhân trước rồi mới fallback sang mã tĩnh.
  */
-export function OrgOnboarding({ initialCode }: { initialCode?: string }) {
+export function OrgOnboarding({
+  initialCode,
+  acceptingAccounts = true,
+}: {
+  initialCode?: string
+  /** org_operating_mode REQ-23 — `false` ⇒ ẩn khối nhập mã mời. Vắng ⇒ như cũ. */
+  acceptingAccounts?: boolean
+}) {
   const t = useTranslations('org')
   const tErrors = useTranslations('errors')
   const uid = useId()
@@ -67,8 +74,14 @@ export function OrgOnboarding({ initialCode }: { initialCode?: string }) {
     <div className={s.wrap}>
       <header className={s.head}>
         <h1>{t('onboardTitle')}</h1>
-        <p>{t('onboardLead')}</p>
+        <p>{acceptingAccounts ? t('onboardLead') : t('onboardLeadCreateOnly')}</p>
       </header>
+
+      {!acceptingAccounts && (
+        <p className={s.hint} role="status">
+          {t('sunset.joinPaused')}
+        </p>
+      )}
 
       {error && (
         <p className={s.error} role="alert">
@@ -194,39 +207,41 @@ export function OrgOnboarding({ initialCode }: { initialCode?: string }) {
           </button>
         </section>
 
-        <section className={s.card} aria-labelledby={`${uid}-join`}>
-          <h2 id={`${uid}-join`}>{t('joinTitle')}</h2>
-          <p className={s.hint}>{t('joinHint')}</p>
+        {acceptingAccounts && (
+          <section className={s.card} aria-labelledby={`${uid}-join`}>
+            <h2 id={`${uid}-join`}>{t('joinTitle')}</h2>
+            <p className={s.hint}>{t('joinHint')}</p>
 
-          <label className={s.field} htmlFor={`${uid}-code`}>
-            {t('fieldCode')}
-            <input
-              id={`${uid}-code`}
-              value={code}
-              // Chữ in + không dấu cách ngay khi gõ: mã sinh từ bộ
-              // `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (đã bỏ I/O/0/1 để không đọc
-              // nhầm), nên ô nhập không có lý do gì nhận chữ thường.
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
-              maxLength={8}
-              className={s.codeInput}
-              inputMode="text"
-              autoCapitalize="characters"
-              spellCheck={false}
-            />
-          </label>
-          <p className={s.hint}>{t('codeHint')}</p>
+            <label className={s.field} htmlFor={`${uid}-code`}>
+              {t('fieldCode')}
+              <input
+                id={`${uid}-code`}
+                value={code}
+                // Chữ in + không dấu cách ngay khi gõ: mã sinh từ bộ
+                // `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (đã bỏ I/O/0/1 để không đọc
+                // nhầm), nên ô nhập không có lý do gì nhận chữ thường.
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
+                maxLength={8}
+                className={s.codeInput}
+                inputMode="text"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            </label>
+            <p className={s.hint}>{t('codeHint')}</p>
 
-          <button
-            type="button"
-            className={s.primary}
-            disabled={pending || code.trim().length < 6}
-            aria-busy={pending && busyKey === 'join'}
-            onClick={() => run('join', () => joinOrganization(code))}
-          >
-            {pending && busyKey === 'join' ? <ButtonSpinner /> : null}
-            {t('joinSubmit')}
-          </button>
-        </section>
+            <button
+              type="button"
+              className={s.primary}
+              disabled={pending || code.trim().length < 6}
+              aria-busy={pending && busyKey === 'join'}
+              onClick={() => run('join', () => joinOrganization(code))}
+            >
+              {pending && busyKey === 'join' ? <ButtonSpinner /> : null}
+              {t('joinSubmit')}
+            </button>
+          </section>
+        )}
       </div>
 
       <p className={s.foot}>{t('oneOrgNote')}</p>

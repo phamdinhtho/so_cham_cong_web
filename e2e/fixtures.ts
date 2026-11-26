@@ -44,6 +44,11 @@ function bridge<T>(args: string[]): T {
   return JSON.parse(out) as T
 }
 
+/** Ký access token cho một tài khoản bất kỳ (cùng đường với [loadOrgFixture]). */
+export function tokenFor(userId: string, tokenVersion: number): string {
+  return bridge<{ token: string }>(['token', userId, String(tokenVersion)]).token
+}
+
 /** Câu SQL bất kỳ trên DB của backend — dùng cho những thứ API không đổi được (vai). */
 export function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): T[] {
   return bridge<{ rows: T[] }>(['sql', text, JSON.stringify(params)]).rows

@@ -132,6 +132,7 @@
     "ORG_067": "Mã này của một ca đã kết thúc — quét mã đang hiển thị.",
     "WEB_SHIFT_REPEAT_NO_DAY": "Chọn ít nhất một thứ trong tuần để lặp lại.",
     "ORG_068": "Chủ tổ chức đang không cho Quản lý đổi giờ ca.",
+    "ORG_069": "Doanh nghiệp đang tạm ngừng nhận thêm tài khoản. Bạn vẫn dùng đầy đủ chế độ Cá nhân.",
     "WEB_SHIFT_HOURS_PAIR": "Điền cả giờ vào và giờ kết thúc, hoặc để trống cả hai."
   },
   "auth": {
@@ -435,12 +436,12 @@
     "business": {
       "eyebrow": "Chế độ doanh nghiệp",
       "heading": "Quản lý công cả đội, và có chứng từ khi cần đối soát",
-      "lead": "Tạo tổ chức, mời người vào bằng mã, QR hoặc link, rồi phân quyền ai được làm gì. Chủ và Quản lý chấm công cho cả đội, Kế toán lo tiền, nhân sự xem công của chính mình — mọi thay đổi đều có nhật ký.",
+      "lead": "Tạo tổ chức, thêm nhân sự vào danh sách rồi chấm công thay cho từng người — họ không cần cài ứng dụng hay có tài khoản. Bảng công, tiền và phiếu công của cả đội nằm một chỗ, mọi thay đổi đều có nhật ký.",
       "gridCaption": "Bảng công đội theo người × ngày — mỗi màu là một loại công, cột cuối là tổng công của kỳ.",
       "items": {
         "teamEntry": {
           "title": "Chấm công cho cả đội",
-          "desc": "Chủ và Quản lý chấm, sửa, xoá công thay cho từng người. Chủ sửa thì bắt buộc nhập lý do."
+          "desc": "Chủ chấm, sửa, xoá công thay cho từng người. Sửa một bản ghi thì bắt buộc nhập lý do."
         },
         "matrix": {
           "title": "Bảng công người × ngày",
@@ -468,40 +469,17 @@
         },
         "audit": {
           "title": "Nhật ký hoạt động",
-          "desc": "Ai sửa bản ghi nào, lúc nào, vì lý do gì. Nhân sự cũng xem được các dòng về chính mình."
+          "desc": "Ai sửa bản ghi nào, lúc nào, vì lý do gì."
         },
         "lock": {
           "title": "Khoá sổ kỳ lương",
           "desc": "Chốt sổ khi kỳ đã trả lương: số liệu được chụp lại và mọi đường ghi vào kỳ đó bị chặn tới khi mở khoá."
-        },
-        "roles": {
-          "title": "Bốn vai trò, tách quyền xem tiền",
-          "desc": "Chủ tổ chức, Quản lý, Kế toán, Nhân sự. Quản lý chấm công được nhưng không thấy tiền ở bất kỳ đâu."
-        }
-      },
-      "rolesLabel": "Bốn vai trò phân quyền",
-      "roles": {
-        "owner": {
-          "name": "Chủ tổ chức",
-          "desc": "Toàn quyền: cài đặt, tiền, khoá sổ"
-        },
-        "manager": {
-          "name": "Quản lý",
-          "desc": "Chấm công cho đội — không thấy tiền"
-        },
-        "member": {
-          "name": "Nhân sự",
-          "desc": "Công và phiếu công của chính mình"
-        },
-        "accountant": {
-          "name": "Kế toán",
-          "desc": "Tiền và xuất dữ liệu"
         }
       },
       "ctaPrimary": "Tạo tổ chức miễn phí",
       "ctaSecondary": "Liên hệ tư vấn",
       "soonLabel": "Đang phát triển:",
-      "soon": "duyệt công theo lô, tick cả đội một lượt, nhập nhân sự từ file CSV và nhập dữ liệu từ máy chấm công."
+      "soon": "tick cả đội một lượt, nhập nhân sự từ file CSV và nhập dữ liệu từ máy chấm công."
     },
     "privacy": {
       "heading": "Dữ liệu chấm công là của bạn",
@@ -546,15 +524,11 @@
       "eyebrow": "Câu hỏi",
       "team": {
         "q": "Chấm công cho cả đội được không?",
-        "a": "Được. Tạo tổ chức rồi mời người vào; Chủ và Quản lý chấm công thay cho từng người và xem cả kỳ trên một bảng người × ngày. Nhân sự vẫn tự chấm công của mình nếu bạn muốn để họ tự làm."
-      },
-      "money": {
-        "q": "Quản lý của tôi có thấy lương của người khác không?",
-        "a": "Không. Vai Quản lý chấm công và quản nhân sự được, nhưng đơn giá, thu nhập và các khoản tiền không hiện ở bất kỳ màn nào của vai này. Muốn có người lo tiền mà không phải chính bạn thì cấp vai Kế toán."
+        "a": "Được. Tạo tổ chức, thêm nhân sự vào danh sách rồi chấm công thay cho từng người, và xem cả kỳ trên một bảng người × ngày. Nhân sự không cần cài ứng dụng hay đăng ký tài khoản."
       },
       "noAccount": {
         "q": "Nhân sự không có điện thoại hoặc không có tài khoản thì sao?",
-        "a": "Vẫn chấm được: Chủ hoặc Quản lý thêm họ vào danh sách và chấm thay, không cần họ đăng ký gì. Cuối kỳ in phiếu công riêng của người đó ra giấy để hai bên cùng ký."
+        "a": "Vẫn chấm được, và đó chính là cách chế độ Doanh nghiệp vận hành: Chủ thêm họ vào danh sách và chấm thay, không cần họ đăng ký gì. Cuối kỳ in phiếu công riêng của người đó ra giấy để hai bên cùng ký."
       },
       "monthly": {
         "q": "Nhân viên lương tháng cố định thì tính thế nào?",
@@ -674,9 +648,9 @@
           "answer": "Xuất phiếu công PDF có đủ số công, số giờ, các khoản trừ và số thực nhận để hai bên cùng xem và ký."
         },
         "accountant": {
-          "title": "Kế toán, chủ nhiều điểm làm",
-          "need": "Phải trả lương đúng mà không muốn cả phòng nhìn thấy đơn giá của từng người.",
-          "answer": "Vai Kế toán thấy và ghi được tiền; vai Quản lý chấm công được nhưng không thấy tiền ở bất kỳ màn nào."
+          "title": "Chủ nhiều điểm làm",
+          "need": "Phải trả lương đúng cho nhiều người ở nhiều nơi, mỗi nơi một đơn giá.",
+          "answer": "Đơn giá riêng theo từng nơi làm việc × từng người; phiếu công tính sẵn thực nhận cho mỗi người."
         }
       }
     }
@@ -1476,6 +1450,17 @@
     "metaTitle": "Tổ chức",
     "onboardTitle": "Chế độ Doanh nghiệp",
     "onboardLead": "Tạo tổ chức của bạn, hoặc nhập mã mời nếu ai đó đã mời bạn vào tổ chức của họ.",
+    "onboardLeadCreateOnly": "Tạo tổ chức của bạn. Bạn là Chủ, tự thêm nhân sự và chấm công hộ cho họ.",
+    "sunset": {
+      "joinPaused": "Doanh nghiệp đang tạm ngừng nhận thêm tài khoản, nên hiện chưa vào được tổ chức của người khác bằng mã mời.",
+      "title": "Doanh nghiệp sắp chỉ còn tài khoản Chủ",
+      "body": "Từ {date} (còn {days} ngày), {count} tài khoản khác sẽ rời doanh nghiệp và trở thành nhân sự không tài khoản. Lịch sử công của họ giữ nguyên.",
+      "bodyDue": "Đã tới ngày {date}. {count} tài khoản khác sẽ sớm rời doanh nghiệp và trở thành nhân sự không tài khoản. Lịch sử công của họ giữ nguyên.",
+      "details": "Xem chi tiết",
+      "what": "Sổ Chấm Công tạm ngừng chế độ nhân viên tự chấm công trong Doanh nghiệp. Sau ngày trên, chỉ tài khoản Chủ còn vào được doanh nghiệp. Mời người vào, vai Quản lý và Kế toán cũng tạm ngừng.",
+      "keep": "Hồ sơ và toàn bộ lịch sử công của từng người vẫn ở lại, kỳ đã chốt không đổi. Bạn tiếp tục chấm công hộ cho họ. Họ vẫn dùng tài khoản của mình ở chế độ Cá nhân.",
+      "todo": "Trước ngày đó, bạn nên duyệt hết bản ghi đang chờ và báo cho nhân sự của mình biết."
+    },
     "createTitle": "Tạo tổ chức",
     "createHint": "Bạn sẽ là Chủ tổ chức và có toàn quyền quản lý nhân sự.",
     "joinTitle": "Tham gia bằng mã",
@@ -2598,10 +2583,10 @@
   },
   "guide": {
     "metaTitle": "Hướng dẫn sử dụng chế độ Doanh nghiệp",
-    "metaDescription": "Từ lúc tạo doanh nghiệp tới lúc trả lương xong kỳ đầu tiên — 16 bước, theo đúng thứ tự cần làm, kèm ảnh màn hình thật của ứng dụng và bản web.",
+    "metaDescription": "Từ lúc tạo doanh nghiệp tới lúc trả lương xong kỳ đầu tiên — 14 bước, theo đúng thứ tự cần làm, kèm ảnh màn hình thật của ứng dụng và bản web.",
     "title": "Hướng dẫn sử dụng chế độ Doanh nghiệp",
     "badge": "Hướng dẫn",
-    "lead": "Từ lúc tạo doanh nghiệp tới lúc trả lương xong kỳ đầu tiên. <b>Mười lăm bước</b>, theo đúng thứ tự cần làm — mỗi bước có ảnh màn hình thật.",
+    "lead": "Từ lúc tạo doanh nghiệp tới lúc trả lương xong kỳ đầu tiên. <b>Mười bốn bước</b>, theo đúng thứ tự cần làm — mỗi bước có ảnh màn hình thật.",
     "metaAudience": "<b>Dành cho chủ doanh nghiệp</b> quán cà phê, nhà hàng, cửa hàng, xưởng, tổ thầu — nơi có vài người tới vài chục người.",
     "metaShots": "<b>Ảnh trong trang này</b> chụp từ bản đang chạy thật, không phải bản vẽ mô phỏng.",
     "personalNote": "Nếu bạn chỉ chấm công cho riêng mình thì dùng chế độ <b>Cá nhân</b>, không cần hướng dẫn này.",
@@ -2620,7 +2605,7 @@
     "phasePeriodHeading": "Cuối kỳ — chốt và trả lương",
     "phasePeriodIntro": "Năm bước cuối làm trên bản web, vì đây là lúc bạn cần bảng rộng và máy in. Đọc bảng công cho ba mươi người trên điện thoại là sai thiết bị.",
     "s1Title": "Tạo doanh nghiệp của bạn",
-    "s1Body": "Đăng nhập rồi mở mục <b>Tổ chức</b>. Khai ba thứ: <b>tên</b> doanh nghiệp; <b>quy mô</b> — chọn “dưới 10 người” thì công của nhân viên vào bảng ngay, chọn mức lớn hơn là bật duyệt công cho cả doanh nghiệp ngay từ giây đầu; và <b>loại hình</b> — bạn làm nghề gì, chọn một trong tám nhóm, không thấy nghề của mình thì chọn “Khác”. Xong bước này bạn là <b>Chủ doanh nghiệp</b> và nhận được mã tổ chức sáu ký tự để phát cho nhân viên.",
+    "s1Body": "Đăng nhập rồi mở mục <b>Tổ chức</b>. Khai ba thứ: <b>tên</b> doanh nghiệp; <b>quy mô</b> — đội của bạn có khoảng bao nhiêu người; và <b>loại hình</b> — bạn làm nghề gì, chọn một trong tám nhóm, không thấy nghề của mình thì chọn “Khác”. Xong bước này bạn là <b>Chủ doanh nghiệp</b>.",
     "s1Note": "<b>Vì sao hỏi loại hình?</b> Để sau này phần mềm tự đưa ra thiết lập phù hợp với nghề của bạn — một quán cà phê và một tổ thầu xây dựng cần hai cách chấm công khác nhau. Hiện tại nó chỉ được ghi lại, chưa làm thay đổi gì trong màn hình bạn thấy.",
     "s1Cap": "Nút Tạo tổ chức chỉ sáng lên sau khi bạn chọn loại hình — đây là câu hỏi bắt buộc, nhưng luôn trả lời được vì có ô “Khác”.",
     "s1Alt": "Màn tạo tổ chức trên bản web, đang điền tên quán, chọn quy mô dưới 10 người và loại hình Cà phê / trà sữa.",
@@ -2652,24 +2637,12 @@
     "s5Alt": "Màn Phụ cấp của tổ chức trên ứng dụng, liệt kê phụ cấp cơm trưa và phụ cấp xăng xe.",
     "s5Cap2": "Chọn cách tính khi thêm khoản mới.",
     "s5Alt2": "Hộp thoại Thêm phụ cấp với ô tên phụ cấp, ô số tiền và lựa chọn tính theo Ngày, Giờ, Tuần, Tháng.",
-    "s6Title": "Thêm nhân sự và mời họ vào",
-    "s6Body": "Có hai kiểu người trong danh sách, và bạn chọn kiểu nào tuỳ từng người. <b>Người tự chấm công</b>: họ tải ứng dụng, đăng nhập bằng tài khoản của họ, tự bấm chấm công mỗi ngày — phát cho họ mã tổ chức hoặc tạo mã mời riêng. <b>Người bạn chấm hộ</b>: chỉ cần cái tên, không cần tài khoản, không cần điện thoại.",
-    "s6Note": "<b>Quản lý không bao giờ thấy tiền.</b> Đó là chủ đích: người quản lý cần chấm công và duyệt công cho cả đội, nhưng không cần biết ai ăn bao nhiêu. Muốn có người giúp đối soát lương thì cho họ vai <b>Kế toán</b>.",
-    "s6Cap": "Trang Tổ chức, tab Nhân sự — thêm người, đổi vai trò, và phát mã mời riêng cho từng người.",
+    "s6Title": "Thêm nhân sự",
+    "s6Body": "Mỗi người trong danh sách chỉ cần <b>cái tên</b> — không cần tài khoản, không cần điện thoại. Bạn là người chấm công cho họ, và cuối kỳ in phiếu công của từng người để hai bên cùng ký.",
+    "s6Note": "<b>Nhân sự không cần cài ứng dụng.</b> Toàn bộ công, tiền và phiếu công của cả đội nằm trong tài khoản của bạn.",
+    "s6Cap": "Trang Tổ chức, tab Nhân sự — thêm người và sửa thông tin từng người.",
     "s6Alt": "Trang Tổ chức trên bản web, tab Nhân sự: dải số nhân sự, thanh tab, và bảng nhân sự với vai trò và trạng thái.",
-    "s6RolesHeading": "Bốn vai trò, khác nhau ở chỗ ai được thấy tiền",
-    "s6ColRole": "Vai",
-    "s6ColEntries": "Chấm & sửa công",
-    "s6ColMoney": "Thấy tiền",
-    "s6ColPeople": "Quản lý nhân sự",
-    "s6RoleOwner": "Chủ doanh nghiệp",
-    "s6RoleManager": "Quản lý",
-    "s6RoleAccountant": "Kế toán",
-    "s6RoleMember": "Nhân sự",
     "s6Yes": "Có",
-    "s6No": "Không",
-    "s6Partial": "Một phần",
-    "s6Own": "Chỉ của mình",
     "s7Title": "Chọn cách trả lương cho từng người",
     "s7Body": "Mở hồ sơ một nhân sự rồi bấm <b>Đổi cách trả lương</b>. Ba cách: <b>theo công</b> (mặc định — có ngày công thì có tiền, cộng dần lên), <b>lương tháng</b> (lương cố định, ngày nghỉ mới bị trừ), và <b>theo giờ</b> (tiền một giờ, quá ngưỡng trong ngày thì tính làm thêm).",
     "s7Note": "<b>Hai cách tính chạy ngược chiều nhau.</b> Với người ăn theo công, chấm công là để <b>cộng</b> tiền. Với người lương tháng, chấm công là để <b>trừ</b> ngày vắng. Vì vậy khi bạn chuyển một người sang lương tháng, các ngày công cũ của họ thôi không cộng thành tiền nữa — nếu cộng cả hai thì bạn trả lương hai lần mà không có gì báo, vì cả hai con số đều đúng theo cách tính của nó.",
@@ -2677,20 +2650,14 @@
     "s7Alt": "Hồ sơ nhân sự trên ứng dụng, khối Cách trả lương đang là Theo công, bên dưới là đơn giá riêng theo từng loại công.",
     "s7Cap2": "Chuyển sang lương tháng thì ứng dụng cảnh báo trước khi bạn lưu.",
     "s7Alt2": "Hộp thoại Cách trả lương đang chọn Lương tháng, có ô nhập lương tháng và câu cảnh báo rằng các ngày công đã chấm không còn được cộng thành tiền.",
-    "s8Title": "Nhân viên tự chấm công",
-    "s8Body": "Người có tài khoản mở ứng dụng, ở mục <b>Lịch</b> bấm một nút là xong. Tuỳ bạn bật gì trong thiết lập, họ chấm bằng một trong các cách: <b>bấm một chạm</b> (đơn giản nhất, ghi nhận cả ngày công); <b>Vào ca / Tan ca</b> (ghi hai mốc giờ, dùng cho người trả theo giờ); <b>quét mã QR</b> dán tại công trình hoặc quầy; <b>kiểm vị trí</b> — lấy vị trí một lần đúng lúc bấm, không theo dõi cả ngày; hoặc <b>thiết bị dùng chung</b> — một tablet ở quầy, cả đội chạm tên mình.",
-    "s8Note": "<b>Thiết bị dùng chung chỉ chấm được công.</b> Nó không thấy tiền và không sửa được ai — nên đặt ở quầy vẫn an toàn.",
     "s9Title": "Chấm hộ cả đội",
-    "s9Body": "Với nhóm không dùng ứng dụng, bạn chấm hộ. Trên ứng dụng vào <b>Đội → Chấm công đội</b>: danh sách cả đội, tick từng người, có khối “chưa có mặt” để bạn không sót ai. Cùng việc đó làm được trên bản web, thêm hàng chờ duyệt và đơn nghỉ phép.",
-    "s9Cap": "Mục Đội là chỗ làm việc hằng ngày của Chủ và Quản lý.",
+    "s9Body": "Bạn chấm công cho cả đội. Trên ứng dụng vào <b>Đội → Chấm công đội</b>: danh sách cả đội, tick từng người, có khối “chưa có mặt” để bạn không sót ai. Cùng việc đó làm được trên bản web.",
+    "s9Cap": "Mục Đội là chỗ làm việc hằng ngày của bạn.",
     "s9Alt": "Mục Đội trên ứng dụng với năm ô điều hành: Chấm công đội, Xếp ca, Duyệt công, Bảng công đội, Loại công và đơn giá; bên dưới là danh sách thành viên kèm vai trò.",
-    "s9Cap2": "Cùng việc đó trên bản web, thêm hàng chờ duyệt và đơn nghỉ phép.",
+    "s9Cap2": "Cùng việc đó trên bản web.",
     "s9Alt2": "Trang Chấm công trên bản web: danh sách bản ghi công theo ngày, hàng chờ duyệt, khối nghỉ phép và báo sai bản ghi.",
-    "s10Title": "Duyệt công",
-    "s10Body": "Nếu bạn bật duyệt công, bản ghi do nhân viên tự chấm sẽ nằm ở hàng chờ duyệt tới khi bạn xác nhận. Ba mức để chọn trong <b>Cài đặt → Chế độ duyệt công</b>: tự động, Quản lý hoặc Chủ duyệt, hoặc chỉ Chủ duyệt. Cùng chỗ này còn có <b>báo sai bản ghi</b>: nhân viên thấy ngày công của mình bị ghi sai thì bấm báo, bạn xem và sửa — không phải nhắn tin qua lại.",
-    "s10Note": "<b>Doanh nghiệp dưới 10 người nên để tự động.</b> Đội nhỏ tin nhau, và mỗi bản ghi phải chờ duyệt là mỗi ngày bạn phải mở ứng dụng thêm một lần.",
     "s11Title": "Xếp ca",
-    "s11Body": "Nếu bạn chạy theo ca — quán ăn, cà phê, cửa hàng — vào <b>Đội → Xếp ca</b> để xếp lịch tuần. Nhân viên xem được ca của mình, xác nhận ca, và <b>đổi ca với nhau</b> khi cần, bạn duyệt lần cuối. Bản web còn hiện <b>tiền công dự kiến</b> của lịch bạn vừa xếp, để bạn biết tuần đó tốn bao nhiêu trước khi chốt. Tạo <b>ca trên lịch</b> trước rồi thêm người sau — hoặc không cần thêm ai, người lao động quét mã vào ca là đủ. Bật <b>Lặp lại hàng tuần</b> (mặc định tắt) để ca tự có ở các tuần sau; sửa một buổi thì chọn “chỉ buổi này” hay “buổi này và các buổi sau”. Trên màn mã QR, chọn ca cho mã — nhân viên quét là công tự gắn vào đúng ca đó.",
+    "s11Body": "Nếu bạn chạy theo ca — quán ăn, cà phê, cửa hàng — vào <b>Đội → Xếp ca</b> để xếp lịch tuần. Bản web còn hiện <b>tiền công dự kiến</b> của lịch bạn vừa xếp, để bạn biết tuần đó tốn bao nhiêu trước khi chốt. Tạo <b>ca trên lịch</b> trước rồi thêm người sau. Bật <b>Lặp lại hàng tuần</b> (mặc định tắt) để ca tự có ở các tuần sau; sửa một buổi thì chọn “chỉ buổi này” hay “buổi này và các buổi sau”.",
     "s12Title": "Đọc bảng công",
     "s12Body": "Mở <b>Tổng quan</b>. Bảng người × ngày cho cả kỳ, lọc được theo công trình. Cột cuối là tổng công và thu nhập từng người.",
     "s12Note": "<b>Thiếu công thì bảng nói trước.</b> Trước khi cho bạn chốt sổ, phần mềm cảnh báo những người có ngày chưa được chấm — để bạn không chốt một kỳ còn lỗ.",
@@ -2707,11 +2674,11 @@
     "s15Title": "Trả lương",
     "s15Body": "Mở <b>Trả lương</b>. Trang này cho biết tổng quỹ lương kỳ này, đã trả bao nhiêu, còn phải trả bao nhiêu. Đánh dấu “đã trả” từng người, hoặc cả kỳ một lượt.",
     "s15Note": "<b>Nên chốt sổ trước khi trả.</b> Kỳ chưa chốt thì số tiền còn có thể thay đổi, và trang này sẽ nhắc bạn điều đó.",
-    "s15Cap": "Chỉ Chủ và Kế toán vào được trang này — Quản lý không thấy tiền ở bất kỳ đâu.",
+    "s15Cap": "Trang Trả lương trên bản web.",
     "s15Alt": "Trang Trả lương trên bản web: tổng thực nhận, đã trả, còn phải trả, và bảng từng nhân sự với nút đánh dấu đã trả.",
     "s16Title": "In bảng công và phiếu công",
     "s16Body": "Hai thứ in được, dùng cho hai việc khác nhau. <b>Bảng công ký được</b>: cả đội trên một tờ, có cột để hai bên ký, tắt được cột tiền nếu bạn chỉ muốn đối chiếu số công. <b>Phiếu công từng người</b>: tờ riêng cho một người gồm số công, tiền công, đã ứng, khoản trừ, thực nhận — in cả đội một lượt cũng được.",
-    "s16Note": "<b>Khi có tranh chấp</b>, mở <b>Nhật ký hoạt động</b>: ai tạo, ai sửa, ai xoá bản ghi nào, lúc nào, và lý do. Nhân viên cũng xem được — nhưng chỉ những dòng về chính họ.",
+    "s16Note": "<b>Khi có tranh chấp</b>, mở <b>Nhật ký hoạt động</b>: bản ghi nào được tạo, sửa hay xoá, lúc nào, và lý do.",
     "s16Cap": "Bảng công ký được — bản in A4.",
     "s16Alt": "Bản in bảng công của cả đội trên bản web, có cột ký tên.",
     "s16Cap2": "Phiếu công của một người.",
@@ -2724,14 +2691,11 @@
     "whereOnlyApp": "Chỉ ứng dụng",
     "whereOnlyWeb": "Chỉ bản web",
     "whereView": "Xem",
-    "whereR1": "Nhân viên tự chấm công",
     "whereR2": "Chấm hộ cả đội",
-    "whereR3": "Quét QR, kiểm vị trí",
     "whereR4": "Thiết bị dùng chung ở quầy",
     "whereR5": "Kỳ lương, ngày phép, khung giờ ca, làm thêm",
     "whereR6": "Loại công, đơn giá, phụ cấp",
     "whereR7": "Cách trả lương từng người",
-    "whereR8": "Duyệt công, đơn nghỉ phép",
     "whereR9": "Bảng công cả kỳ, chốt sổ",
     "whereR10": "Trả lương",
     "whereR11": "In bảng công, in phiếu cả đội",
@@ -2742,14 +2706,10 @@
     "whereAlt": "Màn Cài đặt trên ứng dụng, nhóm Doanh nghiệp gồm Chế độ duyệt công, Thiết lập tổ chức, Phụ cấp của tổ chức, Thông báo, Nghỉ phép và Nhật ký hoạt động.",
     "knowHeading": "Bốn điều nên biết trước khi bắt đầu",
     "know1": "<b>Chế độ Doanh nghiệp cần mạng.</b> Dữ liệu chấm công là của cả đội nên nó nằm trên máy chủ, không nằm riêng trong điện thoại bạn. Mất mạng thì ứng dụng báo rõ, không âm thầm ghi vào máy rồi để lệch với người khác.",
-    "know2": "<b>Một tài khoản làm việc ở nhiều công ty được.</b> Nếu bạn vừa là chủ quán vừa làm kế toán cho nơi khác, bản web có ô chuyển công ty ở góc trên.",
+    "know2": "<b>Một tài khoản làm chủ nhiều công ty được.</b> Nếu bạn có nhiều cơ sở muốn tách sổ riêng, bản web có ô chuyển công ty ở góc trên.",
     "know3": "<b>Xoá doanh nghiệp có 30 ngày ân hạn.</b> Trong 30 ngày đó mọi người vẫn làm việc bình thường và bạn huỷ được bất cứ lúc nào. Hết 30 ngày thì toàn bộ nhân sự, bản ghi công, phụ cấp và kỳ đã chốt sẽ bị xoá và không lấy lại được.",
-    "know4": "<b>Giờ nghỉ giữa ca chưa được trừ tự động.</b> Số giờ của một ca là giờ ra trừ giờ vào — ca 8:00–17:00 tính 9 giờ dù có nghỉ trưa. Người trả theo công không ảnh hưởng; người lương giờ thì quản lý sửa số giờ trên bản ghi khi cần. Bản sau sẽ cho khai giờ nghỉ một lần để tự trừ.",
-    "s8Cap": "Bấm <b>Vào ca</b> ở ca có bật quét mã, ứng dụng mở khung ngắm — đưa mã QR dán ở chỗ làm vào giữa khung là xong. <b>Ảnh chụp trên máy ảo nên vùng máy ảnh hiện màu đen</b> — trên điện thoại thật chỗ đó là hình ảnh máy ảnh đang quay.",
-    "s8Alt": "Màn quét mã chấm công trên ứng dụng: khung ngắm vuông màu xanh ở giữa màn hình đen, bên dưới là dòng hướng dẫn đưa mã QR vào khung ngắm.",
-    "s8Cap2": "Lần đầu dùng, điện thoại hỏi quyền máy ảnh. Từ chối cũng không sao — các cách chấm công khác vẫn dùng được.",
-    "s8Alt2": "Hộp thoại của Android hỏi cho phép Sổ Chấm Công chụp ảnh và quay video, với ba lựa chọn: khi dùng ứng dụng, chỉ lần này, hoặc không cho phép.",
-    "s6Body2": "<b>Lỡ sai thì sửa được, không phải làm lại từ đầu.</b> Gõ nhầm tên hay số điện thoại thì mở hồ sơ người đó rồi bấm <b>Sửa thông tin</b> — ngày công đã chấm của họ không mất đi đâu cả. Thêm một cái tên đã có trong danh sách thì bạn được hỏi lại trước khi tạo, kèm tên người đang trùng. Khi người bạn chấm hộ nhận tài khoản riêng, cái tên bạn đặt cho họ <b>vẫn giữ nguyên</b> — hồ sơ của họ hiện thêm tên theo tài khoản để bạn đối chiếu. Còn nếu một người đã lỡ thành hai dòng, <b>bản web</b> gộp lại được: mọi ngày công dồn về một chỗ, và những ngày cả hai bên đều có công thì bạn quyết từng ngày."
+    "know4": "<b>Giờ nghỉ giữa ca chưa được trừ tự động.</b> Số giờ của một ca là giờ ra trừ giờ vào — ca 8:00–17:00 tính 9 giờ dù có nghỉ trưa. Người trả theo công không ảnh hưởng; người lương giờ thì bạn sửa số giờ trên bản ghi khi cần. Bản sau sẽ cho khai giờ nghỉ một lần để tự trừ.",
+    "s6Body2": "<b>Lỡ sai thì sửa được, không phải làm lại từ đầu.</b> Gõ nhầm tên hay số điện thoại thì mở hồ sơ người đó rồi bấm <b>Sửa thông tin</b> — ngày công đã chấm của họ không mất đi đâu cả. Thêm một cái tên đã có trong danh sách thì bạn được hỏi lại trước khi tạo, kèm tên người đang trùng. Còn nếu một người đã lỡ thành hai dòng, <b>bản web</b> gộp lại được: mọi ngày công dồn về một chỗ, và những ngày cả hai bên đều có công thì bạn quyết từng ngày."
   },
   "orgExport": {
     "metaTitle": "Tải dữ liệu doanh nghiệp",

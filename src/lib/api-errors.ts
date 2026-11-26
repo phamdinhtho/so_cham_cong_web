@@ -251,6 +251,8 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set([
   // lỗi CLIENT: điền một trong hai ô giờ.
   'ORG_068',
   'WEB_SHIFT_HOURS_PAIR',
+  // org_operating_mode REQ-20 — nền tảng tạm ngừng gắn thêm tài khoản vào tổ chức.
+  'ORG_069',
   /*
    * 🆕 O21 — báo sai bản ghi công. Cùng họ **409 trạng thái** với `ORG_010`, không
    * phải thiếu quyền: `ORG_025` nghĩa là *"bạn đã báo rồi, chờ đã"* và `ORG_026`

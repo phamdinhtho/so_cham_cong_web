@@ -1,0 +1,33 @@
+/* Dải đếm ngược tạm ngừng doanh nghiệp nhiều tài khoản (org_operating_mode REQ-22).
+   Tone CẢNH BÁO (--warning-*), khác dải chờ xoá dùng --brand-tint: đây là việc người
+   dùng phải làm trước một hạn, không phải trạng thái để biết. Token có bản dark sẵn. */
+.banner {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: calc(var(--radius) / 2);
+  color: var(--warning-ink);
+}
+
+.title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.body {
+  margin: 0;
+}
+
+.details {
+  margin-top: 8px;
+}
+
+.details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.details p {
+  margin: 6px 0 0;
+}

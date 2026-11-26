@@ -47,7 +47,13 @@ interface Shot {
  * ở đây chỉ khai **thứ tự** và **ảnh** — hai thứ không dịch được.
  *
  * 📌 Thứ tự là trình tự THẬT: chưa đặt kỳ lương (bước 2) thì không chốt lương
- * (bước 14) được. Vì vậy số bước có nghĩa, không phải hoa văn.
+ * được. Vì vậy số bước có nghĩa, không phải hoa văn.
+ *
+ * 🔴 `n` là ĐỊNH DANH khoá messages (`s${n}Title`…), KHÔNG phải số in ra — số in
+ * ra tính theo vị trí (`DISPLAY_N`). 26/11/2026 bỏ bước 8 (nhân viên tự chấm) và
+ * bước 10 (duyệt công) theo REQ-24 của `specs/org_operating_mode/` (tạm ngừng doanh
+ * nghiệp nhiều tài khoản), nên `n` nhảy 7 → 9 → 11 mà trang vẫn đánh 1…14.
+ * Đổi cấu trúc ở đây thì sửa cả `PHASES` trong `scripts/sync-assistant-guide.js` (root).
  */
 const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web')[]; shots: Shot[] }[] }[] = [
   {
@@ -103,14 +109,6 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
     id: 'hang-ngay',
     steps: [
       {
-        n: 8,
-        tags: ['app'],
-        shots: [
-          { file: 'app-12-qr-scan', w: 540, h: 1200, kind: 'phone' },
-          { file: 'app-13-qr-permission', w: 540, h: 1200, kind: 'phone' },
-        ],
-      },
-      {
         n: 9,
         tags: ['app', 'web'],
         shots: [
@@ -118,7 +116,6 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
           { file: 'web-03-entries', w: 1040, h: 1877, kind: 'wide', tall: true },
         ],
       },
-      { n: 10, tags: ['app', 'web'], shots: [] },
       { n: 11, tags: ['app', 'web'], shots: [] },
     ],
   },
@@ -145,15 +142,16 @@ const PHASES: { key: string; id: string; steps: { n: number; tags: ('app' | 'web
 /** Bước 9 và 11 cố ý không có ghi chú — xem chỗ dùng ở dưới. */
 const NO_NOTE = new Set([9, 11])
 
+/** Số in ra trên trang = vị trí của bước, không phải `n` (xem docblock `PHASES`). */
+const DISPLAY_N = new Map(PHASES.flatMap((phase) => phase.steps).map((step, i) => [step.n, i + 1]))
+
+/** R1 (nhân viên tự chấm), R3 (quét QR, kiểm vị trí), R8 (duyệt công) gỡ 26/11/2026 — REQ-24. */
 const WHERE_ROWS = [
-  { key: 'R1', app: 'strong', web: 'yes' },
   { key: 'R2', app: 'strong', web: 'yes' },
-  { key: 'R3', app: 'onlyApp', web: 'dash' },
   { key: 'R4', app: 'dash', web: 'onlyWeb' },
   { key: 'R5', app: 'yes', web: 'yes' },
   { key: 'R6', app: 'yes', web: 'yes' },
   { key: 'R7', app: 'yes', web: 'yes' },
-  { key: 'R8', app: 'yes', web: 'yes' },
   { key: 'R9', app: 'view', web: 'strongWeb' },
   { key: 'R10', app: 'dash', web: 'strongWeb' },
   { key: 'R11', app: 'yes', web: 'strongWeb' },
@@ -246,7 +244,7 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
           {phase.steps.map((step) => (
             <div key={step.n}>
               <div className={s.stepHead}>
-                <span className={s.stepNum}>{g('stepLabel', { n: step.n })}</span>
+                <span className={s.stepNum}>{g('stepLabel', { n: DISPLAY_N.get(step.n) ?? step.n })}</span>
                 <h3>{g(`s${step.n}Title`)}</h3>
                 {step.tags.map((tag) => (
                   <span
@@ -264,57 +262,6 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
                   thì sao" — gộp lại thành một khối 700 chữ thì không ai đọc hết. */}
               {step.n === 6 && <p>{g.rich('s6Body2', { b })}</p>}
 
-              {/* Bảng vai trò chỉ có ở bước 6 — nó là thứ người đọc quay lại tra
-                  nhiều nhất, nên đặt ngay tại bước thêm người thay vì cuối trang. */}
-              {step.n === 6 && (
-                <>
-                  <h4>{g('s6RolesHeading')}</h4>
-                  <table className={doc.data}>
-                    <tbody>
-                      <tr>
-                        <th>{g('s6ColRole')}</th>
-                        <th>{g('s6ColEntries')}</th>
-                        <th>{g('s6ColMoney')}</th>
-                        <th>{g('s6ColPeople')}</th>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>{g('s6RoleOwner')}</strong>
-                        </td>
-                        <td>{g('s6Yes')}</td>
-                        <td>{g('s6Yes')}</td>
-                        <td>{g('s6Yes')}</td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>{g('s6RoleManager')}</strong>
-                        </td>
-                        <td>{g('s6Yes')}</td>
-                        <td>
-                          <strong>{g('s6No')}</strong>
-                        </td>
-                        <td>{g('s6Partial')}</td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>{g('s6RoleAccountant')}</strong>
-                        </td>
-                        <td>{g('s6No')}</td>
-                        <td>{g('s6Yes')}</td>
-                        <td>{g('s6No')}</td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <strong>{g('s6RoleMember')}</strong>
-                        </td>
-                        <td>{g('s6Own')}</td>
-                        <td>{g('s6Own')}</td>
-                        <td>{g('s6No')}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </>
-              )}
 
               {shots(step)}
 

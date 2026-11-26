@@ -6,7 +6,6 @@ import { Footer, FooterColumns } from '@/components/Footer'
 import { HomeAuthCta } from '@/components/HomeAuthCta'
 import { HomeMotion } from '@/components/HomeMotion'
 import {
-  IconBadgeCheck,
   IconBell,
   IconCalendarCheck,
   IconCategory,
@@ -157,12 +156,14 @@ const WHO_ITEMS: { key: string; icon: ReactNode }[] = [
  *  O5b đều đã ship. Trang chủ khi đó **bán thấp hơn sản phẩm ~10 tính năng**,
  *  ở đúng phần chủ dự án gọi là quan trọng nhất của bản web.
  *
- *  Thứ tự cố ý theo vòng đời một kỳ lương: chấm → xem bảng → (ai được làm gì)
+ *  🔴 26/11/2026 — gỡ ô "Bốn vai trò" + thang quyền: tạm ngừng doanh nghiệp nhiều tài
+ *  khoản (`specs/org_operating_mode/` REQ-24), Doanh nghiệp chỉ còn tài khoản Chủ.
+ *
+ *  Thứ tự cố ý theo vòng đời một kỳ lương: chấm → xem bảng
  *  → kỳ → mô hình lương → đơn giá → tiền → phiếu → nhật ký → khoá sổ. */
 const BIZ_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'teamEntry', icon: <IconUsers /> },
   { key: 'matrix', icon: <IconCategory /> },
-  { key: 'roles', icon: <IconBadgeCheck /> },
   { key: 'period', icon: <IconCalendarCheck /> },
   { key: 'salaryModel', icon: <IconChart /> },
   { key: 'workplaces', icon: <IconHome /> },
@@ -172,14 +173,6 @@ const BIZ_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'lock', icon: <IconLock /> },
 ]
 
-/** Thang quyền, vẽ theo ĐÚNG thứ tự giảm dần quyền — đây là điểm bán chính của
- *  chế độ tổ chức nên được vẽ thành hình, không để lẫn trong một dòng bullet.
- *
- *  🔴 BỐN vai, khớp `OrgRole` trong `src/lib/org.ts` — bản trước thiếu Kế toán,
- *  tức trang chủ mô tả sai mô hình quyền của chính sản phẩm. "Quản lý không
- *  thấy tiền, Kế toán mới thấy" là điểm bán, không phải chi tiết kỹ thuật. */
-const BIZ_ROLES = ['owner', 'manager', 'accountant', 'member'] as const
-
 const PRIVACY_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'offline', icon: <IconSmartphone /> },
   { key: 'otp', icon: <IconShield /> },
@@ -187,14 +180,14 @@ const PRIVACY_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: 'erase', icon: <IconTrash /> },
 ]
 
-/** 11 câu, và thứ tự có chủ đích: 5 câu đầu là câu của người sắp TRẢ TIỀN
- *  người khác (đội nhóm, quyền xem tiền, người không tài khoản) — nhóm này
+/** 10 câu, và thứ tự có chủ đích: các câu đầu là câu của người sắp TRẢ TIỀN
+ *  người khác (đội nhóm, người không tài khoản). Câu "Quản lý có thấy lương" gỡ
+ *  26/11/2026 cùng vai Quản lý (REQ-24) — nhóm này
  *  quyết định nhanh và bỏ đi nhanh nhất. Toàn bộ danh sách cũng là nguồn của
  *  khối JSON-LD `FAQPage` ở cuối trang — thêm/bớt ở đây là schema tự khớp. */
 const FAQ_ITEMS = [
   'cost',
   'team',
-  'money',
   'noAccount',
   'monthly',
   'period',
@@ -546,22 +539,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <h2 className={s.bizHeading}>{t('business.heading')}</h2>
               <p className={s.bizLead}>{t('business.lead')}</p>
 
-              {/* `ul` + `aria-label`: thang quyền là một DANH SÁCH có thứ tự ý
-                  nghĩa, không phải trang trí — người dùng trình đọc màn hình
-                  phải nghe được 4 mức, nên không `aria-hidden` như các khối
-                  minh hoạ khác trên trang. Mũi tên thì `aria-hidden` vì "Owner
-                  ›  Manager" đọc lên không thêm nghĩa gì. */}
-              <ul className={s.roleLadder} data-reveal-group aria-label={t('business.rolesLabel')}>
-                {BIZ_ROLES.map((role, i) => (
-                  <li key={role} className={s.roleStep}>
-                    {i > 0 && <IconChevronRight />}
-                    <span className={s.roleChip}>
-                      <strong className={s.roleName}>{t(`business.roles.${role}.name`)}</strong>
-                      <span className={s.roleDesc}>{t(`business.roles.${role}.desc`)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
             </div>
 
             <div className={s.bizCards} data-reveal-group>
@@ -699,7 +676,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               {FAQ_ITEMS.map((key, i) => (
                 // `<details>` thật, không JS: mở được cả khi script lỗi, và Google
                 // đọc được nội dung câu trả lời. Mở sẵn câu đầu để người ta thấy
-                // ngay đây là khối bấm mở được. Nội dung 11 câu này cũng là nguồn
+                // ngay đây là khối bấm mở được. Nội dung 10 câu này cũng là nguồn
                 // của khối JSON-LD `FAQPage` cuối trang — sửa ở messages là cả
                 // hai cùng đổi, không thể lệch.
                 <details key={key} className={s.faqItem} open={i === 0}>
