@@ -179,9 +179,8 @@
  * PNG rồi nhúng vào PDF nên chữ là ảnh).
  */
 @media print {
-  /* Ẩn khung app: header/nav/toolbar không thuộc phiếu công. `:global` vì đây là
-     class của AppShell, không phải của module này. */
-  :global(header),
+  /* Thanh trên cùng của app tự ẩn ở `AppShell.module.css`. Đừng ẩn `header` toàn
+     cục: đầu phiếu (tên nhân sự + kỳ) cũng là thẻ `<header>`. */
   .toolbar {
     display: none !important;
   }

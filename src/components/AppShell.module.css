@@ -373,6 +373,12 @@
    cùng độ ưu tiên, và khi in ở khổ hẹp thì cả hai đều khớp — cái sau thắng.
    Đừng chèn thêm rule `.main` nào xuống dưới đây. */
 @media print {
+  /* Ẩn theo class của chính nó, KHÔNG ẩn `header` toàn cục — đầu phiếu trong các
+     trang in cũng là `<header>`, ẩn chung là mất tên nhân sự + kỳ trên giấy. */
+  .topbar {
+    display: none !important;
+  }
+
   .main {
     padding-bottom: 0;
   }

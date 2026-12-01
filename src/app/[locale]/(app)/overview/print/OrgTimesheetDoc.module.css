@@ -164,9 +164,8 @@
 /* ── Luật in ───────────────────────────────────────────────────────────────── */
 
 @media print {
-  /* Khung app không thuộc chứng từ. `:global` vì `header` là của `AppShell`, không phải
-     module này — cùng cách `WorkSlip.module.css` đã làm. */
-  :global(header),
+  /* Thanh trên cùng của app tự ẩn ở `AppShell.module.css`. Đừng ẩn `header` toàn
+     cục: đầu phiếu (`.head` — tổ chức, kỳ) cũng là thẻ `<header>`. */
   .bar {
     display: none !important;
   }
